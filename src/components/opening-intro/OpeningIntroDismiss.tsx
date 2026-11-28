@@ -15,10 +15,15 @@ export function OpeningIntroDismiss() {
   useEffect(() => {
     const el = document.getElementById("ck-intro");
     if (!el) return;
-    if (document.documentElement.classList.contains("ck-intro-skip")) {
+    const root = document.documentElement;
+    // Not the visitor's entry page load (in-app navigation, repeat visit in
+    // this tab, or storage blocked): never show.
+    if (!root.classList.contains("ck-intro-play")) {
       el.remove();
       return;
     }
+    // Played once; coming back to home later in this visit must not replay it.
+    root.classList.remove("ck-intro-play");
 
     const started = performance.now();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

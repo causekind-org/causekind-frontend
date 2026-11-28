@@ -10,18 +10,21 @@ import { OpeningIntroDismiss } from "./OpeningIntroDismiss";
  * Safety rules from the draft:
  * - The overlay never takes clicks (pointer-events: none).
  * - CSS removes it at 4 s even if JavaScript never runs.
- * - It plays once per browser tab (sessionStorage). If storage is blocked, it is
- *   skipped.
+ * - It plays only when someone first enters the site on the home page, once per
+ *   tab (sessionStorage). Reaching home by clicking around inside the site never
+ *   plays it. If storage is blocked, it is skipped.
  * - prefers-reduced-motion shows the finished scene still.
  *
  * Server component. The gate script runs before first paint, so a visitor who
  * already saw the intro never gets a flash of it. The small client child handles
  * dismissal.
  */
-const GATE_SCRIPT = `(function(){try{var k='ck-intro-seen';if(sessionStorage.getItem(k)){document.documentElement.classList.add('ck-intro-skip')}else{sessionStorage.setItem(k,'1')}}catch(e){document.documentElement.classList.add('ck-intro-skip')}})();`;
+// Runs only when the browser loads the HTML (the visitor's entry into the site),
+// never on in-app navigation, so html.ck-intro-play can only exist on entry.
+const GATE_SCRIPT = `(function(){try{var k='ck-intro-seen';if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');document.documentElement.classList.add('ck-intro-play')}}catch(e){}})();`;
 
 const CSS = `
-html.ck-intro-skip #ck-intro{display:none}
+html:not(.ck-intro-play) #ck-intro{display:none}
 #ck-intro{
   --orange:#DC5418;--slate:#5a6779;--gold:#C9A24A;--e-out:cubic-bezier(.16,1,.3,1);
   position:fixed;inset:0;z-index:9999;pointer-events:none;background:#fff;overflow:hidden;
