@@ -22,8 +22,6 @@ export function OpeningIntroDismiss() {
       el.remove();
       return;
     }
-    // Played once; coming back to home later in this visit must not replay it.
-    root.classList.remove("ck-intro-play");
 
     const started = performance.now();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -31,11 +29,18 @@ export function OpeningIntroDismiss() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let done = false;
 
+    // Played once: drop the marker so coming back to home later in this visit
+    // never replays it. Done after the fade, because CSS hides the overlay as
+    // soon as the class is gone.
+    const finish = () => {
+      el.remove();
+      root.classList.remove("ck-intro-play");
+    };
     const dismiss = () => {
       if (done) return;
       done = true;
       el.classList.add("ck-leaving");
-      timer = setTimeout(() => el.remove(), 240);
+      timer = setTimeout(finish, 240);
       cleanupListeners();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -59,6 +64,7 @@ export function OpeningIntroDismiss() {
     return () => {
       cleanupListeners();
       if (timer) clearTimeout(timer);
+      root.classList.remove("ck-intro-play");
     };
   }, []);
 
