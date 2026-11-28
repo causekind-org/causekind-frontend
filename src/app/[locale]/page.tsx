@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import HomeClient from "./HomeClient";
 import { SOCIAL_LINKS } from "@/config/social";
 import { FEATURES } from "@/lib/features";
+import { OpeningIntro } from "@/components/opening-intro/OpeningIntro";
 
 // Self-referencing canonical on the apex route. Resolves against metadataBase
 // in src/app/layout.tsx, so it emits https://www.causekind.com — the host the
@@ -130,6 +131,8 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* Human Connection opening — once per tab, home page only. */}
+      <OpeningIntro />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
