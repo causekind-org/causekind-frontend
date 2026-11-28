@@ -11,8 +11,13 @@ const MIN_SHOW_REDUCED_MS = 1500;
  * played. A click, tap or Esc skips it at once. The CSS failsafe in
  * OpeningIntro removes it at 4 s regardless.
  */
+// Unmount clears the marker on the next tick; a remount in the same tick
+// (React strict mode's double effect in development) cancels that.
+let pendingClear: ReturnType<typeof setTimeout> | undefined;
+
 export function OpeningIntroDismiss() {
   useEffect(() => {
+    if (pendingClear) clearTimeout(pendingClear);
     const el = document.getElementById("ck-intro");
     if (!el) return;
     const root = document.documentElement;
@@ -64,7 +69,7 @@ export function OpeningIntroDismiss() {
     return () => {
       cleanupListeners();
       if (timer) clearTimeout(timer);
-      root.classList.remove("ck-intro-play");
+      pendingClear = setTimeout(() => root.classList.remove("ck-intro-play"), 0);
     };
   }, []);
 
