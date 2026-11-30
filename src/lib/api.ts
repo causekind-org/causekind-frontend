@@ -17,6 +17,7 @@ export type RedonationNotice = {
 
 import { filterVisibleListings, hideListingLocally } from "./listingActions";
 import { errorIdOf, toastErrorId } from "./errorId";
+import { captureUtm } from "@/features/scan-donation/tracking";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
@@ -744,10 +745,13 @@ export async function downloadDonationDocument(donationId: number, kind: "certif
   return res.blob();
 }
 
+/** The ad that brought this visitor (utm_* from the landing link), sent with every donation. */
+const adTags = () => (typeof window === "undefined" ? undefined : captureUtm(window.location.search));
+
 export function initiateDonation(campaignId: number, amount: number) {
   return request<DonationOrder>("/api/v1/donations", {
     method: "POST",
-    body: JSON.stringify({ campaignId, amount }),
+    body: JSON.stringify({ campaignId, amount, utm: adTags() }),
   });
 }
 
@@ -824,7 +828,7 @@ export function uploadTrustDonationPanPhoto(donationId: number, file: File, uplo
 export function initiateTrustDonation(payload: TrustDonationPayload) {
   return request<DonationOrder>("/api/v1/donations/trust", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, utm: adTags() }),
   });
 }
 
@@ -7290,10 +7294,10 @@ export const fundraisers = {
     : request<Donation>(`/api/v1/donations/${donationId}/check`, { method: "POST" }),
   /** Same Razorpay order endpoint as legacy campaigns, plus "Hide my name". */
   donate: (campaignId: number, amount: number, anonymous: boolean, tax?: { panNumber: string; address: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
-    request<FundraiserDonationStart>("/api/v1/donations", { method: "POST", body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...(tax ?? {}) }) }),
+    request<FundraiserDonationStart>("/api/v1/donations", { method: "POST", body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...(tax ?? {}), utm: adTags() }) }),
   /** The same donation without an account: the name and email come from the form, and the reply carries its token. */
   donateAsGuest: (campaignId: number, amount: number, anonymous: boolean, guest: { fullName: string; email: string; mobileNumber: string }, tax?: { panNumber: string; address: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
-    request<FundraiserDonationStart>("/api/v1/donations/guest", { method: "POST", silent401: true, body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...guest, ...(tax ?? {}) }) }),
+    request<FundraiserDonationStart>("/api/v1/donations/guest", { method: "POST", silent401: true, body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...guest, ...(tax ?? {}), utm: adTags() }) }),
   /** Fixes the donation's documents on the server and returns the payment details. Idempotent: same order every time. */
   checkout: (donationId: number, guestToken?: string | null) => guestToken
     ? request<DonationOrder>(`/api/v1/donations/guest/${donationId}/checkout`, { method: "POST", headers: { "X-Donation-Token": guestToken }, silent401: true })
@@ -7590,10 +7594,23 @@ export type SaMoneyRow = {
   id: string; at: string | null; kind: SaMoneyKind; campaignId: number | null; towards: string | null;
   donorName: string | null; donorEmail: string | null; anonymous: boolean;
   cause: number; platformFee: number; platformSupport: number; paid: number; paymentId: string | null;
-  adSource: string | null; adCampaign: string | null; adContent: string | null;
+  adSource: string | null; adCampaign: string | null; adContent: string | null; donorPhone?: string | null;
+  status?: SaPaymentStatus; donorMode?: "GUEST" | "LOGGED_IN"; donorId?: number | null; adMedium?: string | null;
+  checkoutStartedAt?: string | null; hasPan?: boolean; wants80g?: boolean;
+};
+export type SaPaymentStatus = "INITIATED" | "COMPLETED" | "FAILED";
+/** Carries the PAN: the server logs every read of one. */
+export type SaPaymentDetail = {
+  payment: SaMoneyRow; orderId: string | null; currency: string | null; paymentMethod: string | null;
+  bankReference: string | null; address: string | null; panNumber: string | null; panPhotoUrl: string | null;
+  capturedAt: string | null; updatedAt: string | null; documentsStatus: string | null; receiptNumber: string | null;
+  certificateNumber: string | null; receiptSentAt: string | null; receiptEmail: string | null;
+  panScreenStatus: string | null; panReviewDecision: string | null;
 };
 export const superAdminMoney = {
   rows: () => request<SaMoneyRow[]>("/api/v1/super-admin/money"),
+  transactions: () => request<SaMoneyRow[]>("/api/v1/super-admin/money/transactions"),
+  detail: (rowId: string) => request<SaPaymentDetail>(`/api/v1/super-admin/money/transactions/${rowId}`),
 };
 
 export const superAdminFundraising = {
