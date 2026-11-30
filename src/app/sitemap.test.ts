@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import sitemap from "./sitemap";
 import { IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
+import { CITY_PAGES } from "@/lib/cityPages";
 import { blogPosts } from "@/data/blogData";
 
 /**
@@ -30,6 +31,11 @@ describe("sitemap", () => {
   it("lists verified NGOs' public pages, and only well-formed slugs", () => {
     expect(urls).toContain("https://www.causekind.com/ngos/hope-trust");
     expect(urls.some(u => u.includes("bad slug"))).toBe(false);
+  });
+
+  it("lists every city page, at the canonical the page emits", () => {
+    const cityUrls = urls.filter((u) => u.includes("/requests/city/"));
+    expect(cityUrls.sort()).toEqual(CITY_PAGES.map((c) => `https://www.causekind.com/requests/city/${c.slug}`).sort());
   });
 
   it("lists every in-kind category page", () => {

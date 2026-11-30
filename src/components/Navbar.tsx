@@ -1412,7 +1412,7 @@ export function SiteHeader() {
             label: l.label,
             link: l.href,
             ariaLabel: l.label,
-            active: isActive(l.href.split("?")[0]),
+            active: isActive(l.href.split(/[?#]/)[0]),
             // Donate opens the In-Kind / Money choice; the menu closes itself.
             ...(l.href === DONATE_HREF ? { onClick: openDonateChoice } : {}),
           })),

@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { blogPosts } from '@/data/blogData';
 import { IN_KIND_CATEGORIES } from '@/lib/inKindCategories';
+import { CITY_PAGES } from '@/lib/cityPages';
 import { initiatives } from '@/lib/initiatives';
 import { FEATURES } from '@/lib/features';
 
@@ -75,6 +76,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // Editorial copy, not the request list beneath it — the page's own content
       // changes rarely even though what it links to changes constantly.
       changeFrequency: 'monthly',
+      priority: 0.7,
+    });
+  });
+
+  // City donor guides (/requests/city/<slug>), from the same registry the
+  // page and the proxy allow-list use.
+  CITY_PAGES.forEach((city) => {
+    sitemapEntries.push({
+      url: `${baseUrl}/requests/city/${city.slug}`,
+      lastModified: STATIC_LASTMOD,
+      changeFrequency: 'weekly',
       priority: 0.7,
     });
   });

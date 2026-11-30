@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { categoryBySlug, IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
 import CategoryPageClient from "./CategoryPageClient";
 import { SeoLinkSection } from "@/components/SeoLinkSection";
+import { CITY_PAGES } from "@/lib/cityPages";
 
 // Server-rendered intro + guide links. Every category with blog guides has an
 // entry, so the page has its own text even when few requests are live.
@@ -146,6 +147,13 @@ export default async function CategoryPage({ params }: Params) {
           card
         />
       )}
+      <SeoLinkSection
+        id={`${cat.slug}-cities`}
+        heading="Give from your city"
+        intro="How to give from your city, with live verified requests."
+        links={CITY_PAGES.map((c) => ({ name: c.name, href: `/requests/city/${c.slug}` }))}
+        card
+      />
     </>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getPublicItemRequests } from "@/lib/api";
 import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
+import Link from "next/link";
 import RequestsClient from "./RequestsClient";
 
 // Server wrapper so this route can carry its own metadata — a "use client"
@@ -73,7 +74,14 @@ export default async function Page({ params }: LocaleParams) {
               Pick a request you can fully meet and offer your item. CauseKind matches you with people and NGOs within about 10 km, so you hand the item over in person: no courier, no warehouse and no middlemen. There are no fees for donors or for the people receiving.
             </p>
             <p>
-              Once the handover is confirmed by both sides, you receive an Impact Certificate as a record of what you gave and where it went. Not sure what to give? Browse by category, from education and clothing to medical aid and household items, and start with something you already own.
+              Once the handover is confirmed by both sides, you receive an Impact Certificate as a record of what you gave and where it went. Not sure what to give? Browse by category, from{" "}
+              <Link href="/requests/category/education" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">education</Link> and{" "}
+              <Link href="/requests/category/clothing" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">clothing</Link> to{" "}
+              <Link href="/requests/category/medical-aid" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">medical aid</Link> and{" "}
+              <Link href="/requests/category/household" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">household items</Link>, or{" "}
+              <Link href="/requests/category/electronics" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">electronics</Link>,{" "}
+              <Link href="/requests/category/furniture" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">furniture</Link> and{" "}
+              <Link href="/requests/category/relief" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">relief supplies</Link>, and start with something you already own.
             </p>
           </SahasIntroCard>
         </div>

@@ -27,9 +27,12 @@ const ALLOWED = new Set(["donate-form", "stories", "about-sahas"]);
  */
 export function DonateScrollOnArrival() {
   const params = useSearchParams();
-  const target = params.get(DONATE_SCROLL_PARAM);
+  const fromParam = params.get(DONATE_SCROLL_PARAM);
 
   useEffect(() => {
+    // "Donate" links now use #donate-form (a hash keeps one URL for Google);
+    // older shared links still carry ?scroll=. Both get the same smooth scroll.
+    const target = fromParam ?? (window.location.hash.slice(1) || null);
     if (!target || !ALLOWED.has(target)) return;
 
     let cancelled = false;
@@ -59,7 +62,7 @@ export function DonateScrollOnArrival() {
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-  }, [target]);
+  }, [fromParam]);
 
   return null;
 }
