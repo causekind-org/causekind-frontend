@@ -1,5 +1,7 @@
 import { StartDriveChoice } from "@/components/ngo-landing/StartDriveChoice";
 import { StoredImageFallback } from "@/components/media/StoredImageFallback";
+import { OpeningIntro } from "@/components/intro/OpeningIntro";
+import { OPENING_INTRO_BOOT_SCRIPT } from "@/lib/openingIntro";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Plus_Jakarta_Sans, Source_Serif_4 } from "next/font/google";
@@ -126,6 +128,7 @@ export default async function RootLayout({
   return (
     <html lang={catalogue.translated ? `${locale}-x-mtfrom-en` : "en"} suppressHydrationWarning>
       <head>
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: OPENING_INTRO_BOOT_SCRIPT }} />
         {/* Sets data-ck-role-theme BEFORE first paint. Without it a recipient
             sees a terracotta flash: useAuth hydrates from localStorage in a
             useEffect, which runs after paint. Reads only the non-secret
@@ -140,6 +143,8 @@ export default async function RootLayout({
             (MaterialIcon), so no route pays for a third-party font request. */}
       </head>
       <body className={`${plusJakarta.variable} ${sourceSerif4.variable} antialiased`} suppressHydrationWarning>
+        <OpeningIntro />
+        <div id="ck-site-content" style={{ display: "contents" }}>
         {/* Skip link: first focusable element, hidden until focused. */}
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[2147483647] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-stone-900 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#b04a15]">Skip to content</a>
         <StoredImageFallback />
@@ -219,6 +224,7 @@ export default async function RootLayout({
               </NotificationsProvider>
             </AuthProvider>
         </NextIntlClientProvider>
+        </div>
       </body>
     </html>
   );
