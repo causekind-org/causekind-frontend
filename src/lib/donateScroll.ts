@@ -25,7 +25,9 @@ export const DONATE_SCROLL_PARAM = "scroll";
  * <p>One constant so a route change is one edit. Note it is NOT `/donate` —
  * that route is still behind `FEATURES.money` and renders "Coming Soon".
  */
-export const DONATE_HREF = `/donate/money?${DONATE_SCROLL_PARAM}=${DONATE_FORM_ID}`;
+// A hash, not ?scroll=: a query string made Google see a second URL for the
+// donate page (SEO, 30 Nov 2026). ?scroll= links shared earlier still work.
+export const DONATE_HREF = `/donate/money#${DONATE_FORM_ID}`;
 
 /**
  * The imperative reduced-motion check.
