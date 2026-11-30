@@ -51,8 +51,8 @@ export default async function CityPage({ params }: Params) {
 
   const all: PublicItemRequest[] = await getPublicItemRequests().catch(() => []);
   const local = all.filter((r) => isInCity(city, r.city));
-  const elsewhere = all.filter((r) => !isInCity(city, r.city));
-  const shown = [...local, ...elsewhere].slice(0, SHOWN);
+  // Only this city's own requests: a Bangalore page never lists Mumbai needs.
+  const shown = local.slice(0, SHOWN);
   const hasLocal = local.length > 0;
 
   const collectionLd = {
@@ -144,19 +144,23 @@ export default async function CityPage({ params }: Params) {
         {/* Live requests, server-rendered. Never labelled as local unless they are. */}
         <section className="mt-10" aria-labelledby="city-requests">
           <h2 id="city-requests" className="text-xl font-bold text-stone-900 dark:text-stone-100">
-            {hasLocal ? `Verified requests in ${city.name}` : "Verified requests you can help from here"}
+            Verified requests in {city.name}
           </h2>
           <p className="mt-1 mb-6 text-sm text-stone-500 dark:text-stone-400">
-            {hasLocal
-              ? `Requests in ${city.name} are shown first. Each card shows where the receiver is.`
-              : shown.length > 0
-                ? `No open requests in ${city.name} right now. These are live elsewhere in India; each card shows where. You can buy a new item and ship it to them.`
-                : `Requests from ${city.name} and across India appear here as soon as they are verified.`}
+            Each card shows where the receiver is.
           </p>
-          {shown.length === 0 ? (
+          {!hasLocal ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-stone-300 dark:border-zinc-700 bg-white/60 dark:bg-zinc-900/50 px-6 py-10 text-center">
-              <p className="text-sm sm:text-base font-bold text-stone-700 dark:text-stone-200">No open requests right now</p>
-              <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-sm">New needs are added regularly. You can list an item now and be matched when one comes in.</p>
+              <MapPin className="w-6 h-6 text-[var(--ck-role-accent)]" aria-hidden="true" />
+              <p className="text-sm sm:text-base font-bold text-stone-700 dark:text-stone-200">No open requests in {city.name} yet</p>
+              <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-md">You can still help a verified request anywhere in India: buy a new item and ship it to them. Or list an item now and be matched when a need near you comes in.</p>
+              <Link
+                href="/requests"
+                className="mt-2 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[var(--ck-role-accent)] text-white text-sm font-bold hover:opacity-90 transition-opacity"
+              >
+                Browse all needs
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
             </div>
           ) : (
             <div className="grid gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -179,12 +183,12 @@ export default async function CityPage({ params }: Params) {
               ))}
             </div>
           )}
-          {all.length > shown.length && (
+          {local.length > shown.length && (
             <Link
               href="/requests"
               className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-stone-600 dark:text-stone-300 hover:text-[var(--ck-role-accent)]"
             >
-              See all {all.length} open requests
+              See all open requests
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           )}

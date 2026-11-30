@@ -79,4 +79,9 @@ export const CITY_SLUGS: readonly string[] = [
   "bangalore",
   "mumbai",
   "pune",
+  "delhi",
+  "hyderabad",
+  "chennai",
+  "kolkata",
+  "lucknow",
 ];

@@ -26,5 +26,14 @@ describe("cityPages", () => {
     expect(isInCity(pune, "Pimpri-Chinchwad, MH")).toBe(true);
     expect(isInCity(pune, "Punes")).toBe(false);
     expect(isInCity(cityBySlug("mumbai")!, "Vasai Road, Virar")).toBe(true);
+    expect(isInCity(cityBySlug("lucknow")!, "Barabanki, UP, IN")).toBe(true);
+    expect(isInCity(cityBySlug("kolkata")!, "Hooghly, WB, IN")).toBe(true);
+    expect(isInCity(cityBySlug("delhi")!, "Sector 62, Noida")).toBe(true);
+    expect(isInCity(cityBySlug("kolkata")!, "Fatehpur, UP, IN")).toBe(false);
+  });
+
+  it("never reuses an intro paragraph across cities", () => {
+    const paras = CITY_PAGES.flatMap((c) => c.intro);
+    expect(new Set(paras).size).toBe(paras.length);
   });
 });

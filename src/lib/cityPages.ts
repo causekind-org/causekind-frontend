@@ -73,6 +73,81 @@ export const CITY_PAGES: CityPage[] = [
     ],
     heroImage: "/images/categories/education-v3.webp",
   },
+  {
+    slug: "delhi",
+    name: "Delhi NCR",
+    aliases: ["delhi", "new delhi", "noida", "greater noida", "gurgaon", "gurugram", "ghaziabad", "faridabad"],
+    seoTitle: "Donate Clothes & Items in Delhi NCR",
+    seoDescription:
+      "Donate winter clothes, blankets, books and household items from Delhi, Noida or Gurgaon to verified people and NGOs. Hand over nearby or ship a new item.",
+    tagline: "Give from Delhi NCR to verified needs",
+    intro: [
+      "Delhi winters are hard on families without warm clothing, and every year the need for sweaters, jackets and blankets rises from November. If your cupboard in Delhi, Noida or Gurgaon has woollens you no longer wear, CauseKind lets you give them to a verified person or NGO who has asked for them.",
+      "NCR is spread across several cities, so CauseKind looks for requests within about 10 km of you first. A request in Noida might be closer to someone in East Delhi than one across town in Dwarka, and the app shows the distance on every request before you offer anything.",
+      "There is no pickup service. You and the receiver agree a time and a safe public place in the app, or you can buy the item new and ship it to the address the receiver shares after accepting your offer. If you would rather give money, donations to Sahas Charitable Trust are 80G-eligible; item donations are not.",
+    ],
+    heroImage: "/images/categories/livelihood-v3.webp",
+  },
+  {
+    slug: "hyderabad",
+    name: "Hyderabad",
+    aliases: ["hyderabad", "secunderabad", "cyberabad", "rangareddy", "ranga reddy"],
+    seoTitle: "Donate Clothes & Items in Hyderabad",
+    seoDescription:
+      "Donate laptops, books, clothes and household items from Hyderabad and Secunderabad to verified people and NGOs. Hand over nearby or ship a new item.",
+    tagline: "Give from Hyderabad to verified needs",
+    intro: [
+      "Hyderabad's tech offices refresh their devices often, and many homes in the twin cities have an old laptop, tablet or phone that still works. For a student preparing for exams or a young person learning a skill, that device can be the difference. CauseKind connects it with a verified person who has asked for one.",
+      "It is not only electronics. Requests also cover school books, uniforms, kitchen utensils and furniture for families setting up a home again. Every request says what is needed, how many, and why, and is checked before it is shown to donors.",
+      "There is no pickup service. When the request is near you in Hyderabad or Secunderabad, you and the receiver agree the handover in the app. When it is further away, you can buy the item new and ship it straight to the address they share after accepting. Before giving a device, back up and wipe your data.",
+    ],
+    heroImage: "/images/categories/medical-aid-v3.webp",
+  },
+  {
+    slug: "chennai",
+    name: "Chennai",
+    aliases: ["chennai", "madras", "tambaram", "avadi"],
+    seoTitle: "Donate Clothes & Items in Chennai",
+    seoDescription:
+      "Donate clothes, utensils, books and furniture from Chennai to verified families, students and NGOs. Agree a handover nearby or ship a new item to them.",
+    tagline: "Give from Chennai to verified needs",
+    intro: [
+      "When heavy rain floods parts of Chennai, families can lose clothes, bedding, utensils and school books in a single night. Rebuilding a household takes far more than the first week of relief, and CauseKind lets you help with the specific items a verified family has asked for.",
+      "Outside the monsoon, requests come from students, working families and NGOs across the city and beyond: a table and chair for studying, a pressure cooker, cotton clothes that suit the heat. Give items that are clean and usable, the kind you would hand to a neighbour.",
+      "There is no pickup service. You and the receiver agree a handover time and place in the app, or you can choose to buy a new item and ship it to the address the receiver shares after accepting your offer. CauseKind never charges for items and never handles the money for them.",
+    ],
+    heroImage: "/images/categories/furniture-v3.webp",
+  },
+  {
+    slug: "kolkata",
+    name: "Kolkata",
+    aliases: ["kolkata", "calcutta", "howrah", "hooghly", "hugli", "serampore", "chandannagar", "salt lake", "bidhannagar"],
+    seoTitle: "Donate Clothes & Items in Kolkata",
+    seoDescription:
+      "Donate clothes, books and household items from Kolkata, Howrah or Hooghly to verified people and NGOs. Hand over nearby or ship a new item to them.",
+    tagline: "Give from Kolkata to verified needs",
+    intro: [
+      "Kolkata's neighbourhoods have a long habit of passing things on: school books to a younger cousin, a sari to a neighbour, a cycle to the next child in the lane. CauseKind keeps that habit going, connecting what you no longer use with a verified person or NGO who has asked for it.",
+      "Requests here are not limited to the city itself. Howrah and the Hooghly district across the river are part of this page, and many needs come from smaller towns in West Bengal where the right item is harder to find. Each request shows its location, so you always know where your item is going.",
+      "There is no pickup service. For a request near you, you and the receiver agree a time and a safe public place in the app. For one further away, you can buy the item new and ship it to the address the receiver shares after accepting. Donating money instead? Gifts to Sahas Charitable Trust are 80G-eligible; items are not.",
+    ],
+    heroImage: "/images/categories/relief-v3.webp",
+  },
+  {
+    slug: "lucknow",
+    name: "Lucknow",
+    aliases: ["lucknow", "barabanki"],
+    seoTitle: "Donate Clothes & Items in Lucknow",
+    seoDescription:
+      "Donate clothes, books and household items from Lucknow to verified families and NGOs in Lucknow, Barabanki and nearby. Hand over or ship a new item.",
+    tagline: "Give from Lucknow to verified needs",
+    intro: [
+      "Many of the families who ask for help on CauseKind live in the towns and villages around Lucknow rather than in the city itself. Barabanki, just east of Lucknow, is included on this page, so if you live in the city you may be closer to a verified need than you think.",
+      "Typical requests from the region are practical: school books and bags for children, warm clothing before winter, a fan or utensils for a household. Every request is checked before it goes live and says exactly what is needed, so you can give the one item that helps instead of a bag of things that may not.",
+      "There is no pickup service. You and the receiver agree a handover time and place in the app, or you can buy the item new and have it shipped to the address the receiver shares after accepting your offer. CauseKind never takes payment for items.",
+    ],
+    heroImage: "/images/categories/household-v3.webp",
+  },
 ];
 
 export function cityBySlug(slug: string): CityPage | undefined {
