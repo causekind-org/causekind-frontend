@@ -120,7 +120,8 @@ export default function HomeClient({
   initialStats,
   initialActivity,
   initialItemRequests,
-  initialPublicRequests = [],
+  initialPublicRequests: seedPublicRequests = [],
+  initialData,
   fulfilledNeeds = [],
   initialReviews = null,
 }: {
@@ -128,6 +129,13 @@ export default function HomeClient({
   initialStats: PlatformStats | null;
   initialActivity: RecentActivity[];
   initialItemRequests: ItemRequest[];
+  /** Optional server-started live data; never suspend the hero while awaiting it. */
+  initialData?: Promise<{
+    campaigns: Campaign[];
+    stats: PlatformStats | null;
+    activity: RecentActivity[];
+    publicRequests: PublicItemRequest[];
+  }>;
   /**
    * The guest-browsable need board. Everything on it is unclaimed by
    * construction — a request reaches PUBLIC_REQUEST status only after private
@@ -148,8 +156,25 @@ export default function HomeClient({
   const [itemRequests] = useState<ItemRequest[]>(initialItemRequests);
   const [stats, setStats] = useState<PlatformStats | null>(initialStats);
   const [activity, setActivity] = useState<RecentActivity[]>(initialActivity);
+  const [initialPublicRequests, setPublicRequests] = useState<PublicItemRequest[]>(seedPublicRequests);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!initialData) return;
+    let active = true;
+    void Promise.resolve(initialData).then((data) => {
+      if (!active) return;
+      setCampaigns(data.campaigns);
+      setStats(data.stats);
+      setActivity(data.activity);
+      setPublicRequests(data.publicRequests);
+    }).catch(() => {
+      // Server fetches have per-endpoint fallbacks; retain the usable shell
+      // if a streamed payload cannot arrive after navigation/network failure.
+    });
+    return () => { active = false; };
+  }, [initialData]);
 
   const tStats = useTranslations("stats");
   const statItems = useMemo(() => [

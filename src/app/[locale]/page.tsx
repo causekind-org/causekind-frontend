@@ -53,7 +53,7 @@ function emptyOnError<T>(label: string, fallback: T) {
   };
 }
 
-export default async function HomePage() {
+export default function HomePage() {
   // Fetch initial data concurrently on the server.
   // Listings are private donor inventory (admin-only) — never fetched here.
   // `getPublicItemRequests` and not `getItemRequests` for the campaign surfaces:
@@ -62,12 +62,13 @@ export default async function HomePage() {
   // logged-out visitor and the campaign would silently render nothing. The
   // public endpoint is permitAll and its projection carries everything these
   // surfaces need: title, category, city, createdAt and the donee's first name.
-  const [campaigns, stats, activity, publicRequests] = await Promise.all([
+  // Stream optional live data without holding the hero behind the route skeleton.
+  const initialData = Promise.all([
     FEATURES.money ? getCampaigns().catch(emptyOnError("getCampaigns", [])) : Promise.resolve([]),
     getPlatformStats().catch(emptyOnError("getPlatformStats", null)),
     FEATURES.money ? getRecentActivity().catch(emptyOnError("getRecentActivity", [])) : Promise.resolve([]),
     getPublicItemRequests().catch(emptyOnError("getPublicItemRequests", [])),
-  ]);
+  ]).then(([campaigns, stats, activity, publicRequests]) => ({ campaigns, stats, activity, publicRequests }));
 
   const schemaData = {
     "@context": "https://schema.org",
@@ -140,11 +141,12 @@ export default async function HomePage() {
           guaranteed-wasted round trip on every ISR regeneration. Its landing
           display is disabled, so HomeClient does not fetch it either. */}
       <HomeClient
-        initialCampaigns={campaigns}
-        initialStats={stats}
-        initialActivity={activity}
+        initialData={initialData}
+        initialCampaigns={[]}
+        initialStats={null}
+        initialActivity={[]}
         initialItemRequests={[]}
-        initialPublicRequests={publicRequests}
+        initialPublicRequests={[]}
         initialReviews={null}
       />
     </>

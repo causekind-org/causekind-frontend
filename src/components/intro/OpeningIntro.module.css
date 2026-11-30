@@ -1,0 +1,89 @@
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: auto;
+  background: #fff;
+  color: #dc5418;
+  container-type: inline-size;
+}
+
+:global(html[data-ck-intro="on"]) .overlay {
+  display: grid;
+  place-items: center;
+  animation: complete 1500ms linear forwards;
+}
+
+:global(html[data-ck-intro="on"]) { overflow: hidden; }
+:global(html[data-ck-intro="on"]) :global(body) { overflow: hidden; }
+:global(html[data-ck-intro="on"]) :global(#ck-site-content) { visibility: hidden; }
+
+.lockup { width: 100%; padding: 0 7%; text-align: center; box-sizing: border-box; }
+.title {
+  position: relative;
+  display: inline-flex;
+  font: 800 clamp(28px, 8vw, 130px)/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+  direction: ltr;
+}
+.cause, .kind { display: inline-block; animation: enterLeft 340ms 200ms cubic-bezier(.16, 1, .3, 1) both; }
+.kind { animation-name: enterRight; }
+.light {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  background: linear-gradient(110deg, transparent 35%, #ffd18a 47%, #fff3cf 50%, #ffd18a 53%, transparent 65%) 160% 0 / 300% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: titleLight 710ms 540ms ease-in-out both;
+}
+.divider {
+  position: relative;
+  overflow: hidden;
+  width: min(44vw, 520px);
+  height: 2px;
+  margin: clamp(14px, 2.6vw, 30px) auto clamp(10px, 1.6vw, 18px);
+  background: linear-gradient(90deg, transparent, #c9a24a 20%, #e8c878 50%, #c9a24a 80%, transparent);
+  animation: grow 200ms 490ms cubic-bezier(.16, 1, .3, 1) both;
+}
+.divider::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 15%, #fff3cc 45%, #fff 50%, #ffe09a 55%, transparent 85%);
+  animation: lineLight 680ms 580ms ease-in-out both;
+}
+.mask { overflow: hidden; }
+.attribution {
+  margin: 0;
+  font: 500 clamp(13px, 1.7vw, 22px)/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: .01em;
+  color: #5a6779;
+  text-wrap: balance;
+  animation: drop 300ms 650ms cubic-bezier(.16, 1, .3, 1) both;
+}
+@media (max-width: 600px) {
+  :global(html[data-ck-intro="on"]) .overlay { animation-duration: 1000ms; }
+  .cause, .kind { animation-duration: 230ms; animation-delay: 130ms; }
+  .light { animation-duration: 470ms; animation-delay: 360ms; }
+  .divider { animation-duration: 130ms; animation-delay: 330ms; }
+  .divider::after { animation-duration: 450ms; animation-delay: 390ms; }
+  .attribution { animation-duration: 200ms; animation-delay: 430ms; }
+  .title { font-size: 14.2vw; }
+  .divider { width: 56vw; margin: 20px auto 14px; }
+  .attribution { max-width: 76vw; margin: auto; font-size: clamp(12px, 3.4vw, 16px); line-height: 1.6; }
+}
+@keyframes enterLeft { from { opacity: 0; transform: translateX(-38vw); } to { opacity: 1; transform: none; } }
+@keyframes enterRight { from { opacity: 0; transform: translateX(38vw); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes drop { from { transform: translateY(-110%); } to { transform: none; } }
+@keyframes lineLight { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+@keyframes titleLight { 0% { opacity: 0; background-position: 160% 0; } 15%, 85% { opacity: 1; } 100% { opacity: 0; background-position: -60% 0; } }
+@keyframes complete { 0%, 91% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cause, .kind, .divider, .attribution { animation: none; }
+  .light, .divider::after { display: none; }
+}
