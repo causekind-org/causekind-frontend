@@ -9,15 +9,22 @@
   container-type: inline-size;
 }
 
+:global(html[data-ck-intro="pending"]) .overlay { display: grid; place-items: center; }
+:global(html[data-ck-intro="pending"]) .cause,
+:global(html[data-ck-intro="pending"]) .kind,
+:global(html[data-ck-intro="pending"]) .divider,
+:global(html[data-ck-intro="pending"]) .attribution { animation: none; }
+:global(html[data-ck-intro="pending"]) .light,
+:global(html[data-ck-intro="pending"]) .divider::after { display: none; }
 :global(html[data-ck-intro="on"]) .overlay {
   display: grid;
   place-items: center;
   animation: complete 1500ms linear forwards;
 }
 
-:global(html[data-ck-intro="on"]) { overflow: hidden; }
-:global(html[data-ck-intro="on"]) :global(body) { overflow: hidden; }
-:global(html[data-ck-intro="on"]) :global(#ck-site-content) { visibility: hidden; }
+:global(html[data-ck-intro]) { overflow: hidden; }
+:global(html[data-ck-intro]) :global(body) { overflow: hidden; }
+:global(html[data-ck-intro]) :global(#ck-site-content) { visibility: hidden; }
 
 .lockup { width: 100%; padding: 0 7%; text-align: center; box-sizing: border-box; }
 .title {
