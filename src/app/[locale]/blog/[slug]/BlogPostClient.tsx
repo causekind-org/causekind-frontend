@@ -21,7 +21,14 @@ import { withHeadingIds } from "@/lib/blogToc";
 import { Search, X } from "lucide-react";
 import { blogPosts } from "../../../../data/blogData";
 import { BLOG_RELATED } from "@/data/blogRelated";
+import { BlogLiveCauses, type LiveCauseKind } from "@/components/blog/BlogLiveCauses";
 import { categoryBySlug } from "@/lib/inKindCategories";
+
+/** Posts that show the live causes they are about, at the end of the article. */
+const LIVE_CAUSES: Record<string, LiveCauseKind> = {
+  "sahas-charitable-trust-campaigns": "sahas",
+  "check-fundraisers-in-india-before-you-give": "fundraisers",
+};
 
 
 
@@ -521,6 +528,9 @@ export default function BlogPostClient({ slug, content }: BlogPostClientProps) {
               // content to show.
               dangerouslySetInnerHTML={{ __html: articleHtml }}
             />
+
+            {/* Live Sahas campaigns / fundraisers under the posts about them (hidden when none are live). */}
+            {LIVE_CAUSES[post.slug] && <BlogLiveCauses kind={LIVE_CAUSES[post.slug]} locale={locale} />}
 
             {/* Related guides: sibling posts and the matching requests page. */}
             {(relatedCategory || relatedPosts.length > 0) && (
