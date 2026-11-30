@@ -62,6 +62,14 @@ const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: 
       { name: "The ripple effect of opportunity", href: "/blog/the-ripple-effect-of-opportunity" },
     ],
   },
+  livelihood: {
+    intro: "Donate a sewing machine, hand or power tools, a food cart or a working laptop to someone who will earn a living with it. A complete, working tool matters most: include every attachment, test it once, and say clearly what it needs to run.",
+    links: [
+      { name: "Donating laptops to students", href: "/blog/donating-laptops-to-students-india" },
+      { name: "What to do with old items", href: "/blog/what-to-do-with-old-items-india" },
+      { name: "How to help an NGO without money", href: "/blog/how-to-help-ngo-without-money-india" },
+    ],
+  },
   sports: {
     intro: "Donate cricket kits, footballs, badminton sets and shoes to schools, clubs and NGOs that run sports for children. Kit in the right size and in safe condition matters most, so list the sizes clearly.",
     links: [
