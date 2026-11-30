@@ -47,10 +47,7 @@ function CardLinks({ links, withSubheads }: { links: LinkItem[]; withSubheads: b
             <li key={l.href}>
               <Link href={l.href} className={`${tile} sm:flex-col sm:items-start sm:p-4`}>
                 <span className={iconBox}><MapPin className="h-5 w-5" aria-hidden="true" /></span>
-                <span>
-                  <span className="block text-base font-bold text-stone-900 dark:text-stone-100 group-hover:text-[#b04a15] dark:group-hover:text-[#e07b3a]">{l.name}</span>
-                  <span className="block text-xs text-stone-500 dark:text-stone-400">How to give locally</span>
-                </span>
+                <span className="block text-base font-bold text-stone-900 dark:text-stone-100 group-hover:text-[#b04a15] dark:group-hover:text-[#e07b3a]">{l.name}</span>
               </Link>
             </li>
           ))}

@@ -13,7 +13,6 @@ export const BLOG_SLUGS: readonly string[] = [
   "how-to-donate-books-india",
   "monsoon-giving-most-neglected-season",
   "5-things-you-can-donate-right-now",
-  "from-clutter-to-impact",
   "how-to-donate-to-verified-ngo-online-india",
   "sahas-charitable-trust-campaigns",
   "register-your-ngo-on-causekind-india",

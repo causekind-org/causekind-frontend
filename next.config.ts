@@ -147,6 +147,9 @@ const nextConfig: NextConfig = {
       { source: "/give", destination: "/requests", permanent: true },
       // A real 308 at the edge; the /help page's permanentRedirect stays as a fallback.
       { source: "/help", destination: "/faq", permanent: true },
+      // "From Clutter to Impact" was merged into "5 Things You Can Donate Right Now" (30 Nov 2026).
+      { source: "/blog/from-clutter-to-impact", destination: "/blog/5-things-you-can-donate-right-now", permanent: true },
+      { source: "/:locale/blog/from-clutter-to-impact", destination: "/:locale/blog/5-things-you-can-donate-right-now", permanent: true },
     ];
   },
 };

@@ -20,6 +20,8 @@ export type InKindCategory = {
   name: string;
   /** URL segment only. Never sent to the backend. */
   slug: string;
+  /** Page H1 when it should say more than the name (e.g. "Donate Clothes Near You"). */
+  h1?: string;
   tagline: string;
   /** First draft intro (not shown: it repeated the lists). Kept for reference. */
   guideIntro: string;
@@ -219,7 +221,8 @@ export const IN_KIND_CATEGORIES: InKindCategory[] = [
   {
     name: "Furniture",
     slug: "furniture",
-    seoTitle: "Furniture Donation: Sofas, Beds & Chairs",
+    h1: "Donate Furniture Near You",
+    seoTitle: "Donate Furniture Near You: Sofa, Bed, Chairs",
     seoDescription: "Donate a sofa, couch, bed, dining table or chairs to verified families and NGOs near you. See current furniture requests on CauseKind.",
     tagline: "Beds, chairs, tables and storage that still have decades left.",
     guideIntro:
@@ -255,6 +258,7 @@ export const IN_KIND_CATEGORIES: InKindCategory[] = [
   {
     name: "Clothing",
     slug: "clothing",
+    h1: "Donate Clothes Near You",
     seoTitle: "Donate Old Clothes Near You in India",
     seoDescription: "Donate old clothes near you to verified people and NGOs. Clean, wearable clothes for children, women and men, handed over locally. See requests on CauseKind.",
     tagline: "Clean, wearable clothes for every age and season.",
@@ -327,6 +331,7 @@ export const IN_KIND_CATEGORIES: InKindCategory[] = [
   {
     name: "Sports",
     slug: "sports",
+    h1: "Donate Sports Equipment Near You",
     seoTitle: "Sports Equipment Donation Near You",
     seoDescription: "Donate bats, balls, bicycles, sports shoes and indoor games in playable condition directly to verified people and NGOs near you. See requests on CauseKind.",
     tagline: "Gear, cycles and fitness equipment for kids and adults.",
