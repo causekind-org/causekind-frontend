@@ -7,7 +7,7 @@
 export const BLOG_RELATED: Record<string, { category?: string; posts: string[] }> = {
   "how-to-donate-furniture-india": { category: "furniture", posts: ["what-to-do-with-old-items-india", "how-to-organise-item-donation-drive-india", "how-to-verify-ngo-before-donating-india"] },
   "how-to-donate-wheelchairs-india": { category: "medical-aid", posts: ["how-to-donate-loved-ones-belongings-india", "what-to-do-with-old-items-india", "how-to-verify-ngo-before-donating-india"] },
-  "what-to-do-with-old-items-india": { category: "household", posts: ["how-to-donate-furniture-india", "how-to-donate-kitchen-utensils-india", "complete-guide-donating-clothes-india"] },
+  "what-to-do-with-old-items-india": { category: "household", posts: ["how-to-donate-furniture-india", "where-to-donate-old-toys-india", "how-to-donate-old-shoes-india"] },
   "how-to-help-ngo-without-money-india": { posts: ["register-your-ngo-on-causekind-india", "how-to-donate-to-verified-ngo-online-india", "how-to-organise-item-donation-drive-india"] },
   "what-to-donate-each-month-india": { category: "relief", posts: ["how-to-donate-blankets-india", "monsoon-giving-most-neglected-season", "what-students-need-in-january-and-february"] },
   "how-to-donate-books-india": { category: "education", posts: ["what-students-need-in-january-and-february", "donating-laptops-to-students-india", "the-ripple-effect-of-opportunity"] },
@@ -26,4 +26,7 @@ export const BLOG_RELATED: Record<string, { category?: string; posts: string[] }
   "decoding-section-80g": { posts: ["sahas-charitable-trust-campaigns",  "how-to-donate-to-verified-ngo-online-india",  "monetary-versus-in-kind-donation-india"] },
   "how-to-verify-ngo-before-donating-india": { posts: ["how-to-donate-to-verified-ngo-online-india",  "check-fundraisers-in-india-before-you-give",  "register-your-ngo-on-causekind-india"] },
   "monetary-versus-in-kind-donation-india": { posts: ["how-to-donate-to-verified-ngo-online-india",  "sahas-charitable-trust-campaigns",  "check-fundraisers-in-india-before-you-give"] },
+  "where-to-donate-stationery-india": { category: "education", posts: ["how-to-donate-books-india",  "what-students-need-in-january-and-february",  "how-to-organise-item-donation-drive-india"] },
+  "where-to-donate-old-toys-india": { posts: ["what-to-do-with-old-items-india",  "how-to-donate-books-india",  "5-things-you-can-donate-right-now"] },
+  "how-to-donate-old-shoes-india": { category: "clothing", posts: ["complete-guide-donating-clothes-india",  "monsoon-giving-most-neglected-season",  "how-to-prepare-clothes-for-donation-india"] },
 };

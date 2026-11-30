@@ -25,6 +25,9 @@ const NEW_POSTS = [
   { slug: "sahas-charitable-trust-campaigns", keyword: "Sahas Charitable Trust", date: "2026-11-29" },
   { slug: "register-your-ngo-on-causekind-india", keyword: "register your NGO", date: "2026-11-29" },
   { slug: "check-fundraisers-in-india-before-you-give", keyword: "fundraisers in India", date: "2026-11-29" },
+  { slug: "where-to-donate-stationery-india", keyword: "where to donate stationery", date: "2026-11-30" },
+  { slug: "where-to-donate-old-toys-india", keyword: "where to donate old toys", date: "2026-11-30" },
+  { slug: "how-to-donate-old-shoes-india", keyword: "donate old shoes", date: "2026-11-30" },
 ];
 
 const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
