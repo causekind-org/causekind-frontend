@@ -73,3 +73,10 @@ export const CATEGORY_SLUGS: readonly string[] = [
   "electronics",
   "sports",
 ];
+
+/** From src/lib/cityPages.ts. */
+export const CITY_SLUGS: readonly string[] = [
+  "bangalore",
+  "mumbai",
+  "pune",
+];

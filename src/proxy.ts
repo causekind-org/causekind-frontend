@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { stagingGate } from "./stagingGate";
 import { defaultLocale, locales, type Locale } from "./i18n/config";
-import { BLOG_SLUGS, CATEGORY_SLUGS, INITIATIVE_SLUGS } from "./lib/staticSlugs";
+import { BLOG_SLUGS, CATEGORY_SLUGS, CITY_SLUGS, INITIATIVE_SLUGS } from "./lib/staticSlugs";
 
 /**
  * Marks requests from known internal/office IPs so client trackers (Meta
@@ -37,7 +37,7 @@ const NUMERIC_ID_ROUTES: Record<string, readonly string[]> = {
   fundraisers: ["donations", "my-donations", "reports"],
   drives: [],
   items: ["new"],
-  requests: ["new", "category"],
+  requests: ["new", "category", "city"],
 };
 
 /**
@@ -72,6 +72,7 @@ function isUnknownStaticSlug(pathname: string): boolean {
   if (parts.length === 3 && parts[1] === "blog") return !BLOG_SLUGS.includes(parts[2]!);
   if (parts.length === 3 && parts[1] === "initiatives") return !INITIATIVE_SLUGS.includes(parts[2]!);
   if (parts.length === 4 && parts[1] === "requests" && parts[2] === "category") return !CATEGORY_SLUGS.includes(parts[3]!);
+  if (parts.length === 4 && parts[1] === "requests" && parts[2] === "city") return !CITY_SLUGS.includes(parts[3]!);
   return false;
 }
 
