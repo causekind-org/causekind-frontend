@@ -9,17 +9,28 @@ export function OpeningIntro() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (root.dataset.ckIntro !== "on") return;
-    const element = ref.current;
+    if (!root.dataset.ckIntro) return;
     let cancelled = false;
-    const finish = () => {
-      if (!cancelled) delete root.dataset.ckIntro;
+    let secondFrame = 0;
+    let safetyTimer = 0;
+    const firstFrame = requestAnimationFrame(() => {
+      secondFrame = requestAnimationFrame(() => {
+        if (cancelled || !root.dataset.ckIntro) return;
+        // Start only after the overlay has a chance to paint, not in the head.
+        root.dataset.ckIntro = "on";
+        safetyTimer = window.setTimeout(() => { delete root.dataset.ckIntro; }, 4000);
+        const animation = ref.current?.getAnimations()[0];
+        if (animation) void animation.finished.then(() => {
+          if (!cancelled) delete root.dataset.ckIntro;
+        }, () => {});
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(firstFrame);
+      cancelAnimationFrame(secondFrame);
+      window.clearTimeout(safetyTimer);
     };
-    // CSS owns the timeline from first paint, not from hydration or page readiness.
-    // finished also resolves when hydration occurs after the sequence has ended.
-    const animation = element?.getAnimations()[0];
-    if (animation) void animation.finished.then(finish, () => {});
-    return () => { cancelled = true; };
   }, []);
 
   return (
