@@ -1,0 +1,37 @@
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+
+const row = (id: string, status: string, donorMode: string, adSource: string | null) => ({
+  id, at: "2026-11-05T10:00:00", kind: "SAHAS", campaignId: 1, towards: "Blankets", donorName: `Donor ${id}`,
+  donorEmail: `${id}@x.in`, donorPhone: "9876543210", anonymous: false, cause: 95, platformFee: 5, platformSupport: 0,
+  paid: 100, paymentId: null, adSource, adCampaign: null, adContent: null, status, donorMode, hasPan: false, wants80g: false,
+});
+
+vi.mock("@/lib/api", () => ({
+  superAdminMoney: { transactions: () => Promise.resolve([
+    row("D1", "COMPLETED", "LOGGED_IN", "meta"),
+    row("D2", "FAILED", "GUEST", null),
+    row("D3", "INITIATED", "GUEST", "instagram"),
+  ]) },
+}));
+
+import { DonationsPanel } from "./DonationsPanel";
+
+describe("DonationsPanel", () => {
+  it("lists paid, failed and unfinished payments, and filters by status and ad platform", async () => {
+    render(<DonationsPanel isDark={false} />);
+    await screen.findByText("Donor D1");
+    expect(screen.getByText("The payment failed")).toBeInTheDocument();
+    expect(screen.getByText("Started, did not pay")).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).getAllByText("Guest")).toHaveLength(2);
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "FAILED" } });
+    expect(screen.getByText("Donor D2")).toBeInTheDocument();
+    expect(screen.queryByText("Donor D1")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Ad platform"), { target: { value: "Instagram" } });
+    expect(screen.getByText("Donor D3")).toBeInTheDocument();
+    expect(screen.queryByText("Donor D2")).not.toBeInTheDocument();
+  });
+});

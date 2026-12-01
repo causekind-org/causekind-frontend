@@ -24,7 +24,7 @@ import CategoryExplorer from "@/components/CategoryExplorer";
 import "./CategoryPageClient.css";
 
 import { UiText, useUiText } from "@/components/UiText";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 /* ── Props ─────────────────────────────────────────────────────────────── */
 
@@ -96,6 +96,7 @@ const CATEGORY_GRADIENT: Record<string, string> = {
 /* ── Main Component ────────────────────────────────────────────────────── */
 
 export default function CategoryPageClient({ cat }: Props) {
+  const locale = useLocale();
   const rt = useTranslations("requestsArea");
   const ui = useUiText();
   const categoryLabel = useCategoryLabel();
@@ -191,7 +192,7 @@ export default function CategoryPageClient({ cat }: Props) {
             variants={fadeUp}
             custom={1}
           >
-            {cat.name}
+            {locale === "en" && cat.h1 ? cat.h1 : cat.name}
           </motion.h1>
 
           <motion.div variants={fadeUp} custom={2}>

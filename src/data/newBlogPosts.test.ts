@@ -21,6 +21,13 @@ const NEW_POSTS = [
   { slug: "how-to-help-ngo-without-money-india", keyword: "help an NGO without money in India", date: "2026-11-23" },
   { slug: "how-to-donate-loved-ones-belongings-india", keyword: "donate a loved one's belongings", date: "2026-11-23" },
   { slug: "what-to-do-with-old-items-india", keyword: "what to do with old items in India", date: "2026-11-23" },
+  { slug: "how-to-donate-to-verified-ngo-online-india", keyword: "donate to a verified NGO online", date: "2026-11-29" },
+  { slug: "sahas-charitable-trust-campaigns", keyword: "Sahas Charitable Trust", date: "2026-11-29" },
+  { slug: "register-your-ngo-on-causekind-india", keyword: "register your NGO", date: "2026-11-29" },
+  { slug: "check-fundraisers-in-india-before-you-give", keyword: "fundraisers in India", date: "2026-11-29" },
+  { slug: "where-to-donate-stationery-india", keyword: "where to donate stationery", date: "2026-11-30" },
+  { slug: "where-to-donate-old-toys-india", keyword: "where to donate old toys", date: "2026-11-30" },
+  { slug: "how-to-donate-old-shoes-india", keyword: "donate old shoes", date: "2026-11-30" },
 ];
 
 const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
@@ -65,7 +72,8 @@ describe("new blog posts (November 2026)", () => {
       it(`exists with the real ${date} dates`, () => {
         expect(post).toBeDefined();
         expect(post.datePublished).toBe(iso);
-        expect(post.dateModified).toBe(iso);
+        // A later edit moves dateModified on; it can never be before publishing.
+        expect(new Date(post.dateModified!).getTime()).toBeGreaterThanOrEqual(new Date(iso).getTime());
       });
 
       it("has one H1 (the page title; none in the body) and at least 6 H2", () => {
@@ -91,10 +99,10 @@ describe("new blog posts (November 2026)", () => {
         expect(post.heroAlt && post.heroAlt.length > 0).toBe(true);
       });
 
-      it("is in the sitemap (lastmod = its date) and in llms.txt", () => {
+      it("is in the sitemap (lastmod = its last update) and in llms.txt", () => {
         const entry = sitemapEntries.find((e) => e.url.endsWith(`/blog/${slug}`));
         expect(entry).toBeDefined();
-        expect(new Date(entry!.lastModified as Date).getTime()).toBe(new Date(iso).getTime());
+        expect(new Date(entry!.lastModified as Date).getTime()).toBe(new Date(post.dateModified ?? iso).getTime());
         expect(llms).toContain(`/blog/${slug}`);
       });
 

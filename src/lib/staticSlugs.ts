@@ -13,7 +13,13 @@ export const BLOG_SLUGS: readonly string[] = [
   "how-to-donate-books-india",
   "monsoon-giving-most-neglected-season",
   "5-things-you-can-donate-right-now",
-  "from-clutter-to-impact",
+  "how-to-donate-to-verified-ngo-online-india",
+  "sahas-charitable-trust-campaigns",
+  "register-your-ngo-on-causekind-india",
+  "check-fundraisers-in-india-before-you-give",
+  "where-to-donate-stationery-india",
+  "where-to-donate-old-toys-india",
+  "how-to-donate-old-shoes-india",
   "how-to-help-ngo-without-money-india",
   "decoding-section-80g",
   "the-ripple-effect-of-opportunity",
@@ -65,4 +71,16 @@ export const CATEGORY_SLUGS: readonly string[] = [
   "clothing",
   "electronics",
   "sports",
+];
+
+/** From src/lib/cityPages.ts. */
+export const CITY_SLUGS: readonly string[] = [
+  "bangalore",
+  "mumbai",
+  "pune",
+  "delhi",
+  "hyderabad",
+  "chennai",
+  "kolkata",
+  "lucknow",
 ];

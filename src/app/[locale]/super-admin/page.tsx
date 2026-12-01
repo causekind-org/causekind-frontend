@@ -29,6 +29,7 @@ import { FundraisersPanel } from "@/components/super-admin/fundraisers/Fundraise
 import { MoneyPanel } from "@/components/super-admin/MoneyPanel";
 import { MailCenterPanel } from "@/components/super-admin/MailCenterPanel";
 import { DonationDetailModal } from "@/components/super-admin/DonationDetailModal";
+import { DonationsPanel } from "@/components/super-admin/DonationsPanel";
 import { ListingDetailModal } from "@/components/super-admin/ListingDetailModal";
 import { RequestDetailModal } from "@/components/super-admin/RequestDetailModal";
 import type { SaInterventionEntity } from "@/lib/api";
@@ -674,13 +675,14 @@ export default function SuperAdminPage() {
       case "governance": return <GovernancePanel isDark={isDark} />;
       case "operations": return <OperationsPanel isDark={isDark} />;
       case "fundraisers": return <FundraisersPanel isDark={isDark} />;
-      case "money":       return <MoneyPanel isDark={isDark} />;
+      case "money":       return <MoneyPanel isDark={isDark} onOpenProfile={openUser} />;
       case "users":         return <EntityTable entity="users"         title="Users"         columns={USER_COLS}    filters={USER_FILTERS} canCreate createColumns={USER_CREATE_COLS} isDark={isDark}
                               onView={(row) => router.push(`/admin/dashboard?journeyUser=${row.id}`)}
                               onRowClick={(row) => openUser(Number(row.id))} />;
       case "campaigns":     return <EntityTable entity="campaigns"     title="Campaigns"     columns={CAMPAIGN_COLS} isDark={isDark} />;
-      case "donations":     return <EntityTable entity="donations"     title="Donations"     columns={DONATION_COLS} filters={DONATION_FILTERS} isDark={isDark} enrich={enrichDonations}
-                              onRowClick={(row) => setViewingDonation(row)} />;
+      case "donations":     return <DonationsPanel isDark={isDark} onOpenProfile={openUser}
+                              records={<EntityTable entity="donations" title="Donation records" columns={DONATION_COLS} filters={DONATION_FILTERS} isDark={isDark} enrich={enrichDonations}
+                                onRowClick={(row) => setViewingDonation(row)} />} />;
       case "item-requests": return <EntityTable entity="item-requests" title="Item Requests" columns={REQUEST_COLS}   isDark={isDark}
                               onRowClick={(row) => setViewingRequest(row)} />;
       case "item-listings": return <EntityTable entity="item-listings" title="Item Listings" columns={LISTING_COLS}   isDark={isDark}

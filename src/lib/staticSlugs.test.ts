@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { blogPosts } from "@/data/blogData";
 import { initiatives } from "@/lib/initiatives";
 import { IN_KIND_SLUGS } from "@/lib/inKindCategories";
-import { BLOG_SLUGS, CATEGORY_SLUGS, INITIATIVE_SLUGS } from "@/lib/staticSlugs";
+import { CITY_PAGES } from "@/lib/cityPages";
+import { BLOG_SLUGS, CATEGORY_SLUGS, CITY_SLUGS, INITIATIVE_SLUGS } from "@/lib/staticSlugs";
 
 const sorted = (xs: readonly string[]) => [...xs].sort();
 
@@ -21,6 +22,10 @@ describe("staticSlugs", () => {
 
   it("lists exactly the category slugs", () => {
     expect(sorted(CATEGORY_SLUGS)).toEqual(sorted(IN_KIND_SLUGS));
+  });
+
+  it("lists exactly the city slugs", () => {
+    expect(sorted(CITY_SLUGS)).toEqual(sorted(CITY_PAGES.map((c) => c.slug)));
   });
 
   it("imports nothing, so the proxy bundle carries slugs only", () => {
