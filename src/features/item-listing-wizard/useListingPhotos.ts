@@ -235,11 +235,47 @@ export function useListingPhotos(options: {
   }, [setPhotos]);
 
   /**
+   * Pulls in photos added from the phone (2026-12-02 phone handoff).
+   *
+   * <p>Appends only server rows this wizard does not already hold, matched on
+   * mediaId; it never replaces local state the way {@link hydrate} does. Skipped
+   * while a local upload is in flight: that photo's row may already exist on the
+   * server before the upload response gives it a mediaId, and appending it then
+   * would show the same photo twice.
+   */
+  const photosRef = useRef(options.photos);
+  photosRef.current = options.photos;
+  const syncNew = useCallback(async (listingId: number) => {
+    listingIdRef.current = listingId;
+    if (photosRef.current.some(p => p.status === "uploading" || p.status === "pending")) return;
+    const server = await getListingPhotos(listingId);
+    setPhotos(prev => {
+      if (prev.some(p => p.status === "uploading" || p.status === "pending")) return prev;
+      const known = new Set(prev.map(p => p.mediaId).filter((id): id is number => id != null));
+      const fresh = server
+        .filter(p => p.status !== "DELETED" && !known.has(p.id))
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map(p => ({
+          id: `media-${p.id}`,
+          status: "uploaded" as const,
+          localUrl: null,
+          remoteUrl: p.url,
+          file: null,
+          error: null,
+          mediaId: p.id,
+          moderationStatus: p.status,
+          moderationCode: p.moderationCode,
+        }));
+      return fresh.length ? [...prev, ...fresh] : prev;
+    });
+  }, [setPhotos]);
+
+  /**
    * Photos are being screened and we are still polling for the verdict: the
    * wizard holds Continue. False once polling gives up, so a stuck photo shows
    * the step's own "finish checking" error instead of an endless spinner.
    */
   const screening = pendingCount > 0 && !pollGaveUp;
 
-  return { ...kit, retryScreening, hydrate, screening };
+  return { ...kit, retryScreening, hydrate, syncNew, screening };
 }

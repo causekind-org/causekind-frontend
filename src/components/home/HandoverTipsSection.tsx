@@ -22,32 +22,32 @@ const TIPS = [
   {
     icon: EyeOff,
     title: "Your address stays private",
-    text: "Your exact address is never shown publicly. Share pickup details only after you accept an offer.",
+    text: "We never show your home address. Share pickup details only after you say yes to an offer.",
   },
   {
     icon: Ban,
-    title: "Never pay or share bank details",
-    text: "CauseKind is free. No donor or CauseKind team member will ever ask you for money or bank details. The only code at a handover is the one the donor gives you.",
+    title: "Never pay or give bank details",
+    text: "CauseKind is free. No giver and no one from our team will ever ask you for money or bank details. The only code at a handover is the one the giver gives you.",
   },
   {
     icon: HandHeart,
     title: "Accept only what you need",
-    text: "If an offered item doesn't match your need, it's okay to decline. Someone else may need it more.",
+    text: "If the thing offered is not what you need, it is okay to say no. Someone else may need it more.",
   },
   {
     icon: ScanSearch,
     title: "Check the item at handover",
-    text: "Make sure it matches what was offered before you mark it as received.",
+    text: "Make sure it is what was offered before you tap “I got it”.",
   },
   {
     icon: PackageCheck,
-    title: "Confirm once you receive",
-    text: "Marking items received keeps your request up to date and lets the donor know it reached you.",
+    title: "Say when you get it",
+    text: "Tap “I got it” so your request stays up to date and the giver knows it reached you.",
   },
   {
     icon: Undo2,
-    title: "Withdraw what you no longer need",
-    text: "If your need changes or has already been met, withdraw your request so donors can help someone else.",
+    title: "Remove what you don’t need now",
+    text: "If you don’t need it any more, remove your request so givers can help someone else.",
   },
 ] as const;
 
@@ -72,7 +72,7 @@ export function HandoverTipsSection() {
           id="handover-tips-heading"
           eyebrow="Stay safe"
           title="Receiving safely on CauseKind."
-          lede="A few simple habits that keep every handover safe and smooth."
+          lede="A few easy habits that keep every handover safe."
         /></LandingAttributes>
 
         <ul className={`${DONEE_HEADING_GAP} grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5`}>
@@ -94,7 +94,7 @@ export function HandoverTipsSection() {
 
         <div className="mt-6 sm:mt-8 rounded-2xl bg-[var(--ck-role-soft)] px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-sm font-semibold text-[var(--ck-role-on-soft)]"><LandingText>
-            Something not right with a handover? We&apos;re here to help.
+            Problem with a handover? We can help.
           </LandingText></p>
           <Link href={REPORT_HREF} className={`${DONEE_PILL_BUTTON} self-start sm:self-auto`}>
             <Flag className="w-4 h-4" aria-hidden="true" /><LandingText>

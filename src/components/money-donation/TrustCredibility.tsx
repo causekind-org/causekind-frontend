@@ -9,40 +9,40 @@ import styles from './TrustCredibility.module.css';
 
 const allocationAreas = [
   {
-    label: 'Education & Scholarships',
+    label: 'School and studies',
     mobileLabel: 'Education',
     icon: <GraduationCap className="w-5 h-5" />,
     barColor: 'from-[#f97316] to-[#c2410c]',
     iconBg: 'bg-amber-100/90 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300/50',
     widthPercent: '40%',
-    description: 'Scholarships, learning supplies, and school support for underserved students.',
+    description: 'Fees, books and school help for poor students.',
   },
   {
-    label: 'Healthcare & Medical Support',
+    label: 'Health and treatment',
     mobileLabel: 'Healthcare',
     icon: <Stethoscope className="w-5 h-5" />,
     barColor: 'from-[#f43f5e] to-[#9f1239]',
     iconBg: 'bg-rose-100/90 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-300/50',
     widthPercent: '30%',
-    description: 'Community health camps, medical aid, and wellness programs.',
+    description: 'Free health camps, medical help and care.',
   },
   {
-    label: 'Community Welfare & Relief',
+    label: 'Help in hard times',
     mobileLabel: 'Community relief',
     icon: <Home className="w-5 h-5" />,
     barColor: 'from-[#0d9488] to-[#d97706]',
     iconBg: 'bg-teal-100/90 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 border border-teal-300/50',
     widthPercent: '20%',
-    description: 'Disaster relief, nutrition support, and infrastructure development.',
+    description: 'Help after disasters, food support and building basic needs.',
   },
   {
-    label: 'Women & Youth Empowerment',
+    label: 'Women and young people',
     mobileLabel: 'Women & youth',
     icon: <Users className="w-5 h-5" />,
     barColor: 'from-[#d97706] to-[#6b21a8]',
     iconBg: 'bg-purple-100/90 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-300/50',
     widthPercent: '10%',
-    description: 'Skill-building, mentorship, and inclusion initiatives.',
+    description: 'Teaching skills, guidance and support so they can stand on their own.',
   },
 ];
 
@@ -64,25 +64,25 @@ export function TrustCredibility() {
               Trust &amp; Credibility
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground leading-tight">
-              Know how your contributions are managed.
+              See how your money is looked after.
             </h2>
           </div>
 
           <div className={styles.mobileTrustHeading}>
             <p>Sahas Charitable Trust</p>
             <h2>Trust, on record.</h2>
-            <span>Take a look at our certificates.</span>
+            <span>See our certificates.</span>
           </div>
           {/* Credentials grid */}
           <div className={`${styles.certificates} grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 mb-14`}>
             <CertificateCard
               title="12A Registration Certificate"
               mobileSummary={{ title: '12A', subtitle: 'Charitable institution' }}
-              description="Confirms our status as a charitable institution under Section 12AB of the Income Tax Act, 1961."
+              description="Shows that the government accepts us as a charity under Section 12AB of the Income Tax Act."
               icon={<Award className="w-7 h-7" />}
               benefits={[
-                'Tax exemption on income',
-                'Charitable status recognition',
+                'No income tax on the trust',
+                'Accepted as a charity',
                 'Form 10AD approved (12AB)'
               ]}
               documentUrl="/certificates/12A Approval Order_1083926425(1)_20122025.pdf"
@@ -97,10 +97,10 @@ export function TrustCredibility() {
             <CertificateCard
               title="80G Tax Exemption Certificate"
               mobileSummary={{ title: '80G', subtitle: 'Donation tax certificate' }}
-              description="Allows our donors to claim 50% tax deductions on their contributions under Section 80G(5)."
+              description="Lets you save tax on 50% of what you give, under Section 80G."
               icon={<FileText className="w-7 h-7" />}
               benefits={[
-                '50% tax deduction for donors',
+                'Save tax on 50% of your gift',
                 'Valid across India',
                 'Form 10AD approved'
               ]}
@@ -116,12 +116,12 @@ export function TrustCredibility() {
             <CertificateCard
               title="Trust Registration Certificate"
               mobileSummary={{ title: 'Trust registration', subtitle: 'Legal registration document', wide: true }}
-              description="The foundational legal document establishing Sahas Charitable Trust."
+              description="The official paper that set up Sahas Charitable Trust."
               icon={<Shield className="w-7 h-7" />}
               benefits={[
-                'Legal entity status',
-                'Operational authorization',
-                'Regulatory compliance'
+                'Legally registered',
+                'Allowed to work as a trust',
+                'Follows the rules'
               ]}
               documentUrl="/certificates/trust-registration.webp"
               imageUrl="/certificates/trust-registration.webp"
@@ -132,7 +132,7 @@ export function TrustCredibility() {
           {/* Verified badge */}
           <div className="hidden md:inline-flex items-center gap-3 px-5 py-3 rounded-full bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300/60 dark:border-amber-700/50 text-amber-950 dark:text-amber-100 text-sm font-semibold shadow-xs mb-14">
             <Shield className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            Verified Nonprofit Partner
+            Checked charity partner
           </div>
 
           <hr className="border-amber-200/60 dark:border-amber-900/40 mb-6 md:mb-14" />
@@ -148,7 +148,7 @@ export function TrustCredibility() {
           <section className={styles.mobileAllocation} aria-labelledby="mobile-allocation-heading">
             <p className={styles.eyebrow}>Your donation at work</p>
             <h3 id="mobile-allocation-heading">Where your money goes</h3>
-            <p className={styles.intro}>Your donation helps Sahas support children, families and communities.</p>
+            <p className={styles.intro}>Your donation helps Sahas support children and families.</p>
             <ul className={styles.focusList}>
               {allocationAreas.map((area) => (
                 <li key={area.label}>
@@ -173,7 +173,7 @@ export function TrustCredibility() {
                 Where your money goes
               </h3>
               <p className="text-base text-stone-600 dark:text-stone-300 leading-relaxed mb-6">
-                Sahas Charitable Trust channels contributions into direct charitable work across the following focus areas.
+                Sahas Charitable Trust uses your money for these kinds of work.
               </p>
               <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed bg-amber-50/90 dark:bg-amber-950/50 p-4 rounded-xl border border-amber-200/60 dark:border-amber-800/40">
                 Allocation is illustrative and based on the trust&apos;s stated areas of work. Audited financials and detailed breakdowns are available upon request.

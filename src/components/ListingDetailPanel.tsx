@@ -14,6 +14,7 @@ import { displayReason, missingInfoLines } from "@/lib/rejectionReason";
 import { canWithdrawListing, canDeleteListing } from "@/lib/listingActions";
 import { useTranslations } from "next-intl";
 import { UiText, useUiText } from "@/components/UiText";
+import { CategoryName } from "@/components/CategoryName";
 
 // Translation boundary (handoffs/Translation Coverage Plan.md): this panel's static
 // interface copy is translated; everything the donor typed (title, description,
@@ -336,7 +337,7 @@ export function ListingDetailPanel({ listing, match, onClose, onAction, onWithdr
             <p className="font-extrabold text-stone-900 dark:text-stone-50 text-base leading-tight truncate">{listing.title}</p>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
               <span className={`text-3xs font-bold px-2 py-0.5 rounded-full border ${meta.color}`}>{meta.label}</span>
-              {listing.category && <span className="text-3xs text-stone-400">{listing.category}{listing.subcategory ? ` · ${listing.subcategory}` : ""}</span>}
+              {listing.category && <span className="text-3xs text-stone-400"><CategoryName id={listing.category} />{listing.subcategory ? ` · ${listing.subcategory}` : ""}</span>}
               <span className="text-3xs text-stone-400">{t("qty", { count: listing.quantity })}</span>
             </div>
           </div>

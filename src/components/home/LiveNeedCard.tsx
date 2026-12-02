@@ -10,6 +10,7 @@ import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import AnimatedCategoryIcon from "@/components/AnimatedCategoryIcon";
 
 import { UiText } from "@/components/UiText";
+import { CategoryName } from "@/components/CategoryName";
 /** What one Live Board card shows. */
 export type LiveNeedCardData = {
   category: string;
@@ -75,7 +76,7 @@ export function LiveNeedCard({
             } ${visual?.text ?? "text-stone-700"}`}
           >
             <AnimatedCategoryIcon category={need.category} iconClassName="w-3.5 h-3.5" />
-            <LandingText>{need.category}</LandingText>
+            <CategoryName id={need.category} />
           </span>
 
           {need.isDrive && (
@@ -119,7 +120,7 @@ export function LiveNeedCard({
 
           <div className="flex items-center gap-2 shrink-0 font-medium">
             <span><LandingText>
-              <UiText>Qty:</UiText></LandingText>{" "}
+              <UiText>Needed:</UiText></LandingText>{" "}
               <strong className="text-stone-800 dark:text-stone-200 font-bold">
                 <LandingText>{need.quantity}</LandingText>
               </strong>
@@ -146,7 +147,7 @@ export function LiveNeedCard({
               href={viewHref}
               className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-stone-800 dark:text-stone-200 hover:underline"
             >
-              <span><LandingText><UiText>View need</UiText></LandingText></span>
+              <span><LandingText><UiText>See details</UiText></LandingText></span>
               <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </Link>
           </div>

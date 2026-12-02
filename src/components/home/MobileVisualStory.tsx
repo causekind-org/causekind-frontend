@@ -13,6 +13,7 @@ import { DonateNowButton } from "@/components/donate/DonateNowButton";
 import type { FulfilledNeedSummary, PublicItemRequest } from "@/lib/api";
 import { loginUrlFor } from "@/lib/safeRedirect";
 import styles from "./MobileVisualStory.module.css";
+import { CategoryName } from "@/components/CategoryName";
 
 const SAHAS_PHOTOS = [
   { src: "/videos/posters/impact-1.webp", alt: "Volunteers handing supplies to a woman", title: "A helping hand.", caption: "Volunteers share supplies with a community member." },
@@ -85,7 +86,7 @@ export function MobileVisualStory({ requests, fulfilledNeeds = [] }: { requests:
             {fulfilledNeeds.slice(0, 3).map(summary => (
               <li key={summary.category}>
                 <span className={styles.itemIcon}><HandHeart aria-hidden="true" /></span>
-                <div><h3><T>{summary.category}</T></h3><p>{summary.needs} <T>{summary.needs === 1 ? "need fulfilled" : "needs fulfilled"}</T></p></div>
+                <div><h3><CategoryName id={summary.category} /></h3><p>{summary.needs} <T>{summary.needs === 1 ? "need fulfilled" : "needs fulfilled"}</T></p></div>
               </li>
             ))}
           </ul>
@@ -123,7 +124,7 @@ export function MobileVisualStory({ requests, fulfilledNeeds = [] }: { requests:
                 <span className={styles.itemIcon}><Package aria-hidden="true" /></span>
                 <div>
                   <p className={styles.needTitle}><T>{need.title}</T></p>
-                  <p><T>{need.city}</T> · <T>{need.category}</T></p>
+                  <p><T>{need.city}</T> · <CategoryName id={need.category} /></p>
                   <Link className={styles.textLink} href={canGive ? (guest ? loginUrlFor(`/requests/${need.id}/offer`) : `/requests/${need.id}/offer`) : "/requests"}>
                     <T>{canGive ? "I can help" : "See needs"}</T><ArrowRight aria-hidden="true" />
                   </Link>

@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { CAMPAIGN_CATEGORY_IMAGES as CATEGORY_IMAGES } from "@/lib/campaignCategories";
+import { CategoryName } from "@/components/CategoryName";
 import "./CampaignCarousel.css";
 
 const INTERVAL = 3000; // ms between auto-slides
@@ -151,7 +152,7 @@ function HorizontalCampaignCard({
           {/* Category & City badges */}
           <div className="flex items-center gap-3 text-xs mb-4">
             <Badge className="bg-[var(--ck-home-accent,#b04a15)]/10 dark:bg-[var(--ck-home-accent,#b04a15)]/20 text-[var(--ck-home-ink,#b04a15)] dark:text-[var(--ck-home-ink,#e07b3a)] border-0 font-extrabold uppercase tracking-wider text-3xs px-3 py-1 rounded-full">
-              <TranslatedText text={campaign.category} />
+              <CategoryName id={campaign.category} />
             </Badge>
             <span className="flex items-center gap-1 text-stone-400 dark:text-stone-500 font-bold">
               <MapPin className="h-3.5 w-3.5 text-[var(--ck-home-ink,#b04a15)] dark:text-[var(--ck-home-ink,#e07b3a)]" />

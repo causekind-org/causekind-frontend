@@ -73,11 +73,11 @@ function StoryCard({ card, diwali, onDonate }: {
         {card.collectsMoney && target > 0 && (
           <>
             <span className="h-1.5 overflow-hidden rounded-full bg-white/25" role="progressbar"
-              aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${pct}% of target raised`}>
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${pct}% of goal collected`}>
               <span className="block h-full rounded-full bg-[#f4a25b]" style={{ width: `${pct}%` }} />
             </span>
             <span className="flex justify-between text-[13px] text-stone-200">
-              <span><strong className="text-white">{formatINR(raised)}</strong> <LandingText>raised of</LandingText> {formatINR(target)}</span>
+              <span><strong className="text-white">{formatINR(raised)}</strong> <LandingText>collected out of</LandingText> {formatINR(target)}</span>
               <span>{pct}%</span>
             </span>
           </>
@@ -90,7 +90,7 @@ function StoryCard({ card, diwali, onDonate }: {
         ) : (
           <Link href={`/sahas/${card.slug}`}
             className="mt-1 flex min-h-12 items-center justify-center rounded-xl bg-white text-sm font-extrabold text-stone-900 no-underline">
-            <LandingText>{card.phase === "CLOSED" ? "See delivered" : "View campaign"}</LandingText>
+            <LandingText>{card.phase === "CLOSED" ? "See what was given" : "See campaign"}</LandingText>
           </Link>
         )}
       </div>
@@ -157,21 +157,21 @@ export function HomeSahasCampaigns() {
 
       <div className="flex flex-wrap items-end justify-between gap-6" style={{ paddingInline: GUTTER }}>
         <div className="flex max-w-2xl flex-col gap-2">
-          <p className="m-0 text-xs font-black uppercase tracking-[0.2em] text-[#8e123c] dark:text-[#f4a340]">
-            <LandingText>Sahas Campaigns</LandingText>
+          <p className="m-0 text-xs font-black uppercase tracking-[0.2em] text-[var(--ck-home-ink,#b04a15)] dark:text-[var(--ck-home-highlight,#f29a65)]">
+            <LandingText>CauseKind Campaigns</LandingText>
           </p>
           <h2 id="ck-dw-campaigns-title" className="m-0 font-serif text-[32px] font-bold leading-[1.05] text-[#1c1410] sm:text-[44px] dark:text-stone-50 [&_em]:not-italic">
             {diwali ? (
-              <><LandingText>Light a diya</LandingText> <em><LandingText>for community campaigns</LandingText></em></>
+              <><LandingText>Light a diya</LandingText> <em><LandingText>for people in need</LandingText></em></>
             ) : (
-              <><LandingText>Support our</LandingText> <em><LandingText>community campaigns</LandingText></em></>
+              <><LandingText>Help people</LandingText> <em><LandingText>in your community</LandingText></em></>
             )}
           </h2>
           <p className="m-0 text-[15px] leading-relaxed text-stone-600 sm:text-base dark:text-stone-300">
             {diwali ? (
-              <LandingText>Dedicated relief, education, and festive initiatives by Sahas Charitable Trust. 100% verified causes bringing real hope and impact.</LandingText>
+              <LandingText>Food, school and festival help, run by Sahas Charitable Trust. Our team checks every cause.</LandingText>
             ) : (
-              <LandingText>Collective relief, education, and community initiatives organized with Sahas Charitable Trust. Every campaign is verified before going live.</LandingText>
+              <LandingText>Food, school and other help for people in need, run by Sahas Charitable Trust. Our team checks every campaign before anyone can see it.</LandingText>
             )}
           </p>
         </div>
@@ -203,8 +203,8 @@ export function HomeSahasCampaigns() {
         ) : (
           <Link href="/sahas" className="flex h-[460px] w-[78vw] max-w-[300px] shrink-0 flex-col justify-end gap-2 rounded-[22px] bg-[#cbbba5] p-5 no-underline sm:h-[520px] sm:w-[300px] dark:bg-zinc-800">
             {diwali && <span className="ck-dw-diya" />}
-            <span className="font-serif text-xl font-bold text-stone-900 dark:text-stone-50"><LandingText>Explore Sahas Campaigns</LandingText></span>
-            <span className="text-sm text-stone-800 dark:text-stone-300"><LandingText>Community relief and support initiatives organized by Sahas Charitable Trust.</LandingText></span>
+            <span className="font-serif text-xl font-bold text-stone-900 dark:text-stone-50"><LandingText>See CauseKind Campaigns</LandingText></span>
+            <span className="text-sm text-stone-800 dark:text-stone-300"><LandingText>Help for people in need, run by Sahas Charitable Trust.</LandingText></span>
           </Link>
         )}
       </div>

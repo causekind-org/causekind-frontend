@@ -58,7 +58,7 @@ export function OfferLocationGate({ requestId, requestTitle, onPass, onDecline }
   function proceed() {
     if (status.busy) return;
     if (status.needsConsent) { setErrors({ donorDropOffAvailable: ui("Answer the question above to continue.") }); return; }
-    if (model.latitude == null || model.longitude == null) { setErrors({ latitude: ui("Use your current location, or find it on the map, to continue.") }); return; }
+    if (model.latitude == null || model.longitude == null) { setErrors({ latitude: ui("Share your location, or pick it on the map, to continue.") }); return; }
     if (!model.pickupCity.trim()) { setErrors({ pickupCity: ui("Add your city.") }); return; }
     if (!status.ready) return;
     const passed: PassedOfferLocation = {
@@ -71,8 +71,8 @@ export function OfferLocationGate({ requestId, requestTitle, onPass, onDecline }
   }
 
   return (
-    <section className="mx-auto w-full max-w-2xl rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
-      <p className="text-2xs font-bold uppercase tracking-wider text-[var(--ck-role-accent)]"><UiText>Before you offer</UiText></p>
+    <section className="mx-auto w-full max-w-5xl rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
+      <p className="text-2xs font-bold uppercase tracking-wider text-[var(--ck-role-accent)]"><UiText>Before you give</UiText></p>
       <h1 className="mt-1 text-lg font-bold text-stone-900 sm:text-xl dark:text-stone-100" style={{ fontFamily: "var(--font-source-serif-4), serif" }}>
         <UiText>Check your location</UiText>
       </h1>
@@ -96,7 +96,7 @@ export function OfferLocationGate({ requestId, requestTitle, onPass, onDecline }
           className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--ck-role-accent)] px-5 text-sm font-bold text-white transition-colors hover:bg-[var(--ck-role-hover)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)]">
           {status.busy
             ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> <UiText>Checking location…</UiText></>
-            : <><UiText>Continue to offer</UiText> <ArrowRight className="h-4 w-4" aria-hidden /></>}
+            : <><UiText>Continue</UiText> <ArrowRight className="h-4 w-4" aria-hidden /></>}
         </button>
       </div>
     </section>

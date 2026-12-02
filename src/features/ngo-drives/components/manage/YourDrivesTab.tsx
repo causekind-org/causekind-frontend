@@ -16,6 +16,7 @@ import type { DriveOffer } from "./useNgoOffers";
 import { UiText, useUiText } from "@/components/UiText";
 import { useTranslations } from "next-intl";
 import { useDriveCopy } from "@/features/ngo-drives/driveCopy";
+import { CategoryName } from "@/components/CategoryName";
 type DriveRow = "draft" | Exclude<DriveChip, "all">;
 const CHIPS: [DriveRow | "all", string][] = [["all", "All"], ["draft", "Draft"], ["review", "In review"], ["live", "Live"], ["completed", "Drive completed"]];
 const ROWS: [DriveRow, string][] = [["draft", "Draft"], ["review", "In review"], ["live", "Live"], ["completed", "Drive completed"]];
@@ -81,7 +82,7 @@ export function YourDrivesTab({ drives, offers, loading, error, onRetry, startDr
               <li key={drive.id} data-testid="ngo-drive-card">
                 <Link href={`/ngo/drives/${drive.id}`} className="block overflow-hidden rounded-xl border border-stone-200/80 bg-white p-4 shadow-sm transition-colors hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800/50 sm:p-5">
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">{drive.category}</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-stone-500"><CategoryName id={drive.category} /></span>
                     <Badge variant="secondary" data-testid="drive-status-label" className={drive.status === "REJECTED" ? "bg-red-100 text-red-700" : "bg-ngo-100 text-ngo-800 dark:bg-ngo-900/40 dark:text-ngo-100"}>
                       {STATUS_LABEL[drive.status] ? dc(STATUS_LABEL[drive.status]) : humanize(drive.status)}
                     </Badge>

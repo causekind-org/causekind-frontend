@@ -36,6 +36,7 @@ import {
 } from "./schema";
 import "./scan.css";
 import { captureUtm, trackDonationSuccess, trackInitiateCheckout, trackScanPageView, type Utm } from "./tracking";
+import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
 
 const PHOTO = "/images/scan/scan-bg-smile.webp";
 const BRAND_COLOR = "#b04a15"; // --primary in styles.css
@@ -149,6 +150,9 @@ export function ScanDonation() {
   const otherAmount = watch("otherAmount");
   const wants80g = watch("wants80g");
   const amount = chosenAmount(preset, otherAmount);
+  // ₹2,000 or more: the 80G receipt is automatic, so the tick turns on and locks.
+  const auto80g = isAuto80g(amount);
+  useEffect(() => { if (auto80g && !wants80g) setValue("wants80g", true, { shouldValidate: true }); }, [auto80g, wants80g, setValue]);
   const tipChoice = watch("tip");
   const tip = chosenTip(tipChoice, watch("otherTip"));
 
@@ -505,9 +509,10 @@ export function ScanDonation() {
             Don&apos;t display my name publicly
           </label>
           <label htmlFor="wants80g" className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
-            <input id="wants80g" type="checkbox" {...wants80gField} className="size-5 shrink-0 accent-primary" />I want an
+            <input id="wants80g" type="checkbox" {...wants80gField} disabled={auto80g} className="size-5 shrink-0 accent-primary" />I want an
             80G tax receipt
           </label>
+          {auto80g && <p className="-mt-2 text-xs text-muted-foreground">{AUTO_80G_NOTE}</p>}
 
 
           {/* Honeypot: off-screen and out of the tab order, so only bots fill it. */}

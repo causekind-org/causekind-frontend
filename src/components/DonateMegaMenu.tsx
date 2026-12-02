@@ -11,6 +11,7 @@ import AnimatedCategoryIcon, { ICON_MOTION_PARENT_PROPS } from "./AnimatedCatego
 import { useAuth } from "@/hooks/useAuth";
 import NgoRequestsDropdown from "@/components/ngo-landing/NgoRequestsDropdown";
 import { isNgoRole } from "@/lib/isNgoRole";
+import { CategoryName } from "@/components/CategoryName";
 
 export default function DonateMegaMenu({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations();
@@ -61,8 +62,8 @@ export default function DonateMegaMenu({ onNavigate }: { onNavigate?: () => void
         <SectionHeading id="donate-mega-inkind">{t("nav.inKindDonation")}</SectionHeading>
 
         <p className="mt-1 text-xs leading-snug text-stone-500 dark:text-stone-400"><LandingText>
-          Every category has its own quiet rules — what genuinely helps, what ends
-          up thrown away, and how to prepare an item so it arrives ready to use.
+          Each type of item has simple rules: what really helps, what gets thrown
+          away, and how to get an item ready to use.
         </LandingText></p>
 
         {/* Same nine categories, same order. Tighter than before: p-2 rather
@@ -83,7 +84,7 @@ export default function DonateMegaMenu({ onNavigate }: { onNavigate?: () => void
                   </span>
                   <span className="min-w-0">
                     <span className="block text-xs font-semibold text-stone-800 dark:text-stone-100">
-                      <LandingText>{cat.name}</LandingText>
+                      <CategoryName id={cat.name} />
                     </span>
                     <span className="mt-0.5 block text-3xs leading-snug text-stone-500 dark:text-stone-400">
                       <LandingText>{cat.tagline}</LandingText>

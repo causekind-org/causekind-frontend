@@ -30,6 +30,7 @@ import { formatISTDate } from "@/lib/formatIST";
 import { UiText, useUiText } from "@/components/UiText";
 import { useTranslations } from "next-intl";
 import { useDriveCopy } from "@/features/ngo-drives/driveCopy";
+import { CategoryName } from "@/components/CategoryName";
 const humanize = (v?: string | null) => (v ? v.replaceAll("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : "");
 
 /** Status banner for every drive state the NGO can be in. */
@@ -229,7 +230,7 @@ export default function NgoDriveManagePage() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span data-testid="drive-status-badge" className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_TONE[drive.status] ?? "bg-stone-100 text-stone-800 dark:bg-zinc-800 dark:text-stone-200"}`}>{statusLabel}</span>
-                <span className="rounded-full border border-stone-200 px-3 py-1 text-xs font-semibold text-stone-700 dark:border-zinc-700 dark:text-stone-300">{drive.category}</span>
+                <span className="rounded-full border border-stone-200 px-3 py-1 text-xs font-semibold text-stone-700 dark:border-zinc-700 dark:text-stone-300"><CategoryName id={drive.category} /></span>
               </div>
               <h1 className="mt-2 break-words font-serif text-2xl font-semibold text-stone-900 dark:text-stone-50 sm:text-4xl ck-user-text">{drive.title}</h1>
               {drive.neededBy && (

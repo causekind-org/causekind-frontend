@@ -41,7 +41,7 @@ function SahasCampaign() {
       <div className="min-h-[60vh] bg-[#FBF7F2] px-4 py-16 dark:bg-zinc-950">
         <div className="mx-auto max-w-md text-center">
           <h1 className={`${serif} text-2xl`}><UiText>Campaign not found</UiText></h1>
-          <Link href="/sahas" className="mt-4 inline-block font-semibold text-[#b04a15]"><UiText>See all Sahas campaigns</UiText></Link>
+          <Link href="/sahas" className="mt-4 inline-block font-semibold text-[#b04a15]"><UiText>See all CauseKind campaigns</UiText></Link>
         </div>
       </div>
     );
@@ -72,7 +72,7 @@ function SahasCampaign() {
           <div className="flex min-w-0 flex-col gap-4">
           <div className="flex min-w-0 flex-col gap-3">
             <nav aria-label={ui("Breadcrumb")} className="text-sm text-[#6B5A4E] dark:text-stone-400">
-              <Link href="/sahas" className="text-inherit hover:underline"><UiText>Sahas Campaigns</UiText></Link> › {c.title}
+              <Link href="/sahas" className="text-inherit hover:underline"><UiText>CauseKind Campaigns</UiText></Link> › {c.title}
             </nav>
             <div className="flex flex-wrap items-center gap-2">
               <PhaseChip phase={c.phase} />

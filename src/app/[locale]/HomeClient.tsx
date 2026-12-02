@@ -64,6 +64,7 @@ import { toast } from "@/lib/toast";
 
 // ── Extracted section components ─────────────────────────────────────────────
 import { HeroSection } from "@/components/home/HeroSection";
+import { SahasInitiativeBadge } from "@/components/home/SahasInitiativeBadge";
 import { HomeSahasCampaigns } from "@/components/home/HomeSahasCampaigns";
 import { HomeFundraisers } from "@/components/home/HomeFundraisers";
 import { AboutTwoWays } from "@/components/home/AboutTwoWays";
@@ -78,6 +79,7 @@ import { DesktopStatsBar, LiveTicker } from "@/components/home/StatsBars";
 import { LiveNeedsSection } from "@/components/home/LiveNeedsSection";
 import { NgoDrivesSection } from "@/features/ngo-drives/components/NgoDrivesSection";
 import { refreshScrollTrigger } from "@/lib/gsapLoader";
+import { CategoryName } from "@/components/CategoryName";
 
 // Width/role-gated sections do not need to compile/download in every visitor's
 // initial homepage chunk. Their existing viewport/auth guards select the chunk.
@@ -323,6 +325,8 @@ export default function HomeClient({
           admin never see it. Renders null (and never fetches the video) on
           every day but 28 August 2026 IST. */}
       <RakshaBandhanIntro />
+      {/* Bottom-left "An initiative by Sahas Charitable Trust" note, home page only. */}
+      <SahasInitiativeBadge />
 
       <IndependenceDayStrip />
       <RakshaBandhanStrip />
@@ -442,7 +446,7 @@ export default function HomeClient({
                                 </div>
                                 {isFeatured && (
                                   <div className="absolute bottom-3 left-3">
-                                    <span className="text-3xs font-black text-white/80 uppercase tracking-wider bg-black/30 backdrop-blur-sm rounded-full px-2.5 py-1"><LandingText>{req.category}</LandingText></span>
+                                    <span className="text-3xs font-black text-white/80 uppercase tracking-wider bg-black/30 backdrop-blur-sm rounded-full px-2.5 py-1"><CategoryName id={req.category} /></span>
                                   </div>
                                 )}
                               </div>

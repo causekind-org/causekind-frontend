@@ -19,6 +19,7 @@ import { DeliveryDetailsDialog } from "@/features/fulfilment-history/DeliveryDet
 
 import { useTranslations } from "next-intl";
 import { UiText, useUiText } from "@/components/UiText";
+import { CategoryName } from "@/components/CategoryName";
 const CLOSED_LABEL: Record<string, string> = { CANCELLED: "Withdrawn", EXPIRED: "Expired", REJECTED: "Rejected" };
 
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -137,7 +138,7 @@ export default function DashboardHistoryPage() {
                                 {fulfilled} / {requested} {isFully ? "✓" : ""}
                               </span>
                               <span>•</span>
-                              <span><TranslatedText text={r.category} /></span>
+                              <span><CategoryName id={r.category} /></span>
                               <span>•</span>
                               <span>{dt("requestedOn", { date: shortDate(serverDate(r.createdAt).getTime()) })}</span>
                             </div>

@@ -91,56 +91,78 @@ export function useDraggableBubble({
     };
   }, [enabled, clamp]);
 
+  // The latest move/end logic, read by the window listeners below. Window
+  // listeners (not only the element's) keep the drag alive even when the
+  // browser drops pointer capture mid-gesture — that drop is what made the
+  // bubble "let go" by itself after a moment of holding (2026-12-01).
+  const moveRef = useRef<(x: number, y: number) => void>(() => {});
+  const endRef = useRef<() => void>(() => {});
+  const detachRef = useRef<() => void>(() => {});
+
+  moveRef.current = (clientX: number, clientY: number) => {
+    const origin = originRef.current;
+    if (!origin) return;
+    const dx = clientX - origin.px;
+    const dy = clientY - origin.py;
+    if (!draggedRef.current) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+      draggedRef.current = true;
+      setDragging(true);
+    }
+    setPosition(clamp({ x: origin.x + dx, y: origin.y + dy }));
+  };
+
+  endRef.current = () => {
+    if (!originRef.current) return;
+    originRef.current = null;
+    detachRef.current();
+    if (!draggedRef.current) return;
+    // The click for this same gesture is still to come. Swallow it, or the
+    // drag that just ended also opens the panel.
+    swallowClickRef.current = true;
+    setDragging(false);
+    setPosition(p => {
+      if (!p) return p;
+      const next = clamp(p);
+      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  useEffect(() => () => detachRef.current(), []);
+
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
       if (!enabled || e.button !== 0) return;
       const rect = e.currentTarget.getBoundingClientRect();
       originRef.current = { px: e.clientX, py: e.clientY, x: rect.left, y: rect.top };
       draggedRef.current = false;
-      e.currentTarget.setPointerCapture(e.pointerId);
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+
+      detachRef.current();
+      const id = e.pointerId;
+      const onMove = (ev: PointerEvent) => { if (ev.pointerId === id) moveRef.current(ev.clientX, ev.clientY); };
+      const onUp = (ev: PointerEvent) => { if (ev.pointerId === id) endRef.current(); };
+      // Stop the browser starting a native drag or a long-press menu, which
+      // would cancel the pointer and end our drag early.
+      const block = (ev: Event) => { if (originRef.current) ev.preventDefault(); };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+      window.addEventListener("dragstart", block);
+      window.addEventListener("contextmenu", block);
+      window.addEventListener("selectstart", block);
+      detachRef.current = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        window.removeEventListener("dragstart", block);
+        window.removeEventListener("contextmenu", block);
+        window.removeEventListener("selectstart", block);
+        detachRef.current = () => {};
+      };
     },
     [enabled],
-  );
-
-  const onPointerMove = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      const origin = originRef.current;
-      if (!origin) return;
-      const dx = e.clientX - origin.px;
-      const dy = e.clientY - origin.py;
-
-      if (!draggedRef.current) {
-        if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
-        draggedRef.current = true;
-        setDragging(true);
-      }
-
-      setPosition(clamp({ x: origin.x + dx, y: origin.y + dy }));
-    },
-    [clamp],
-  );
-
-  const endDrag = useCallback(
-    (e: React.PointerEvent<HTMLElement>) => {
-      if (!originRef.current) return;
-      originRef.current = null;
-      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-      if (!draggedRef.current) return;
-
-      // The click for this same gesture is still to come. Swallow it, or the
-      // drag that just ended also opens the panel.
-      swallowClickRef.current = true;
-      setDragging(false);
-      setPosition(p => {
-        if (!p) return p;
-        const next = clamp(p);
-        try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {}
-        return next;
-      });
-    },
-    [clamp, storageKey],
   );
 
   /** Wrap the button's own click handler so a finished drag does not fire it. */
@@ -161,9 +183,6 @@ export function useDraggableBubble({
     guardClick,
     handlers: {
       onPointerDown,
-      onPointerMove,
-      onPointerUp: endDrag,
-      onPointerCancel: endDrag,
     },
   };
 }

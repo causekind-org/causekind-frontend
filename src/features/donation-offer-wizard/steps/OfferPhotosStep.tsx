@@ -82,41 +82,10 @@ export function OfferPhotosStep({
     <div className="space-y-3" data-field="photos" tabIndex={-1}>
       <p className="text-xs text-stone-600 dark:text-stone-300">
         {wt("addPhotosRange", { min: MIN_OFFER_PHOTOS, max: MAX_OFFER_PHOTOS })}
-        {" "}<UiText>We only check them for things we cannot accept — everything else you tell us yourself.</UiText>
+        {" "}<UiText>We only check them for things we can&apos;t take. You tell us everything else.</UiText>
       </p>
 
-      <div className="grid grid-cols-2 gap-2">
-        <motion.button
-          type="button" {...pressProps(reduced)}
-          onClick={() => onTakePhoto ? onTakePhoto(() => cameraRef.current?.click()) : cameraRef.current?.click()}
-          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--ck-role-accent)]/30 bg-[var(--ck-role-soft)] px-3 py-2.5 text-sm font-bold text-[var(--ck-role-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)]"
-        >
-          <Camera className="h-4 w-4" aria-hidden /> <UiText>Take photo</UiText>
-        </motion.button>
-        <motion.button
-          type="button" {...pressProps(reduced)}
-          onClick={() => galleryRef.current?.click()}
-          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-bold text-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)] dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-200"
-        >
-          <ImagePlus className="h-4 w-4" aria-hidden /> <UiText>Choose photo</UiText>
-        </motion.button>
-      </div>
-
-      <input ref={cameraRef} type="file" accept={OFFER_ACCEPT_ATTR} capture="environment"
-        multiple className="sr-only" onChange={pick(cameraRef)} aria-hidden tabIndex={-1} />
-      <input ref={galleryRef} type="file" accept={OFFER_ACCEPT_ATTR}
-        multiple className="sr-only" onChange={pick(galleryRef)} aria-hidden tabIndex={-1} />
-
-      {error && (
-        <p id="photos-error" className="text-3xs font-semibold text-red-600 dark:text-red-400">{error}</p>
-      )}
-
-      {/* Below the photo controls, not beside them: photos are required and the
-          video is not, so it must not compete for the same attention. */}
-      {video && onPickVideo && onRemoveVideo && (
-        <OfferVideoField state={video} onPick={onPickVideo} onRemove={onRemoveVideo} />
-      )}
-
+      {/* Design 01 (2026-12-01): the photos first, then the buttons to add more. */}
       {photos.length > 0 && (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {photos.map((p, i) => {
@@ -164,6 +133,33 @@ export function OfferPhotosStep({
           })}
         </ul>
       )}
+      <div className="grid grid-cols-2 gap-2">
+        <motion.button
+          type="button" {...pressProps(reduced)}
+          onClick={() => onTakePhoto ? onTakePhoto(() => cameraRef.current?.click()) : cameraRef.current?.click()}
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--ck-role-accent)]/30 bg-[var(--ck-role-soft)] px-3 py-2.5 text-sm font-bold text-[var(--ck-role-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)]"
+        >
+          <Camera className="h-4 w-4" aria-hidden /> <UiText>Take photo</UiText>
+        </motion.button>
+        <motion.button
+          type="button" {...pressProps(reduced)}
+          onClick={() => galleryRef.current?.click()}
+          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-bold text-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)] dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-200"
+        >
+          <ImagePlus className="h-4 w-4" aria-hidden /> <UiText>Choose photo</UiText>
+        </motion.button>
+      </div>
+
+      <input ref={cameraRef} type="file" accept={OFFER_ACCEPT_ATTR} capture="environment"
+        multiple className="sr-only" onChange={pick(cameraRef)} aria-hidden tabIndex={-1} />
+      <input ref={galleryRef} type="file" accept={OFFER_ACCEPT_ATTR}
+        multiple className="sr-only" onChange={pick(galleryRef)} aria-hidden tabIndex={-1} />
+
+      {error && (
+        <p id="photos-error" className="text-3xs font-semibold text-red-600 dark:text-red-400">{error}</p>
+      )}
+
+
 
       {/* Screening result. aria-live so a verdict that arrives after the donor
           has moved on is still announced. */}
@@ -230,15 +226,21 @@ export function OfferPhotosStep({
         </AnimatePresence>
       </div>
 
+      {/* Design 01 (2026-12-01): its own section under the photos and their check,
+          after a divider. Photos are required and the video is not, so it must
+          not compete with them. Always shown: greyed out when video can't be used. */}
+      {video && onPickVideo && onRemoveVideo && (
+        <OfferVideoField state={video} onPick={onPickVideo} onRemove={onRemoveVideo} />
+      )}
       <details className="rounded-xl border border-stone-200 bg-white p-2.5 dark:border-zinc-800 dark:bg-zinc-900">
         <summary className="cursor-pointer text-2xs font-bold text-stone-700 dark:text-stone-200">
           <UiText>What makes a good photo?</UiText>
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-4 text-2xs text-stone-500 dark:text-stone-400">
-          <li><UiText>Daylight, or a well-lit room — no flash glare.</UiText></li>
-          <li><UiText>The whole item in frame, then a close-up of any wear or damage.</UiText></li>
-          <li><UiText>A plain background, so the item is what stands out.</UiText></li>
-          <li><UiText>Show what is included — cables, parts, the box if you still have it.</UiText></li>
+          <li><UiText>Use daylight or a bright room. No flash.</UiText></li>
+          <li><UiText>Show the whole item, then a close-up of any marks or damage.</UiText></li>
+          <li><UiText>Use a plain background so the item stands out.</UiText></li>
+          <li><UiText>Show everything that comes with it, like cables, parts or the box.</UiText></li>
         </ul>
       </details>
     </div>

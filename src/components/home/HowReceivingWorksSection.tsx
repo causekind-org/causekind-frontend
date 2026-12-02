@@ -7,10 +7,10 @@ import { PenLine, ShieldCheck, HandHeart, PackageCheck } from "lucide-react";
 import { DoneeSectionHeading, DONEE_HEADING_GAP, DONEE_SECTION } from "./DoneeSectionHeading";
 
 const STEPS = [
-  { icon: PenLine, title: "Post your need", text: "Tell us exactly what you need and how many." },
-  { icon: ShieldCheck, title: "Get verified", text: "Our team checks your details before your request goes live." },
-  { icon: HandHeart, title: "A donor offers", text: "Someone nearby offers the exact item you asked for." },
-  { icon: PackageCheck, title: "Receive and confirm", text: "Collect the item and mark it as received." },
+  { icon: PenLine, title: "Post your need", text: "Tell us what you need and how many." },
+  { icon: ShieldCheck, title: "We check it", text: "Our team checks your details. Then other people can see your request." },
+  { icon: HandHeart, title: "Someone offers", text: "A person near you offers the thing you asked for." },
+  { icon: PackageCheck, title: "Get it and say so", text: "Collect it, then tap “I got it”." },
 ] as const;
 
 /**
@@ -30,7 +30,7 @@ export function HowReceivingWorksSection() {
           id="how-receiving-works-heading"
           eyebrow="How it works"
           title="Getting help is simple."
-          lede="From posting your need to receiving it, here's what happens."
+          lede="Here is what happens, from asking to getting it."
         /></LandingAttributes>
 
         <ol className={`relative ${DONEE_HEADING_GAP} mx-auto grid grid-cols-1 gap-6 lg:grid-cols-4 lg:gap-8 max-w-xl lg:max-w-none`}>

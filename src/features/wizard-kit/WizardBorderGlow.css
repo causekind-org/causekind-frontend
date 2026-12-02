@@ -5,34 +5,32 @@
  * `.card-glow` (components/CardGlow.css), which stays hover-driven for the
  * campaign cards and is deliberately untouched.
  *
- * The colour is always the OPPOSITE of the active role theme: a donor sees the
- * cool recipient palette, a recipient sees the warm donor palette. Mapping is
- * explicit rather than a computed complementary hue — the two CauseKind
- * palettes are designed colours, and a hue rotation would land somewhere that
- * belongs to neither.
+ * The glow MATCHES the active role colour (owner, 2026-12-02): donor orange,
+ * donee blue, NGO green — the same palettes as lib/roleTheme.ts. It used to be
+ * the opposite colour (a donor saw blue), which the owner reported as wrong.
  */
 
-/* Default / public / admin — treated as donor terracotta, so the glow is cool. */
-:root {
-  --ck-wizard-glow-core: #1e3a60;
-  --ck-wizard-glow-mid: #4a7fc1;
-  --ck-wizard-glow-highlight: #7fb0e8;
-  --ck-wizard-glow-shadow: rgba(74, 127, 193, 0.42);
-}
-
+/* Default / public / admin — the public palette is donor orange. */
+:root,
 [data-ck-role-theme="donor"] {
-  --ck-wizard-glow-core: #1e3a60;
-  --ck-wizard-glow-mid: #4a7fc1;
-  --ck-wizard-glow-highlight: #7fb0e8;
-  --ck-wizard-glow-shadow: rgba(74, 127, 193, 0.42);
-}
-
-/* Recipient blue theme → warm donor palette. */
-[data-ck-role-theme="donee"] {
   --ck-wizard-glow-core: #b04a15;
   --ck-wizard-glow-mid: #e07b3a;
   --ck-wizard-glow-highlight: #f0b97a;
   --ck-wizard-glow-shadow: rgba(224, 123, 58, 0.42);
+}
+
+[data-ck-role-theme="donee"] {
+  --ck-wizard-glow-core: #1e3a60;
+  --ck-wizard-glow-mid: #4a7fc1;
+  --ck-wizard-glow-highlight: #7fb0e8;
+  --ck-wizard-glow-shadow: rgba(74, 127, 193, 0.42);
+}
+
+[data-ck-role-theme="ngo"] {
+  --ck-wizard-glow-core: #1e6b4f;
+  --ck-wizard-glow-mid: #34a578;
+  --ck-wizard-glow-highlight: #86cfae;
+  --ck-wizard-glow-shadow: rgba(52, 165, 120, 0.42);
 }
 
 /* Dark mode leans on the brighter end of each palette — the darker stops
@@ -41,18 +39,26 @@
 .dark:not([data-ck-role-theme]),
 .dark[data-ck-role-theme="donor"],
 .dark [data-ck-role-theme="donor"] {
+  --ck-wizard-glow-core: #b04a15;
+  --ck-wizard-glow-mid: #e07b3a;
+  --ck-wizard-glow-highlight: #f0b97a;
+  --ck-wizard-glow-shadow: rgba(240, 185, 122, 0.5);
+}
+
+.dark[data-ck-role-theme="donee"],
+.dark [data-ck-role-theme="donee"] {
   --ck-wizard-glow-core: #4a7fc1;
   --ck-wizard-glow-mid: #7fb0e8;
   --ck-wizard-glow-highlight: #a9cdf5;
   --ck-wizard-glow-shadow: rgba(127, 176, 232, 0.5);
 }
 
-.dark[data-ck-role-theme="donee"],
-.dark [data-ck-role-theme="donee"] {
-  --ck-wizard-glow-core: #b04a15;
-  --ck-wizard-glow-mid: #e07b3a;
-  --ck-wizard-glow-highlight: #f0b97a;
-  --ck-wizard-glow-shadow: rgba(240, 185, 122, 0.5);
+.dark[data-ck-role-theme="ngo"],
+.dark [data-ck-role-theme="ngo"] {
+  --ck-wizard-glow-core: #34a578;
+  --ck-wizard-glow-mid: #86cfae;
+  --ck-wizard-glow-highlight: #a7dec5;
+  --ck-wizard-glow-shadow: rgba(134, 207, 174, 0.5);
 }
 
 /* ── Card shell ─────────────────────────────────────────────────────────── */
@@ -185,4 +191,18 @@
   .ck-wizard-glow::before {
     display: none;
   }
+}
+
+/* MissingFieldCoach target ring (2026-12-02): the field the "Still needed" popup points at. */
+[data-ck-coach-target] {
+  outline: 3px solid var(--ck-role-accent, #b04a15);
+  outline-offset: 3px;
+  border-radius: 12px;
+  animation: ck-coach-pulse 1.4s ease-in-out 2;
+}
+@keyframes ck-coach-pulse {
+  50% { outline-offset: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ck-coach-target] { animation: none; }
 }

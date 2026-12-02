@@ -8,6 +8,7 @@ import { toast } from "@/lib/toast";
 import { IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
 import { CATEGORY_VISUALS } from "@/lib/categoryVisuals";
 import { useNgoStatus } from "./useNgoStatus";
+import { CategoryName } from "@/components/CategoryName";
 
 const DISPLAY_ORDER = [
   "Medical aid",
@@ -100,7 +101,7 @@ export function NgoCategoryPillBar() {
 
                     {/* UPPERCASE label below */}
                     <span className="max-w-full text-[0.58rem] sm:text-[0.64rem] lg:text-[0.68rem] font-bold uppercase leading-tight tracking-[0.05em] text-ngo-950 dark:text-stone-200 group-hover:text-ngo-700 dark:group-hover:text-ngo-300 transition-colors">
-                      {cat.name}
+                      <CategoryName id={cat.name} />
                     </span>
 
                     {/* Small ngo-300 underline indicator on hover */}

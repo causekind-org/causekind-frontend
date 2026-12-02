@@ -159,7 +159,7 @@ function RequestsHero() {
 
             {/* Subtitle */}
             <p className="text-white/60 text-sm sm:text-base leading-relaxed max-w-md anim-up anim-d3">
-              <UiText>Real people nearby need specific items — not cash. Browse verified requests and donate directly, no shipping fees, no middlemen.</UiText>
+              <UiText>People near you need things, not money. See checked requests and give the item in person. No delivery cost, no one in between.</UiText>
             </p>
 
             {/* Scroll cue */}

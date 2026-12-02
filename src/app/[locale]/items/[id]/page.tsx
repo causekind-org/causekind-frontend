@@ -12,6 +12,7 @@ import { ArrowLeft, Loader2, MapPin, Package, ShieldCheck, Navigation, Truck, Lo
 import { DetailPageSkeleton } from "@/components/skeletons";
 import { useDynamicTranslations, TranslatedText } from "@/hooks/useDynamicTranslation";
 import { useTranslations } from "next-intl";
+import { CategoryName } from "@/components/CategoryName";
 
 // Need-first privacy: listings are private donor inventory. This page is the
 // donor's own listing detail — there is no cross-user listing browsing anymore,
@@ -122,7 +123,7 @@ export default function ItemDetailPage() {
             {/* Badges Row */}
             <div className="flex flex-wrap items-center gap-2">
               <Badge className="bg-orange-100 dark:bg-zinc-900 text-[#b04a15] dark:text-[#ff8a65] border-0 font-bold px-3 py-1 rounded-lg">
-                <TranslatedText text={item.category} />
+                <CategoryName id={item.category} />
               </Badge>
               {item.condition && (
                 <Badge variant="outline" className="border-orange-200 dark:border-zinc-800 text-stone-600 dark:text-stone-305 font-bold px-3 py-1 rounded-lg bg-orange-50/20 dark:bg-zinc-950/20">

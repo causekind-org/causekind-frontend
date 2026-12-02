@@ -62,19 +62,22 @@ import { WizardField } from "@/features/wizard-kit/WizardField";
 import { cardVariants } from "@/features/wizard-kit/wizardMotion";
 import type { SaveStatus } from "@/features/wizard-kit/types";
 import { DoneeReviewStep } from "@/features/donee-request-wizard/steps/DoneeReviewStep";
+import { RequestMediaSection } from "@/features/donee-request-wizard/RequestMediaSection";
+import { useOfferVideo, REQUEST_VIDEO_ENDPOINTS } from "@/features/donation-offer-wizard/useOfferVideo";
 
 import { UiText, useUiText } from "@/components/UiText";
 import { useTranslations , useLocale } from "next-intl";
 import { useDocumentScreeningCopy } from "@/features/wizard-kit/documentScreeningCopy";
 import { useDoneeStepCopy } from "@/features/donee-request-wizard/doneeStepCopy";
+import { CategoryName } from "@/components/CategoryName";
 // ── Constants ────────────────────────────────────────────────────────────────
 /** Display copy for URGENCIES, translated (was a module constant). */
 function useUrgenciesCopy() {
   const ui = useUiText();
   return [
-  { value: "NORMAL", label: ui("Normal") },
-  { value: "HIGH", label: ui("High") },
-  { value: "CRITICAL", label: ui("Critical") },
+  { value: "NORMAL", label: ui("In the next few weeks"), hint: ui("It would help a lot, but we can manage for now.") },
+  { value: "HIGH", label: ui("This week"), hint: ui("Life is hard without it right now.") },
+  { value: "CRITICAL", label: ui("As soon as possible"), hint: ui("Someone's health or safety depends on it.") },
 ];
 }
 const EMERGENCY_NATURES = ["FLOOD", "FIRE", "EARTHQUAKE", "ACCIDENT", "EVICTION", "OTHER"];
@@ -512,6 +515,17 @@ function NewRequestForm() {
   // as reversing rather than as another forward push.
   const [direction, setDirection] = useState(1);
   const [draftId, setDraftId] = useState<number | null>(null);
+  // Optional request video (2026-12-02, team-only). Picking one creates the
+  // draft through ensureDraft, like the form's other uploads.
+  const videoApi = useOfferVideo(() => ensureDraft(), REQUEST_VIDEO_ENDPOINTS);
+  const videoHydratedRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (draftId == null || videoHydratedRef.current === draftId) return;
+    videoHydratedRef.current = draftId;
+    void videoApi.hydrate(draftId);
+    // videoApi is stable enough for this one-shot per draft id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftId]);
   const [saving, setSaving] = useState(false);
   // Distinct from `saving`: that is "a request is in flight", this is what the
   // donee is told. It has to survive past the request so "Saved" can linger.
@@ -934,6 +948,17 @@ function NewRequestForm() {
       if (!category) e.category = ui("Category is required");
       if (!quantity || quantity < 1) e.quantity = ui("Quantity must be at least 1");
       if (!description || description.length < 30) e.description = wt("describeMin", { count: description.length });
+      // A short video is required (owner, 2026-12-02) — only while video uploads
+      // work; the server applies the same rule on submit.
+      if (videoApi.capability?.available) {
+        const v = videoApi.video;
+        if (videoApi.busy) e.video = ui("Please wait for your video to finish uploading");
+        else if (!v || v.status === "REJECTED" || v.status === "FAILED" || v.status === "UPLOADING") {
+          e.video = v?.status === "REJECTED" || v?.status === "FAILED"
+            ? ui("This video can't be used. Please record or choose another one.")
+            : ui("Please add a short video that shows why you need this");
+        }
+      }
       if (isEmergency && !emergencyNature) e.emergencyNature = ui("Select the nature of the emergency");
     }
     if (s === "location") {
@@ -966,7 +991,7 @@ function NewRequestForm() {
           : wt("docsMissing", { count: missing.length });
       }
     }
-    if (s === "declarations") {
+    if (s === "review") {
       if (!declarations.every(Boolean)) e.declarations = ui("All declarations must be accepted");
     }
     setFieldErrors(e);
@@ -1225,7 +1250,7 @@ function NewRequestForm() {
   }
 
   async function handleSubmit() {
-    if (!validateStep("declarations")) { toast.error(ui("Please fix the highlighted fields")); return; }
+    if (!validateStep("review")) { toast.error(ui("Please fix the highlighted fields")); return; }
     if (!draftId) return;
     setSubmitting(true);
     try {
@@ -1266,17 +1291,17 @@ function NewRequestForm() {
           <span className="size-2.5 rounded-full bg-[#1e3a60] dark:bg-blue-200" aria-hidden /> <UiText>Before you start</UiText>
         </p>
         <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
-          <UiText>Your household information and identity documents are saved in your profile. New requests use a copy of those details.</UiText>{" "}
-          <UiText>Documents remain private to our admin team.</UiText>
+          <UiText>We already have your family details and ID from your profile, so you don't need to add them again.</UiText>{" "}
+          <UiText>Only our team can see your documents.</UiText>
         </p>
         <p className="mt-1.5 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-          <UiText>You can save and come back — nothing is submitted until you finish.</UiText>
+          <UiText>You can save and come back later. Nothing is sent until you finish.</UiText>
         </p>
       </div>
       <div className="grid items-start gap-5 md:grid-cols-2">
         <div className="min-w-0 space-y-5">
           <section className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-900 space-y-4" aria-labelledby="request-parameters-heading">
-            <h3 id="request-parameters-heading" className="mb-4 text-[11px] font-bold uppercase tracking-wide text-[#1e3a60] dark:text-blue-200"><UiText>1. Request Parameters</UiText></h3>
+            <h3 id="request-parameters-heading" className="mb-4 text-[11px] font-bold uppercase tracking-wide text-[#1e3a60] dark:text-blue-200"><UiText>1. What you need</UiText></h3>
             <WizardField label={ui("What do you need?")} required error={fieldErrors.title}>
         {({ id, describedBy, invalid }) => (
           <Input id={id} name="title" aria-describedby={describedBy} aria-invalid={invalid}
@@ -1286,20 +1311,20 @@ function NewRequestForm() {
       </WizardField>
 
       <div className="grid grid-cols-2 gap-4 sm:gap-5">
-        <WizardField label={ui("Category")} required error={fieldErrors.category}>
+        <WizardField label={ui("Type of item")} required error={fieldErrors.category}>
           {({ id, describedBy, invalid }) => (
             <Select value={category} onValueChange={setCategory}>
               {/* data-field on the trigger, not the Root: the trigger is the
                   focusable node, and Radix's Root renders nothing focusable. */}
               <SelectTrigger id={id} data-field="category" aria-describedby={describedBy} aria-invalid={invalid}
                 className={`h-11 ${invalid ? "border-[var(--ck-role-accent)]" : ""}`}>
-                <SelectValue placeholder={ui("Select category")} />
+                <SelectValue placeholder={ui("Pick one")} />
               </SelectTrigger>
-              <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}><CategoryName id={c} /></SelectItem>)}</SelectContent>
             </Select>
           )}
         </WizardField>
-        <WizardField label={ui("Quantity")} required error={fieldErrors.quantity}>
+        <WizardField label={ui("How many?")} required error={fieldErrors.quantity}>
           {({ id, describedBy, invalid }) => (
             <Input id={id} name="quantity" type="number" min={1} aria-describedby={describedBy} aria-invalid={invalid}
               value={quantity} onChange={(e) => setQuantity(e.target.value === "" ? "" : Number(e.target.value))} className="h-11" />
@@ -1308,12 +1333,12 @@ function NewRequestForm() {
       </div>
           </section>
           <section className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-900" aria-labelledby="impact-story-heading">
-            <h3 id="impact-story-heading" className="mb-4 text-[11px] font-bold uppercase tracking-wide text-[#1e3a60] dark:text-blue-200"><UiText>2. Impact Story</UiText></h3>
-            <WizardField label={ui("Describe your need")} required error={fieldErrors.description}
+            <h3 id="impact-story-heading" className="mb-4 text-[11px] font-bold uppercase tracking-wide text-[#1e3a60] dark:text-blue-200"><UiText>2. Why you need it</UiText></h3>
+            <WizardField label={ui("Why do you need it?")} required error={fieldErrors.description}
         hint={wt("descriptionHint", { count: description.length })}>
         {({ id, describedBy, invalid }) => (
           <Textarea id={id} name="description" rows={7} aria-describedby={describedBy} aria-invalid={invalid}
-            placeholder={ui("e.g. My father is 68 and cannot walk unassisted after a stroke last month. A wheelchair would let him move around the house safely.")}
+            placeholder={ui("e.g. My father is 68. After a stroke last month he cannot walk on his own. A wheelchair would help him move around the house safely.")}
               value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000}
               className={`placeholder:text-xs ${invalid ? "border-[var(--ck-role-accent)]" : ""}`} />
         )}
@@ -1322,15 +1347,18 @@ function NewRequestForm() {
         </div>
         <div className="min-w-0 space-y-5">
           <section className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-700 dark:bg-slate-900 space-y-4" aria-labelledby="urgency-heading">
-            <h3 id="urgency-heading" className="mb-4 text-[11px] font-bold uppercase tracking-wide text-[#1e3a60] dark:text-blue-200"><UiText>3. Urgency Classification</UiText></h3>
+            <h3 id="urgency-heading" className="mb-4 text-[11px] font-bold uppercase tracking-wide text-[#1e3a60] dark:text-blue-200"><UiText>3. How soon do you need it?</UiText></h3>
             <fieldset className="space-y-1">
-        <legend className="text-xs font-bold text-stone-700 dark:text-stone-200"><UiText>Urgency Level</UiText></legend>
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+        <legend className="sr-only"><UiText>How soon do you need it?</UiText></legend>
+        {/* Design 4 (owner pick, 2026-12-02): what each level means, in plain
+            words. Same NORMAL / HIGH / CRITICAL values as before. */}
+        <div className="flex flex-col gap-2">
           {URGENCIES.map((u) => (
             <button key={u.value} type="button" onClick={() => setUrgency(u.value)}
               aria-pressed={urgency === u.value}
-              className={`min-h-10 flex-1 rounded-md px-2 py-2 text-xs font-semibold transition-colors ${urgency === u.value ? "bg-white text-[#1e3a60] shadow-sm dark:bg-slate-700 dark:text-blue-200" : "text-slate-500 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-slate-700"}`}>
-              {u.label}
+              className={`rounded-xl px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3a60] ${urgency === u.value ? "border-2 border-[#1e3a60] bg-[#eef4fc] dark:border-blue-300 dark:bg-slate-800" : "border border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"}`}>
+              <span className="block text-sm font-bold text-stone-900 dark:text-stone-100">{u.label}</span>
+              <span className="mt-0.5 block text-xs text-stone-500 dark:text-stone-400">{u.hint}</span>
             </button>
           ))}
         </div>
@@ -1350,12 +1378,12 @@ function NewRequestForm() {
         <label className="flex items-center gap-3 cursor-pointer">
           <input type="checkbox" checked={isEmergency} onChange={(e) => setIsEmergency(e.target.checked)} className="size-4 shrink-0 accent-red-600" />
           <span className="text-xs font-medium text-red-700 dark:text-red-300 flex items-center gap-1.5">
-            <AlertTriangle className="w-4 h-4 text-red-500" /> <UiText>This is an emergency (flood, fire, accident, displacement)</UiText>
+            <AlertTriangle className="w-4 h-4 text-red-500" /> <UiText>Something terrible just happened, like a flood, fire, accident, or losing your home</UiText>
           </span>
         </label>
         {isEmergency && (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 pt-1">
-            <WizardField label={ui("Nature of emergency")} required error={fieldErrors.emergencyNature}>
+            <WizardField label={ui("What happened?")} required error={fieldErrors.emergencyNature}>
               {({ id, describedBy, invalid }) => (
                 <Select value={emergencyNature} onValueChange={setEmergencyNature}>
                   <SelectTrigger id={id} data-field="emergencyNature" aria-describedby={describedBy} aria-invalid={invalid} className="h-11">
@@ -1365,7 +1393,7 @@ function NewRequestForm() {
                 </Select>
               )}
             </WizardField>
-            <WizardField label={ui("Date of incident")}>
+            <WizardField label={ui("When did it happen?")}>
               {({ id, describedBy }) => (
                 <Input id={id} name="incidentDate" type="date" aria-describedby={describedBy}
                   value={incidentDate} onChange={(e) => setIncidentDate(e.target.value)}
@@ -1378,6 +1406,15 @@ function NewRequestForm() {
           </section>
         </div>
       </div>
+      <RequestMediaSection
+        draftId={draftId}
+        ensureDraft={ensureDraft}
+        videoRequired={!!videoApi.capability?.available}
+        videoError={fieldErrors.video}
+        video={videoApi}
+        onPickVideo={file => void videoApi.upload(file)}
+        onRemoveVideo={() => void videoApi.remove()}
+      />
     </div>
   );
 
@@ -1744,7 +1781,7 @@ function NewRequestForm() {
           />
         </div>
 
-        <div className={`relative z-10 flex-1 w-full mx-auto ${isDetailsLayout ? "max-w-[1040px] px-4 sm:px-8 lg:px-10 py-6 sm:py-8 lg:py-10" : "max-w-[860px] px-4 sm:px-10 lg:px-16 py-6 sm:py-10 lg:py-14"}`}>
+        <div className={`relative z-10 flex-1 w-full mx-auto ${isDetailsLayout ? "max-w-[1240px] px-4 sm:px-8 lg:px-10 py-6 sm:py-8 lg:py-10" : "max-w-[1240px] px-4 sm:px-8 lg:px-10 py-6 sm:py-10 lg:py-14"}`}>
 
           <div className="mb-4 hidden items-center justify-between lg:flex">
             <p className="text-2xs font-bold uppercase tracking-wider text-stone-400">
@@ -1822,7 +1859,8 @@ function NewRequestForm() {
                       onEdit={(s) => goToStep(s, -1)}
                     />
                   )}
-                  {step === "declarations" && step4}
+                  {/* Agree & send lives under the summary (merged 2026-12-02). */}
+                  {step === "review" && <div className="mt-6">{step4}</div>}
                 </div>
               </motion.section>
             </AnimatePresence>
@@ -1836,7 +1874,7 @@ function NewRequestForm() {
             it replaces: that Link navigated away without persisting anything
             typed on the open step. */}
         {step === "need-details" ? (
-          <div className="mx-auto w-full max-w-[1040px] px-4 sm:px-8 lg:px-10 pb-6">
+          <div className="mx-auto w-full max-w-[1240px] px-4 sm:px-8 lg:px-10 pb-6">
             <div className="flex items-center justify-between gap-4 border-t border-slate-200 pt-5 dark:border-slate-800">
               <button type="button" onClick={() => void retrySave()} disabled={saveStatus === "saving"} className="min-h-11 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d5a96] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                 {saveStatus === "saving" ? ui("Saving…") : ui("Save Draft")}
@@ -1845,7 +1883,7 @@ function NewRequestForm() {
             </div>
           </div>
         ) : step === "location" || step === "household-situation" ? (
-          <div className="mx-auto flex w-full max-w-[1040px] flex-wrap items-center justify-between gap-3 px-4 pb-6 sm:px-8 lg:px-10">
+          <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 pb-6 sm:px-8 lg:px-10">
             <button type="button" onClick={handleBack} disabled={saving} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d5a96] disabled:opacity-50 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><ArrowLeft className="size-4" aria-hidden />{wt("backToStep", { n: stepNumber(step) - 1 })}</button>
             <div className="flex flex-wrap gap-2">
 

@@ -20,9 +20,9 @@ const DOOR_DEEP: Record<RequestAudience, string> = { everyone: "#6e2a0a", donee:
 function useDoorCopy(): Record<RequestAudience, { title: string; kicker: string; body: string; cta: string }> {
   const ui = useUiText();
   return {
-    everyone: { title: ui("Everyone"), kicker: ui("Most people start here"), body: ui("See every verified need near you, from people and NGOs."), cta: ui("Show me everything") },
+    everyone: { title: ui("Everyone"), kicker: ui("Most people start here"), body: ui("See every checked need near you, from people and NGOs."), cta: ui("Show me everything") },
     donee: { title: ui("A person"), kicker: ui("One family at a time"), body: ui("Help one person or family with something they need."), cta: ui("Show people") },
-    ngo: { title: ui("An NGO"), kicker: ui("Reach a whole community"), body: ui("Help an organisation support the people it serves."), cta: ui("Show NGOs") },
+    ngo: { title: ui("An NGO"), kicker: ui("Reach a whole community"), body: ui("Help an NGO that helps many people."), cta: ui("Show NGOs") },
   };
 }
 
@@ -94,12 +94,12 @@ export default function AudienceDialog({
       >
         <div className="flex shrink-0 items-start justify-between gap-4 px-5 pb-4 pt-6 sm:px-10 sm:pb-6 sm:pt-9 sm:[@media(max-height:760px)]:pb-3 sm:[@media(max-height:760px)]:pt-5">
           <div className="flex min-w-0 flex-col gap-1.5 sm:gap-2.5 sm:[@media(max-height:760px)]:gap-1.5">
-            <p className="hidden text-xs font-bold uppercase tracking-[0.22em] text-[#e8a77c] sm:block"><UiText>Step into a door</UiText></p>
+            <p className="hidden text-xs font-bold uppercase tracking-[0.22em] text-[#e8a77c] sm:block"><UiText>Choose where to start</UiText></p>
             <DialogTitle className={`ck-font-heading text-[1.9rem] font-extrabold leading-none tracking-tight text-white sm:text-[3.4rem] sm:[@media(max-height:760px)]:text-[2.6rem]`}>
               <UiText>Who would you like to help?</UiText>
             </DialogTitle>
             <DialogDescription className="text-sm text-[#cbb8aa] sm:text-base">
-              <UiText>Pick what you see first. You can switch anytime from the buttons above the requests.</UiText>
+              <UiText>Pick what you want to see first. You can change it any time with the buttons above the requests.</UiText>
             </DialogDescription>
           </div>
           <DialogClose
@@ -154,7 +154,7 @@ export default function AudienceDialog({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 text-xs text-[#a8968a] sm:px-10 sm:pb-7 sm:text-sm sm:[@media(max-height:760px)]:pb-4 sm:[@media(max-height:760px)]:pt-3">
-          <span><UiText>Every request is verified before it shows. Nothing is shared until you choose to give.</UiText></span>
+          <span><UiText>We check every request before it shows. Nothing is shared until you choose to give.</UiText></span>
         </div>
       </DialogContent>
     </Dialog>

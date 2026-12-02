@@ -34,54 +34,54 @@ const TRUST_CARDS: TrustCardData[] = [
   {
     id: "donor",
     roleTitle: "FOR DONORS",
-    roleSubtitle: "Know who you are giving to",
+    roleSubtitle: "Know who you help",
     roleColor: "#B5480F",
     accentBg: "bg-[var(--ck-role-accent,#B5480F)]/10 text-[var(--ck-role-accent,#B5480F)] dark:bg-[var(--ck-role-accent,#B5480F)]/20 dark:text-[#E07A5F]",
     borderHover: "hover:border-[#B5480F]/50 hover:shadow-[#B5480F]/10",
     glowColor: "rgba(181, 72, 15, 0.15)",
     icon: Heart,
     points: [
-      "Every donee and NGO is verified before their need goes live.",
-      "You see the real need before you give.",
-      "You can report a problem at any step of the handover.",
+      "We check every person and NGO before anyone sees what they asked for.",
+      "You see what they really need before you give.",
+      "If something goes wrong, tell us any time.",
     ],
   },
   {
     id: "donee",
     roleTitle: "FOR DONEES",
-    roleSubtitle: "Receive with safety and dignity",
+    roleSubtitle: "Get help safely, with respect",
     roleColor: "#1e3a60",
     accentBg: "bg-[#1e3a60]/10 text-[#1e3a60] dark:bg-[#1e3a60]/20 dark:text-[#2EC4B6]",
     borderHover: "hover:border-[#1e3a60]/50 hover:shadow-[#1e3a60]/10",
     glowColor: "rgba(15, 122, 108, 0.15)",
     icon: HandHeart,
     points: [
-      "Your exact address is never shown publicly.",
-      "Visitors see only your first name — never your photo or phone number.",
-      "CauseKind is completely free for you, always.",
+      "We never show your home address to others.",
+      "People see only your first name. Never your photo or phone number.",
+      "CauseKind is always free for you.",
     ],
   },
   {
     id: "ngo",
     roleTitle: "FOR NGOS",
-    roleSubtitle: "Legitimate community partners",
+    roleSubtitle: "Real NGOs you can trust",
     roleColor: "#1F6B3F",
     accentBg: "bg-[#1F6B3F]/10 text-[#1F6B3F] dark:bg-[#1F6B3F]/20 dark:text-[#52B788]",
     borderHover: "hover:border-[#1F6B3F]/50 hover:shadow-[#1F6B3F]/10",
     glowColor: "rgba(31, 107, 63, 0.15)",
     icon: Building2,
     points: [
-      "Every NGO is checked with official documents before it can post.",
-      "Donors can see that your NGO passed this check.",
-      "You get a clear record of every item received.",
+      "We check every NGO’s papers before it can ask for things.",
+      "Givers can see that your NGO is checked.",
+      "You can see a list of everything you got.",
     ],
   },
 ];
 
 const TRUST_STATS = [
-  { value: "AI + admin", label: "Listing screening", color: "text-[var(--ck-role-accent,#B5480F)]" },
-  { value: "10 km", label: "Local matching radius", color: "text-[var(--ck-role-accent)]" },
-  { value: "Direct", label: "Give items directly to recipients", color: "text-stone-800 dark:text-stone-100" },
+  { value: "Checked", label: "By AI and our team", color: "text-[var(--ck-role-accent,#B5480F)]" },
+  { value: "10 km", label: "Help stays near you", color: "text-[var(--ck-role-accent)]" },
+  { value: "Direct", label: "From giver to person", color: "text-stone-800 dark:text-stone-100" },
 ];
 
 /**
@@ -107,10 +107,10 @@ function TrustSafetyMobile({ seamless = false }: { seamless?: boolean }) {
         Trust &amp; safety
       </LandingText></div>
       <h2 data-reveal-item style={stagger(1)} className={m.title}><LandingText>
-        Built on trust, </LandingText><em><LandingText>for everyone.</LandingText></em>
+        Safe for </LandingText><em><LandingText>everyone.</LandingText></em>
       </h2>
       <p data-reveal-item style={stagger(2)} className={m.lede}><LandingText>
-        Needs are reviewed before they go live, exact addresses stay private, and each handover is confirmed with a one-time code.
+        We check every request before anyone sees it. We keep home addresses private. Every handover is confirmed with a code.
       </LandingText></p>
 
       <LandingAttributes><ol className={m.stack} aria-label="Trust and safety for each role">
@@ -333,10 +333,10 @@ function TrustSafetyFull({
 
           {/* Section Heading */}
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-stone-900 dark:text-stone-100 tracking-tight"><LandingText>
-            Built on trust, for everyone.
+            Safe for everyone.
           </LandingText></h2>
           <p className="mt-1 text-xs sm:text-sm text-stone-600 dark:text-stone-400 max-w-xl mx-auto"><LandingText>
-            Needs are reviewed before they go live, exact addresses stay private, and each handover is confirmed with a one-time code.
+            We check every request before anyone sees it. We keep home addresses private. Every handover is confirmed with a code.
           </LandingText></p>
         </div>
 
@@ -405,7 +405,7 @@ function TrustSafetyFull({
 
                 {/* Card Subtle Bottom Indicator */}
                 <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800/80 flex items-center justify-between text-[11px] font-medium text-stone-600 dark:text-stone-300">
-                  <span><LandingText>Trust check</LandingText></span>
+                  <span><LandingText>Safety check</LandingText></span>
                   <span className="font-mono text-[10px] text-stone-600 dark:text-stone-300">0<LandingText>{idx + 1}</LandingText>/03</span>
                 </div>
               </div>
@@ -424,7 +424,7 @@ function TrustSafetyFull({
               <LandingText>AI + admin</LandingText>
             </div>
             <div className="text-[11px] sm:text-xs font-medium text-stone-600 dark:text-stone-400 mt-0.5"><LandingText>
-              Listing screening
+              Check every listing
             </LandingText></div>
           </div>
 
@@ -434,7 +434,7 @@ function TrustSafetyFull({
               {stat2}<LandingText> km
             </LandingText></div>
             <div className="text-[11px] sm:text-xs font-medium text-stone-600 dark:text-stone-400 mt-0.5"><LandingText>
-              Local matching radius
+              Help stays near you
             </LandingText></div>
           </div>
 
@@ -444,7 +444,7 @@ function TrustSafetyFull({
               {(typedWord && localizedWord !== "Direct" ? localizedWord : typedWord) || "\u00A0"}
             </div>
             <div className="text-[11px] sm:text-xs font-medium text-stone-600 dark:text-stone-400 mt-0.5"><LandingText>
-              Give items directly to recipients
+              Give items straight to people
             </LandingText></div>
           </div>
         </div>

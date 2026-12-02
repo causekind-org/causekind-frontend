@@ -10,6 +10,7 @@ import { ArrowLeft, Heart, Zap, Shield, ChevronRight, ChevronDown, Loader2, Refr
 import { getCampaigns, type Campaign } from "@/lib/api";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { Reveal } from "@/components/Reveal";
+import { CategoryName } from "@/components/CategoryName";
 
 const QUICK_AMOUNTS = [500, 1000, 2500, 5000];
 const TIP_PCTS = [5, 10, 15] as const;
@@ -127,7 +128,7 @@ function CampaignDropdown({
           {activeCampaign ? (
             <>
               <p className="text-xs font-bold text-stone-800 dark:text-stone-100 truncate"><TranslatedText text={activeCampaign.title} /></p>
-              <p className="text-3xs text-stone-400 font-medium"><TranslatedText text={activeCampaign.city} /> · <TranslatedText text={activeCampaign.category} /></p>
+              <p className="text-3xs text-stone-400 font-medium"><TranslatedText text={activeCampaign.city} /> · <CategoryName id={activeCampaign.category} /></p>
             </>
           ) : (
             <p className="text-sm font-medium text-stone-400 dark:text-zinc-500">{placeholder}</p>
@@ -168,7 +169,7 @@ function CampaignDropdown({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-stone-800 dark:text-stone-100 truncate"><TranslatedText text={c.title} /></p>
-                    <p className="text-3xs text-stone-400 font-medium"><TranslatedText text={c.city} /> · <TranslatedText text={c.category} /></p>
+                    <p className="text-3xs text-stone-400 font-medium"><TranslatedText text={c.city} /> · <CategoryName id={c.category} /></p>
                   </div>
                   {c.urgency === "CRITICAL" && (
                     <span className="text-4xs font-black uppercase px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-500 shrink-0">
@@ -444,7 +445,7 @@ function DonatePageInner() {
                 <div className="border-t border-orange-100 dark:border-zinc-700 pt-3">
                   <p className="text-3xs font-bold text-stone-400 uppercase tracking-wider mb-1">To</p>
                   <p className="text-sm font-bold text-stone-800 dark:text-stone-100"><TranslatedText text={activeCampaign?.title} /></p>
-                  <p className="text-xs text-stone-400 font-medium"><TranslatedText text={activeCampaign?.city} /> · <TranslatedText text={activeCampaign?.category} /></p>
+                  <p className="text-xs text-stone-400 font-medium"><TranslatedText text={activeCampaign?.city} /> · <CategoryName id={activeCampaign?.category} /></p>
                 </div>
               </div>
 

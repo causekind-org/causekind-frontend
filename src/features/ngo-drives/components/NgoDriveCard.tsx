@@ -31,6 +31,7 @@ const UNIT_LABEL = (unit?: string | null) => (unit ? unit.toLowerCase().replace(
 
 import { UiText, useUiText } from "@/components/UiText";
 import { useTranslations } from "next-intl";
+import { CategoryName } from "@/components/CategoryName";
 export type NgoDriveCardProps = {
   drive: PublicNgoDrive;
   /** Optional custom click handler or link */
@@ -204,7 +205,7 @@ export function NgoDriveCard({ drive, className = "", offers = [] }: NgoDriveCar
               } ${visual?.text ?? "text-stone-700 dark:text-stone-300"}`}
             >
               <AnimatedCategoryIcon category={drive.category} iconClassName="w-3.5 h-3.5" />
-              {drive.category}
+              <CategoryName id={drive.category} />
             </span>
           </div>
 

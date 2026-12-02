@@ -41,9 +41,9 @@ export function BlogLiveCauses({ kind, locale }: { kind: LiveCauseKind; locale: 
   const count = kind === "sahas" ? sahas.length : funds.length;
   if (!enabled || count === 0) return null;
 
-  const heading = kind === "sahas" ? "Live Sahas Charitable Trust campaigns" : "Live fundraisers on CauseKind";
+  const heading = kind === "sahas" ? "Live CauseKind campaigns" : "Live fundraisers on CauseKind";
   const allHref = kind === "sahas" ? "/sahas" : "/fundraisers";
-  const allText = kind === "sahas" ? "See all Sahas campaigns" : "See all fundraisers";
+  const allText = kind === "sahas" ? "See all CauseKind campaigns" : "See all fundraisers";
 
   return (
     <section aria-labelledby="live-causes" className="mt-12 rounded-3xl border border-[#b04a15]/15 dark:border-[#e07b3a]/20 bg-white/70 dark:bg-stone-900/60 p-5 sm:p-7 shadow-sm">

@@ -31,6 +31,7 @@ import styles from "./SupportGallery.module.css";
 import { galleryFonts } from "./fonts";
 import { useNearViewportFonts } from "@/hooks/useNearViewportFonts";
 import { PHOTOS, SLOTS, type Photo } from "./photos";
+import { CategoryName } from "@/components/CategoryName";
 
 const DEPTH_PX = { back: 2.5, mid: 5, front: 11 } as const;
 const DEPTH_SCROLL = { back: -8, mid: -18, front: -34 } as const;
@@ -311,7 +312,7 @@ function Table({
                   >
                     <Print photo={p} depth={s.depth} sizes="(min-width: 768px) 60vw, 80vw" />
                     <span className={styles.tab} aria-hidden>
-                      <span className={styles.mono}><LandingText>{p.category}</LandingText></span>
+                      <span className={styles.mono}><CategoryName id={p.category} /></span>
                       <span className={`${styles.tabCaption} ${styles.serif}`}><LandingText>{p.caption}</LandingText></span>
                     </span>
                   </button></LandingAttributes>
@@ -338,7 +339,7 @@ function Table({
           aria-label={`${activePhoto.category} — ${activePhoto.caption}`}
         >
           <p className={`${styles.cardCat} ${styles.mono}`}>
-            {two(active! + 1)} · <LandingText>{activePhoto.category}</LandingText>
+            {two(active! + 1)} · <CategoryName id={activePhoto.category} />
           </p>
           <p className={`${styles.cardCaption} ${styles.serif}`}><LandingText>{activePhoto.caption}</LandingText></p>
           {activePhoto.detail && <p className={styles.cardDetail}><LandingText>{activePhoto.detail}</LandingText></p>}
@@ -477,7 +478,7 @@ function Pile({
       <div className={styles.mCaption} aria-live="polite">
         <div key={top.id}>
           <p className={`${styles.mono} text-[11px] text-[var(--sg-accent)]`}>
-            {two(active + 1)} · <LandingText>{top.category}</LandingText>
+            {two(active + 1)} · <CategoryName id={top.category} />
           </p>
           <p className={`${styles.serif} mt-1.5 text-[1.3rem] leading-snug`}><LandingText>{top.caption}</LandingText></p>
           {top.detail && <p className="mt-1.5 text-sm leading-relaxed text-[var(--sg-ink)]"><LandingText>{top.detail}</LandingText></p>}

@@ -41,10 +41,10 @@ type CategorySpec = {
 const DEFAULTS: Record<OptionalFieldKey, FieldSpec> = {
   brand: { label: "Brand" },
   model: { label: "Model" },
-  workingStatus: { label: "Working status" },
-  dimensions: { label: "Dimensions", placeholder: "e.g. 120×60×75 cm" },
-  approximateWeight: { label: "Approximate weight", placeholder: "e.g. 12 kg" },
-  accessoriesIncluded: { label: "Accessories included" },
+  workingStatus: { label: "Does it work?" },
+  dimensions: { label: "Size", placeholder: "e.g. 120×60×75 cm" },
+  approximateWeight: { label: "About how heavy", placeholder: "e.g. 12 kg" },
+  accessoriesIncluded: { label: "What comes with it" },
 };
 
 const SIZE: FieldSpec = { label: "Size", placeholder: "e.g. M / 40 / 8–10 years", hint: "What size is it?" };
@@ -62,7 +62,7 @@ const CATEGORY_FIELDS: Record<string, CategorySpec> = {
       brand: { label: "Brand", placeholder: "e.g. Samsung" },
       model: { label: "Model", placeholder: "e.g. Galaxy A12" },
       workingStatus: DEFAULTS.workingStatus,
-      accessoriesIncluded: { label: "What's included", hint: "Charger, cable, box…" },
+      accessoriesIncluded: { label: "What comes with it", hint: "Charger, cable, box…" },
     },
   },
 
@@ -74,7 +74,7 @@ const CATEGORY_FIELDS: Record<string, CategorySpec> = {
       workingStatus: DEFAULTS.workingStatus,
       dimensions: DEFAULTS.dimensions,
       approximateWeight: DEFAULTS.approximateWeight,
-      accessoriesIncluded: { label: "What's included", hint: "Cushion, footrest, manual…" },
+      accessoriesIncluded: { label: "What comes with it", hint: "Cushion, footrest, manual…" },
     },
   },
 
@@ -96,8 +96,8 @@ const CATEGORY_FIELDS: Record<string, CategorySpec> = {
   Household: {
     show: {
       workingStatus: DEFAULTS.workingStatus,
-      dimensions: { label: "Size or dimensions", hint: "e.g. double bedsheet, 6-litre pan" },
-      accessoriesIncluded: { label: "What's included", hint: "Lids, attachments…" },
+      dimensions: { label: "Size", hint: "e.g. double bedsheet, 6-litre pan" },
+      accessoriesIncluded: { label: "What comes with it", hint: "Lids, attachments…" },
     },
   },
 
@@ -108,7 +108,7 @@ const CATEGORY_FIELDS: Record<string, CategorySpec> = {
       workingStatus: DEFAULTS.workingStatus,
       dimensions: { ...SIZE, hint: "Frame size, shoe size…" },
       approximateWeight: DEFAULTS.approximateWeight,
-      accessoriesIncluded: { label: "What's included", hint: "Pump, helmet, spare parts…" },
+      accessoriesIncluded: { label: "What comes with it", hint: "Pump, helmet, spare parts…" },
     },
   },
 

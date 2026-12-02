@@ -13,7 +13,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLocale, useTranslations } from "next-intl";
 import { FEATURES } from "@/lib/features";
 import { buildSupportGmailUrl, DEFAULT_SUPPORT_GMAIL_URL } from "@/lib/utils";
-import { useNearFooter } from "@/hooks/useNearFooter";
 import { useDraggableBubble } from "@/hooks/useDraggableBubble";
 import { RequestNudge } from "@/components/RequestNudge";
 import { scrollToTop } from "@/lib/scrollToTop";
@@ -45,7 +44,6 @@ export function MobileBottomNav() {
   const [isDragging, setIsDragging] = useState(false);
   // Shared with SiteBottomBlur, so the two bottom-anchored elements agree about
   // when the footer is near and leave/return together instead of drifting.
-  const nearFooter = useNearFooter();
   // The landing film owns the whole screen while it plays; the dock parks
   // exactly as it does near the footer.
   const immersive = useImmersiveNav();
@@ -53,7 +51,9 @@ export function MobileBottomNav() {
   // Keep their navigation available, including on locale-prefixed URLs.
   const routeWithoutLocale = pathname.replace(new RegExp(`^/${locale}(?=/|$)`), "") || "/";
   const isAuthPage = /^\/(login|register)\/?$/.test(routeWithoutLocale);
-  const parked = !isAuthPage && (nearFooter || immersive);
+  // Always visible on every page (owner, 2026-12-01): it no longer hides near the
+  // footer. Only the full-screen landing film still parks it.
+  const parked = !isAuthPage && immersive;
 
   // Centre + button — smart routing based on feature flag + role
   const centerHref = FEATURES.money
@@ -188,19 +188,11 @@ export function MobileBottomNav() {
     return { x, index };
   }
 
-  // Hidden inside super-admin, admin dashboard, and wizard flows (which have their own navigation).
-  const isWizardRoute =
-    pathname === "/items/new" ||
-    (pathname?.startsWith("/items/") && pathname?.endsWith("/edit")) ||
-    (pathname?.startsWith("/requests/") && pathname?.endsWith("/offer")) ||
-    pathname === "/donations/offer" ||
-    // The donor's give-to-a-drive form: its own sticky Continue bar is the navigation here
-    // (the dock sliding away left a gap under that bar with the form showing through).
-    isDriveGiveFormPath(pathname);
+  // Hidden only inside super-admin and the admin dashboard (their own navigation).
+  // Shown on every other page, wizards included, since 1 Dec 2026 (owner).
   if (
     pathname?.startsWith("/super-admin") ||
     pathname?.startsWith("/admin/dashboard") ||
-    isWizardRoute ||
     user?.role === "SUPER_ADMIN"
   ) return null;
 
