@@ -63,8 +63,11 @@
   position: relative;
   width: 100%;
   max-width: 1440px;
-  margin: 0 auto;
-  aspect-ratio: 16 / 10;
+  /* Extra room under the photo pile (owner, 2026-12-01): the bottom print's
+     shadow and its handwritten caption ran past the stage and were cut off by
+     the next section. Taller ratio + bottom margin give them space. */
+  margin: 0 auto clamp(1rem, 3vw, 3rem);
+  aspect-ratio: 16 / 11;
   container-type: inline-size;
   /* Own stacking context: the lifted print (z 60) and card (z 70) must not paint over the sticky navbar (z-50). */
   isolation: isolate;

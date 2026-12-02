@@ -4,6 +4,7 @@ import React from "react";
 import { Sparkles } from "lucide-react";
 import AnimatedCategoryIcon from "@/components/AnimatedCategoryIcon";
 import { ALL_REQUEST_CATEGORIES, CATEGORY_VISUALS } from "@/lib/categoryVisuals";
+import { CategoryName } from "@/components/CategoryName";
 
 export type CategoryChipsRowProps = {
   categories?: readonly string[];
@@ -86,7 +87,7 @@ export function CategoryChipsRow({
               >
                 <AnimatedCategoryIcon category={cat} iconClassName="w-3.5 h-3.5" />
               </span>
-              {cat}
+              <CategoryName id={cat} />
               {count > 0 && (
                 <span
                   className={`rounded-full px-1.5 text-3xs font-black tabular-nums ${

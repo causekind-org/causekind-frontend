@@ -172,7 +172,7 @@ export const blogPosts: BlogPost[] = [
     datePublished: "2026-11-29T00:00:00+05:30",
     dateModified: "2026-11-29T00:00:00+05:30",
     seoTitle: "Sahas Charitable Trust: Campaigns and 80G",
-    seoDescription: "Sahas Charitable Trust campaigns on CauseKind: who Sahas is, how to give items or money, and how to claim 80G on your donation.",
+    seoDescription: "CauseKind campaigns: who Sahas is, how to give items or money, and how to claim 80G on your donation.",
     readTime: "5 min read",
   },
   {

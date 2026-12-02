@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
+import { CategoryName } from "@/components/CategoryName";
 
 /**
  * The homepage's primary call to action.
@@ -46,7 +47,7 @@ export function HeroGiveCTA() {
               href={`/requests/category/${cat.slug}`}
               className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-2xs sm:text-xs font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/20 hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              {cat.name}
+              <CategoryName id={cat.name} />
             </Link>
           </li>
         ))}

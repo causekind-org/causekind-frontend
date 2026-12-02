@@ -18,6 +18,7 @@ import { ALL_REQUEST_CATEGORIES as CATEGORIES } from "@/lib/categoryVisuals";
 
 import { UiText, useUiText } from "@/components/UiText";
 import { useTranslations } from "next-intl";
+import { CategoryName } from "@/components/CategoryName";
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const CAT_ICON: Record<string, React.ElementType> = {
@@ -259,7 +260,7 @@ function DoneeHero({ myRequests, publicRequests }: { myRequests: ItemRequest[]; 
                       <PrimaryIcon className={`w-4.5 h-4.5 ${primaryTint.ic}`} />
                     </div>
                     <div className="min-w-0">
-                      <p className={`${primaryTint.ic} text-3xs font-black uppercase tracking-wider truncate`}>{primary.category}</p>
+                      <p className={`${primaryTint.ic} text-3xs font-black uppercase tracking-wider truncate`}><CategoryName id={primary.category} /></p>
                       <p className="text-white/35 text-3xs truncate">{rt("cityQtyNeeded", { city: primary.city ?? "", quantity: primary.quantity })}</p>
                     </div>
                   </div>
@@ -466,7 +467,7 @@ function CategoryStarterSection({ catCounts }: { catCounts: Record<string, numbe
                       <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-white" />
                     </div>
                     <div>
-                      <p className="text-white font-extrabold text-sm sm:text-sm leading-tight">{cat}</p>
+                      <p className="text-white font-extrabold text-sm sm:text-sm leading-tight"><CategoryName id={cat} /></p>
                       <div className="flex items-center gap-1 mt-0.5 sm:mt-1 text-white/55 text-4xs sm:text-3xs font-bold group-hover:text-white/90 transition-colors">
                         <UiText>Request this</UiText> <ArrowRight className="w-2.5 h-2.5 sm:w-3 sm:h-3 group-hover:translate-x-0.5 transition-transform" />
                       </div>
@@ -526,7 +527,7 @@ function MyRequestsSection({ requests }: { requests: ItemRequest[] }) {
                       <TranslatedText text={r.title} />
                     </p>
                     <div className="flex items-center gap-1.5 sm:gap-2 text-3xs sm:text-2xs text-stone-400 mt-0.5 flex-wrap">
-                      <span>{r.category}</span>
+                      <span><CategoryName id={r.category} /></span>
                       <span>·</span>
                       <span>{rt("qty", { quantity: r.quantity })}</span>
                       <span>·</span>

@@ -11,7 +11,7 @@ import { ErrorLine, Pill, Spinner, errorText, inr } from "./fundraisers/shared";
 
 export const KINDS: Record<SaMoneyKind, string> = {
   FUNDRAISER: "Fundraiser",
-  SAHAS: "Sahas campaign",
+  SAHAS: "CauseKind campaign",
   TRUST: "Sahas Trust donation",
   QR: "Scan QR (video)",
   CAMPAIGN: "Other campaign",

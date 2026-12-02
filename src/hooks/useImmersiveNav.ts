@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * Whether a full-screen section (the landing film) has asked the site's nav
@@ -10,10 +11,15 @@ import { useEffect, useState } from "react";
  */
 export function useImmersiveNav() {
   const [immersive, setImmersive] = useState(false);
+  const pathname = usePathname();
   useEffect(() => {
     const on = (e: Event) => setImmersive(!!(e as CustomEvent).detail);
     window.addEventListener("ck:immersive-nav", on);
     return () => window.removeEventListener("ck:immersive-nav", on);
   }, []);
+  // A new page never starts hidden (owner, 2026-12-02: "nav bar available
+  // everywhere"). If a full-screen section is left without saying "show the nav
+  // again", the header and dock would otherwise stay parked on every later page.
+  useEffect(() => { setImmersive(false); }, [pathname]);
   return immersive;
 }

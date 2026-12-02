@@ -29,17 +29,17 @@
     "confirm": "સાઇન આઉટ કરો"
   },
   "hero": {
-    "badge": "જીવનને વધુ સારું બનાવવું",
-    "eyebrow": "જીવનને વધુ સારું બનાવવું",
+    "badge": "તમારી નજીકના લોકોને મદદ",
+    "eyebrow": "તમારી નજીકના લોકોને મદદ",
     "headlineTop": "તમારી નજીક કોઈને શોધો",
     "headlineAccent": "જેને એ જ જોઈએ જે તમારી પાસે છે",
-    "subtext": "તમારા માટે વધારાની વસ્તુ કોઈ બીજા માટે આવશ્યક હોઈ શકે છે.",
+    "subtext": "જે વસ્તુ તમારે કામની નથી, તે બીજાને ખૂબ મદદ કરી શકે.",
     "donateNow": "હવે દાન કરો",
     "howWeWork": "અમે કેવી રીતે કામ કરીએ છીએ",
     "fastDistribution": "ઝડપી, અસરકારક વિતરણ",
     "localCampaign": "સ્થાનિક ઝુંબેશ",
-    "ctaBrowse": "તમારી નજીકની જરૂરિયાતો શોધો",
-    "ctaStartGiving": "હમણાં જ સાઇન અપ કરો",
+    "ctaBrowse": "નજીકની જરૂરિયાતો જુઓ",
+    "ctaStartGiving": "મફત જોડાઓ",
     "givingPrompt": "શું તમારી પાસે આપવા માટે કંઈક છે?",
     "ctaListItem": "વસ્તુ સૂચિબદ્ધ કરો",
     "ctaRequestItem": "વસ્તુની વિનંતી કરો",
@@ -54,7 +54,16 @@
     "assuranceVerifiedBody": "જાહેર બોર્ડ પર પહોંચે તે પહેલાં વિનંતીઓ તપાસવામાં આવે છે.",
     "assuranceHandoverTitle": "ટ્રૅક કરેલી સોંપણી",
     "assuranceHandoverBody": "વસ્તુ સોંપાય ત્યારે બંને પક્ષો પુષ્ટિ કરે છે.",
-    "photoAlt": "સૂર્યપ્રકાશથી ઝળહળતા પડોશમાં એક હસતો યુવાન ઉપયોગી વસ્તુઓનું બોક્સ એક વૃદ્ધ મહિલાને આપે છે."
+    "photoAlt": "સૂર્યપ્રકાશથી ઝળહળતા પડોશમાં એક હસતો યુવાન ઉપયોગી વસ્તુઓનું બોક્સ એક વૃદ્ધ મહિલાને આપે છે.",
+    "campaignFundraiser": "ફંડરેઝર",
+    "campaignSahas": "CauseKind અભિયાન",
+    "campaignCollected": "{target} માંથી <b>{raised}</b> ભેગા થયા",
+    "campaignCollectedNoTarget": "<b>{raised}</b> ભેગા થયા",
+    "campaignsSoonTitle": "અભિયાન જલ્દી શરૂ થશે",
+    "campaignsSoonBody": "નજીકના કોઈને વસ્તુ આપો, અથવા સારા કામ માટે દાન કરો.",
+    "campaignPrev": "પાછલું અભિયાન",
+    "campaignNext": "આગલું અભિયાન",
+    "campaignsLabel": "ચાલુ અભિયાન"
   },
   "stats": {
     "totalRaised": "કુલ ભંડોળ ઊભું કર્યું",
@@ -1228,9 +1237,9 @@
       "clothing": "કપડાં",
       "household": "ઘરવખરી",
       "furniture": "ફર્નિચર",
-      "medicalAid": "તબીબી સહાય",
-      "livelihood": "આજીવિકા",
-      "relief": "રાહત",
+      "medicalAid": "સારવારમાં મદદ",
+      "livelihood": "કામ અને રોજગાર",
+      "relief": "કટોકટીમાં મદદ",
       "electronics": "ઇલેક્ટ્રોનિક્સ",
       "sports": "રમતગમત"
     }
@@ -1255,12 +1264,12 @@
   },
   "trustBand": {
     "label": "CauseKind સુરક્ષિત કેમ છે",
-    "trustedTitle": "જરૂરિયાતોની ચકાસણી થાય છે",
-    "trustedBody": "દરેક વિનંતી લાઇવ થાય તે પહેલાં અમારી ટીમ તેને તપાસે છે.",
-    "impactTitle": "સીધું હાથોહાથ",
-    "impactBody": "વસ્તુઓ સીધી તમારી નજીકની વ્યક્તિ સુધી પહોંચે છે.",
-    "togetherTitle": "સોંપણીની પુષ્ટિ",
-    "togetherBody": "દરેક સોંપણીની પુષ્ટિ એક વખતના કોડ (OTP)થી થાય છે."
+    "trustedTitle": "દરેક જરૂરિયાત તપાસાય છે",
+    "trustedBody": "કોઈને દેખાય તે પહેલાં અમારી ટીમ દરેક વિનંતી તપાસે છે.",
+    "impactTitle": "હાથોહાથ અપાય છે",
+    "impactBody": "તમારી વસ્તુ સીધી તમારી નજીકના જરૂરિયાતમંદ સુધી જાય છે.",
+    "togetherTitle": "સલામત સોંપણી",
+    "togetherBody": "લેનારને એક કોડ મળે છે. વસ્તુ મળે ત્યારે તે કોડ આપે છે."
   },
   "NgoLanding": {
     "HeroStateA": {

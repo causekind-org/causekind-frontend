@@ -464,3 +464,43 @@ button.sm-panel-item {
   .sm-panel-item { transition: color 0.12s ease; }
   .sm-panel-item:hover:not(.is-active) { padding-left: 0.9em; }
 }
+
+/* Always fit the viewport (owner, 2026-12-01: "no matter what gets added").
+   The list takes whatever height is left between the header and the footer
+   and splits it equally between rows; the row count arrives as --sm-count
+   (set on the <ul> in StaggeredMenu.jsx), so text size follows both the
+   screen height AND the number of items. Add or remove a link and every row
+   resizes by itself. Rows cap at 4.75rem so a short list on a tall screen
+   doesn't balloon; the panel's overflow-y:auto stays as a last resort only
+   (e.g. a landscape phone, or an expanded NGO sub-menu). */
+.staggered-menu-panel {
+  padding-top: clamp(2.75rem, 7svh, 4.5em);
+  padding-bottom: clamp(1rem, 3svh, 1.9em);
+}
+.sm-panel-inner { gap: clamp(0.5rem, 1.6svh, 1.25rem); min-height: 0; }
+.sm-panel-list {
+  flex: 1 1 0;
+  min-height: 0;
+  /* Defined here, where --sm-count lives: a custom property resolves on the
+     element that declares it, so the panel could not see the count. */
+  --sm-reserve: 15rem; /* header + footer + panel padding, approximately */
+  --sm-row: calc((100svh - var(--sm-reserve)) / var(--sm-count, 11));
+}
+.sm-panel-itemWrap {
+  flex: 1 1 0;
+  min-height: min(2.75rem, var(--sm-row));
+  max-height: 4.75rem;
+  display: flex;
+  align-items: center;
+}
+.sm-panel-itemWrap > .sm-panel-item { width: 100%; }
+.sm-panel-item {
+  font-size: clamp(0.95rem, min(3.1svh, calc(var(--sm-row) * 0.46)), 2rem);
+  padding-top: 0.25em;
+  padding-bottom: 0.25em;
+}
+.sm-panel-itemLabel { white-space: nowrap; }
+.sm-panel-footer {
+  margin-top: 0;
+  padding-top: clamp(0.85rem, 2svh, 1.25rem);
+}

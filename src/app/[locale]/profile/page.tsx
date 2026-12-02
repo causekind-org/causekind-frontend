@@ -70,6 +70,7 @@ import { SearchableSelect, type SelectOption } from "@/components/profile/Search
 import { useTranslations } from "next-intl";
 import { PHONE_LENGTHS, getDialCode } from "@/lib/phone";
 import { isNgoRole } from "@/lib/isNgoRole";
+import { useCategoryLabel } from "@/lib/categoryLabel";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -193,6 +194,7 @@ function splitPhone(
 type EditField = "name" | "phone" | "photo" | "country" | "state" | "city";
 
 export default function ProfilePage() {
+  const categoryLabel = useCategoryLabel();
   const { user, isLoading: authLoading, updateUser } = useAuth();
   const router = useRouter();
   const t = useTranslations("profile");
@@ -708,7 +710,7 @@ export default function ProfilePage() {
     ...myRequests.map((r) => ({
       at: serverDate(r.createdAt).getTime(),
       title: `Posted "${r.title}"`,
-      detail: `${r.category} - now ${humanize(r.status)}`,
+      detail: `${categoryLabel(r.category)} - now ${humanize(r.status)}`,
       broken: ["REJECTED", "EXPIRED"].includes(r.status),
       done: ["FULFILLED", "FULLY_FULFILLED"].includes(r.status),
     })),

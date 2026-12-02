@@ -92,15 +92,18 @@ const mov = () => new File(["x"], "clip.mov", { type: "video/quicktime" });
 const recorded = () => new File(["x"], "recording-1.webm", { type: "video/webm" });
 
 describe("capability gating", () => {
-  it("renders nothing when the server says video is unavailable", () => {
-    const { container } = render(
+  it("shows a greyed-out section when the server says video is unavailable (design 01)", () => {
+    const onPick = vi.fn();
+    const { getByText, getAllByRole } = render(
       <OfferVideoField
         state={{ ...CAPABLE, capability: { available: false, maxBytes: 0, maxSeconds: 0 } }}
-        onPick={vi.fn()}
+        onPick={onPick}
         onRemove={vi.fn()}
       />,
     );
-    expect(container).toBeEmptyDOMElement();
+    expect(getByText("Video is not available right now. You can still send photos.")).toBeTruthy();
+    for (const button of getAllByRole("button")) expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(onPick).not.toHaveBeenCalled();
   });
 
   it("renders nothing while capability is still unknown", () => {

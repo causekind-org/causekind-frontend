@@ -232,7 +232,7 @@ export const StaggeredMenu = ({
         <div className="sm-panel-inner">
           {header && <div className="sm-panel-header"><LandingText>{header}</LandingText></div>}
 
-          <ul className="sm-panel-list" role="list" data-numbering={displayItemNumbering || undefined}>
+          <ul className="sm-panel-list" role="list" data-numbering={displayItemNumbering || undefined} style={{ "--sm-count": Math.max(items?.length || 1, 1) }}>
             {items && items.length ? (
               items.map((it, idx) =>
                 it.children && it.children.length > 0 ? (

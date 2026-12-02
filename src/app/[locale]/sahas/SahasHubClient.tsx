@@ -58,17 +58,17 @@ function SahasHub({ intro, outro }: { intro?: ReactNode; outro?: ReactNode }) {
     <div className="min-h-screen bg-[#FBF7F2] text-[#1F140D] dark:bg-zinc-950 dark:text-stone-100">
       <div className="flex w-full flex-col gap-5 px-4 py-8 sm:px-6 lg:px-10 lg:py-12 xl:px-16">
         <nav aria-label={ui("Breadcrumb")} className="text-sm text-[#6B5A4E] dark:text-stone-400">
-          <Link href="/" className="text-inherit hover:underline"><UiText>Home</UiText></Link> › <UiText>Sahas Campaigns</UiText>
+          <Link href="/" className="text-inherit hover:underline"><UiText>Home</UiText></Link> › <UiText>CauseKind Campaigns</UiText>
         </nav>
         <header className="grid grid-cols-1 gap-3 text-center lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end lg:gap-16 lg:border-b-2 lg:border-[#1F140D] lg:pb-7 lg:text-left dark:lg:border-stone-300">
           <div className="flex flex-col gap-2 lg:gap-3">
-            <h1 className={`${serif} order-1 m-0 text-[40px] leading-[1.05] lg:order-2 lg:text-7xl`}><UiText>Sahas Campaigns</UiText></h1>
+            <h1 className={`${serif} order-1 m-0 text-[40px] leading-[1.05] lg:order-2 lg:text-7xl`}><UiText>CauseKind Campaigns</UiText></h1>
             <span className="order-2 text-sm text-[#5c4a3d] lg:order-1 dark:text-stone-400">
               <UiText>Organised by</UiText> {SAHAS_NAME}
             </span>
           </div>
           <p className="m-0 hidden text-[15px] leading-relaxed text-[#4A3B30] lg:block dark:text-stone-300">
-            <UiText>Specific needs that Sahas is collecting for right now. Give the items on the list, and follow what was received and delivered.</UiText>
+            <UiText>Things people need right now. Give the items on the list, and see what was received and given out.</UiText>
           </p>
         </header>
 
@@ -101,7 +101,7 @@ function SahasHub({ intro, outro }: { intro?: ReactNode; outro?: ReactNode }) {
             {tab === "active" ? (
               <>
                 <b className="block text-[15px] text-[#1F140D] dark:text-stone-100"><UiText>No active campaigns</UiText></b>
-                <UiText>There&apos;s no Sahas campaign open right now. See what earlier campaigns achieved, or give to Sahas directly.</UiText>{" "}
+                <UiText>There&apos;s no CauseKind campaign open right now. See what earlier campaigns did, or give to Sahas directly.</UiText>{" "}
                 <Link href="/donate" className="font-semibold text-[#b04a15]"><UiText>Donate</UiText></Link>
               </>
             ) : tab === "upcoming" ? <UiText>No upcoming campaigns yet.</UiText> : <UiText>No completed campaigns yet.</UiText>}

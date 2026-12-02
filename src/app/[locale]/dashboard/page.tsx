@@ -82,6 +82,7 @@ type NgoDriveOfferCert = Pick<NgoDriveOfferResponse, "proofPublished" | "proofQu
 
 import { UiText, useUiText } from "@/components/UiText";
 import { useDashCopy } from "@/lib/dashboardCopy";
+import { CategoryName } from "@/components/CategoryName";
 // Once both parties accept, scheduling/confirmation/chat all live on the
 // Handover Hub page instead of inline dashboard forms.
 const HANDOVER_HUB_STATUSES = new Set([
@@ -813,7 +814,7 @@ function DoneeRequestRow({ request: r, index, onCancelled, review, matched }: { 
             <TranslatedText text={r.title} />
           </p>
           <div className="text-xs text-stone-400 mt-1 flex flex-wrap gap-2 items-center">
-            <span><TranslatedText text={r.category} /></span>
+            <span><CategoryName id={r.category} /></span>
             <span><UiText>&middot;</UiText></span>
             <span className={`font-semibold ${fulfilment.fulfilled > 0 ? "text-[var(--ck-role-accent)]" : "text-stone-600 dark:text-stone-300"}`}>
               {fulfilment.fulfilled} / {fulfilment.requested}
@@ -872,7 +873,7 @@ function CompactRequestRow({ request: r }: { request: ItemRequest }) {
       <div>
         <p className="font-bold text-sm text-stone-900 dark:text-stone-100 group-hover:text-[var(--ck-role-accent)] transition-colors"><TranslatedText text={r.title} /></p>
         <div className="flex flex-wrap gap-2 items-center text-xs text-stone-400 mt-1">
-          <span><TranslatedText text={r.category} /></span>
+          <span><CategoryName id={r.category} /></span>
           <span>•</span>
           <span>{fulfilled > 0 ? dt("slashReceived", { x: fulfilled, y: requested }) : dt("qtyIs", { qty: requested })}</span>
           <span>•</span>
@@ -2515,7 +2516,7 @@ function DoneeFulfillmentHistorySection({ requests, offers, matches }: {
                         {fulfilled} / {requested} {isFully ? "✓" : ""}
                       </span>
                       <span>•</span>
-                      <span><TranslatedText text={r.category} /></span>
+                      <span><CategoryName id={r.category} /></span>
                       <span>•</span>
                       <span>Requested {doneDate(r.createdAt)}</span>
                     </div>
@@ -4666,7 +4667,7 @@ export default function DashboardPage() {
                                       <div className="flex items-start justify-between gap-3">
                                         <div>
                                           <p className="font-bold text-sm text-stone-900 dark:text-stone-100 group-hover:text-[var(--ck-role-accent)] transition-colors"><TranslatedText text={r.title} /></p>
-                                          <p className="text-xs text-stone-500 mt-0.5"><TranslatedText text={r.category} /></p>
+                                          <p className="text-xs text-stone-500 mt-0.5"><CategoryName id={r.category} /></p>
                                         </div>
                                         <Badge variant={badge.variant} className="text-3xs whitespace-nowrap">
                                           {pl(badge.label)}

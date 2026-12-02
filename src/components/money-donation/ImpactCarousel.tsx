@@ -460,10 +460,10 @@ export function ImpactCarousel() {
           An initiative of Sahas Charitable Trust
         </div>
         <h1 className="mb-4 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:mb-6 sm:text-6xl lg:text-7xl">
-          Fund real impact. <br className="hidden sm:block" /> Shape better futures.
+          Give money. <br className="hidden sm:block" /> Change lives.
         </h1>
         <p className="mx-auto mb-6 max-w-2xl text-base leading-relaxed text-stone-600 sm:mb-8 sm:text-xl dark:text-stone-300">
-          This is the official CauseKind donation portal. 100% of your contribution goes directly to the trust to fund education, healthcare, and vital social welfare initiatives.
+          This is CauseKind’s official donation page. All of your donation goes to the trust and pays for school, health and help for families in need.
         </p>
         <button
           type="button"

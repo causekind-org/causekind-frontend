@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { PHOTO_COPY } from "@/features/wizard-kit/mediaStatusCopy";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Camera, Check, ImagePlus, Loader2, Plus, RefreshCw, Sparkles, Star, TriangleAlert, X } from "lucide-react";
@@ -10,6 +10,7 @@ import { pressProps } from "@/features/wizard-kit/wizardMotion";
 import { useTranslations } from "next-intl";
 import { photoStatusCopy, approvedCount, photoView } from "../photoStatusCopy";
 import type { WizardPhoto } from "../wizardModel";
+import { brightenImage, measureImage, qualityTip, type PhotoQuality } from "../photoQuality";
 import type { OfferVideoState } from "@/features/donation-offer-wizard/useOfferVideo";
 import { OfferVideoField } from "@/features/donation-offer-wizard/steps/OfferVideoField";
 
@@ -23,7 +24,7 @@ import { OfferVideoField } from "@/features/donation-offer-wizard/steps/OfferVid
  */
 export function PhotosStep({
   photos, error, aiState, prohibited, onAddFiles, onRetryPhoto, onRemovePhoto, onMakeMain, onRetryScreening, onReanalyze,
-  video, onPickVideo, onRemoveVideo,
+  video, onPickVideo, onRemoveVideo, phoneHandoff,
 }: {
   photos: WizardPhoto[];
   error?: string;
@@ -44,6 +45,8 @@ export function PhotosStep({
   video?: OfferVideoState;
   onPickVideo?: (file: File) => void;
   onRemoveVideo?: () => void;
+  /** Desktop-only "use your phone camera" panel (2026-12-02). */
+  phoneHandoff?: ReactNode;
 }) {
   const t = useTranslations();
   const reduced = !!useReducedMotion();
@@ -51,6 +54,50 @@ export function PhotosStep({
   const fileRef = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const atLimit = photos.length >= MAX_PHOTOS;
+
+  // ── Live photo coach (Phase 2, 2026-12-02) ──────────────────────────────
+  // Measured once per photo from its local preview, keyed by the photo's stable
+  // id so the verdict survives the preview URL being revoked after upload.
+  const [quality, setQuality] = useState<Record<string, PhotoQuality | null>>({});
+  /** A ready brightened copy for each photo measured as too dark. */
+  const [brighter, setBrighter] = useState<Record<string, File>>({});
+  /** The photo a Retake will replace, if any. */
+  const [replaceId, setReplaceId] = useState<string | null>(null);
+
+  /**
+   * Must keep one identity across renders. CameraCaptureDialog restarts the
+   * camera whenever its onOpenChange changes (it is a dependency of its
+   * open/close effect), and this step re-renders every few seconds while photos
+   * are screened — an inline arrow here made the camera restart in a loop.
+   */
+  const onCameraOpenChange = useCallback((open: boolean) => {
+    setCameraOpen(open);
+    if (!open) setTimeout(() => setReplaceId(null), 0);
+  }, []);
+
+  const measure = (photo: WizardPhoto, img: HTMLImageElement) => {
+    if (!photo.localUrl || photo.id in quality) return;
+    const q = measureImage(img);
+    setQuality(prev => ({ ...prev, [photo.id]: q }));
+    if (q?.dark) {
+      void brightenImage(img, q.brightness, photo.file?.name ?? "listing-photo.jpg").then(file => {
+        if (file) setBrighter(prev => ({ ...prev, [photo.id]: file }));
+      });
+    }
+  };
+
+  /** Adds new files, first removing the photo being retaken. */
+  const addOrReplace = (files: File[]) => {
+    if (replaceId) {
+      onRemovePhoto(replaceId);
+      setReplaceId(null);
+    }
+    onAddFiles(files);
+  };
+
+  const flagged = photos
+    .map((photo, i) => ({ photo, i, tip: qualityTip(quality[photo.id]) }))
+    .filter(f => f.tip && f.photo.status !== "failed");
 
   const empty = photos.length === 0;
   const ringDeg = Math.min(1, approved / MIN_PHOTOS) * 360;
@@ -87,8 +134,8 @@ export function PhotosStep({
           {t("listingWizard.photo.progress", { approved, required: MIN_PHOTOS })}
         </p>
         <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-          Add {MIN_PHOTOS}–{MAX_PHOTOS} clear photos. We use them to fill in the details for you — you
-          can change anything we get wrong.
+          Add {MIN_PHOTOS} to {MAX_PHOTOS} clear photos. We use them to fill in the form for you. You
+          can change anything later.
         </p>
       </div>
 
@@ -123,7 +170,7 @@ export function PhotosStep({
         onChange={e => {
           const files = Array.from(e.target.files ?? []);
           e.target.value = ""; // allow re-picking the same file after a removal
-          if (files.length) onAddFiles(files);
+          if (files.length) addOrReplace(files);
         }}
       />
 
@@ -152,8 +199,24 @@ export function PhotosStep({
                 >
                   <div className="aspect-square w-full lg:aspect-auto lg:h-full">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {src && <img src={src} alt={`Item photo ${i + 1}`} className="h-full w-full object-cover" />}
+                    {src && <img src={src} alt={`Item photo ${i + 1}`} onLoad={e => measure(photo, e.currentTarget)} className="h-full w-full object-cover" />}
                   </div>
+
+                  {/* Coach verdict, top right. Advice only — the server decides. */}
+                  {quality[photo.id] && photo.status !== "failed" && (
+                    <span
+                      className={`absolute right-1 top-1 rounded-full px-1.5 py-0.5 text-4xs font-black uppercase ${
+                        qualityTip(quality[photo.id])
+                          ? "bg-amber-100 text-amber-900"
+                          : "bg-emerald-100 text-emerald-900"
+                      }`}
+                    >
+                      {quality[photo.id]!.dark ? "Too dark"
+                        : quality[photo.id]!.bright ? "Too bright"
+                        : quality[photo.id]!.blurry ? "Blurry?"
+                        : "Looks good"}
+                    </span>
+                  )}
 
                   {photo.status === "uploading" && (
                     <div className="absolute inset-0 grid place-items-center bg-black/35">
@@ -340,7 +403,7 @@ export function PhotosStep({
                 className="flex aspect-square lg:aspect-auto h-auto lg:h-full w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/40 p-2 text-sm font-bold text-stone-500 hover:border-[var(--ck-role-accent)]/40 hover:text-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)] dark:border-zinc-800 dark:bg-zinc-900/30">
                 <Plus className="h-5 w-5" aria-hidden />
                 {photos.length < MIN_PHOTOS
-                  ? `Up to ${MAX_PHOTOS - MIN_PHOTOS} more (optional)`
+                  ? `You can add ${MAX_PHOTOS - MIN_PHOTOS} more (optional)`
                   : `Add more (${MAX_PHOTOS - photos.length} left)`}
               </button>
             </li>
@@ -349,6 +412,46 @@ export function PhotosStep({
 
       {error && <p role="alert" className="text-2xs font-semibold text-red-600 dark:text-red-400">{error}</p>}
 
+      {/* Photo coach: one card per photo that could be better, with a fix. */}
+      {flagged.length > 0 && (
+        <ul className="space-y-2" aria-live="polite">
+          {flagged.map(({ photo, i, tip }) => (
+            <li key={photo.id} className="rounded-xl border border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+              <p className="text-2xs font-bold text-amber-900 dark:text-amber-200">Photo {i + 1}: {tip}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setReplaceId(photo.id); setCameraOpen(true); }}
+                  className="flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--ck-role-accent)] px-4 text-2xs font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)]"
+                >
+                  <Camera className="h-3.5 w-3.5" aria-hidden /> Retake
+                </button>
+                {brighter[photo.id] && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const file = brighter[photo.id];
+                      onRemovePhoto(photo.id);
+                      onAddFiles([file]);
+                    }}
+                    className="flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-400 bg-white px-4 text-2xs font-bold text-stone-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)] dark:bg-zinc-900 dark:text-stone-100"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden /> Brighten it for me
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setQuality(prev => ({ ...prev, [photo.id]: null }))}
+                  className="min-h-11 rounded-xl px-3 text-2xs font-bold text-stone-600 underline underline-offset-2 dark:text-stone-300"
+                >
+                  Keep it
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {/* Below the photo controls, not beside them: photos are required and the
           video is not, so it must not compete for the same attention. The field
           is shared with the offer wizard — same states, same copy, same
@@ -356,6 +459,8 @@ export function PhotosStep({
       {video && onPickVideo && onRemoveVideo && (
         <OfferVideoField state={video} onPick={onPickVideo} onRemove={onRemoveVideo} />
       )}
+
+      {phoneHandoff}
 
       {/* AI status — never blocks the form. */}
       {(aiState.running || aiState.note || aiState.canReanalyze) && (
@@ -368,16 +473,16 @@ export function PhotosStep({
               <p className="text-2xs font-semibold text-stone-700 dark:text-stone-200" aria-live="polite">
                 {aiState.running
                   ? "Reading your photos…"
-                  : aiState.note ?? "Details filled in from your photos — review them as you go."}
+                  : aiState.note ?? "We filled in the details from your photos. You can check them on the next page."}
               </p>
-              <p className="mt-0.5 text-2xs text-stone-400">You can keep filling the form while this runs.</p>
+              <p className="mt-0.5 text-2xs text-stone-400">You can keep going while we read your photos.</p>
               {aiState.canReanalyze && !aiState.running && (
                 <button
                   type="button"
                   onClick={onReanalyze}
                   className="mt-1.5 flex min-h-[32px] items-center gap-1 text-2xs font-bold text-[var(--ck-role-accent)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)]"
                 >
-                  <RefreshCw className="h-3 w-3" aria-hidden /> Re-analyse photos
+                  <RefreshCw className="h-3 w-3" aria-hidden /> Read my photos again
                 </button>
               )}
             </div>
@@ -388,7 +493,7 @@ export function PhotosStep({
       {prohibited && (
         <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
           <p className="flex items-center gap-1.5 text-2xs font-black uppercase tracking-wide text-amber-800 dark:text-amber-300">
-            <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> Check this item is allowed
+            <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> Is this item allowed?
           </p>
           {/*
             Advisory, and now honestly labelled as such.
@@ -409,8 +514,8 @@ export function PhotosStep({
             {t(prohibited.code
               ? (PHOTO_COPY.reasons[prohibited.code] ?? PHOTO_COPY.genericReason)
               : PHOTO_COPY.genericReason)}{" "}
-            Each photo is checked separately — anything that can&apos;t be accepted is
-            marked on the photo itself.
+            We check each photo on its own. If one can&apos;t be used, we mark it on
+            the photo.
           </p>
         </div>
       )}
@@ -420,24 +525,24 @@ export function PhotosStep({
           What makes a good photo?
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-4 text-2xs text-stone-500 dark:text-stone-400">
-          <li>Natural light, plain background.</li>
-          <li>One photo of the whole item, one of any damage.</li>
-          <li>Include labels or model numbers if there are any.</li>
-          <li>No people, faces or personal documents in frame.</li>
+          <li>Take it in daylight, on a plain background.</li>
+          <li>One photo of the whole item. One of any damage.</li>
+          <li>Show any label or model number.</li>
+          <li>Keep people, faces and papers out of the photo.</li>
         </ul>
       </details>
 
       <CameraCaptureDialog
         open={cameraOpen}
-        onOpenChange={setCameraOpen}
+        onOpenChange={onCameraOpenChange}
         // Rear camera: you photograph an object, not yourself. Mirroring follows
         // from that automatically — a mirrored item photo shows every label,
         // model number and serial back to front.
         facingMode="environment"
         title="Photograph the item"
-        instructions="Fill the frame with the item. Natural light, plain background."
+        instructions="Fill the photo with the item. Use daylight and a plain background."
         filenamePrefix="listing-photo"
-        onCapture={file => onAddFiles([file])}
+        onCapture={file => addOrReplace([file])}
         // The dialog's own fallback when the camera cannot start — closes it and
         // opens the file picker, so a permission denial is never a dead end.
         onChoosePhoto={() => { setCameraOpen(false); fileRef.current?.click(); }}
@@ -458,7 +563,7 @@ export function PhotosStep({
         <div>
           <p className="text-base font-black text-stone-800 dark:text-stone-100">Photos approved</p>
           <p className="text-xs text-stone-500 dark:text-stone-400">
-            {approved >= MIN_PHOTOS ? "Ready — you can continue." : `${MIN_PHOTOS} needed to continue`}
+            {approved >= MIN_PHOTOS ? "All set. You can go on." : `You need ${MIN_PHOTOS} to go on`}
           </p>
         </div>
       </div>
@@ -466,10 +571,10 @@ export function PhotosStep({
       <div className="space-y-3">
         <p className="text-2xs font-black uppercase tracking-[0.12em] text-[var(--ck-role-accent)]">What makes a good photo</p>
         {[
-          "Natural light, plain background.",
-          "One photo of the whole item, one of any damage.",
-          "Include labels or model numbers if there are any.",
-          "No people, faces or personal documents in frame.",
+          "Take it in daylight, on a plain background.",
+          "One photo of the whole item. One of any damage.",
+          "Show any label or model number.",
+          "Keep people, faces and papers out of the photo.",
         ].map(tip => (
           <p key={tip} className="flex items-start gap-2 text-sm leading-snug text-stone-700 dark:text-stone-300">
             <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" strokeWidth={2.5} aria-hidden />

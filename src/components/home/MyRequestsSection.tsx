@@ -13,6 +13,7 @@ import { requestBucket } from "@/lib/dashboardFilters";
 import { getRequestFulfilment } from "@/lib/requestFulfilment";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { DoneeSectionHeading, DONEE_CARD, DONEE_HEADING_GAP, DONEE_PILL_BUTTON, DONEE_SECTION } from "./DoneeSectionHeading";
+import { CategoryName } from "@/components/CategoryName";
 
 /** Where the donee's full list of their own requests lives. */
 const ALL_REQUESTS_HREF = "/dashboard#requests";
@@ -29,16 +30,16 @@ const DONE = "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-em
  * and the dashboard always agree on what state a request is in.
  */
 function statusBadge(r: ItemRequest): Badge {
-  if (r.status === "PUBLICATION_CONSENT_REQUIRED") return { label: "Action needed", cls: SOLID };
+  if (r.status === "PUBLICATION_CONSENT_REQUIRED") return { label: "Needs you", cls: SOLID };
   switch (requestBucket(r)) {
     case "drafts": return { label: "Draft", cls: NEUTRAL };
-    case "review": return { label: "Pending verification", cls: NEUTRAL };
-    case "open": return { label: "Live", cls: SOFT };
-    case "matched": return { label: "Offer received", cls: SOLID };
-    case "partial": return { label: "Partly received", cls: SOFT };
-    case "completed": return { label: "Fulfilled", cls: DONE };
+    case "review": return { label: "Being checked", cls: NEUTRAL };
+    case "open": return { label: "Open", cls: SOFT };
+    case "matched": return { label: "Someone offered", cls: SOLID };
+    case "partial": return { label: "Got some", cls: SOFT };
+    case "completed": return { label: "Done", cls: DONE };
     default:
-      if (r.status === "REJECTED") return { label: "Not approved", cls: NEUTRAL };
+      if (r.status === "REJECTED") return { label: "Not accepted", cls: NEUTRAL };
       if (r.status === "EXPIRED") return { label: "Expired", cls: NEUTRAL };
       if (r.status === "CANCELLED") return { label: "Withdrawn", cls: NEUTRAL };
       return { label: "Closed", cls: NEUTRAL };
@@ -74,7 +75,7 @@ function RequestCard({ r }: { r: ItemRequest }) {
       >
         <div className="flex items-start justify-between gap-3">
           <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-3xs font-black uppercase tracking-wider ${SOFT}`}>
-            <LandingText>{r.category}</LandingText>
+            <CategoryName id={r.category} />
           </span>
           <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-3xs font-bold ${badge.cls}`}>
             <LandingText>{badge.label}</LandingText>
@@ -106,7 +107,7 @@ function RequestCard({ r }: { r: ItemRequest }) {
                 <div className="h-full rounded-full bg-[var(--ck-role-accent)] transition-[width] duration-500" style={{ width: `${pct}%` }} />
               </div></LandingAttributes>
               <p className="mt-1.5 text-xs font-semibold text-stone-500 dark:text-stone-400">
-                <LandingText>{f.fulfilled}</LandingText><LandingText> of </LandingText><LandingText>{f.requested}</LandingText><LandingText> received
+                <LandingText>{f.fulfilled}</LandingText><LandingText> of </LandingText><LandingText>{f.requested}</LandingText><LandingText> got
               </LandingText></p>
             </>
           )}
@@ -172,8 +173,8 @@ export function MyRequestsSection() {
         <LandingAttributes><DoneeSectionHeading
           id="my-requests-heading"
           eyebrow="My requests"
-          title="Your requests at a glance."
-          lede="Track every need you've posted and see what's on its way."
+          title="Your requests."
+          lede="See everything you asked for, and what is coming."
         /></LandingAttributes>
 
         <div className={DONEE_HEADING_GAP}>
@@ -204,7 +205,7 @@ export function MyRequestsSection() {
               </LandingText></p>
               <NewRequestLink href="/requests/new" className={`${DONEE_PILL_BUTTON} mt-5`}>
                 <Plus className="w-4 h-4" aria-hidden="true" /><LandingText>
-                Post your first need
+                Ask for something
               </LandingText></NewRequestLink>
             </div>
           ) : (
@@ -228,7 +229,7 @@ export function MyRequestsSection() {
             </Link>
             <NewRequestLink href="/requests/new" className={DONEE_PILL_BUTTON}>
               <Plus className="w-4 h-4" aria-hidden="true" /><LandingText>
-              Post a new need
+              Ask for something new
             </LandingText></NewRequestLink>
           </div>
         )}

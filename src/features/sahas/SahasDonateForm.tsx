@@ -11,6 +11,7 @@ import { PageSkeleton } from "@/components/skeletons";
 import { SAHAS_NAME, formatDate, serif } from "@/features/sahas/sahasUi";
 import { SahasThankYou, type SahasDocs } from "@/features/sahas/SahasThankYou";
 import { loadRazorpayCheckout } from "@/lib/razorpayLoader";
+import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
 
 const MIN = 1;
 const PRESETS = [101, 251, 501, 1001, 2001, 5001];
@@ -58,7 +59,7 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   const [tip, setTip] = useState(30);
   const [customTip, setCustomTip] = useState<string | null>(null);
   const [anonymous, setAnonymous] = useState(false);
-  const [wants80g, setWants80g] = useState(false);
+  const [wants80gTick, setWants80g] = useState(false);
   const [pan, setPan] = useState("");
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
@@ -100,6 +101,9 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   const c = data.card;
   const remaining = Math.max(0, (c.targetAmount ?? 0) - (c.amountRaised ?? 0));
   const value = Number(amount);
+  // ₹2,000 or more: the 80G receipt is automatic, so PAN and address are needed.
+  const auto80g = isAuto80g(value);
+  const wants80g = auto80g || wants80gTick;
   const fee = Math.round(value * FEE_PERCENT) / 100;
   const valid = Number.isFinite(value) && value >= MIN && value <= remaining;
   const nameOk = name.trim().length >= 2;
@@ -242,7 +246,8 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /> <UiText>Don&apos;t show my name publicly</UiText></label>
     </section>}
     {step === 2 && <section className={box}>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={wants80g} onChange={(e) => setWants80g(e.target.checked)} /> <UiText>I want an 80G receipt</UiText></label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={wants80g} disabled={auto80g} onChange={(e) => setWants80g(e.target.checked)} /> <UiText>I want an 80G receipt</UiText></label>
+      {auto80g && <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>{AUTO_80G_NOTE}</UiText></p>}
       {!wants80g && <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>You&apos;ll get a donation certificate. Tick this only if you want an 80G receipt; it needs your PAN and address.</UiText></p>}
       {wants80g && <div className={`flex flex-col gap-3 ${onClose ? "rounded-xl bg-[#FBF7F2] p-3.5 dark:bg-zinc-900" : ""}`}>
       <label className="flex flex-col gap-1.5 text-sm font-semibold">PAN<input className={`${field} uppercase`} value={pan} maxLength={10} placeholder="ABCDE1234F" onChange={(e) => setPan(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} /></label>

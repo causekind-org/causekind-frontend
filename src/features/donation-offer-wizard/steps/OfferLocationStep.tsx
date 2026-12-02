@@ -1,5 +1,6 @@
 "use client";
 
+import { DistanceMeter } from "./DistanceMeter";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { CheckCircle2, Loader2, LocateFixed, MapPin, Navigation, TriangleAlert } from "lucide-react";
@@ -108,7 +109,7 @@ export function OfferLocationStep({
 
   function locateMe() {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setGpsError(ui("This browser can't share your location. Find it on the map instead."));
+      setGpsError(ui("This browser can't share your location. Pick it on the map instead."));
       setShowMap(true);
       return;
     }
@@ -120,8 +121,8 @@ export function OfferLocationStep({
         setLocating(false);
         setShowMap(true);
         setGpsError(err.code === err.PERMISSION_DENIED
-          ? ui("Location access is blocked. Allow it for this site, or find your location on the map below.")
-          : ui("We couldn't find your location. Find it on the map below."));
+          ? ui("Your browser is blocking your location. Allow it for this site, or pick your location on the map below.")
+          : ui("We couldn't find your location. Pick it on the map below."));
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
     );
@@ -139,7 +140,7 @@ export function OfferLocationStep({
   useEffect(() => () => { statusRef.current({ busy: false, needsConsent: false, ready: false }); }, []);
 
   const radius = result?.radiusKm ?? 10;
-  const area = result?.area || ui("the recipient's area");
+  const area = result?.area || ui("the person's area");
   const mapKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const areaMap = outside && result?.approxLatitude != null && result.approxLongitude != null && mapKey
     ? `https://maps.googleapis.com/maps/api/staticmap?${new URLSearchParams({
@@ -171,7 +172,7 @@ export function OfferLocationStep({
         {!showMap ? (
           <button type="button" onClick={() => setShowMap(true)}
             className="text-xs font-semibold text-stone-500 underline underline-offset-2 hover:text-stone-700 dark:text-stone-400">
-            <UiText>Can&apos;t use your location? Find it on the map</UiText>
+            <UiText>Can&apos;t share your location? Pick it on the map</UiText>
           </button>
         ) : (
           <LocationPinPicker pin={pin} onPick={(lat, lng) => place(lat, lng)} tone="donor" showSearch height={240} />
@@ -188,7 +189,7 @@ export function OfferLocationStep({
           ) : model.pickupCity.trim() ? (
             <p className="flex items-start gap-1.5 text-sm text-stone-700 dark:text-stone-200">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ck-role-accent)]" aria-hidden />
-              <span><span className="text-stone-500 dark:text-stone-400"><UiText>Pickup area:</UiText> </span>
+              <span><span className="text-stone-500 dark:text-stone-400"><UiText>Pickup from:</UiText> </span>
                 <b>{[model.pickupLocality, model.pickupCity, model.pickupPincode].filter((x) => x.trim()).join(", ")}</b></span>
             </p>
           ) : (
@@ -203,11 +204,14 @@ export function OfferLocationStep({
         </div>
       )}
 
-      {/* The distance verdict. */}
-      <div aria-live="polite">
+      {/* The distance verdict: the meter (design 3, 2026-12-02), then the words. */}
+      <div aria-live="polite" className="space-y-3">
+        {result && result.located && result.distanceKm != null && (
+          <DistanceMeter distanceKm={result.distanceKm} radiusKm={radius} />
+        )}
         {check.kind === "checking" && (
           <p className="flex items-center gap-1.5 text-sm font-semibold text-stone-600 dark:text-stone-300">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> <UiText>Checking the distance to the recipient…</UiText>
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> <UiText>Checking how far the person is…</UiText>
           </p>
         )}
         {check.kind === "failed" && (
@@ -218,7 +222,7 @@ export function OfferLocationStep({
         )}
         {result && !result.located && (
           <p className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-300">
-            <UiText>We couldn&apos;t work out the distance for this request, so you can go ahead.</UiText>
+            <UiText>We couldn&apos;t check the distance for this request, so you can go ahead.</UiText>
           </p>
         )}
         {result && result.located && result.withinRadius && (
@@ -239,7 +243,7 @@ export function OfferLocationStep({
                 {/* eslint-disable-next-line @next/next/no-img-element -- external Static Maps image */}
                 <img src={areaMap} alt={wt("mapOf", { area })} className="h-36 w-full object-cover" onError={() => setAreaMapFailed(true)} />
                 <figcaption className="bg-white/70 px-3 py-1.5 text-2xs text-stone-500 dark:bg-zinc-900/70 dark:text-stone-400">
-                  <UiText>Approximate area. The exact address is shared once the handover is arranged.</UiText>
+                  <UiText>This is only the area. The full address is shared once you both agree on the handover.</UiText>
                 </figcaption>
               </figure>
             )}

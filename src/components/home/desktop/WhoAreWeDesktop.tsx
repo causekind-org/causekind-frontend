@@ -391,12 +391,12 @@ export function WhoAreWeDesktop({ variant = "donor" }: { variant?: WhoAreWeVaria
                 About CauseKind
               </LandingText></h2>
               <p className="m-0 text-3xl sm:text-4xl lg:text-[clamp(2.25rem,2.6vw+0.4rem,2.9rem)] font-extrabold tracking-tight leading-[1.1]"><LandingText>
-                We connect people who have extra things with people nearby who need them.
+                We help people give things they don’t need to people nearby who do.
               </LandingText></p>
             </div>
             <div className="flex flex-col items-start gap-7">
               <p className="m-0 text-lg sm:text-[22px] font-semibold leading-snug opacity-85"><LandingText>
-                Give items or money, and see where your support goes.
+                Give things or money, and see who it helps.
               </LandingText></p>
               <Link
                 href="/about"
@@ -412,13 +412,13 @@ export function WhoAreWeDesktop({ variant = "donor" }: { variant?: WhoAreWeVaria
           {/* RIGHT: description and the three points */}
           <div className="flex flex-col justify-center">
             <p className="m-0 mb-5 text-base sm:text-lg leading-relaxed text-stone-600 dark:text-stone-300"><LandingText>
-              CauseKind is a free platform in India where donors give useful items — books, clothes,
-              furniture, electronics and more — directly to verified people and NGOs near them.
+              CauseKind is a free website in India. People give useful things like books, clothes,
+              furniture and phones to checked people and NGOs who live near them.
             </LandingText></p>
             <ul className="m-0 p-0 list-none">
-              <AboutPoint title="Direct giving" desc="Items go straight from the donor to the person who asked." icon={Gift} />
-              <AboutPoint title="Verified & safe" desc="Receivers are verified; each handover is confirmed with a one-time code." icon={ShieldCheck} />
-              <AboutPoint title="Local matching" desc="Needs meet donors nearby, so items travel a short way." icon={MapPin} last />
+              <AboutPoint title="Straight to them" desc="The thing goes from the giver right to the person who asked for it." icon={Gift} />
+              <AboutPoint title="Checked and safe" desc="We check every person who asks. Each handover is confirmed with a code." icon={ShieldCheck} />
+              <AboutPoint title="Close to home" desc="People get help from givers near them, so things don’t travel far." icon={MapPin} last />
             </ul>
           </div>
         </div>

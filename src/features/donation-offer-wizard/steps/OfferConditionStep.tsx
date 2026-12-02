@@ -35,58 +35,74 @@ export function OfferConditionStep({
 }) {
   const tr = useOfferCopy();
   const ui = useUiText();
+  // Design 5 (owner pick, 2026-12-02): quick tap cards instead of a dropdown
+  // and a checkbox. Same two fields, same values — only the way you answer changed.
+  const choice = (selected: boolean) =>
+    `min-h-12 rounded-xl px-4 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)] ${
+      selected
+        ? "border-2 border-[var(--ck-role-accent)] bg-[var(--ck-role-soft)] text-stone-900 dark:text-stone-100"
+        : "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-200 dark:hover:bg-zinc-800"
+    }`;
+  const card = "rounded-2xl border border-stone-200 bg-stone-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/40";
+
   return (
     <div className="space-y-3">
-      <WizardField label={ui("Condition")} required error={errors.condition} hint={conditionHint}>
-        {({ id, describedBy, invalid }) => (
-          <select
-            id={id} name="condition" value={model.condition}
-            onChange={e => onChange("condition", e.target.value)}
-            aria-describedby={describedBy} aria-invalid={invalid}
-            className={controlClass}
-          >
-            <option value=""><UiText>Select…</UiText></option>
-            {conditions.map(c => <option key={c} value={c}>{tr(c)}</option>)}
-          </select>
-        )}
-      </WizardField>
+      <fieldset data-field="condition" tabIndex={-1} className={`${card} outline-none`} aria-invalid={!!errors.condition}>
+        <legend className="sr-only"><UiText>How good is it?</UiText></legend>
+        <p className="text-base font-bold text-stone-900 dark:text-stone-100" aria-hidden><UiText>How good is it?</UiText></p>
+        {conditionHint && <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{conditionHint}</p>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {conditions.map(c => (
+            <button key={c} type="button" aria-pressed={model.condition === c}
+              onClick={() => onChange("condition", c)} className={choice(model.condition === c)}>
+              {tr(c)}
+            </button>
+          ))}
+        </div>
+        {errors.condition && <p role="alert" className="mt-2 text-xs font-semibold text-red-600 dark:text-red-400">{errors.condition}</p>}
+      </fieldset>
 
-      <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/40">
-        <input
-          type="checkbox" name="hasKnownDefects"
-          checked={model.hasKnownDefects}
-          onChange={e => onChange("hasKnownDefects", e.target.checked)}
-          className="h-5 w-5 shrink-0 accent-[var(--ck-role-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)]"
-        />
-        <span className="text-sm font-bold text-stone-800 dark:text-stone-100">
-          <UiText>This item has known defects</UiText>
-        </span>
-      </label>
+      <fieldset className={card}>
+        <legend className="sr-only"><UiText>Is anything broken, damaged or missing?</UiText></legend>
+        <p className="text-base font-bold text-stone-900 dark:text-stone-100" aria-hidden><UiText>Is anything broken, damaged or missing?</UiText></p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-sm">
+          <button type="button" name="hasKnownDefects" aria-pressed={model.hasKnownDefects}
+            onClick={() => onChange("hasKnownDefects", true)} className={choice(model.hasKnownDefects)}>
+            <UiText>Yes</UiText>
+          </button>
+          <button type="button" aria-pressed={!model.hasKnownDefects}
+            onClick={() => onChange("hasKnownDefects", false)} className={choice(!model.hasKnownDefects)}>
+            <UiText>No</UiText>
+          </button>
+        </div>
 
-      <ConditionalField show={model.hasKnownDefects}>
-        <WizardField
-          label={ui("What should the recipient know?")}
-          required
-          hint={ui("Scratches, a worn part, something that only half works — say it plainly.")}
-          error={errors.knownDefects}
-        >
-          {({ id, describedBy, invalid }) => (
-            <textarea
-              id={id} name="knownDefects" rows={3}
-              value={model.knownDefects}
-              onChange={e => onChange("knownDefects", e.target.value)}
-              aria-describedby={describedBy} aria-invalid={invalid}
-              className={controlClass}
-            />
-          )}
-        </WizardField>
-      </ConditionalField>
+        <ConditionalField show={model.hasKnownDefects}>
+          <div className="mt-3">
+            <WizardField
+              label={ui("What is wrong with it?")}
+              required
+              hint={ui("A scratch, a worn part, something that only half works. Say it plainly.")}
+              error={errors.knownDefects}
+            >
+              {({ id, describedBy, invalid }) => (
+                <textarea
+                  id={id} name="knownDefects" rows={3}
+                  value={model.knownDefects}
+                  onChange={e => onChange("knownDefects", e.target.value)}
+                  aria-describedby={describedBy} aria-invalid={invalid}
+                  className={controlClass}
+                />
+              )}
+            </WizardField>
+          </div>
+        </ConditionalField>
+      </fieldset>
 
       {/* Compatibility preview. Guidance only — it never blocks Continue, because
           the real decision belongs to the donee and the admin, and a preview
           that quietly became a gate would be a new business rule. */}
-      <div aria-live="polite" className="rounded-xl border border-stone-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
-        <p className="text-2xs font-black uppercase tracking-wider text-stone-400"><UiText>Fit with this request</UiText></p>
+      <div aria-live="polite" className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <p className="text-base font-bold text-stone-900 dark:text-stone-100"><UiText>Does it fit their need?</UiText></p>
 
         {compat.kind === "incomplete" && (
           <p className="mt-1 text-2xs text-stone-500 dark:text-stone-400">

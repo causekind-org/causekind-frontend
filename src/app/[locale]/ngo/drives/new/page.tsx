@@ -71,6 +71,7 @@ import {
 import { UiText, useUiText } from "@/components/UiText";
 import { useTranslations } from "next-intl";
 import { useDriveCopy } from "@/features/ngo-drives/driveCopy";
+import { CategoryName } from "@/components/CategoryName";
 /** Matches the backend's limit on drive details. */
 const DETAILS_MAX = 500;
 
@@ -1353,7 +1354,7 @@ const [altContact, setAltContact] = useState("");
                 <SelectTrigger id={id} data-field="category" aria-describedby={describedBy} aria-invalid={invalid} className={`w-full box-border h-11 ${invalid ? "border-red-500" : ""}`}>
                   <SelectValue placeholder={ui("Select category")} />
                 </SelectTrigger>
-                <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}><CategoryName id={c} /></SelectItem>)}</SelectContent>
               </Select>
             )}
           </WizardField>

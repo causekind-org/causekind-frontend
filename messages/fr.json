@@ -29,17 +29,17 @@
     "confirm": "se déconnecter"
   },
   "hero": {
-    "badge": "Rendre la vie meilleure",
-    "eyebrow": "Rendre la vie meilleure",
+    "badge": "Aider les gens près de chez vous",
+    "eyebrow": "Aider les gens près de chez vous",
     "headlineTop": "Trouvez quelqu'un près de chez vous",
     "headlineAccent": "Qui a besoin de ce que vous avez",
-    "subtext": "Ce qui est superflu pour vous pourrait être essentiel pour quelqu’un d’autre.",
+    "subtext": "Ce dont vous n’avez pas besoin peut beaucoup aider quelqu’un d’autre.",
     "donateNow": "Faites un don maintenant",
     "howWeWork": "Comment nous travaillons",
     "fastDistribution": "Distribution rapide et efficace",
     "localCampaign": "Campagne locale",
-    "ctaBrowse": "Découvrez les besoins près de chez vous",
-    "ctaStartGiving": "Inscrivez-vous maintenant",
+    "ctaBrowse": "Voir les besoins près de chez vous",
+    "ctaStartGiving": "Inscription gratuite",
     "givingPrompt": "Vous avez quelque chose à donner ?",
     "ctaListItem": "Proposer un objet",
     "ctaRequestItem": "Demander un objet",
@@ -54,7 +54,16 @@
     "assuranceVerifiedBody": "Les demandes sont contrôlées avant d'arriver sur le tableau public.",
     "assuranceHandoverTitle": "Remise suivie",
     "assuranceHandoverBody": "Les deux parties confirment lorsque l'objet change de mains.",
-    "photoAlt": "Un jeune homme souriant remet une boîte d’objets utiles à une femme âgée dans un quartier baigné de soleil."
+    "photoAlt": "Un jeune homme souriant remet une boîte d’objets utiles à une femme âgée dans un quartier baigné de soleil.",
+    "campaignFundraiser": "Collecte",
+    "campaignSahas": "Campagne CauseKind",
+    "campaignCollected": "<b>{raised}</b> collectés sur {target}",
+    "campaignCollectedNoTarget": "<b>{raised}</b> collectés",
+    "campaignsSoonTitle": "Les campagnes arrivent bientôt",
+    "campaignsSoonBody": "Donnez un objet à quelqu’un près de chez vous, ou faites un don à une cause.",
+    "campaignPrev": "Campagne précédente",
+    "campaignNext": "Campagne suivante",
+    "campaignsLabel": "Campagnes en cours"
   },
   "stats": {
     "totalRaised": "Total des fonds collectés",
@@ -1247,20 +1256,20 @@
       "household": "Maison",
       "furniture": "Mobilier",
       "medicalAid": "Aide médicale",
-      "livelihood": "Moyens de subsistance",
-      "relief": "Aide d'urgence",
+      "livelihood": "Travail et emploi",
+      "relief": "Aide d’urgence",
       "electronics": "Électronique",
       "sports": "Sport"
     }
   },
   "trustBand": {
     "label": "Pourquoi CauseKind est sûr",
-    "trustedTitle": "Les besoins sont vérifiés",
-    "trustedBody": "Notre équipe vérifie chaque demande avant sa publication.",
-    "impactTitle": "De la main à la main",
-    "impactBody": "Les objets vont directement à quelqu'un près de chez vous.",
-    "togetherTitle": "Remise confirmée",
-    "togetherBody": "Un code à usage unique confirme chaque remise."
+    "trustedTitle": "Chaque besoin est vérifié",
+    "trustedBody": "Notre équipe vérifie chaque demande avant que quelqu’un la voie.",
+    "impactTitle": "Donné en main propre",
+    "impactBody": "Votre objet va directement à quelqu’un près de chez vous.",
+    "togetherTitle": "Remise sûre",
+    "togetherBody": "La personne qui reçoit a un code. Elle le donne quand elle reçoit l’objet."
   },
   "NgoLanding": {
     "HeroStateA": {

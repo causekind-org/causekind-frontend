@@ -12,6 +12,7 @@ import { PURCHASE_CHANNELS, PURCHASE_METHODS, PURCHASE_TIMELINES, planNeedsListi
 import { UiText, useUiText } from "@/components/UiText";
 import { useTranslations } from "next-intl";
 import { useOfferCopy } from "../offerCopy";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 const METHOD_ICON = { BUY_AND_HAND_OVER: Handshake, DIRECT_DELIVERY: Truck } as const;
 const CHANNEL_ICON = { ONLINE: ShoppingCart, OFFLINE: Store } as const;
 
@@ -197,16 +198,15 @@ export function OfferPurchasePlanStep({
         error={errors.purchaseTimeline}
       >
         {({ id, describedBy, invalid }) => (
-          <select
-            id={id} name="purchaseTimeline" data-field="purchaseTimeline"
-            value={model.purchaseTimeline}
-            onChange={e => onChange("purchaseTimeline", e.target.value)}
-            aria-describedby={describedBy} aria-invalid={invalid}
-            className={controlClass}
-          >
-            <option value="" disabled hidden><UiText>Choose your timeline</UiText></option>
-            {PURCHASE_TIMELINES.map(opt => <option key={opt.value} value={opt.value}>{wt("timelineAfterAcceptance", { timeline: tr(opt.label) })}</option>)}
-          </select>
+          // The site's styled dropdown (1 Dec 2026), not the browser's blue list.
+          <Select value={(model.purchaseTimeline) || undefined} onValueChange={v => onChange("purchaseTimeline", v)}>
+            <SelectTrigger id={id} name="purchaseTimeline" data-field="purchaseTimeline" aria-describedby={describedBy} aria-invalid={invalid} className="h-11 w-full rounded-xl text-sm">
+              <SelectValue placeholder={ui("Choose your timeline")} />
+            </SelectTrigger>
+            <SelectContent position="popper" className="max-h-72 rounded-xl">
+              {PURCHASE_TIMELINES.map(opt => <SelectItem key={opt.value} value={opt.value}>{wt("timelineAfterAcceptance", { timeline: tr(opt.label) })}</SelectItem>)}
+            </SelectContent>
+          </Select>
         )}
       </WizardField>
 
