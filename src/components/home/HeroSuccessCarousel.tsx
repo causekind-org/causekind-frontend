@@ -68,7 +68,7 @@ export function HeroSuccessCarousel() {
   }
 
   const cta = (
-    <NewRequestLink className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 text-sm font-bold text-[#1e3a60] no-underline shadow-md hover:bg-[#eef4fb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+    <NewRequestLink href="/requests/new" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 text-sm font-bold text-[#1e3a60] no-underline shadow-md hover:bg-[#eef4fb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
       Ask for what you need
     </NewRequestLink>
   );
