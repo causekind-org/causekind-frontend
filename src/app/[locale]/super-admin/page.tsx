@@ -197,7 +197,6 @@ const DONATION_FILTERS: TableFilter[] = [
   { key: "pan", label: "PAN", options: [
     { value: "given", label: "PAN given", match: (r) => r.hasPan === true },
     { value: "missing", label: "PAN not given", match: (r) => r.hasPan !== true },
-    { value: "80g-missing", label: "Wants 80G, no PAN", match: (r) => r.wants80g === true && r.hasPan !== true },
   ] },
 ];
 const USER_CREATE_COLS: Column[] = [

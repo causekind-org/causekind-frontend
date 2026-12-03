@@ -11,7 +11,6 @@ const SIZE = 50;
 const PAN = {
   given: (r: SaMoneyRow) => r.hasPan === true,
   missing: (r: SaMoneyRow) => r.hasPan !== true,
-  "80g-missing": (r: SaMoneyRow) => r.wants80g === true && r.hasPan !== true,
 };
 
 const STATUSES: { value: SaPaymentStatus; label: string }[] = [
@@ -118,7 +117,6 @@ export function DonationsPanel({ isDark, onOpenProfile, records }: { isDark: boo
           <option value="">PAN: All</option>
           <option value="given">PAN given</option>
           <option value="missing">PAN not given</option>
-          <option value="80g-missing">Wants 80G, no PAN</option>
         </select>
         <input aria-label="From date" type="date" className={sel} value={from} onChange={(e) => setFrom(e.target.value)} />
         <input aria-label="To date" type="date" className={sel} value={to} onChange={(e) => setTo(e.target.value)} />
