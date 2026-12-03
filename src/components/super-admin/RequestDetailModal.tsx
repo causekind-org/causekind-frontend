@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  adminGetItemRequests, adminGetItemRequestVerification,
+  adminGetItemRequests, adminGetItemRequestVerification, superAdminUserProfile,
   type AdminRequestVerificationDetail, type ItemRequest,
 } from "@/lib/api";
 import { saTheme } from "@/components/super-admin/saTheme";
@@ -28,6 +28,7 @@ export function RequestDetailModal({
   const t = saTheme(isDark);
   const [req, setReq] = useState<ItemRequest | null>(null);
   const [ver, setVer] = useState<AdminRequestVerificationDetail | null>(null);
+  const [doneePhone, setDoneePhone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [zoomed, setZoomed] = useState<string | null>(null);
@@ -47,6 +48,15 @@ export function RequestDetailModal({
       if (list.status === "fulfilled") setReq(list.value.find((r) => r.id === requestId) ?? null);
       else setError("Could not load the request details.");
       setVer(v.status === "fulfilled" ? v.value : null);
+      const doneeId = (list.status === "fulfilled" ? list.value.find((x) => x.id === requestId)?.doneeId : null)
+        ?? (v.status === "fulfilled" ? v.value.doneeId : null);
+      if (doneeId != null) {
+        try {
+          const p = await superAdminUserProfile(doneeId);
+          if (!cancelled) setDoneePhone(p.phone);
+        } catch { /* phone is optional; leave blank */ }
+      }
+      if (cancelled) return;
       setLoading(false);
     })();
     return () => { cancelled = true; };
@@ -133,6 +143,7 @@ export function RequestDetailModal({
                     <Row label="Description" value={r.description} t={t} />
                     <Row label="Requester type" value={r.requesterType} t={t} />
                     <Row label="Organisation" value={r.organizationName} t={t} />
+                    <Row label="Donee phone" value={doneePhone} t={t} />
                   </Section>
                   <Section title="Location" t={t}>
                     <Row label="City" value={r.city} t={t} />
