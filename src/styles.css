@@ -4140,17 +4140,21 @@ div:not([data-slot]):not([role="dialog"]):not([aria-modal="true"]):has(> .search
    It used to sit at a fixed 7.25rem that ignored the safe-area inset, so on a
    notched phone it drifted into the dock and, everywhere else, floated over
    card text. It is now derived from the same --ck-bottom-chrome the dock and
-   the page padding use. Desktop keeps its own classes (lg:). */
+   the page padding use. Desktop keeps its own classes (lg:).
+   Default height (owner, 2026-12-03): about 9.5rem above the dock, level with
+   the home hero's "Donate now" row, not tucked against the dock. A viewer who
+   drags it keeps their own spot (useDraggableBubble). */
 @media (max-width: 1023.98px) {
+  :root { --ck-fab-lift: 9.5rem; }
   .ck-support-fab {
     width: var(--ck-fab-size);
     height: var(--ck-fab-size);
     right: 1rem;
-    bottom: calc(var(--ck-bottom-chrome) + 0.5rem + var(--ck-page-cta-h, 0px));
+    bottom: calc(var(--ck-bottom-chrome) + var(--ck-fab-lift) + var(--ck-page-cta-h, 0px));
   }
   .ck-support-panel {
     right: 1rem;
-    bottom: calc(var(--ck-bottom-chrome) + var(--ck-fab-size) + 1rem + var(--ck-page-cta-h, 0px));
+    bottom: calc(var(--ck-bottom-chrome) + var(--ck-fab-lift) + var(--ck-fab-size) + 0.5rem + var(--ck-page-cta-h, 0px));
   }
 }
 /* ── Wizards on phones (Give to a drive, Start a drive) ─────────────────────

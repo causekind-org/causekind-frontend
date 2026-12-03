@@ -132,6 +132,8 @@
 .composer { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
 .scrim { position: fixed; inset: 0; background: rgba(31, 20, 12, .45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
 /* Fundraiser page: story beside the donate card, stacked on phones. */
+.topDonate { display: none; }
+@media (max-width: 860px) { .topDonate { display: flex; } }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 40px; align-items: start; }
 /* The donate card follows the reader down the story (owner, 2026-11-26), just under the header
    (--ck-nav-h, published by the Navbar). Two-column widths only; on one column it stays in the flow.
