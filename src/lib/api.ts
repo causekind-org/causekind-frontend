@@ -7895,7 +7895,8 @@ export type SahasDonationRow = {
 };
 
 export const sahasCampaigns = {
-  live: () => request<SahasCampaignCard[]>("/api/v1/sahas/campaigns", { silent401: true }),
+  /** Paused campaigns are left out everywhere (hub, home, blog), so a pause takes a campaign off the site. */
+  live: () => request<SahasCampaignCard[]>("/api/v1/sahas/campaigns", { silent401: true }).then((r) => (r ?? []).filter((c) => c.phase !== "PAUSED")),
   detail: (slug: string) => request<SahasCampaignDetail>(`/api/v1/sahas/campaigns/${encodeURIComponent(slug)}`, { silent401: true }),
   /** The item line in the public drive shape, so the existing give wizard works unchanged. */
   item: (slug: string, driveId: number) =>

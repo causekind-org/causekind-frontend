@@ -14,6 +14,9 @@ import { loadRazorpayCheckout } from "@/lib/razorpayLoader";
 import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
 
 const MIN = 1;
+/** Campaigns with a higher least amount (one blanket costs ₹154). */
+const MIN_BY_SLUG: Record<string, number> = { "blankets-for-the-needy": 154 };
+const minFor = (slug: string | undefined) => (slug ? MIN_BY_SLUG[slug] : undefined) ?? MIN;
 const PRESETS = [101, 251, 501, 1001, 2001, 5001];
 /** Small amounts shown above the bundles, so anyone can give something. */
 const SMALL = [10, 20, 50, 100];
@@ -22,7 +25,7 @@ const SMALL = [10, 20, 50, 100];
  * campaign keeps the PRESETS buttons, even when its page has an amounts list. Add a page address here
  * to switch a campaign over.
  */
-const BUNDLE_CAMPAIGNS = new Set(["feed-stray-animals"]);
+const BUNDLE_CAMPAIGNS = new Set(["feed-stray-animals", "blankets-for-the-needy"]);
 export type SahasBundle = { value: number; text: string };
 
 /** Clickable amounts from the admin's "How your contribution helps" list; rows without a rupee number are skipped. */
@@ -30,7 +33,7 @@ export function bundlesOf(d: SahasCampaignDetail | null | undefined): SahasBundl
   if (!d || !BUNDLE_CAMPAIGNS.has(d.card.slug)) return [];
   return (d.page?.tiers ?? [])
     .map((t) => ({ value: Number((t.amount ?? "").replace(/\D/g, "")), text: (t.text ?? "").trim() }))
-    .filter((b) => Number.isSafeInteger(b.value) && b.value >= MIN);
+    .filter((b) => Number.isSafeInteger(b.value) && b.value >= minFor(d.card.slug));
 }
 const TIPS = [0, 30, 50, 100];
 const FEE_PERCENT = 5;
@@ -91,7 +94,7 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
           <div className="mx-auto flex max-w-xl flex-col gap-5">{body}</div>
         </div>
   );
-  if (!data || !data.moneyOpen) {
+  if (!data || !data.moneyOpen || data.card.phase === "PAUSED") {
     return shell(<>
       <h1 className={`${serif} m-0 text-2xl`}><UiText>This campaign isn&apos;t taking donations right now</UiText></h1>
       {leave}
@@ -105,7 +108,8 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   const auto80g = isAuto80g(value);
   const wants80g = auto80g || wants80gTick;
   const fee = Math.round(value * FEE_PERCENT) / 100;
-  const valid = Number.isFinite(value) && value >= MIN && value <= remaining;
+  const min = minFor(c.slug);
+  const valid = Number.isFinite(value) && value >= min && value <= remaining;
   const nameOk = name.trim().length >= 2;
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   const cleanPhone = phone.replace(/[\s-]/g, "");
@@ -117,7 +121,7 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   // Only a donor who wants the 80G receipt gives PAN and address (owner, 2026-11-27).
   const taxOk = !wants80g || (panOk && address.trim().length >= 10);
   const bundles = bundlesOf(data).filter((b) => b.value <= remaining);
-  const amountError = amount === "" ? null : value < MIN ? ui("Enter an amount of ₹1 or more.")
+  const amountError = amount === "" ? null : value < min ? `${ui("Enter an amount of")} ₹${min.toLocaleString("en-IN")} ${ui("or more.")}`
     : value > remaining ? `${ui("This campaign needs only")} ₹${remaining.toLocaleString("en-IN")}.` : null;
   // Says what's left to do, so a disabled button is never a mystery.
   const todo = !valid ? ui("Enter an amount") : !user && !nameOk ? ui("Add your full name") : !user && !emailOk ? ui("Add a valid email")
@@ -199,7 +203,7 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
     {step === 0 && <>
     <section className={box}>
       <div className={`grid gap-2 ${bundles.length ? "grid-cols-4" : "grid-cols-3"}`}>
-        {(bundles.length ? SMALL : PRESETS).filter((p) => p <= remaining).map((p) => (
+        {(bundles.length ? SMALL : PRESETS).filter((p) => p >= min && p <= remaining).map((p) => (
           <button key={p} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
             className={`min-h-[44px] rounded-[10px] border font-semibold ${value === p ? "border-[#1F140D] bg-[#1F140D] text-white dark:border-stone-100 dark:bg-stone-100 dark:text-zinc-950" : "border-[#CDBBA8] bg-white dark:bg-zinc-900"}`}>₹{p.toLocaleString("en-IN")}</button>
         ))}
