@@ -69,7 +69,13 @@ import { HomeSahasCampaigns } from "@/components/home/HomeSahasCampaigns";
 import { HomeFundraisers } from "@/components/home/HomeFundraisers";
 import { AboutTwoWays } from "@/components/home/AboutTwoWays";
 import { HeroFilm } from "@/components/cinematic/HeroFilm";
-import { SupportGallery } from "@/components/home/supportGallery/SupportGallery";
+import { LoadWhenNear } from "@/components/home/LoadWhenNear";
+// Photo gallery and Google reviews: little SEO text, heavy to render, so their
+// code and markup load only as the visitor scrolls near them (2026-11-20).
+const SupportGallery = dynamic(() => import("@/components/home/supportGallery/SupportGallery").then((m) => m.SupportGallery));
+const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then((m) => m.GoogleReviewsSection));
+const GALLERY_SPACE = "clamp(735px, 71vw, 1020px)";
+const REVIEWS_SPACE = "clamp(535px, 44vw, 631px)";
 import { HowItWorksSection } from "@/components/home/HowItWorksSection";
 import type { GoogleReviewsData } from "@/data/googleReviews";
 import { FinalCtaSection } from "@/components/home/FinalCtaSection";
@@ -86,7 +92,6 @@ import { CategoryName } from "@/components/CategoryName";
 const HowItWorksDesktop = dynamic(() => import("@/components/home/desktop/HowItWorksDesktop").then(m => m.HowItWorksDesktop));
 const TrustSafetySection = dynamic(() => import("@/components/home/TrustSafetySection").then(m => m.TrustSafetySection));
 const FoundersNoteSection = dynamic(() => import("@/components/home/FoundersNoteSection").then(m => m.FoundersNoteSection));
-const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then(m => m.GoogleReviewsSection));
 const RoleHome = dynamic(() => import("@/components/home/RoleHome").then(m => m.RoleHome));
 const NgoLandingView = dynamic(() => import("@/components/ngo-landing/NgoLandingView").then(m => m.NgoLandingView));
 
@@ -362,7 +367,7 @@ export default function HomeClient({
         <AboutTwoWays />
       </section>
 
-      <SupportGallery />
+      <LoadWhenNear name="gallery" minHeight={GALLERY_SPACE}><SupportGallery /></LoadWhenNear>
 
       {/* SECTION 3 — HOW DO WE WORK */}
       {isDesktop !== false && <div className="hidden lg:block">
@@ -385,7 +390,7 @@ export default function HomeClient({
       </div>}
 
       {isDesktop === true && <div className="hidden lg:block" data-dw-panel>
-        <GoogleReviewsSection initial={initialReviews} />
+        <LoadWhenNear name="reviews-desktop" minHeight={REVIEWS_SPACE}><GoogleReviewsSection initial={initialReviews} /></LoadWhenNear>
       </div>}
 
       <div className="ck-home-paper hidden lg:block relative z-10">
@@ -591,7 +596,7 @@ export default function HomeClient({
         </div>
 
         <div className="-mx-5" data-dw-panel>
-          <GoogleReviewsSection initial={initialReviews} />
+          <LoadWhenNear name="reviews-mobile" minHeight={REVIEWS_SPACE}><GoogleReviewsSection initial={initialReviews} /></LoadWhenNear>
         </div>
 
         {/* Mobile Campaigns horizontal scroll */}
