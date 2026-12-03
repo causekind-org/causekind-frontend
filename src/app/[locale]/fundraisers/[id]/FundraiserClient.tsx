@@ -59,6 +59,15 @@ export default function FundraiserPage() {
               {d.beneficiary ? t("forBeneficiary", { name: d.beneficiary }) : ""}{c.location ? ` · ${c.location}` : ""}{c.category ? ` · ${fmt.category(c.category)}` : ""}
             </p>
           </div>
+          {/* Phones only (owner, 2026-12-03): the donate card sits below the whole story
+              on one column, so give a Donate button up here too. */}
+          {d.acceptingDonations && (
+            <div className={s.topDonate} style={{ flexDirection: "column", gap: 12 }}>
+              <p className={`${s.tabular} ${s.small}`}><strong style={{ fontSize: 20 }}>{formatINR(c.raised)}</strong> <span className={s.muted}>{t("confirmedOfTarget", { target: formatINR(c.target) })}</span></p>
+              <div className={s.prog} aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
+              <Link href={`/fundraisers/${c.id}/donate`} className={`${s.btn} ${s.bp}`} style={{ minHeight: 52, fontSize: 17 }}><UiText>Donate</UiText></Link>
+            </div>
+          )}
           {c.coverUrl
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={c.coverUrl} alt={c.coverAltText ?? ""} style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 12 }} />
