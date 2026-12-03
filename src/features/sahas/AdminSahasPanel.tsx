@@ -62,19 +62,16 @@ function CampaignList({ onOpen }: { onOpen: (id: number) => void }) {
     catch (e) { setError(messageOf(e)); } finally { setCreating(false); }
   };
 
-  // Quick pause / run from the list. The server wants the campaign's version and a public reason to pause.
+  // Quick pause / run from the list. Pausing needs no reason from the admin and shows nothing publicly:
+  // a paused campaign is simply off the site and can't be used from a link until it is run again.
+  // The server still wants the campaign's version and a stored reason, so a fixed internal one is sent.
   const [acting, setActing] = useState<number | null>(null);
   const toggle = async (r: SahasAdminRow) => {
     const pausing = r.status === "APPROVED";
-    let reason: string | null = null;
-    if (pausing) {
-      reason = (window.prompt(`Pause "${r.title ?? "this campaign"}"? Donations stop until you run it again.\n\nReason (shown publicly):`) ?? "").trim();
-      if (!reason) return;
-    }
     setActing(r.id); setError(null);
     try {
       const d = await sahasAdmin.get(r.id);
-      await sahasAdmin.transition(r.id, pausing ? "pause" : "resume", d.version, reason);
+      await sahasAdmin.transition(r.id, pausing ? "pause" : "resume", d.version, pausing ? "Paused by admin" : null);
       changed(); load();
     } catch (e) { setError(messageOf(e)); } finally { setActing(null); }
   };

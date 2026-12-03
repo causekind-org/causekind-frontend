@@ -108,10 +108,10 @@ describe("Sahas campaign page", () => {
     expect(screen.getByText("50 left")).toBeTruthy();
   });
 
-  it("offers no give action while paused", async () => {
+  it("is unavailable from a direct link while paused", async () => {
     detail.mockResolvedValue(detailOf("PAUSED"));
     render(<SahasCampaignPage />);
-    await screen.findByText(/This campaign is paused/);
+    await screen.findByText(/This campaign isn.t available right now/);
     expect(screen.queryByRole("link", { name: "Give items" })).toBeNull();
   });
 });
