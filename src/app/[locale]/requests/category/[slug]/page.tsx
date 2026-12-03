@@ -5,26 +5,29 @@ import { categoryBySlug, IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
 import CategoryPageClient from "./CategoryPageClient";
 import { SeoLinkSection } from "@/components/SeoLinkSection";
 import { CITY_PAGES } from "@/lib/cityPages";
+import { CategoryFaq, type FaqItem } from "./CategoryFaq";
 
 // Server-rendered intro + guide links. Every category with blog guides has an
 // entry, so the page has its own text even when few requests are live.
 const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: { name: string; href: string }[] }> = {
   clothing: {
-    intro: "Looking for clothes donation near you, or want to donate old clothes? Give clean, wearable clothes for children, women and men directly to verified people and NGOs nearby. You and the receiver agree a handover time and place in the app, so there is no donation centre to find. See the current clothing requests above, or read a guide first.",
+    intro: "Looking for clothes donation near you, or want to donate old clothes? Give clean, wearable clothes for children, women and men directly to verified people and NGOs nearby. Every request is checked by our team before it goes live, so you can see who needs what: a school uniform in a certain size, a sweater before winter, or work clothes for a new job. Pick a request you can fully meet, wash and fold the clothes, and offer them. You and the receiver agree a handover time and place in the app, so there is no donation centre to find and no pickup to wait for. See the current clothing requests above, or read a guide first.",
     links: [
       { name: "Complete guide to donating clothes in India", href: "/blog/complete-guide-donating-clothes-india" },
       { name: "Where to donate clothes near you", href: "/blog/where-to-donate-clothes-near-me-india" },
       { name: "What clothes should not be donated", href: "/blog/what-clothes-should-not-be-donated-india" },
       { name: "How to prepare clothes for donation", href: "/blog/how-to-prepare-clothes-for-donation-india" },
       { name: "What happens after clothes are donated", href: "/blog/what-happens-after-clothes-are-donated-india" },
+      { name: "How to donate old shoes", href: "/blog/how-to-donate-old-shoes-india" },
     ],
   },
   furniture: {
     heading: "Donating furniture",
-    intro: "Donate a sofa or couch, bed frame, dining table or chairs that still have years of use left. Transport decides everything with furniture, so be clear about size and weight in your listing; it helps a family or NGO near you collect it.",
+    intro: "Donate a sofa or couch, bed frame, dining table or chairs that still have years of use left. Families setting up a home and NGOs running hostels or learning centres often need exactly these. With furniture, transport decides everything: measure it, note whether it comes apart, and say clearly in your offer how it can be moved. You and the receiver agree the handover in the app; CauseKind does not move furniture, so the receiver may need to arrange a tempo or helpers. Check that joints are firm and there are no termites or broken springs before you offer it.",
     links: [
       { name: "How to donate furniture in India", href: "/blog/how-to-donate-furniture-india" },
       { name: "What to do with old items", href: "/blog/what-to-do-with-old-items-india" },
+      { name: "How to donate kitchen utensils", href: "/blog/how-to-donate-kitchen-utensils-india" },
     ],
   },
   electronics: {
@@ -62,10 +65,20 @@ const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: 
       { name: "The ripple effect of opportunity", href: "/blog/the-ripple-effect-of-opportunity" },
     ],
   },
+  livelihood: {
+    intro: "Donate a sewing machine, hand or power tools, a food cart or a working laptop to someone who will earn a living with it. A complete, working tool matters most: include every attachment, test it once, and say clearly what it needs to run.",
+    links: [
+      { name: "Donating laptops to students", href: "/blog/donating-laptops-to-students-india" },
+      { name: "What to do with old items", href: "/blog/what-to-do-with-old-items-india" },
+      { name: "How to help an NGO without money", href: "/blog/how-to-help-ngo-without-money-india" },
+    ],
+  },
   sports: {
-    intro: "Donate cricket kits, footballs, badminton sets and shoes to schools, clubs and NGOs that run sports for children. Kit in the right size and in safe condition matters most, so list the sizes clearly.",
+    intro: "Donate cricket kits, footballs, badminton sets, sports shoes and bicycles to children, schools, clubs and NGOs that run sport near you. Kit in the right size and in safe condition matters most: a bat with a cracked handle or a helmet with a broken strap can cause injuries. List sizes clearly, pump up balls and tyres, and include the parts that make a set usable, such as shuttlecocks with rackets or pads with a bat. You and the receiver agree the handover in the app.",
     links: [
       { name: "How to donate sports equipment", href: "/blog/how-to-donate-sports-equipment-india" },
+      { name: "How to donate old shoes", href: "/blog/how-to-donate-old-shoes-india" },
+      { name: "5 things you can donate right now", href: "/blog/5-things-you-can-donate-right-now" },
     ],
   },
   "medical-aid": {
@@ -75,6 +88,26 @@ const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: 
       { name: "How to donate a loved one's belongings", href: "/blog/how-to-donate-loved-ones-belongings-india" },
     ],
   },
+};
+
+// Real questions about how giving works for these categories (no invented facts).
+const CATEGORY_FAQS: Record<string, FaqItem[]> = {
+  clothing: [
+    { q: "Should I wash clothes before donating?", a: "Yes. Wash, dry them fully in the sun and fold them. Unwashed clothes are often thrown away, and they can spread skin infections." },
+    { q: "What clothes are not accepted?", a: "Torn, stained or very faded clothes, used innerwear, and anything you would not give to a relative. If the request asks for a size or type, give that." },
+    { q: "Does CauseKind pick up clothes from my home?", a: "No. You and the receiver agree a handover time and place in the app after your offer is accepted." },
+    { q: "Can I donate shoes with clothes?", a: "Yes, if they are clean and in pairs. Look for requests that mention footwear, and tie each pair together." },
+  ],
+  furniture: [
+    { q: "Who moves the furniture?", a: "CauseKind does not move items. You and the receiver agree how and when it is handed over; say in your offer whether it fits in a car or needs a tempo." },
+    { q: "What furniture is useful to donate?", a: "Beds, sofas, dining tables, chairs, cupboards and study tables that are sturdy and clean. Broken, wobbly or termite-damaged furniture is not accepted." },
+    { q: "Can I donate an office chair or study table?", a: "Yes. Students and NGOs that run learning centres often ask for desks and chairs. Check the wheels and the height lever work." },
+  ],
+  sports: [
+    { q: "What sports equipment can I donate?", a: "Bats, balls, rackets, nets, pads, helmets, sports shoes, bicycles and indoor games that are complete and safe to use." },
+    { q: "What should I not donate?", a: "Cracked bats, broken rackets, helmets with damaged straps, worn-out shoes and anything missing the parts that make it usable." },
+    { q: "Who asks for sports equipment?", a: "Schools, clubs and NGOs that run sport for children, and individual students. Each request is checked by our team before it goes live." },
+  ],
 };
 
 type Params = { params: Promise<{ slug: string; locale: string }> };
@@ -123,6 +156,17 @@ export default async function CategoryPage({ params }: Params) {
   if (!cat) notFound();
 
   // CollectionPage JSON-LD from the same title/description as the metadata.
+  // Home › Requests › category, matching where the page sits in the site.
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://www.causekind.com/" },
+      { "@type": "ListItem", position: 2, name: "Requests", item: "https://www.causekind.com/requests" },
+      { "@type": "ListItem", position: 3, name: cat.name, item: `https://www.causekind.com/requests/category/${cat.slug}` },
+    ],
+  };
+
   const collectionLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -137,6 +181,10 @@ export default async function CategoryPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionLd).replace(/</g, "\\u003c") }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }}
+      />
       <CategoryPageClient cat={cat} />
       {CATEGORY_GUIDES[cat.slug] && (
         <SeoLinkSection
@@ -146,6 +194,9 @@ export default async function CategoryPage({ params }: Params) {
           links={CATEGORY_GUIDES[cat.slug]!.links}
           card
         />
+      )}
+      {CATEGORY_FAQS[cat.slug] && (
+        <CategoryFaq id={`${cat.slug}-faq`} heading={`Questions about donating ${cat.name.toLowerCase()}`} items={CATEGORY_FAQS[cat.slug]!} />
       )}
       <SeoLinkSection
         id={`${cat.slug}-cities`}

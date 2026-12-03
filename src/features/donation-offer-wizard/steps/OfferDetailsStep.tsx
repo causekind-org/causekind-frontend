@@ -4,6 +4,7 @@ import { WizardField, controlClass } from "@/features/wizard-kit/WizardField";
 import { OFFER_AGE_RANGES, type OfferModel } from "../offerModel";
 
 import { useUiText } from "@/components/UiText";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTranslations } from "next-intl";
 /**
  * What is being donated, and how much of it.
@@ -69,20 +70,21 @@ export function OfferDetailsStep({
       <WizardField label={ui("How old is the item?")} required hint={ui("Roughly how long you've had it or used it.")} error={errors.approximateAge}>
         {({ id, describedBy, invalid }) => (
           // A dropdown, the same choices as List an item (owner, 26 Nov 2026).
-          // A value typed before this change (or copied from a listing) that is
-          // not one of the choices stays selectable, so it is never lost.
-          <select
-            id={id} name="approximateAge" value={model.approximateAge}
-            onChange={e => onChange("approximateAge", e.target.value)}
-            aria-describedby={describedBy} aria-invalid={invalid}
-            className={controlClass}
-          >
-            <option value="">{ui("Select how old it is")}</option>
-            {model.approximateAge && !(OFFER_AGE_RANGES as readonly string[]).includes(model.approximateAge) && (
-              <option value={model.approximateAge}>{model.approximateAge}</option>
-            )}
-            {OFFER_AGE_RANGES.map(a => <option key={a} value={a}>{a}</option>)}
-          </select>
+          // The site's own styled dropdown since 1 Dec 2026, not the browser's
+          // (its blue list spilled out of the card). A value typed before
+          // (or copied from a listing) that is not one of the choices stays
+          // selectable, so it is never lost.
+          <Select value={model.approximateAge || undefined} onValueChange={v => onChange("approximateAge", v)}>
+            <SelectTrigger id={id} name="approximateAge" aria-describedby={describedBy} aria-invalid={invalid} className="h-11 w-full rounded-xl text-sm">
+              <SelectValue placeholder={ui("Select how old it is")} />
+            </SelectTrigger>
+            <SelectContent position="popper" className="rounded-xl">
+              {model.approximateAge && !(OFFER_AGE_RANGES as readonly string[]).includes(model.approximateAge) && (
+                <SelectItem value={model.approximateAge}>{model.approximateAge}</SelectItem>
+              )}
+              {OFFER_AGE_RANGES.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
+            </SelectContent>
+          </Select>
         )}
       </WizardField>
       )}

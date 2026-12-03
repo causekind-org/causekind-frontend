@@ -161,7 +161,7 @@ function useStepCopy(): { labels: Record<OfferStep, string>; intros: Record<Offe
     },
     intros: {
       location: ui("We'll check if the NGO can pick them up from you."),
-      photos: ui("A few good photos do most of the work."),
+      photos: ui("Good, clear photos help a lot."),
       details: ui("What are you giving, and how much of it?"),
       purchasePlan: ui("Tell the recipient what you plan to buy, and how soon."),
       condition: ui("How is it doing, and what should the NGO know?"),

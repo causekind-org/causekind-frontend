@@ -127,11 +127,26 @@ export default async function BlogPostPage({ params }: PageProps) {
     "url": `https://www.causekind.com/blog/${post.slug}`
   };
 
+  // Home › Blog › post: where the post sits in the site (Google BreadcrumbList).
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.causekind.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://www.causekind.com/blog" },
+      { "@type": "ListItem", "position": 3, "name": post.title, "item": `https://www.causekind.com/blog/${post.canonicalSlug ?? post.slug}` },
+    ],
+  };
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(postSchemaData) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
       {faqSchema && (
         <script

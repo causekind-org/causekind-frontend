@@ -20,6 +20,7 @@ import type { UnifiedNeedItem } from "@/features/ngo-drives/ngoDriveFilters";
 import { UiText, useUiText } from "@/components/UiText";
 import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { useTranslations } from "next-intl";
+import { CategoryName } from "@/components/CategoryName";
 /**
  * The signed-in Category Directory: category rail (desktop) / chip row (phone)
  * beside a card grid, under the page's existing hero.
@@ -290,7 +291,7 @@ export function RequestDirectory(props: Props) {
                 </button>
                 {ALL_REQUEST_CATEGORIES.map(category => (
                   <button key={category} type="button" onClick={() => toggleCategory(category)} aria-pressed={categories.includes(category)} className={chip(categories.includes(category))}>
-                    <TranslatedText text={category} />
+                    <CategoryName id={category} />
                   </button>
                 ))}
               </div>
@@ -358,7 +359,7 @@ export function RequestDirectory(props: Props) {
               return (
                 <button key={category} type="button" onClick={() => toggleCategory(category)} aria-pressed={on} className={chip(on)}>
                   {visual && <visual.Icon className="size-4" aria-hidden />}
-                  <TranslatedText text={category} />
+                  <CategoryName id={category} />
                   <span className={`tabular-nums ${on ? "text-white/80" : "text-stone-600"}`}>{counts[category] ?? 0}</span>
                 </button>
               );
@@ -381,7 +382,7 @@ export function RequestDirectory(props: Props) {
                 <li key={category}>
                   <button type="button" onClick={() => toggleCategory(category)} aria-pressed={on} className={railItem(on)}>
                     {visual ? <visual.Icon className="size-4 shrink-0" aria-hidden /> : <Package className="size-4 shrink-0" aria-hidden />}
-                    <span className="min-w-0 flex-1 truncate"><TranslatedText text={category} /></span>
+                    <span className="min-w-0 flex-1 truncate"><CategoryName id={category} /></span>
                     <span className="text-xs tabular-nums opacity-75">{counts[category] ?? 0}</span>
                   </button>
                 </li>
@@ -475,7 +476,7 @@ export function RequestDirectory(props: Props) {
                             byName: item.data.requesterType === "NGO" ? item.data.organizationName : item.data.doneeName || null,
                           }}
                           href={loginUrlFor(`/requests/${item.data.id}/offer`)}
-                          ctaLabel={ui("Log in to offer this item")}
+                          ctaLabel={ui("Log in to give this item")}
                           locked
                           viewHref={`/requests/${item.data.id}`}
                           onCardClick={() => onOffer(item.data)}
@@ -545,7 +546,7 @@ function DirectoryCard({ request: r, canOffer, onOffer }: { request: ItemRequest
               {isNgo ? <Building2 className="size-3" aria-hidden /> : <UserRound className="size-3" aria-hidden />}
               {isNgo ? ui("NGO") : ui("Person")}
             </span>
-            <span className="text-stone-600"><TranslatedText text={r.category} /></span>
+            <span className="text-stone-600"><CategoryName id={r.category} /></span>
             {urgentLabel && <span className={`rounded px-1.5 py-0.5 ${urgentTone}`}>{urgentLabel}</span>}
           </div>
           <h3 className="mt-1 line-clamp-2 break-words text-[15px] font-semibold leading-snug sm:text-base">
@@ -576,7 +577,7 @@ function DirectoryCard({ request: r, canOffer, onOffer }: { request: ItemRequest
           href={`/requests/${r.id}`}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-stone-700 hover:text-[var(--ck-role-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] dark:text-stone-300"
         >
-          <UiText>View need</UiText> <ArrowUpRight className="size-4" aria-hidden />
+          <UiText>See details</UiText> <ArrowUpRight className="size-4" aria-hidden />
         </Link>
         {canOffer && (
           <button

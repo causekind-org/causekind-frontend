@@ -44,7 +44,7 @@ export function useFundraisingLabels() {
   } as Record<string, string>)[k];
   const category = (k: keyof typeof CATEGORY_LABEL): string => ({
     MEDICAL: ui("Medical", "fundraising category"), EDUCATION: ui("Education", "fundraising category"),
-    EMERGENCY_HOUSEHOLD: ui("Emergency household support", "fundraising category"), OTHER: ui("Other", "fundraising category"),
+    EMERGENCY_HOUSEHOLD: ui("Emergency help at home", "fundraising category"), OTHER: ui("Other", "fundraising category"),
   })[k];
   // Single form (2026-10-27): the public page steps follow the application steps.
   const wizardSteps = [ui("About you", "wizard step"), ui("Who needs help", "wizard step"), ui("The need", "wizard step"), ui("Evidence", "wizard step"),
@@ -134,7 +134,7 @@ export function formatDate(iso: string | null | undefined) {
 export const CATEGORY_LABEL = {
   MEDICAL: "Medical",
   EDUCATION: "Education",
-  EMERGENCY_HOUSEHOLD: "Emergency household support",
+  EMERGENCY_HOUSEHOLD: "Emergency help at home",
   OTHER: "Other",
 } as const;
 

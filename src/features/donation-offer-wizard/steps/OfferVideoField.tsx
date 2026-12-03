@@ -66,8 +66,33 @@ export function OfferVideoField({
   const [recording, setRecording] = useState(false);
   const chooseInputRef = useRef<HTMLInputElement>(null);
 
-  // capability === null means we have not heard back yet; false means no.
-  if (!state.capability?.available) return null;
+  // capability === null means we have not heard back yet: say nothing yet.
+  if (state.capability === null) return null;
+
+  // Design 01 (2026-12-01): always shown. Where the server can't take video
+  // (no FFmpeg there), the section stays visible but greyed out, so donors know
+  // video exists and that photos alone are fine.
+  if (!state.capability.available) {
+    return (
+      <div className="border-t border-stone-200 pt-3 dark:border-zinc-800" aria-disabled="true">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-xs font-bold text-stone-500 dark:text-stone-400"><UiText>Short video</UiText></p>
+          <p className="text-3xs text-stone-500 dark:text-stone-400"><UiText>Optional</UiText></p>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2 opacity-60">
+          <button type="button" disabled className="flex min-h-[44px] cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm font-bold text-stone-500 dark:border-zinc-700 dark:bg-zinc-900">
+            <Video className="h-4 w-4" aria-hidden /> <UiText>Record video</UiText>
+          </button>
+          <button type="button" disabled className="flex min-h-[44px] cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm font-bold text-stone-500 dark:border-zinc-700 dark:bg-zinc-900">
+            <FileVideo className="h-4 w-4" aria-hidden /> <UiText>Choose video</UiText>
+          </button>
+        </div>
+        <p className="mt-2 text-3xs text-stone-500 dark:text-stone-400">
+          <UiText>Video is not available right now. You can still send photos.</UiText>
+        </p>
+      </div>
+    );
+  }
 
   const { video, playbackUrl, busy, phase, error, capability } = state;
   const maxMb = Math.round(capability.maxBytes / (1024 * 1024));
@@ -89,14 +114,17 @@ export function OfferVideoField({
     };
 
   return (
-    <div className="rounded-xl border border-stone-200 p-3 dark:border-zinc-800">
+    <div className="border-t border-stone-200 pt-3 dark:border-zinc-800">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold text-stone-700 dark:text-stone-200">
-            <UiText>Add a short video</UiText> <span className="font-medium text-stone-500"><UiText>(optional)</UiText></span>
+            <UiText>Short video</UiText> <span className="font-medium text-stone-500"><UiText>(optional)</UiText></span>
           </p>
           <p className="mt-0.5 text-3xs text-stone-500 dark:text-stone-400">
             {wt("videoLimits", { seconds: capability.maxSeconds, mb: maxMb })}
+          </p>
+          <p className="mt-0.5 text-3xs text-stone-500 dark:text-stone-400">
+            <UiText>Show it working, for example switched on. No sound is recorded.</UiText>
           </p>
         </div>
 

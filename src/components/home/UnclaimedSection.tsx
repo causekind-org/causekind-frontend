@@ -8,6 +8,7 @@ import { ArrowRight } from "lucide-react";
 
 import type { PublicItemRequest } from "@/lib/api";
 import { daysWaiting, longestWaiting, waitingLabel } from "@/lib/raksha-bandhan";
+import { CategoryName } from "@/components/CategoryName";
 
 /**
  * "The Unclaimed" — the needs that have waited longest with nobody behind them.
@@ -100,7 +101,7 @@ export function UnclaimedSection({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span className="text-[10px] font-black uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
-                      <LandingText>{request.category}</LandingText>
+                      <CategoryName id={request.category} />
                     </span>
                     {days !== null && (
                       <span className="shrink-0 text-[11px] font-bold tabular-nums text-[#9a6b12] dark:text-[#e8b45a]">

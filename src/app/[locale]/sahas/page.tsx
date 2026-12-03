@@ -4,7 +4,7 @@ import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
 
 // Server wrapper so the page has its own title, description and canonical.
 export const metadata: Metadata = {
-  title: "Sahas Charitable Trust Campaigns",
+  title: "CauseKind Campaigns",
   description: "Donate to Sahas Charitable Trust, an 80G-registered NGO trust based in Palghar, Maharashtra. Give to its campaigns on CauseKind.",
   alternates: { canonical: "/sahas" },
 };
@@ -15,7 +15,7 @@ export default function SahasHubPage() {
   const collectionLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "Sahas Charitable Trust Campaigns | CauseKind",
+    name: "CauseKind Campaigns",
     description: "Donate to Sahas Charitable Trust, an 80G-registered NGO trust based in Palghar, Maharashtra. Give to its campaigns on CauseKind.",
     url: "https://www.causekind.com/sahas",
   };
@@ -32,22 +32,22 @@ export default function SahasHubPage() {
         intro={
           <SahasIntroCard>
             <p className="m-0">
-              Sahas Charitable Trust is a registered non-profit based in Palghar, Maharashtra, helping underprivileged children and families with education, healthcare and everyday support. On CauseKind, Sahas posts campaigns for what it needs right now.
+              These campaigns are run by Sahas Charitable Trust. CauseKind was started by Sahas, so the campaigns are shown here under the CauseKind name. Sahas is a registered charity in Palghar, Maharashtra. It helps poor children and families with school, health and daily needs.
             </p>
             <p className="m-0">
-              You can support a campaign by giving the items on its list or by donating money, securely through Razorpay by UPI, cards, net banking or wallet. Money donations go to Sahas Charitable Trust, which is 12A and 80G certified. Every donor gets a donation certificate by email; for an 80G receipt, tick the box on the donation form and add your PAN and address.
+              You can help in two ways: give the items on a campaign&apos;s list, or donate money safely by UPI, card, net banking or wallet. Your money goes to Sahas Charitable Trust, which has 12A and 80G approval. Every donor gets a thank-you certificate by email. For an 80G tax receipt, tick the box on the donation form and add your PAN and address.
             </p>
           </SahasIntroCard>
         }
         // Planned text from Thin-Pages-Text-Drafts (Audit Report 6, 26 Nov 2026):
         // the hub was still thin (271 words).
         outro={
-          <SahasIntroCard heading={{ id: "sahas-how-heading", text: "How Sahas campaigns work" }}>
+          <SahasIntroCard heading={{ id: "sahas-how-heading", text: "How CauseKind campaigns work" }}>
             <p className="m-0">
-              Each campaign shows what Sahas Charitable Trust needs right now, with a target and an end date. Active campaigns are open for support, upcoming ones will open soon, and completed campaigns show what was achieved.
+              Each campaign shows what Sahas needs right now, how much is needed, and the last date. Active campaigns are open now. Upcoming ones will open soon. Completed ones show what was done.
             </p>
             <p className="m-0">
-              You can help in two ways: give items from the campaign&apos;s list, or donate money securely through Razorpay by UPI, cards, net banking or wallet. Every donor receives a donation certificate by email, and money donations are eligible for an 80G receipt when you tick the box and add your PAN and address on the donation form.
+              You can give items from the list, or donate money safely by UPI, card, net banking or wallet. Every donor gets a thank-you certificate by email. Money donations can get an 80G tax receipt: tick the box and add your PAN and address on the donation form.
             </p>
           </SahasIntroCard>
         }

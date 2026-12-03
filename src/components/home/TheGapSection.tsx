@@ -10,6 +10,7 @@ import { daysWaiting, longestWaiting, waitingLabel } from "@/lib/needTiming";
 import type { PublicItemRequest } from "@/lib/api";
 import { NeedThread } from "@/components/home/NeedThread";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
+import { CategoryName } from "@/components/CategoryName";
 
 /**
  * "The gap" — the problem, stated with the platform's own live data.
@@ -203,7 +204,7 @@ function WaitingRow({
 
           <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500 dark:text-stone-400">
             <span className="font-semibold">
-              <TranslatedText text={need.category} />
+              <CategoryName id={need.category} />
             </span>
             <span aria-hidden>·</span>
             <span>

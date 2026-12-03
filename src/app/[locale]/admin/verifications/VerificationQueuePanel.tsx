@@ -1,6 +1,7 @@
 "use client";
 
 
+import { AdminRequestMedia } from "@/features/donee-request-wizard/AdminRequestMedia";
 import { serverDate } from "@/lib/serverTime";
 import { useEffect, useState } from "react";
 import { useEntityUpdates } from "@/hooks/useEntityUpdates";
@@ -22,6 +23,7 @@ import {
   AlertTriangle, Loader2, ShieldCheck, Pause, Play, ListChecks, ExternalLink, Sparkles, RefreshCw,
   MapPin, Package,
 } from "lucide-react";
+import { CategoryName } from "@/components/CategoryName";
 
 function formatLocalDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -451,7 +453,7 @@ export function VerificationQueuePanel() {
                         <span className="truncate">{r.title}</span>
                       </span>
                     </Stat>
-                    <Stat label="Category">{r.category} · Qty {r.quantity}</Stat>
+                    <Stat label="Category"><CategoryName id={r.category} /> · Qty {r.quantity}</Stat>
                     <Stat label="Listed">
                       <span title={serverDate(r.createdAt).toLocaleString()}>
                         {serverDate(r.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
@@ -651,7 +653,7 @@ function VerificationDetail({
       <div className="bg-white/95 rounded-2xl p-4 text-[13px] border border-white/80">
         <p className="font-semibold mb-2">What the donee submitted</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          <div><span className="text-stone-400">Category: </span><strong className="text-stone-700 dark:text-stone-200">{request.category}</strong></div>
+          <div><span className="text-stone-400">Category: </span><strong className="text-stone-700 dark:text-stone-200"><CategoryName id={request.category} /></strong></div>
           <div><span className="text-stone-400">Quantity: </span><strong className="text-stone-700 dark:text-stone-200">{request.quantity}</strong></div>
           <div><span className="text-stone-400">Urgency: </span><strong className="text-stone-700 dark:text-stone-200">{request.urgency}</strong></div>
           {request.isEmergency && (
@@ -664,6 +666,9 @@ function VerificationDetail({
           <p className="mt-2 text-stone-600 dark:text-stone-400"><span className="text-stone-400">Description: </span>{request.description}</p>
         )}
       </div>
+
+      {/* The donee's optional request photos and video (2026-12-02, team only). */}
+      <AdminRequestMedia requestId={request.id} />
 
       {/* Supporting documents — images go in the shared lightbox strip, non-image docs (PDFs etc.) as labeled links */}
       {detail.documents.length > 0 && (() => {

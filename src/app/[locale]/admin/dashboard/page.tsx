@@ -55,6 +55,7 @@ import {
   Camera,
 } from "lucide-react";
 import { DashboardSkeleton } from "@/components/skeletons";
+import { useCategoryLabel } from "@/lib/categoryLabel";
 
 type TabKey = "campaigns" | "requests" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas";
 
@@ -687,7 +688,7 @@ export default function AdminDashboardPage() {
     : tab === "user-journey" ? "User Journey"
     : tab === "analytics" ? "Analytics"
     : tab === "fundraising" ? "Fundraising"
-    : tab === "sahas" ? "Sahas campaigns"
+    : tab === "sahas" ? "CauseKind campaigns"
     : tab === "campaigns" ? "Campaigns"
     : tab === "requests" ? "Requests"
     : tab === "listings" ? "Listings"
@@ -771,7 +772,7 @@ export default function AdminDashboardPage() {
         <StaffNavGroup title="Fundraising &amp; Sahas">
           <AdminFundraisingNav variant="sidebar" allowed={canSeeTab("fundraising")} active={tab === "fundraising" ? frPath : null} onSelect={openFundraising} />
           {FEATURES.sahas && canSeeTab("sahas") && (
-            <StaffNavItem label="Sahas campaigns" icon={Megaphone} active={tab === "sahas"} onClick={() => setTab("sahas")} />
+            <StaffNavItem label="CauseKind campaigns" icon={Megaphone} active={tab === "sahas"} onClick={() => setTab("sahas")} />
           )}
         </StaffNavGroup>
       )}
@@ -1271,6 +1272,7 @@ function AiLogCard({ assessment: a, expanded, onToggle }: {
   expanded: boolean;
   onToggle: () => void;
 }) {
+  const categoryLabel = useCategoryLabel();
   const recBadge = REC_BADGE[a.recommendation] ?? "bg-stone-100 text-stone-700 border-stone-300";
   const fraudBadge = a.fraudRisk ? (FRAUD_BADGE[a.fraudRisk] ?? "") : "";
 
@@ -1347,7 +1349,7 @@ function AiLogCard({ assessment: a, expanded, onToggle }: {
 
           {/* What the donor submitted */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-            {a.category && <InfoCell label="Category" value={a.subcategory ? `${a.category} / ${a.subcategory}` : a.category} />}
+            {a.category && <InfoCell label="Category" value={a.subcategory ? `${categoryLabel(a.category)} / ${a.subcategory}` : categoryLabel(a.category)} />}
             {a.condition && <InfoCell label="Condition (stated)" value={a.condition} />}
             {a.workingStatus && <InfoCell label="Working Status" value={a.workingStatus} />}
           </div>
@@ -2302,6 +2304,7 @@ function RejectedReviewSection({
   requests: ItemRequest[];
   onReinstate: (kind: "listing" | "request", id: number, title: string) => void;
 }) {
+  const categoryLabel = useCategoryLabel();
   const byAi = listings.filter(l => l.rejectedByAi);
   const byAdmin = listings.filter(l => !l.rejectedByAi);
   if (listings.length === 0 && requests.length === 0) return null;
@@ -2319,7 +2322,7 @@ function RejectedReviewSection({
         <RejectedGroup title={`Rejected by AI (${byAi.length})`} note="Automated decision — check before trusting it.">
           {byAi.map(l => (
             <RejectedRow onReinstate={onReinstate} key={l.id} kind="listing" id={l.id} title={l.title}
-              subtitle={`${l.category}${l.subcategory ? ` · ${l.subcategory}` : ""} · ${l.donorName}`}
+              subtitle={`${categoryLabel(l.category)}${l.subcategory ? ` · ${l.subcategory}` : ""} · ${l.donorName}`}
               reason={l.rejectionReason} />
           ))}
         </RejectedGroup>
@@ -2329,7 +2332,7 @@ function RejectedReviewSection({
         <RejectedGroup title={`Rejected by an admin (${byAdmin.length})`} note="A human decided this — override only with reason.">
           {byAdmin.map(l => (
             <RejectedRow onReinstate={onReinstate} key={l.id} kind="listing" id={l.id} title={l.title}
-              subtitle={`${l.category}${l.subcategory ? ` · ${l.subcategory}` : ""} · ${l.donorName}`}
+              subtitle={`${categoryLabel(l.category)}${l.subcategory ? ` · ${l.subcategory}` : ""} · ${l.donorName}`}
               reason={l.rejectionReason} />
           ))}
         </RejectedGroup>
@@ -2339,7 +2342,7 @@ function RejectedReviewSection({
         <RejectedGroup title={`Rejected requests (${requests.length})`} note="Approval still requires verification to be satisfied.">
           {requests.map(r => (
             <RejectedRow onReinstate={onReinstate} key={r.id} kind="request" id={r.id} title={r.title}
-              subtitle={`${r.category} · ${r.city}`} reason={r.rejectionReason} />
+              subtitle={`${categoryLabel(r.category)} · ${r.city}`} reason={r.rejectionReason} />
           ))}
         </RejectedGroup>
       )}

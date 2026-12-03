@@ -62,7 +62,7 @@ function DiscoverScreen() {
       </div>
       {[
         { cat: "Child Education", city: "Mumbai", pct: 65, color: "from-orange-400 to-amber-300" },
-        { cat: "Medical Aid", city: "Delhi", pct: 32, color: "from-rose-400 to-pink-300" },
+        { cat: "Medical help", city: "Delhi", pct: 32, color: "from-rose-400 to-pink-300" },
       ].map((c, i) => (
         <div key={i} className="mb-2 rounded-xl overflow-hidden border border-stone-100 bg-white shadow-sm">
           <div className={`w-full h-10 bg-gradient-to-r ${c.color}`} />

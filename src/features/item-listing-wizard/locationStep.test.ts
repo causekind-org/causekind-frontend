@@ -5,13 +5,13 @@ import { stepForField, validateStep } from "./wizardSchema";
 /** The "Item location" step, restored 2026-10-08 with a map pin. */
 describe("List an item: location step", () => {
   it("is step 4 of 5, with review last", () => {
-    expect(WIZARD_STEPS).toEqual(["photos", "basics", "condition", "location", "review"]);
+    expect(WIZARD_STEPS).toEqual(["photos", "review"]);
     expect(stepIndex("location") + 1).toBe(4);
     expect(stepIndex("review") + 1).toBe(5);
   });
 
   it("derives the sidebar subtitle from the step count", () => {
-    expect(stepCountWord()).toBe("Five");
+    expect(stepCountWord()).toBe("Two");
   });
 
   it("can never produce a 'Step 0' counter", () => {

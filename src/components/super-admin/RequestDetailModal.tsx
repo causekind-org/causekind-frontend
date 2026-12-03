@@ -8,6 +8,7 @@ import {
 import { saTheme } from "@/components/super-admin/saTheme";
 import { fmt, Row, Section } from "@/components/super-admin/ListingDetailModal";
 import { Loader2, X } from "lucide-react";
+import { useCategoryLabel } from "@/lib/categoryLabel";
 
 /**
  * Super-admin read of one donee request: every field, the request photo, the
@@ -25,6 +26,7 @@ export function RequestDetailModal({
   isDark: boolean;
   onClose: () => void;
 }) {
+  const categoryLabel = useCategoryLabel();
   const t = saTheme(isDark);
   const [req, setReq] = useState<ItemRequest | null>(null);
   const [ver, setVer] = useState<AdminRequestVerificationDetail | null>(null);
@@ -135,7 +137,7 @@ export function RequestDetailModal({
               {r && (
                 <>
                   <Section title="Request" t={t}>
-                    <Row label="Category" value={r.category} t={t} />
+                    <Row label="Category" value={r.category ? categoryLabel(r.category) : r.category} t={t} />
                     <Row label="Quantity" value={r.quantity} t={t} />
                     <Row label="Fulfilled" value={r.fulfilledQuantity} t={t} />
                     <Row label="Remaining" value={r.remainingQuantity} t={t} />

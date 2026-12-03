@@ -333,7 +333,7 @@ export function HowItWorksDesktop() {
       aria-labelledby="how-it-works-heading"
       // Content-sized (2026-10-13): the full-viewport min-height centred a
       // shorter block and left a large empty band before the Live Board.
-      className="relative w-full flex flex-col justify-center py-12 lg:py-14 bg-[#FAF8F5] dark:bg-[#140E0B] text-[#1C1410] dark:text-[#F5EEE8] overflow-hidden transition-colors duration-500"
+      className="relative w-full flex flex-col justify-center pt-6 pb-12 lg:pt-8 lg:pb-14 bg-[#FAF8F5] dark:bg-[#140E0B] text-[#1C1410] dark:text-[#F5EEE8] overflow-hidden transition-colors duration-500"
       style={
         {
           "--role-color": currentTabConfig.roleColor,

@@ -64,6 +64,7 @@ import { toast } from "@/lib/toast";
 
 // ── Extracted section components ─────────────────────────────────────────────
 import { HeroSection } from "@/components/home/HeroSection";
+import { SahasInitiativeBadge } from "@/components/home/SahasInitiativeBadge";
 import { HomeSahasCampaigns } from "@/components/home/HomeSahasCampaigns";
 import { HomeFundraisers } from "@/components/home/HomeFundraisers";
 import { AboutTwoWays } from "@/components/home/AboutTwoWays";
@@ -78,6 +79,7 @@ import { DesktopStatsBar, LiveTicker } from "@/components/home/StatsBars";
 import { LiveNeedsSection } from "@/components/home/LiveNeedsSection";
 import { NgoDrivesSection } from "@/features/ngo-drives/components/NgoDrivesSection";
 import { refreshScrollTrigger } from "@/lib/gsapLoader";
+import { CategoryName } from "@/components/CategoryName";
 
 // Width/role-gated sections do not need to compile/download in every visitor's
 // initial homepage chunk. Their existing viewport/auth guards select the chunk.
@@ -120,7 +122,8 @@ export default function HomeClient({
   initialStats,
   initialActivity,
   initialItemRequests,
-  initialPublicRequests = [],
+  initialPublicRequests: seedPublicRequests = [],
+  initialData,
   fulfilledNeeds = [],
   initialReviews = null,
 }: {
@@ -128,6 +131,13 @@ export default function HomeClient({
   initialStats: PlatformStats | null;
   initialActivity: RecentActivity[];
   initialItemRequests: ItemRequest[];
+  /** Optional server-started live data; never suspend the hero while awaiting it. */
+  initialData?: Promise<{
+    campaigns: Campaign[];
+    stats: PlatformStats | null;
+    activity: RecentActivity[];
+    publicRequests: PublicItemRequest[];
+  }>;
   /**
    * The guest-browsable need board. Everything on it is unclaimed by
    * construction — a request reaches PUBLIC_REQUEST status only after private
@@ -148,8 +158,25 @@ export default function HomeClient({
   const [itemRequests] = useState<ItemRequest[]>(initialItemRequests);
   const [stats, setStats] = useState<PlatformStats | null>(initialStats);
   const [activity, setActivity] = useState<RecentActivity[]>(initialActivity);
+  const [initialPublicRequests, setPublicRequests] = useState<PublicItemRequest[]>(seedPublicRequests);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!initialData) return;
+    let active = true;
+    void Promise.resolve(initialData).then((data) => {
+      if (!active) return;
+      setCampaigns(data.campaigns);
+      setStats(data.stats);
+      setActivity(data.activity);
+      setPublicRequests(data.publicRequests);
+    }).catch(() => {
+      // Server fetches have per-endpoint fallbacks; retain the usable shell
+      // if a streamed payload cannot arrive after navigation/network failure.
+    });
+    return () => { active = false; };
+  }, [initialData]);
 
   const tStats = useTranslations("stats");
   const statItems = useMemo(() => [
@@ -298,6 +325,8 @@ export default function HomeClient({
           admin never see it. Renders null (and never fetches the video) on
           every day but 28 August 2026 IST. */}
       <RakshaBandhanIntro />
+      {/* Bottom-left "An initiative by Sahas Charitable Trust" note, home page only. */}
+      <SahasInitiativeBadge />
 
       <IndependenceDayStrip />
       <RakshaBandhanStrip />
@@ -417,7 +446,7 @@ export default function HomeClient({
                                 </div>
                                 {isFeatured && (
                                   <div className="absolute bottom-3 left-3">
-                                    <span className="text-3xs font-black text-white/80 uppercase tracking-wider bg-black/30 backdrop-blur-sm rounded-full px-2.5 py-1"><LandingText>{req.category}</LandingText></span>
+                                    <span className="text-3xs font-black text-white/80 uppercase tracking-wider bg-black/30 backdrop-blur-sm rounded-full px-2.5 py-1"><CategoryName id={req.category} /></span>
                                   </div>
                                 )}
                               </div>

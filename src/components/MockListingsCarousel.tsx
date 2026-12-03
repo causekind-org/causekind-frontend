@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, MapPin, Package } from "lucide-react";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import type { ItemListing } from "@/lib/api";
+import { CategoryName } from "@/components/CategoryName";
 
 const INTERVAL = 3000;
 
@@ -84,7 +85,7 @@ export function MockListingsCarousel({ listings }: { listings?: ListingSlide[] }
                   {/* Category Badge */}
                   <div className="absolute top-3 right-3 z-10">
                     <span className="bg-[#b04a15] text-white font-bold text-3xs px-2.5 py-1 rounded-lg shadow-sm tracking-wider uppercase">
-                      <TranslatedText text={item.category} />
+                      <CategoryName id={item.category} />
                     </span>
                   </div>
                 </div>

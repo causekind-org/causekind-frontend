@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { ProofCard } from "./proofGalleryData";
+import { CategoryName } from "@/components/CategoryName";
 
 interface NgoProofDetailDialogProps {
   card: ProofCard | null;
@@ -320,7 +321,7 @@ export function NgoProofDetailDialog({
               {/* Category & Title */}
               <div>
                 <span className="inline-block px-2.5 py-0.5 rounded text-4xs font-black uppercase tracking-wider bg-ngo-700 text-white mb-2">
-                  {card.category}
+                  <CategoryName id={card.category} />
                 </span>
                 <h3
                   id="proof-dialog-title"

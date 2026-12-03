@@ -410,6 +410,18 @@ export default function BlogPostClient({ slug, content }: BlogPostClientProps) {
                 </p>
               </div>
 
+              {/* Byline: who wrote it and when it was last updated (matches dateModified in the JSON-LD). */}
+              <p className="-mt-3 mb-6 text-sm text-stone-500 dark:text-stone-400">
+                <span className="font-semibold text-stone-700 dark:text-stone-300">{post.author}</span>
+                {" "}Editorial Team
+                <span aria-hidden="true"> · </span>
+                <time dateTime={post.dateModified ?? post.datePublished}>
+                  Updated{" "}
+                  {new Date(post.dateModified ?? post.datePublished).toLocaleDateString(locale === "en" ? "en-IN" : locale, { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+                </time>
+                {post.readTime && (<><span aria-hidden="true"> · </span>{post.readTime}</>)}
+              </p>
+
               {/* Voice Narration (English and Hindi only): desktop-only, as before, now under the subtitle */}
               {canNarrate && narrationSupported && (
                 <div className="hidden md:block space-y-3 mb-6">

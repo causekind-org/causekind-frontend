@@ -45,6 +45,7 @@ import {
   Loader2,
   Sparkles
 } from "lucide-react";
+import { CategoryName } from "@/components/CategoryName";
 
 const PRESETS_ONETIME = [500, 1000, 2500, 5000];
 const PRESETS_DAILY = [5, 10, 20, 50, 100];
@@ -415,7 +416,7 @@ function CampaignDetailPageInner() {
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="bg-[#FDF0E9] text-[#8C3D1D] font-bold text-xs py-1 px-3 rounded-full uppercase tracking-wider">
-                  <TranslatedText text={campaign.category} />
+                  <CategoryName id={campaign.category} />
                 </span>
                 <span className="bg-[#EFEFEF] text-stone-600 font-bold text-xs py-1 px-3 rounded-full uppercase tracking-wider">
                   <TranslatedText text={campaign.city} />

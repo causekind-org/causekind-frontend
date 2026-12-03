@@ -80,7 +80,7 @@ export default async function AboutPage({ params }: LocaleParams) {
             <div className="relative space-y-3 md:space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#b04a15]/10 text-[#b04a15] text-xs font-bold">
                 <CheckCircle2 className="w-4 h-4" />
-                Direct Support Model
+                Direct help
               </div>
               <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-stone-900 dark:text-white leading-snug">
                 {t("storyTitle")}
@@ -92,11 +92,11 @@ export default async function AboutPage({ params }: LocaleParams) {
               <div className="flex flex-wrap gap-x-6 gap-y-4 sm:gap-10 pt-4 border-t border-stone-200 dark:border-zinc-800">
                 <div>
                   <p className="text-2xl md:text-3xl font-black text-[#b04a15]">OTP</p>
-                  <p className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mt-1">Confirmed Handovers</p>
+                  <p className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mt-1">Code-confirmed handovers</p>
                 </div>
                 <div>
                   <p className="text-2xl md:text-3xl font-black text-[#1e3a60] dark:text-blue-400">10km</p>
-                  <p className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mt-1">Local Radius</p>
+                  <p className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mt-1">Help stays near you</p>
                 </div>
                 <div>
                   <p className="text-2xl md:text-3xl font-black text-[#b04a15]">14+</p>
@@ -122,7 +122,7 @@ export default async function AboutPage({ params }: LocaleParams) {
             {/* Float badge — bottom-LEFT this time (not right) */}
             <div className="absolute -bottom-3 -left-3 md:-bottom-4 md:-left-4 bg-[#b04a15] text-white px-3 py-1.5 md:px-5 md:py-2.5 rounded-xl md:rounded-2xl shadow-lg border border-orange-400/20 text-3xs md:text-xs font-black uppercase tracking-widest flex items-center gap-1.5 animate-bounce">
               <Heart className="w-3 h-3 md:w-4 md:h-4 fill-white" />
-              Verified Safe
+              Checked and safe
             </div>
           </div>
 

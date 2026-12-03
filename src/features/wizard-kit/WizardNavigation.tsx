@@ -29,7 +29,9 @@ export function WizardNavigation({
   savingExit,
   advancing,
   advancingLabel = "Saving…",
-  avoidBottomChrome = false,
+  // Default on since 1 Dec 2026: the bottom tab bar now shows on wizards too, so
+  // the action row sits just above it on phones.
+  avoidBottomChrome = true,
   variant = "bar",
 }: {
   canGoBack: boolean;
@@ -103,18 +105,18 @@ export function WizardNavigation({
   );
 
   if (variant === "floating") {
-    // In normal flow, not sticky: the controls sit at the end of the form and
-    // scroll away with it. Nothing overlays the content, so there is no panel,
-    // no blur and no shadow — the buttons sit directly on the page background.
-    //
-    // The bottom padding is still --ck-bottom-chrome, because scrolling to the
-    // end of the form puts these exactly where the floating dock sits.
+    // Stuck to the bottom of the screen (owner, 2026-12-01): Back, Save & exit
+    // and Continue stay in view while the form scrolls. A soft fade of the page
+    // colour behind them keeps form text from showing through. On phones it
+    // sits above the floating dock (--ck-bottom-chrome).
     return (
       <div
-        className={`mx-auto flex w-full max-w-[680px] items-center justify-between gap-2 px-4 pt-2
-                    ${avoidBottomChrome
-                      ? "pb-[calc(var(--ck-bottom-chrome)+1rem)] lg:pb-6"
-                      : "pb-6"}`}
+        data-ck-wizard="floating"
+        className={`sticky z-40 bg-gradient-to-t from-[#faf8f5] from-70% to-transparent dark:from-zinc-950
+                    ${avoidBottomChrome ? "bottom-[var(--ck-bottom-chrome)] lg:bottom-0" : "bottom-0"}`}
+      >
+      <div
+        className="mx-auto flex w-full max-w-[680px] items-center justify-between gap-2 px-4 pt-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center gap-1">
           {canGoBack && (
@@ -156,6 +158,7 @@ export function WizardNavigation({
           </button>
           {continueButton}
         </div>
+      </div>
       </div>
     );
   }

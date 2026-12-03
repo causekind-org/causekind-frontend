@@ -6,6 +6,7 @@ import { ArrowRight, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PublicItemRequest } from "@/lib/api";
+import { CategoryName } from "@/components/CategoryName";
 
 /**
  * What actually fills the hero's right column when no campaign is running.
@@ -55,7 +56,7 @@ export function NearbyNeedsPanel({ requests }: { requests: PublicItemRequest[] }
               {/* City is the finest granularity the public projection carries. */}
               {request.city}
               <span className="text-white/30">·</span>
-              {request.category}
+              <CategoryName id={request.category} />
             </p>
           </li>
         ))}

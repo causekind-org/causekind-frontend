@@ -8,6 +8,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { CATEGORY_VISUALS } from "@/lib/categoryVisuals";
 import { IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
 import { MATCH_RADIUS_KM } from "@/lib/constants";
+import { useCategoryLabel } from "@/lib/categoryLabel";
 
 /* ─── Brand tokens ───────────────────────────────────────────────────
    This band used to flood the logo's ink (#1e3a60) at `lg` while keeping a
@@ -43,7 +44,7 @@ const PILL_LIMIT = 6;
    cosmetic — `min-h-11` is the 44px touch floor and the tests assert all three,
    because they are the pill's hit target and keyboard affordance. */
 function CategoryPill({
-  label,
+  label: rawLabel,
   href,
   delay,
   reduceMotion,
@@ -53,6 +54,7 @@ function CategoryPill({
   delay: number;
   reduceMotion: boolean;
 }) {
+  const label = useCategoryLabel()(rawLabel);
   return (
     <motion.div
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}

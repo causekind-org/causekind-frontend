@@ -14,8 +14,8 @@ const steps = [
     iconBg: 'from-[#f97316] via-[#ea580c] to-[#c2410c]',
     glowColor: 'rgba(234,88,12,0.3)',
     label: 'You Donate',
-    headline: 'Your journey starts here.',
-    description: 'Your contribution through CauseKind is securely collected and directed toward tangible change.',
+    headline: 'It starts with you.',
+    description: 'You give safely through CauseKind, and your money goes to real help.',
     detail: 'UPI · Cards · Net Banking',
   },
   {
@@ -23,26 +23,26 @@ const steps = [
     iconBg: 'from-[#f97316] via-[#ea580c] to-[#c2410c]',
     glowColor: 'rgba(217,119,6,0.3)',
     label: 'Sahas Charitable Trust',
-    headline: 'Managed with full transparency.',
-    description: 'Sahas Charitable Trust — registered with 12A and 80G certifications — manages every rupee with accountability.',
-    detail: 'Registered · Audited',
+    headline: 'Looked after openly.',
+    description: 'Sahas Charitable Trust has 12A and 80G approval and keeps a record of every rupee.',
+    detail: 'Registered · Accounts checked',
   },
   {
     icon: <Banknote className="w-5 h-5 md:w-7 md:h-7" />,
     iconBg: 'from-[#f97316] via-[#ea580c] to-[#c2410c]',
     glowColor: 'rgba(234,88,12,0.3)',
-    label: 'Funds Are Allocated',
-    headline: 'Every rupee is accounted for.',
-    description: 'Funds are allocated across verified programs in education, healthcare, and community welfare.',
-    detail: 'Zero overhead',
+    label: 'Money is shared out',
+    headline: 'Every rupee is counted.',
+    description: 'The money goes to checked work in school, health and family support.',
+    detail: 'Nothing wasted',
   },
   {
     icon: <HandHeart className="w-5 h-5 md:w-7 md:h-7" />,
     iconBg: 'from-[#f97316] via-[#ea580c] to-[#c2410c]',
     glowColor: 'rgba(217,119,6,0.3)',
-    label: 'Direct Impact',
+    label: 'Real help',
     headline: 'Real people. Real change.',
-    description: 'Your contribution directly reaches families, students, and communities — no middlemen.',
+    description: 'Your money reaches families, students and communities, with no one in between.',
     detail: '',
   },
 ];
@@ -203,10 +203,10 @@ export function MoneyFlowStory() {
             Where Your Money Goes
           </span>
           <h2 className="text-[1.625rem] sm:text-4xl lg:text-5xl font-extrabold text-foreground leading-tight mb-2.5 md:mb-5 text-balance">
-            From you, to those who need it most.
+            From you, to the people who need it most.
           </h2>
           <p className="text-sm sm:text-lg text-stone-600 dark:text-stone-300 leading-relaxed max-w-2xl mx-auto">
-            Every donation follows a clear, accountable path. Here&apos;s exactly how your contribution creates real impact.
+            Every donation follows a clear path. Here is how your money helps.
           </p>
         </motion.div>
 
@@ -243,7 +243,7 @@ export function MoneyFlowStory() {
           </div>
         </div>
 
-        {/* ── Supporting Core Initiatives with 3D Tilt ── */}
+        {/* ── What your money supports with 3D Tilt ── */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -253,7 +253,7 @@ export function MoneyFlowStory() {
         >
           <MobileInitiatives areas={impactAreas} />
           <h4 className="text-sm font-bold uppercase tracking-widest text-amber-800 dark:text-amber-300 text-center mb-8 hidden md:block">
-            Supporting Core Initiatives
+            What your money supports
           </h4>
           <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-5" style={{ perspective: '1000px' }}>
             {impactAreas.map((area, i) => (

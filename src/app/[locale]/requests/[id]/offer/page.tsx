@@ -46,7 +46,9 @@ import {
   Users, Home, UserRound, Wallet, BadgeCheck, Siren,
 } from "lucide-react";
 
-import { UiText, useUiText } from "@/components/UiText";
+import { UiText, useUiText } from "@/components/UiText";
+
+import { CategoryName } from "@/components/CategoryName";
 import "./doneePortrait.css";
 /** Display copy for URGENCY_STYLE, translated (was a module constant). */
 function useUrgencyStyleCopy(): Record<string, { label: string; text: string; bg: string }> {
@@ -681,6 +683,10 @@ export default function OfferWizardPage() {
           flowType={(offer?.flowType ?? form.flowType) as DonationOffer["flowType"]}
           createOffer={createOfferLazily}
           requestTitle={request.title}
+          need={{
+            title: request.title, city: request.city, description: request.description,
+            reasonCannotBuy: request.reasonCannotBuy, stillNeeded: stillNeeded,
+          }}
           requestedQuantity={request.quantity}
           stillNeededQuantity={stillNeeded}
           adminNote={offer?.status === "NEEDS_INFORMATION" ? offer.displayRejectionReason : null}
@@ -826,7 +832,7 @@ export default function OfferWizardPage() {
               <Link href="/requests" className="hover:text-[#b04a15] dark:hover:text-[#e07b3a]"><UiText>Requests</UiText></Link>
               <span>/</span>
               <Link href={slugForCategory(request.category) ? `/requests/category/${slugForCategory(request.category)}` : `/requests?category=${encodeURIComponent(request.category)}`} className="hover:text-[#b04a15] dark:hover:text-[#e07b3a]">
-                {request.category}
+                <CategoryName id={request.category} />
               </Link>
               <span>/</span>
               <span className="text-gray-500 dark:text-gray-400">{rt("requestNumber", { id: request.id })}</span>
@@ -848,7 +854,7 @@ export default function OfferWizardPage() {
                 {request.title}
               </h1>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-gray-500 dark:text-gray-400">
-                <span className="inline-flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> {request.category}</span>
+                <span className="inline-flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> <CategoryName id={request.category} /></span>
                 <span className="text-gray-300 dark:text-gray-700">•</span>
                 <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {request.city}</span>
                 <span className="text-gray-300 dark:text-gray-700">•</span>

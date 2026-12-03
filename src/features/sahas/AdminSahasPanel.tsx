@@ -138,7 +138,7 @@ function CampaignEditor({ id, onBack }: { id: number; onBack: () => void }) {
   const load = useCallback(() => { setError(null); sahasAdmin.get(id).then(setD).catch((e) => setError(messageOf(e))); }, [id]);
   useEffect(load, [load]);
 
-  if (!d) return <div className="flex flex-col gap-3"><button type="button" onClick={onBack} className="self-start text-sm text-stone-500">← Sahas campaigns</button>
+  if (!d) return <div className="flex flex-col gap-3"><button type="button" onClick={onBack} className="self-start text-sm text-stone-500">← CauseKind campaigns</button>
     {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : <p className="text-sm text-stone-500">Loading…</p>}</div>;
 
   return (

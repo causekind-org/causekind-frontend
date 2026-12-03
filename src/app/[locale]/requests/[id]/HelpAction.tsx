@@ -41,7 +41,7 @@ export default function HelpAction({ requestId }: { requestId: number }) {
   if (!user) {
     return (
       <Link href={loginUrlFor(`/requests/${requestId}?intent=offer`)} className={primary}>
-        <Lock className="h-4 w-4" aria-hidden="true" /> <UiText>Log in to offer this item</UiText> <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        <Lock className="h-4 w-4" aria-hidden="true" /> <UiText>Log in to give this item</UiText> <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
     );
   }

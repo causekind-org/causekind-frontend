@@ -46,6 +46,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { UiText, useUiText } from "@/components/UiText";
 import { useTranslations } from "next-intl";
 import { useDriveCopy } from "@/features/ngo-drives/driveCopy";
+import { CategoryName } from "@/components/CategoryName";
 const LEGACY_CONDITION_TEXT: Record<string, string> = {
   GENTLY_USED: "Gently used items are welcome (clean, working, no major damage).",
 };
@@ -208,7 +209,7 @@ export function DriveDetailView({
                 </span>
               )}
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-50">
-                {drive.category}
+                <CategoryName id={drive.category} />
               </span>
               {drive.urgency && (
                 <span

@@ -9,6 +9,7 @@ import { getMyItemListings, getMyMatches, type ItemListing, type ItemMatch } fro
 import { useAuth } from "@/hooks/useAuth";
 import { useEntityUpdates } from "@/hooks/useEntityUpdates";
 import { findMatchForListing, isCompletedMatch, getListingCompletionDate } from "@/lib/matchedDonations";
+import { CategoryName } from "@/components/CategoryName";
 
 type ItemWithMatch = {
   item: ItemListing;
@@ -108,7 +109,7 @@ export default function MatchedDonationsClient() {
                       </span>
                     </div>
                     <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">{item.title}</h3>
-                    <p className="text-xs text-gray-500 mt-0.5">{item.category}{item.city ? ` · ${item.city}` : ""}</p>
+                    <p className="text-xs text-gray-500 mt-0.5"><CategoryName id={item.category} />{item.city ? ` · ${item.city}` : ""}</p>
                     <p className="text-xs text-gray-400 mt-1">
                       {item.quantity}× · {item.condition ?? "Condition not set"}
                     </p>

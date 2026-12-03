@@ -1238,6 +1238,122 @@ export async function uploadListingPhoto(listingId: number, file: File): Promise
   return (await res.json()) as ListingPhoto;
 }
 
+// ── Request photos and video (2026-12-02) ─────────────────────────────────
+// Team-only: only the donee who owns the request and admins can read these.
+
+export type RequestMedia = {
+  id: number;
+  mediaType: "IMAGE" | "VIDEO";
+  status: string;
+  moderationCode: string | null;
+  durationMs: number | null;
+  url: string | null;
+};
+
+export function getRequestMedia(requestId: number) {
+  return request<RequestMedia[]>(`/api/v1/item-requests/${requestId}/media`);
+}
+
+export async function uploadRequestPhoto(requestId: number, file: File): Promise<RequestMedia> {
+  const fd = new FormData();
+  fd.append("image", file);
+  const res = await fetch(`${BASE_URL}/api/v1/item-requests/${requestId}/photos`, {
+    method: "POST", body: fd, credentials: "include",
+  });
+  if (!res.ok) {
+    if (res.status === 413) throw new Error("That photo is too large. Please choose another one.");
+    let message = "We couldn't add that photo. Please try again.";
+    try { const b = await res.json(); if (typeof b?.message === "string" && b.message) message = b.message; } catch { /* keep default */ }
+    throw new Error(message);
+  }
+  return (await res.json()) as RequestMedia;
+}
+
+export function deleteRequestMedia(requestId: number, mediaId: number) {
+  return request<void>(`/api/v1/item-requests/${requestId}/media/${mediaId}`, { method: "DELETE" });
+}
+
+export function adminGetRequestMedia(requestId: number) {
+  return request<RequestMedia[]>(`/api/v1/admin/item-requests/${requestId}/media`);
+}
+
+export function getRequestVideoCapability() {
+  return request<OfferVideoCapability>("/api/v1/item-requests/video/capability");
+}
+
+export function createRequestVideoSlot(requestId: number, contentLength: number, contentType?: string) {
+  const type = contentType ? `&contentType=${encodeURIComponent(contentType)}` : "";
+  return request<OfferVideoSlot>(
+    `/api/v1/item-requests/${requestId}/video/slot?contentLength=${contentLength}${type}`, { method: "POST" });
+}
+
+export function finalizeRequestVideo(requestId: number, mediaId: number) {
+  return request<OfferVideoStatus>(`/api/v1/item-requests/${requestId}/video/${mediaId}/finalize`, { method: "POST" });
+}
+
+export function getRequestVideoStatus(requestId: number, mediaId: number) {
+  return request<OfferVideoStatus>(`/api/v1/item-requests/${requestId}/video/${mediaId}`);
+}
+
+export function getRequestVideoPlayback(requestId: number, mediaId: number) {
+  return request<{ url: string }>(`/api/v1/item-requests/${requestId}/video/${mediaId}/playback`);
+}
+
+export function deleteRequestVideo(requestId: number, mediaId: number) {
+  return request<void>(`/api/v1/item-requests/${requestId}/video/${mediaId}`, { method: "DELETE" });
+}
+
+export async function getCurrentRequestVideo(requestId: number) {
+  const res = await fetch(`${BASE_URL}/api/v1/item-requests/${requestId}/video`, { credentials: "include" });
+  if (res.status === 204) return null;
+  if (!res.ok) throw new Error("Could not load the video status");
+  return (await res.json()) as OfferVideoStatus;
+}
+
+// ── Phone photo upload (2026-12-02) ─────────────────────────────────────────
+// The computer makes a 30-minute link; the phone uses it with no login.
+
+export type ListingPhoneLink = { token: string; expiresAt: number };
+export type ListingPhoneSession = {
+  listingId: number;
+  title: string | null;
+  expiresAt: number;
+  maxPhotos: number;
+  photos: ListingPhoto[];
+};
+
+export function createListingPhoneLink(listingId: number) {
+  return request<ListingPhoneLink>(`/api/v1/items/${listingId}/phone-link`, { method: "POST" });
+}
+
+/** Public: the token is the permission. Throws with the server's sentence. */
+export async function getListingPhoneSession(token: string): Promise<ListingPhoneSession> {
+  const res = await fetch(`${BASE_URL}/api/v1/phone-upload/${encodeURIComponent(token)}`);
+  if (!res.ok) {
+    let message = "This link has expired. Make a new one on your computer and scan it again.";
+    try { const b = await res.json(); if (typeof b?.message === "string" && b.message) message = b.message; } catch { /* keep default */ }
+    throw new Error(message);
+  }
+  return (await res.json()) as ListingPhoneSession;
+}
+
+/** Public: adds one photo to the linked draft from the phone. */
+export async function uploadListingPhonePhoto(token: string, file: File): Promise<ListingPhoto> {
+  const fd = new FormData();
+  fd.append("image", file);
+  const res = await fetch(`${BASE_URL}/api/v1/phone-upload/${encodeURIComponent(token)}/photos`, {
+    method: "POST",
+    body: fd,
+  });
+  if (!res.ok) {
+    if (res.status === 413) throw new Error("That photo is too large to upload. Please choose another one.");
+    let message = "We couldn't add that photo. Please try again.";
+    try { const b = await res.json(); if (typeof b?.message === "string" && b.message) message = b.message; } catch { /* keep default */ }
+    throw new Error(message);
+  }
+  return (await res.json()) as ListingPhoto;
+}
+
 export function retryListingPhoto(listingId: number, mediaId: number) {
   return request<ListingPhoto>(`/api/v1/items/${listingId}/photos/${mediaId}/retry`, {
     method: "POST",

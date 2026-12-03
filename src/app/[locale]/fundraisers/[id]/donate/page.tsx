@@ -17,6 +17,7 @@ import { guestTokenFor, rememberGuestToken } from "@/features/fundraising/guestD
 import s from "@/features/fundraising/fundraising.module.css";
 
 import { UiText, useUiText } from "@/components/UiText";
+import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
 type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void };
 const rzpCtor = () => (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
 
@@ -146,7 +147,9 @@ export default function DonatePage() {
   const guest: Guest | null = user ? null : { fullName: donorName, email: donorEmail, mobileNumber: guestPhone.trim() };
   const nameInvalid = !user && !donorName;
   const emailInvalid = !user && !EMAIL_RE.test(donorEmail);
-  const ticked80G = offer80G && want80G;
+  // ₹2,000 or more: the 80G receipt is automatic (PAN and address are always asked here).
+  const auto80g = isAuto80g(value);
+  const ticked80G = offer80G && (want80G || auto80g);
   const phoneClean = guestPhone.replace(/[\s-]/g, "");
   const taxProblems = [
     ...(!/^\+?[0-9]{7,15}$/.test(phoneClean) ? [ui("Enter your phone number")] : []),
@@ -280,10 +283,11 @@ export default function DonatePage() {
                     </ul>
                   </div>
                   <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                    <input type="checkbox" checked={want80G} onChange={(e) => setWant80G(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, accentColor: "#b04a15", flex: "none" }} />
+                    <input type="checkbox" checked={want80G || auto80g} disabled={auto80g} onChange={(e) => setWant80G(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, accentColor: "#b04a15", flex: "none" }} />
                     <span><UiText>I want an 80G tax receipt</UiText></span>
                   </label>
-                  {want80G && (
+                  {auto80g && <p className={s.small}><UiText>{AUTO_80G_NOTE}</UiText></p>}
+                  {(want80G || auto80g) && (
                     <>
                       {taxTried && taxProblems.length > 0 && (
                         <ul role="alert" className={s.errText} style={{ margin: 0, paddingLeft: 18 }}>{taxProblems.map((p) => <li key={p}>{p}</li>)}</ul>

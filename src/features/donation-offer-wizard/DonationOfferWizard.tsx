@@ -18,7 +18,6 @@ import { PhotoCaptureDialog, prefersNativeCamera } from "@/features/ngo-drives/c
 import { DraftSaveStatus } from "@/features/wizard-kit/DraftSaveStatus";
 import { StepErrorSummary } from "@/features/wizard-kit/StepErrorSummary";
 import { StepCardStack } from "@/features/wizard-kit/StepCardStack";
-import { WizardBorderGlow } from "@/features/wizard-kit/WizardBorderGlow";
 import { cardVariants } from "@/features/wizard-kit/wizardMotion";
 import { useWizardDraft } from "@/features/wizard-kit/useWizardDraft";
 
@@ -27,6 +26,7 @@ import { GuidedPurchaseLayout } from "./GuidedPurchaseLayout";
 import { OfferPurchasePlanStep } from "./steps/OfferPurchasePlanStep";
 import { OfferDetailsStep } from "./steps/OfferDetailsStep";
 import { OfferConditionStep, type CompatState } from "./steps/OfferConditionStep";
+import { OfferNeedCard, type OfferNeed } from "./OfferNeedCard";
 import type { PassedOfferLocation } from "./OfferLocationGate";
 import { OfferReviewStep } from "./steps/OfferReviewStep";
 import { useOfferPhotos } from "./useOfferPhotos";
@@ -62,7 +62,7 @@ function useStepIntrosCopy(): Record<OfferStep, string> {
   const ui = useUiText();
   return {
   location: ui("We check that you are close enough to the person who needs this."),
-  photos: ui("A few good photos do most of the work."),
+  photos: ui("Good, clear photos help a lot."),
   purchasePlan: ui("Choose how it reaches the recipient, what you plan to buy, and how soon."),
   details: ui("What are you giving, and how much of it?"),
   condition: ui("How is it doing, and what should the recipient know?"),
@@ -113,8 +113,10 @@ function evidencedStepIndex(m: OfferModel, steps: readonly OfferStep[]): number 
 
 export function DonationOfferWizard({
   offerId, requestId, offer, flowType: flowTypeProp, createOffer, requestTitle, requestedQuantity, stillNeededQuantity, adminNote,
-  onSubmitted, onExit, onSaveExit, initialLocation = null, onChangeLocation,
+  onSubmitted, onExit, onSaveExit, initialLocation = null, onChangeLocation, need,
 }: {
+  /** The person's need, pinned beside every step (design 1, 2026-12-02). */
+  need?: OfferNeed | null;
   /** The request being offered on. */
   requestId: number;
   /** The location the donor just checked before the form (OfferLocationGate); fills the pickup fields. */
@@ -690,23 +692,23 @@ export function DonationOfferWizard({
                     custom={isRtl ? -direction : direction}
                     variants={cardVariants(reduced)}
                     initial="enter" animate="center" exit="exit"
-                    className={`${purchase ? "p-5 sm:p-6 [&_input]:min-h-11 [&_select]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base" : "p-2.5 sm:p-3.5"} ck-wizard-step-card rounded-2xl border border-stone-200 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_8px_24px_-16px_rgba(28,25,23,0.25)] dark:border-zinc-800 dark:bg-zinc-900`}
+                    className={`${purchase ? "p-5 sm:p-6 [&_input]:min-h-11 [&_select]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base" : "p-4 sm:p-5"} ck-wizard-step-card rounded-2xl border border-stone-200 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_8px_24px_-16px_rgba(28,25,23,0.25)] dark:border-zinc-800 dark:bg-zinc-900`}
                   >
                     {/* Decorative only. Inside the keyed section on purpose, so it
                         enters, moves and exits with the card — a wrapper outside
                         AnimatePresence would sit still while the card animated,
                         and would disturb mode="wait" exit sequencing. */}
-                    {!purchase && <WizardBorderGlow />}
+                    {/* Design 01 (2026-12-01): calm card, no glowing border. */}
 
                     <div className="ck-wizard-step-card-content">
                       <h1
                         ref={headingRef} tabIndex={-1}
-                        className="text-base font-bold text-stone-900 outline-none sm:text-lg dark:text-stone-100"
+                        className="text-[22px] font-bold leading-tight text-stone-900 outline-none dark:text-stone-100"
                         style={{ fontFamily: "var(--font-source-serif-4), serif" }}
                       >
                         {STEP_LABELS[step]}
                       </h1>
-                      <p className="mb-2 mt-0.5 text-xs text-stone-500 dark:text-stone-400">{STEP_INTROS[step]}</p>
+                      <p className="mb-3 mt-1 text-sm text-stone-500 dark:text-stone-400">{STEP_INTROS[step]}</p>
 
                       <div className="mb-2 empty:hidden">
                         <StepErrorSummary
@@ -751,6 +753,7 @@ export function DonationOfferWizard({
                             model={model} errors={errors} requestTitle={requestTitle} compat={compat}
                             declarationsInvalidated={declarationsInvalidated} flowType={flowType}
                             onChange={setField} onEdit={s => goTo(s, -1)} onChangeLocation={onChangeLocation}
+                            video={videoApi.video ? <p className="mt-2 text-2xs font-semibold text-stone-600 dark:text-stone-300"><UiText>+ 1 short video</UiText></p> : undefined}
                           />
                           {submitError && (
                             <p role="alert" className="mt-3 rounded-xl border border-red-300 bg-red-50 p-3 text-2xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
@@ -836,6 +839,7 @@ export function DonationOfferWizard({
               <DraftSaveStatus status={draft.status} onRetry={draft.retry} />
             </div>
             <WizardProgressBar
+              variant="segments"
               current={step} steps={steps} navLabel={ui("Donation offer progress")}
               labels={STEP_LABELS} availability={availability} onJump={s => goTo(s, -1)} />
           </div>
@@ -844,7 +848,15 @@ export function DonationOfferWizard({
               this, not overlaying it, and they carry the dock's clearance
               themselves. */}
           <div className="flex-1 px-4 py-5">
-            <div className="mx-auto w-full max-w-[680px]">
+            {/* Full width beside the left bar (owner, 2026-12-02): the step on the
+                left, the person's need pinned on the right; stacked on phones. */}
+            <div className={`mx-auto w-full ${need ? "max-w-[1160px] lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6" : "max-w-[680px]"}`}>
+              {need && (
+                <div className="mb-4 lg:order-2 lg:sticky lg:top-6 lg:mb-0">
+                  <OfferNeedCard need={need} />
+                </div>
+              )}
+              <div className="min-w-0 lg:order-1">
               <div className="mb-4 hidden items-center justify-between lg:flex">
                 <p className="text-2xs font-bold uppercase tracking-wider text-stone-400">
                   {wt("stepOf", { n: offerStepIndex(step, steps) + 1, total: steps.length })}
@@ -864,6 +876,7 @@ export function DonationOfferWizard({
               <StepCardStack depth={offerStepIndex(step, steps)}>
 {stepContent}
               </StepCardStack>
+              </div>
             </div>
           </div>
 

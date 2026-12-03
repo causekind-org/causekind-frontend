@@ -47,7 +47,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/donate/money',
     '/fundraisers',
     '/sahas',
-    '/razorpay',
     ...initiatives.map((i) => `/initiatives/${i.slug}`),
   ];
 

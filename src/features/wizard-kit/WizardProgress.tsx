@@ -44,11 +44,49 @@ type Props<S extends string> = {
 };
 
 export function WizardProgressBar<S extends string>({
-  current, steps, labels, availability, onJump, navLabel,
-}: Props<S>) {
+  current, steps, labels, availability, onJump, navLabel, variant = "dots",
+}: Props<S> & {
+  /** "segments": design 01's thin bar, one tappable segment per step (2026-12-01). */
+  variant?: "dots" | "segments";
+}) {
   const wt = useTranslations("wizardFlow");
   const reduced = !!useReducedMotion();
   const idx = steps.indexOf(current);
+
+  if (variant === "segments") {
+    return (
+      <nav aria-label={navLabel ?? wt("progressLabel")} className="lg:hidden">
+        <div className="flex items-center justify-between gap-2 px-4 pt-2">
+          <p className="text-2xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            {wt("stepOf", { n: idx + 1, total: steps.length })}
+          </p>
+          <p className="truncate text-xs font-bold text-[var(--ck-role-accent)]">{labels[current]}</p>
+        </div>
+        <ol className="flex items-center gap-1.5 px-4 pb-3 pt-2">
+          {steps.map((step, i) => {
+            const state = availability[step];
+            const isCurrent = step === current;
+            const done = state.complete && !isCurrent;
+            return (
+              <li key={step} className="flex-1">
+                <button
+                  type="button"
+                  onClick={() => state.canNavigate && onJump(step)}
+                  disabled={!state.canNavigate}
+                  aria-current={isCurrent ? "step" : undefined}
+                  aria-label={wt(done ? "stepStatusCompleted" : isCurrent ? "stepStatusCurrent" : "stepStatusUnavailable", { label: labels[step] })}
+                  className={`relative block h-[5px] w-full rounded-full transition-colors after:absolute after:-inset-y-3 after:inset-x-0
+                    ${i <= idx ? "bg-[var(--ck-role-accent)]" : "bg-stone-200 dark:bg-zinc-700"}
+                    ${state.canNavigate ? "cursor-pointer" : "cursor-default"}
+                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)]`}
+                />
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    );
+  }
 
   return (
     <nav aria-label={navLabel ?? wt("progressLabel")} className="lg:hidden">

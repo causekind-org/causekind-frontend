@@ -7,22 +7,22 @@ export function AboutSahas() {
   const areas = [
     {
       title: 'Education',
-      description: 'Providing scholarships, grants, and learning supplies to underserved students.',
+      description: 'Paying fees and giving books and school things to poor students.',
       icon: <BookOpen className="w-6 h-6" />,
     },
     {
       title: 'Healthcare',
-      description: 'Organizing community health camps and providing medical support.',
+      description: 'Running free health camps and giving medical help.',
       icon: <Stethoscope className="w-6 h-6" />,
     },
     {
-      title: 'Social Welfare & Relief',
-      description: 'Emergency disaster relief, nutrition support, and community development.',
+      title: 'Help in hard times',
+      description: 'Help after disasters, food support and better living for communities.',
       icon: <HelpingHand className="w-6 h-6" />,
     },
     {
-      title: 'Empowerment',
-      description: 'Working toward empowerment of women and youth for an inclusive society.',
+      title: 'Women and young people',
+      description: 'Helping women and young people learn skills and stand on their own.',
       icon: <HeartHandshake className="w-6 h-6" />,
     },
   ];
@@ -35,7 +35,7 @@ export function AboutSahas() {
           {/* Left Column: Context */}
           <div className="lg:w-2/5">
             <span className={`${styles.eyebrow} inline-block px-4 py-1.5 rounded-full bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300/60 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 text-xs font-bold tracking-wider uppercase mb-6 shadow-xs`}>
-              About the organization
+              About us
             </span>
             <h2 className={`${styles.heading} text-3xl sm:text-4xl lg:text-5xl font-extrabold text-foreground mb-6 leading-tight`}>
               <SahasLogo size={64} className="mb-4" />
@@ -43,13 +43,13 @@ export function AboutSahas() {
               <span className="md:hidden">Sahas Charitable Trust<span className={styles.location}>Palghar, Maharashtra</span></span>
             </h2>
             <p className="hidden md:block text-lg text-stone-600 dark:text-stone-300 leading-relaxed mb-8">
-              Sahas Charitable Trust is a registered non-profit organization based in Palghar, Maharashtra. Established with the mission of fostering an inclusive and self-reliant society, Sahas works to uplift underprivileged children and families through sustainable support systems.
+              Sahas Charitable Trust is a registered charity in Palghar, Maharashtra. It helps poor children and families with school, health and daily needs, so they can stand on their own.
             </p>
-            <p className={styles.mobileIntro}>A registered non-profit helping children and families with education, healthcare and everyday support.</p>
+            <p className={styles.mobileIntro}>A registered charity helping children and families with school, health and daily needs.</p>
             {/* Certified Indicator Card */}
             <div className={`${styles.certification} bg-amber-50/90 dark:bg-amber-950/50 p-5 rounded-xl border border-amber-300/60 dark:border-amber-700/50 shadow-xs inline-block`}>
               <p className="text-sm font-bold text-amber-950 dark:text-amber-100">12A & 80G Certified</p>
-              <p className="text-xs text-stone-600 dark:text-stone-300 mt-1">Donations are eligible for tax exemption in India.</p>
+              <p className="text-xs text-stone-600 dark:text-stone-300 mt-1">You can save tax on your donation in India.</p>
             </div>
           </div>
 
