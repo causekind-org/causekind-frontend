@@ -23,12 +23,12 @@ import { GlassCard, CardTitle } from "@/components/staff/primitives";
 type SectionKey = "cases" | "interventions" | "disputes" | "money" | "operations" | "mail-center" | "directory";
 
 const C = {
-  primary: "#2d7fd6",
-  deep: "#1f66b3",
-  pale: "#d9ebff",
+  primary: "#c45520",
+  deep: "#b04a15",
+  pale: "#fbeee6",
   grid: "#dbe6f2",
-  axis: "#4f6480",
-  ink: "#10233a",
+  axis: "#57534e",
+  ink: "#1c1917",
   amber: "#b7791f",
 };
 
@@ -46,7 +46,7 @@ export function OverviewInsights({ data, onOpen }: { data: SuperAdminInsights | 
   if (!data) {
     return (
       <GlassCard className="mt-5">
-        <p className="text-sm text-[#4f6480]">
+        <p className="text-sm text-[#57534e]">
           Insights are not available from this server yet. Counts above are still live.
         </p>
       </GlassCard>
@@ -64,7 +64,7 @@ export function OverviewInsights({ data, onOpen }: { data: SuperAdminInsights | 
         <Trust t={data.trust} onOpen={onOpen} />
         <MailHealth m={data.mail} onOpen={onOpen} />
       </div>
-      <p className="text-right text-[11px] text-[#4f6480]">
+      <p className="text-right text-[11px] text-[#57534e]">
         Figures as of {new Date(data.generatedAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
       </p>
     </div>
@@ -89,15 +89,15 @@ function NeedsAttention({ data, onOpen }: { data: SuperAdminInsights; onOpen: (k
           <li key={r.key}>
             <button type="button" onClick={() => onOpen(r.key)}
               className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors duration-150 hover:bg-white/70">
-              <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${r.warn ? "bg-[#fbefd5] text-[#8a5a10]" : "bg-[#d9ebff] text-[#1f66b3]"}`}>
+              <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${r.warn ? "bg-[#fbefd5] text-[#8a5a10]" : "bg-[#fbeee6] text-[#b04a15]"}`}>
                 <r.icon className="size-4" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{r.label}</span>
-                <span className={`block truncate text-xs ${r.warn ? "font-semibold text-[#8a5a10]" : "text-[#4f6480]"}`}>{r.hint}</span>
+                <span className={`block truncate text-xs ${r.warn ? "font-semibold text-[#8a5a10]" : "text-[#57534e]"}`}>{r.hint}</span>
               </span>
               <Count value={r.count} />
-              <ChevronRight className="size-4 text-[#4f6480]" aria-hidden />
+              <ChevronRight className="size-4 text-[#57534e]" aria-hidden />
             </button>
           </li>
         ))}
@@ -108,12 +108,12 @@ function NeedsAttention({ data, onOpen }: { data: SuperAdminInsights; onOpen: (k
           <li key={key}>
             <button type="button" onClick={() => onOpen(key)}
               className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors duration-150 hover:bg-white/70">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e6eef8] text-[#41567a]"><Icon className="size-4" /></span>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f0ebe4] text-[#57534e]"><Icon className="size-4" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{label}</span>
-                <span className="block truncate text-xs text-[#4f6480]">{hint}</span>
+                <span className="block truncate text-xs text-[#57534e]">{hint}</span>
               </span>
-              <ChevronRight className="size-4 text-[#4f6480]" aria-hidden />
+              <ChevronRight className="size-4 text-[#57534e]" aria-hidden />
             </button>
           </li>
         ))}
@@ -123,7 +123,7 @@ function NeedsAttention({ data, onOpen }: { data: SuperAdminInsights; onOpen: (k
 }
 
 function Count({ value }: { value: number | null }) {
-  if (value == null) return <span className="text-xs text-[#4f6480]" title="This figure could not be loaded">unavailable</span>;
+  if (value == null) return <span className="text-xs text-[#57534e]" title="This figure could not be loaded">unavailable</span>;
   return <span className="text-xl font-bold tabular-nums">{nf.format(value)}</span>;
 }
 
@@ -143,7 +143,7 @@ function AdminQueues({ q }: { q: SuperAdminInsights["adminQueues"] }) {
   return (
     <GlassCard className="lg:col-span-2">
       <CardTitle title="Admin queues" description={`${nf.format(total)} items waiting for an admin decision`} icon={Inbox}
-        action={<a href="/admin/dashboard" className="inline-flex items-center gap-1 text-xs font-semibold text-[#1f66b3] hover:underline">Admin console <ExternalLink className="size-3" aria-hidden /></a>} />
+        action={<a href="/admin/dashboard" className="inline-flex items-center gap-1 text-xs font-semibold text-[#b04a15] hover:underline">Admin console <ExternalLink className="size-3" aria-hidden /></a>} />
       <ul className="space-y-2.5" aria-label="Items waiting in each admin queue">
         {rows.map((r) => {
           const max = Math.max(1, ...rows.map((x) => x.value ?? 0));
@@ -207,13 +207,13 @@ function ActivityAndTrends({ data }: { data: SuperAdminInsights }) {
         {tiles.map((t) => (
           <div key={t.label} className="rounded-2xl bg-white/80 px-4 py-3">
             <p className="whitespace-nowrap text-[19px] font-bold leading-tight tabular-nums sm:text-[22px]">{t.value}</p>
-            <p className="mt-1 text-xs text-[#4f6480]">{t.label}</p>
+            <p className="mt-1 text-xs text-[#57534e]">{t.label}</p>
           </div>
         ))}
       </div>
 
       {roles && roles.length > 0 && (
-        <p className="mt-3 text-xs text-[#4f6480]">
+        <p className="mt-3 text-xs text-[#57534e]">
           Sign-ups by role: {roles.map(([r, n]) => `${ROLE_LABELS[r] ?? r} ${nf.format(n)}`).join(" · ")}
         </p>
       )}
@@ -244,7 +244,7 @@ function ActivityAndTrends({ data }: { data: SuperAdminInsights }) {
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-              <figcaption className="mt-1 text-xs text-[#4f6480]">{nf.format(seriesTotal)} {labelOf(series).toLowerCase()} in {data.trends.days} days</figcaption>
+              <figcaption className="mt-1 text-xs text-[#57534e]">{nf.format(seriesTotal)} {labelOf(series).toLowerCase()} in {data.trends.days} days</figcaption>
             </figure>
           )}
         </div>
@@ -266,7 +266,7 @@ function ActivityAndTrends({ data }: { data: SuperAdminInsights }) {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <figcaption className="mt-1 text-xs text-[#4f6480]">{money(moneyTotal)} from completed donations in {data.trends.days} days</figcaption>
+              <figcaption className="mt-1 text-xs text-[#57534e]">{money(moneyTotal)} from completed donations in {data.trends.days} days</figcaption>
             </figure>
           )}
         </div>
@@ -279,7 +279,7 @@ const labelOf = (k: TrendKey) => TREND_SERIES.find((s) => s.key === k)?.label ??
 const sumPoints = (p: SaTrendPoint[] | null) => (p ?? []).reduce((s, x) => s + Number(x.value), 0);
 
 function Unavailable() {
-  return <p className="flex h-56 items-center justify-center rounded-2xl bg-white/60 text-sm text-[#4f6480]">This chart could not be loaded.</p>;
+  return <p className="flex h-56 items-center justify-center rounded-2xl bg-white/60 text-sm text-[#57534e]">This chart could not be loaded.</p>;
 }
 
 function Segmented<T extends string>({ value, onChange, options, label }: {
@@ -289,7 +289,7 @@ function Segmented<T extends string>({ value, onChange, options, label }: {
     <div role="group" aria-label={label} className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/80 bg-white/55 p-1">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
-          className={`h-8 shrink-0 rounded-full px-3 text-xs font-medium transition-colors duration-150 ${value === o.value ? "bg-[#10233a] text-white" : "text-[#3a5070] hover:bg-white/70"}`}>
+          className={`h-8 shrink-0 rounded-full px-3 text-xs font-medium transition-colors duration-150 ${value === o.value ? "bg-[#1c1917] text-white" : "text-[#44403c] hover:bg-white/70"}`}>
           {o.label}
         </button>
       ))}
@@ -304,10 +304,10 @@ function StatRow({ icon: Icon, label, hint, value, warn, onClick }: {
 }) {
   const body = (
     <>
-      <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${warn ? "bg-[#fbefd5] text-[#8a5a10]" : "bg-[#e6eef8] text-[#41567a]"}`}><Icon className="size-4" /></span>
+      <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${warn ? "bg-[#fbefd5] text-[#8a5a10]" : "bg-[#f0ebe4] text-[#57534e]"}`}><Icon className="size-4" /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-semibold">{label}</span>
-        {hint && <span className="block text-[11.5px] text-[#4f6480]">{hint}</span>}
+        {hint && <span className="block text-[11.5px] text-[#57534e]">{hint}</span>}
       </span>
       <span className={`text-lg font-bold tabular-nums ${warn ? "text-[#8a5a10]" : ""}`}>{value}</span>
     </>
@@ -361,7 +361,7 @@ function MailHealth({ m, onOpen }: { m: SuperAdminInsights["mail"]; onOpen: (k: 
   return (
     <GlassCard>
       <CardTitle title="Mail health" description="Mail Center, last 7 days." icon={Mail}
-        action={<button type="button" onClick={() => onOpen("mail-center")} className="text-xs font-semibold text-[#1f66b3] hover:underline">Open</button>} />
+        action={<button type="button" onClick={() => onOpen("mail-center")} className="text-xs font-semibold text-[#b04a15] hover:underline">Open</button>} />
       <ul className="-mx-2">
         <StatRow icon={Mail} label="Sent" value={num(m.sent7d)} />
         <StatRow icon={Mail} label="Delivered" value={num(m.delivered7d)} />

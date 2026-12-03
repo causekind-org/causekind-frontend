@@ -84,7 +84,7 @@ function Photo({ src, alt }: { src?: string | null; alt: string }) {
   return (
     <>
       <button type="button" onClick={openViewer} aria-label={`View ${alt} full size`}
-        className="group relative block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d7fd6]">
+        className="group relative block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c45520]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img data-admin-photo src={src} alt={alt} className="h-32 w-32 cursor-zoom-in rounded-lg border border-stone-200 object-cover transition group-hover:brightness-90 dark:border-zinc-700" />
       </button>
