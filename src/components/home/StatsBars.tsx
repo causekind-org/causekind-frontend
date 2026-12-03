@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { Coins, Heart, Sparkles, Users } from "lucide-react";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import type { PlatformStats, RecentActivity } from "@/lib/api";
+import { CategoryName } from "@/components/CategoryName";
 
 function formatINR(n: number) {
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(n);
@@ -69,7 +70,7 @@ export function LiveTicker({ activity }: { activity: RecentActivity[] }) {
                   <span className="inline-block h-2 w-2 rounded-full bg-[var(--ck-role-accent)]" />
                   <span className="text-[var(--ck-role-accent)] font-extrabold"><LandingText>New Campaign </LandingText></span>
                   <span className="font-extrabold text-stone-800 dark:text-stone-200"><TranslatedText text={a.campaignTitle} /></span>
-                  <span className="text-stone-400">· <TranslatedText text={a.category} /> · <TranslatedText text={a.city} /></span>
+                  <span className="text-stone-400">· <CategoryName id={a.category} /> · <TranslatedText text={a.city} /></span>
                 </>
               )}
               <span className="text-stone-200 dark:text-stone-800 mx-4">|</span>

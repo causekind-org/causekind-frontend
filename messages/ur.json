@@ -29,17 +29,17 @@
     "confirm": "سائن آؤٹ کریں۔"
   },
   "hero": {
-    "badge": "زندگیوں کو بہتر بنانا",
-    "eyebrow": "زندگیاں بہتر بنانا",
+    "badge": "آپ کے قریب کے لوگوں کی مدد",
+    "eyebrow": "آپ کے قریب کے لوگوں کی مدد",
     "headlineTop": "اپنے قریب کسی کو تلاش کریں",
     "headlineAccent": "جسے وہی چاہیے جو آپ کے پاس ہے",
-    "subtext": "جو چیز آپ کے لیے اضافی ہے، وہ کسی اور کے لیے ضروری ہو سکتی ہے۔",
+    "subtext": "جو چیز آپ کے کام کی نہیں، وہ کسی اور کی بہت مدد کر سکتی ہے۔",
     "donateNow": "ابھی عطیہ کریں۔",
     "howWeWork": "ہم کیسے کام کرتے ہیں۔",
     "fastDistribution": "تیز، موثر تقسیم",
     "localCampaign": "مقامی مہم",
-    "ctaBrowse": "اپنے قریب کی ضروریات تلاش کریں",
-    "ctaStartGiving": "ابھی سائن اپ کریں",
+    "ctaBrowse": "قریب کی ضرورتیں دیکھیں",
+    "ctaStartGiving": "مفت جڑیں",
     "givingPrompt": "کیا آپ کے پاس دینے کے لیے کچھ ہے؟",
     "ctaListItem": "چیز درج کریں",
     "ctaRequestItem": "چیز کی درخواست کریں",
@@ -54,7 +54,16 @@
     "assuranceVerifiedBody": "درخواستیں عوامی بورڈ پر آنے سے پہلے جانچی جاتی ہیں۔",
     "assuranceHandoverTitle": "زیرِ نگرانی حوالگی",
     "assuranceHandoverBody": "چیز سونپے جانے پر دونوں فریق تصدیق کرتے ہیں۔",
-    "photoAlt": "دھوپ سے بھرے محلے میں ایک مسکراتا نوجوان مفید اشیا کا ڈبہ ایک بزرگ خاتون کو دے رہا ہے۔"
+    "photoAlt": "دھوپ سے بھرے محلے میں ایک مسکراتا نوجوان مفید اشیا کا ڈبہ ایک بزرگ خاتون کو دے رہا ہے۔",
+    "campaignFundraiser": "فنڈ ریزر",
+    "campaignSahas": "CauseKind مہم",
+    "campaignCollected": "{target} میں سے <b>{raised}</b> جمع ہوئے",
+    "campaignCollectedNoTarget": "<b>{raised}</b> جمع ہوئے",
+    "campaignsSoonTitle": "مہمیں جلد شروع ہوں گی",
+    "campaignsSoonBody": "قریب کسی کو سامان دیں، یا کسی اچھے کام کے لیے عطیہ دیں۔",
+    "campaignPrev": "پچھلی مہم",
+    "campaignNext": "اگلی مہم",
+    "campaignsLabel": "جاری مہمیں"
   },
   "stats": {
     "totalRaised": "کل فنڈز اکٹھے کیے گئے۔",
@@ -1246,21 +1255,21 @@
       "clothing": "کپڑے",
       "household": "گھریلو سامان",
       "furniture": "فرنیچر",
-      "medicalAid": "طبی امداد",
-      "livelihood": "ذریعۂ معاش",
-      "relief": "امدادی سامان",
+      "medicalAid": "علاج میں مدد",
+      "livelihood": "کام اور روزگار",
+      "relief": "ہنگامی مدد",
       "electronics": "الیکٹرانکس",
       "sports": "کھیل"
     }
   },
   "trustBand": {
     "label": "CauseKind کیوں محفوظ ہے",
-    "trustedTitle": "ضرورتوں کی جانچ ہوتی ہے",
-    "trustedBody": "ہر درخواست لائیو ہونے سے پہلے ہماری ٹیم اسے جانچتی ہے۔",
-    "impactTitle": "براہِ راست ہاتھوں ہاتھ",
-    "impactBody": "سامان براہِ راست آپ کے قریب کسی شخص تک پہنچتا ہے۔",
-    "togetherTitle": "حوالگی کی تصدیق",
-    "togetherBody": "ہر حوالگی کی تصدیق ایک بار کے کوڈ (OTP) سے ہوتی ہے۔"
+    "trustedTitle": "ہر ضرورت کی جانچ ہوتی ہے",
+    "trustedBody": "کسی کو دکھنے سے پہلے ہماری ٹیم ہر درخواست کی جانچ کرتی ہے۔",
+    "impactTitle": "ہاتھوں ہاتھ دیا جاتا ہے",
+    "impactBody": "آپ کا سامان سیدھا آپ کے قریب کسی ضرورت مند تک جاتا ہے۔",
+    "togetherTitle": "محفوظ حوالگی",
+    "togetherBody": "لینے والے کو ایک کوڈ ملتا ہے۔ سامان ملنے پر وہ کوڈ بتاتا ہے۔"
   },
   "NgoLanding": {
     "HeroStateA": {

@@ -75,7 +75,7 @@ function SpotlightCard({ card, diwali }: { card: FundraiserCard; diwali: boolean
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-[15px] tabular-nums">
               <b className="text-[28px] font-extrabold">{formatINR(card.raised)}</b>{" "}
-              <LandingText>raised of</LandingText> {formatINR(card.target)}
+              <LandingText>collected out of</LandingText> {formatINR(card.target)}
             </span>
             <span className="text-sm text-stone-600 tabular-nums dark:text-stone-400">
               {card.donationCount} <LandingText>{card.donationCount === 1 ? "donor" : "donors"}</LandingText>
@@ -88,7 +88,7 @@ function SpotlightCard({ card, diwali }: { card: FundraiserCard; diwali: boolean
           </span>
           <span className="flex items-center gap-1.5 text-[13px] text-stone-600 dark:text-stone-400">
             <ShieldCheck className="size-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-            <LandingText>Reviewed by the CauseKind team before going public</LandingText>
+            <LandingText>Checked by the CauseKind team</LandingText>
           </span>
         </div>
 
@@ -99,7 +99,7 @@ function SpotlightCard({ card, diwali }: { card: FundraiserCard; diwali: boolean
           </Link>
           <Link href="/fundraisers"
             className="flex min-h-[52px] items-center justify-center rounded-xl border-[1.5px] border-[#e2d6c8] px-6 font-bold text-stone-900 no-underline hover:border-[#b04a15] dark:border-zinc-700 dark:text-stone-100">
-            <LandingText>Browse all</LandingText>
+            <LandingText>See all</LandingText>
           </Link>
         </div>
       </div>
@@ -144,17 +144,17 @@ export function HomeFundraisers() {
         <div className="flex flex-col gap-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 w-fit px-3 py-1 rounded-full bg-[#f7ebe4]/80 dark:bg-brand-500/20 border border-[#e6d5c3]/40 text-xs font-bold uppercase tracking-[0.16em] text-[#b04a15] dark:text-[#ff8a4c] shadow-2xs">
             <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-            <span><LandingText>Verified Fundraisers</LandingText></span>
+            <span><LandingText>Checked Fundraisers</LandingText></span>
           </div>
 
           <h2
             id="fundraisers-spotlight-h"
-            className="font-serif m-0 text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight text-[#933c10] dark:text-[#f9dfc0] leading-[1.15]"
+            className="font-serif m-0 text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight text-[#933c10] dark:text-[#f9dfc0] leading-[1.15] [&_em]:not-italic [&_em]:underline [&_em]:decoration-2 [&_em]:underline-offset-[0.18em] [&_em]:decoration-[var(--ck-home-accent,#b04a15)]/60"
           >
             {diwali ? (
               <><LandingText>Light a diya</LandingText> <em><LandingText>for someone&apos;s need</LandingText></em></>
             ) : (
-              <><LandingText>Help fund</LandingText> <em><LandingText>a specific need</LandingText></em></>
+              <><LandingText>Help pay for</LandingText> <em><LandingText>one person&apos;s need</LandingText></em></>
             )}
           </h2>
 
@@ -162,7 +162,7 @@ export function HomeFundraisers() {
             {diwali ? (
               <LandingText>Money raised for a specific person&apos;s need. Each one was reviewed by our team before it went public.</LandingText>
             ) : (
-              <LandingText>Each fundraiser raises money for one person&apos;s need. Every one was reviewed by our team before it went public.</LandingText>
+              <LandingText>Each fundraiser collects money for one person in need. Our team checks every fundraiser before anyone can see it.</LandingText>
             )}
           </p>
         </div>
@@ -171,7 +171,7 @@ export function HomeFundraisers() {
           href="/fundraisers"
           className="group ms-auto inline-flex items-center gap-1.5 min-h-[44px] text-[15px] font-bold text-[#b04a15] hover:text-brand-700 dark:text-[#ff8a4c] dark:hover:text-[#ffb08a] no-underline transition-all"
         >
-          <span><LandingText>View all fundraisers</LandingText></span>
+          <span><LandingText>See all fundraisers</LandingText></span>
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
         </Link>
       </div>
@@ -217,7 +217,7 @@ export function HomeFundraisers() {
               className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-dashed border-[#d6c6b4] px-5 py-4 text-stone-900 no-underline hover:border-[#b04a15] dark:border-zinc-700 dark:text-stone-100">
               <span>
                 <b><LandingText>Need help with a medical bill, fees or rent?</LandingText></b>{" "}
-                <span className="text-stone-600 dark:text-stone-400"><LandingText>Start a verified fundraiser. It&apos;s free.</LandingText></span>
+                <span className="text-stone-600 dark:text-stone-400"><LandingText>Start a fundraiser. It&apos;s free.</LandingText></span>
               </span>
               <span className="font-bold text-[#b04a15] dark:text-[#ff8a4c]"><LandingText>Start a fundraiser</LandingText> →</span>
             </Link>

@@ -21,7 +21,14 @@ import { withHeadingIds } from "@/lib/blogToc";
 import { Search, X } from "lucide-react";
 import { blogPosts } from "../../../../data/blogData";
 import { BLOG_RELATED } from "@/data/blogRelated";
+import { BlogLiveCauses, type LiveCauseKind } from "@/components/blog/BlogLiveCauses";
 import { categoryBySlug } from "@/lib/inKindCategories";
+
+/** Posts that show the live causes they are about, at the end of the article. */
+const LIVE_CAUSES: Record<string, LiveCauseKind> = {
+  "sahas-charitable-trust-campaigns": "sahas",
+  "check-fundraisers-in-india-before-you-give": "fundraisers",
+};
 
 
 
@@ -403,6 +410,18 @@ export default function BlogPostClient({ slug, content }: BlogPostClientProps) {
                 </p>
               </div>
 
+              {/* Byline: who wrote it and when it was last updated (matches dateModified in the JSON-LD). */}
+              <p className="-mt-3 mb-6 text-sm text-stone-500 dark:text-stone-400">
+                <span className="font-semibold text-stone-700 dark:text-stone-300">{post.author}</span>
+                {" "}Editorial Team
+                <span aria-hidden="true"> · </span>
+                <time dateTime={post.dateModified ?? post.datePublished}>
+                  Updated{" "}
+                  {new Date(post.dateModified ?? post.datePublished).toLocaleDateString(locale === "en" ? "en-IN" : locale, { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+                </time>
+                {post.readTime && (<><span aria-hidden="true"> · </span>{post.readTime}</>)}
+              </p>
+
               {/* Voice Narration (English and Hindi only): desktop-only, as before, now under the subtitle */}
               {canNarrate && narrationSupported && (
                 <div className="hidden md:block space-y-3 mb-6">
@@ -521,6 +540,9 @@ export default function BlogPostClient({ slug, content }: BlogPostClientProps) {
               // content to show.
               dangerouslySetInnerHTML={{ __html: articleHtml }}
             />
+
+            {/* Live Sahas campaigns / fundraisers under the posts about them (hidden when none are live). */}
+            {LIVE_CAUSES[post.slug] && <BlogLiveCauses kind={LIVE_CAUSES[post.slug]} locale={locale} />}
 
             {/* Related guides: sibling posts and the matching requests page. */}
             {(relatedCategory || relatedPosts.length > 0) && (

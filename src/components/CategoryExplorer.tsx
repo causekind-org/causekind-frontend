@@ -7,6 +7,7 @@ import { CATEGORY_VISUALS } from "@/lib/categoryVisuals";
 import AnimatedCategoryIcon, { ICON_MOTION_PARENT_PROPS } from "./AnimatedCategoryIcon";
 
 import { useUiText } from "@/components/UiText";
+import { CategoryName } from "@/components/CategoryName";
 /**
  * The nine categories as a browsable grid, used as cross-navigation at the foot
  * of each category page — where `exclude` drops the page you are already on.
@@ -49,7 +50,7 @@ export default function CategoryExplorer({
                 <span className={`inline-flex w-fit rounded-lg p-2 ${visual.iconBg} ${visual.text}`}>
                   <AnimatedCategoryIcon category={cat.name} iconClassName="w-4 h-4" />
                 </span>
-                <span className="text-sm font-semibold text-stone-800 dark:text-stone-100">{cat.name}</span>
+                <span className="text-sm font-semibold text-stone-800 dark:text-stone-100"><CategoryName id={cat.name} /></span>
                 <span className="text-xs leading-snug text-stone-500 dark:text-stone-400 line-clamp-2">
                   {cat.tagline}
                 </span>

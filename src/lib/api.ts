@@ -17,6 +17,7 @@ export type RedonationNotice = {
 
 import { filterVisibleListings, hideListingLocally } from "./listingActions";
 import { errorIdOf, toastErrorId } from "./errorId";
+import { captureUtm } from "@/features/scan-donation/tracking";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
@@ -744,10 +745,13 @@ export async function downloadDonationDocument(donationId: number, kind: "certif
   return res.blob();
 }
 
+/** The ad that brought this visitor (utm_* from the landing link), sent with every donation. */
+const adTags = () => (typeof window === "undefined" ? undefined : captureUtm(window.location.search));
+
 export function initiateDonation(campaignId: number, amount: number) {
   return request<DonationOrder>("/api/v1/donations", {
     method: "POST",
-    body: JSON.stringify({ campaignId, amount }),
+    body: JSON.stringify({ campaignId, amount, utm: adTags() }),
   });
 }
 
@@ -824,7 +828,7 @@ export function uploadTrustDonationPanPhoto(donationId: number, file: File, uplo
 export function initiateTrustDonation(payload: TrustDonationPayload) {
   return request<DonationOrder>("/api/v1/donations/trust", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, utm: adTags() }),
   });
 }
 
@@ -1229,6 +1233,122 @@ export async function uploadListingPhoto(listingId: number, file: File): Promise
       const body = await res.json();
       if (typeof body?.message === "string" && body.message) message = body.message;
     } catch { /* non-JSON error body; keep the default */ }
+    throw new Error(message);
+  }
+  return (await res.json()) as ListingPhoto;
+}
+
+// ── Request photos and video (2026-12-02) ─────────────────────────────────
+// Team-only: only the donee who owns the request and admins can read these.
+
+export type RequestMedia = {
+  id: number;
+  mediaType: "IMAGE" | "VIDEO";
+  status: string;
+  moderationCode: string | null;
+  durationMs: number | null;
+  url: string | null;
+};
+
+export function getRequestMedia(requestId: number) {
+  return request<RequestMedia[]>(`/api/v1/item-requests/${requestId}/media`);
+}
+
+export async function uploadRequestPhoto(requestId: number, file: File): Promise<RequestMedia> {
+  const fd = new FormData();
+  fd.append("image", file);
+  const res = await fetch(`${BASE_URL}/api/v1/item-requests/${requestId}/photos`, {
+    method: "POST", body: fd, credentials: "include",
+  });
+  if (!res.ok) {
+    if (res.status === 413) throw new Error("That photo is too large. Please choose another one.");
+    let message = "We couldn't add that photo. Please try again.";
+    try { const b = await res.json(); if (typeof b?.message === "string" && b.message) message = b.message; } catch { /* keep default */ }
+    throw new Error(message);
+  }
+  return (await res.json()) as RequestMedia;
+}
+
+export function deleteRequestMedia(requestId: number, mediaId: number) {
+  return request<void>(`/api/v1/item-requests/${requestId}/media/${mediaId}`, { method: "DELETE" });
+}
+
+export function adminGetRequestMedia(requestId: number) {
+  return request<RequestMedia[]>(`/api/v1/admin/item-requests/${requestId}/media`);
+}
+
+export function getRequestVideoCapability() {
+  return request<OfferVideoCapability>("/api/v1/item-requests/video/capability");
+}
+
+export function createRequestVideoSlot(requestId: number, contentLength: number, contentType?: string) {
+  const type = contentType ? `&contentType=${encodeURIComponent(contentType)}` : "";
+  return request<OfferVideoSlot>(
+    `/api/v1/item-requests/${requestId}/video/slot?contentLength=${contentLength}${type}`, { method: "POST" });
+}
+
+export function finalizeRequestVideo(requestId: number, mediaId: number) {
+  return request<OfferVideoStatus>(`/api/v1/item-requests/${requestId}/video/${mediaId}/finalize`, { method: "POST" });
+}
+
+export function getRequestVideoStatus(requestId: number, mediaId: number) {
+  return request<OfferVideoStatus>(`/api/v1/item-requests/${requestId}/video/${mediaId}`);
+}
+
+export function getRequestVideoPlayback(requestId: number, mediaId: number) {
+  return request<{ url: string }>(`/api/v1/item-requests/${requestId}/video/${mediaId}/playback`);
+}
+
+export function deleteRequestVideo(requestId: number, mediaId: number) {
+  return request<void>(`/api/v1/item-requests/${requestId}/video/${mediaId}`, { method: "DELETE" });
+}
+
+export async function getCurrentRequestVideo(requestId: number) {
+  const res = await fetch(`${BASE_URL}/api/v1/item-requests/${requestId}/video`, { credentials: "include" });
+  if (res.status === 204) return null;
+  if (!res.ok) throw new Error("Could not load the video status");
+  return (await res.json()) as OfferVideoStatus;
+}
+
+// ── Phone photo upload (2026-12-02) ─────────────────────────────────────────
+// The computer makes a 30-minute link; the phone uses it with no login.
+
+export type ListingPhoneLink = { token: string; expiresAt: number };
+export type ListingPhoneSession = {
+  listingId: number;
+  title: string | null;
+  expiresAt: number;
+  maxPhotos: number;
+  photos: ListingPhoto[];
+};
+
+export function createListingPhoneLink(listingId: number) {
+  return request<ListingPhoneLink>(`/api/v1/items/${listingId}/phone-link`, { method: "POST" });
+}
+
+/** Public: the token is the permission. Throws with the server's sentence. */
+export async function getListingPhoneSession(token: string): Promise<ListingPhoneSession> {
+  const res = await fetch(`${BASE_URL}/api/v1/phone-upload/${encodeURIComponent(token)}`);
+  if (!res.ok) {
+    let message = "This link has expired. Make a new one on your computer and scan it again.";
+    try { const b = await res.json(); if (typeof b?.message === "string" && b.message) message = b.message; } catch { /* keep default */ }
+    throw new Error(message);
+  }
+  return (await res.json()) as ListingPhoneSession;
+}
+
+/** Public: adds one photo to the linked draft from the phone. */
+export async function uploadListingPhonePhoto(token: string, file: File): Promise<ListingPhoto> {
+  const fd = new FormData();
+  fd.append("image", file);
+  const res = await fetch(`${BASE_URL}/api/v1/phone-upload/${encodeURIComponent(token)}/photos`, {
+    method: "POST",
+    body: fd,
+  });
+  if (!res.ok) {
+    if (res.status === 413) throw new Error("That photo is too large to upload. Please choose another one.");
+    let message = "We couldn't add that photo. Please try again.";
+    try { const b = await res.json(); if (typeof b?.message === "string" && b.message) message = b.message; } catch { /* keep default */ }
     throw new Error(message);
   }
   return (await res.json()) as ListingPhoto;
@@ -7290,10 +7410,10 @@ export const fundraisers = {
     : request<Donation>(`/api/v1/donations/${donationId}/check`, { method: "POST" }),
   /** Same Razorpay order endpoint as legacy campaigns, plus "Hide my name". */
   donate: (campaignId: number, amount: number, anonymous: boolean, tax?: { panNumber: string; address: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
-    request<FundraiserDonationStart>("/api/v1/donations", { method: "POST", body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...(tax ?? {}) }) }),
+    request<FundraiserDonationStart>("/api/v1/donations", { method: "POST", body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...(tax ?? {}), utm: adTags() }) }),
   /** The same donation without an account: the name and email come from the form, and the reply carries its token. */
   donateAsGuest: (campaignId: number, amount: number, anonymous: boolean, guest: { fullName: string; email: string; mobileNumber: string }, tax?: { panNumber: string; address: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
-    request<FundraiserDonationStart>("/api/v1/donations/guest", { method: "POST", silent401: true, body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...guest, ...(tax ?? {}) }) }),
+    request<FundraiserDonationStart>("/api/v1/donations/guest", { method: "POST", silent401: true, body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...guest, ...(tax ?? {}), utm: adTags() }) }),
   /** Fixes the donation's documents on the server and returns the payment details. Idempotent: same order every time. */
   checkout: (donationId: number, guestToken?: string | null) => guestToken
     ? request<DonationOrder>(`/api/v1/donations/guest/${donationId}/checkout`, { method: "POST", headers: { "X-Donation-Token": guestToken }, silent401: true })
@@ -7590,10 +7710,23 @@ export type SaMoneyRow = {
   id: string; at: string | null; kind: SaMoneyKind; campaignId: number | null; towards: string | null;
   donorName: string | null; donorEmail: string | null; anonymous: boolean;
   cause: number; platformFee: number; platformSupport: number; paid: number; paymentId: string | null;
-  adSource: string | null; adCampaign: string | null; adContent: string | null;
+  adSource: string | null; adCampaign: string | null; adContent: string | null; donorPhone?: string | null;
+  status?: SaPaymentStatus; donorMode?: "GUEST" | "LOGGED_IN"; donorId?: number | null; adMedium?: string | null;
+  checkoutStartedAt?: string | null; hasPan?: boolean; wants80g?: boolean;
+};
+export type SaPaymentStatus = "INITIATED" | "COMPLETED" | "FAILED";
+/** Carries the PAN: the server logs every read of one. */
+export type SaPaymentDetail = {
+  payment: SaMoneyRow; orderId: string | null; currency: string | null; paymentMethod: string | null;
+  bankReference: string | null; address: string | null; panNumber: string | null; panPhotoUrl: string | null;
+  capturedAt: string | null; updatedAt: string | null; documentsStatus: string | null; receiptNumber: string | null;
+  certificateNumber: string | null; receiptSentAt: string | null; receiptEmail: string | null;
+  panScreenStatus: string | null; panReviewDecision: string | null;
 };
 export const superAdminMoney = {
   rows: () => request<SaMoneyRow[]>("/api/v1/super-admin/money"),
+  transactions: () => request<SaMoneyRow[]>("/api/v1/super-admin/money/transactions"),
+  detail: (rowId: string) => request<SaPaymentDetail>(`/api/v1/super-admin/money/transactions/${rowId}`),
 };
 
 export const superAdminFundraising = {

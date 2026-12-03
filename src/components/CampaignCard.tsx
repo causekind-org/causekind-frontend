@@ -14,6 +14,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { CAMPAIGN_CATEGORY_IMAGES as CATEGORY_IMAGES } from "@/lib/campaignCategories";
 // @ts-expect-error — CardGlow is the JS/CSS edge-glow wrapper (no types shipped)
 import CardGlow from "@/components/CardGlow";
+import { CategoryName } from "@/components/CategoryName";
 
 type Props = { campaign: Campaign };
 
@@ -56,7 +57,7 @@ export function CampaignCard({ campaign }: Props) {
         {/* Floating Category and Location Glassmorphic tags */}
         <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
           <Badge className="glass-pill text-[#006c49] dark:text-[#4edea3] font-bold text-3xs px-3 py-1 rounded-full uppercase tracking-wider">
-            <TranslatedText text={campaign.category} />
+            <CategoryName id={campaign.category} />
           </Badge>
           <span className="flex items-center gap-1.5 bg-black/40 backdrop-blur-md px-3 py-1 rounded-full text-3xs text-white font-bold border border-white/10 shadow-xs">
             <MapPin className="size-3 text-[#ffbe76] shrink-0" />

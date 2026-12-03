@@ -22,6 +22,7 @@ import { useAuth } from "@/hooks/useAuth";
 import AnimatedCategoryIcon from "@/components/AnimatedCategoryIcon";
 import LetterSwap from "@/components/LetterSwap";
 import { LiveNeedCard } from "@/components/home/LiveNeedCard";
+import { CategoryName } from "@/components/CategoryName";
 
 /**
  * How many needs the homepage grid shows before handing off to /requests.
@@ -180,7 +181,7 @@ export function LiveNeedsSection({
           <div className="max-w-2xl min-w-0">
             <p className="mb-5 hidden w-max items-center gap-2 rounded-full bg-[var(--ck-home-accent,#b04a15)]/[0.07] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--ck-home-ink,#b04a15)] ring-1 ring-[var(--ck-home-accent,#b04a15)]/15 lg:inline-flex dark:bg-white/5 dark:text-[var(--ck-home-ink,#e07b3a)] dark:ring-white/10">
               <span className="size-1.5 rounded-full bg-current" aria-hidden /><LandingText>
-              Live board
+              Needs today
             </LandingText></p>
             <h2
               id="live-needs-heading"
@@ -195,8 +196,8 @@ export function LiveNeedsSection({
             </h2>
 
             <p className="mt-3 text-sm sm:text-base text-stone-600 dark:text-stone-300 leading-relaxed font-medium"><LandingText>
-              Every request here is posted by a verified individual or community school in India. No cash,
-              no guesswork — offer the exact item they are waiting for today.
+              Every request here is from a real person or school in India, and our team has checked it.
+              They need things, not money. Give them the exact thing they are waiting for.
             </LandingText></p>
           </div>
 
@@ -215,10 +216,10 @@ export function LiveNeedsSection({
             </div>
             <div className="min-w-0">
               <p className="text-sm font-black text-stone-900 dark:text-stone-100 leading-tight"><LandingText>
-                Every donee is verified
+                Every person is checked
               </LandingText></p>
               <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400"><LandingText>
-                ID and address checked before a need is posted
+                We check their ID and address first
               </LandingText></p>
             </div>
           </div>
@@ -271,7 +272,7 @@ export function LiveNeedsSection({
                   >
                     <AnimatedCategoryIcon category={cat} iconClassName="w-3.5 h-3.5" />
                   </span>
-                  <LandingText>{cat}</LandingText>
+                  <CategoryName id={cat} />
                   {count > 0 && (
                     <span
                       className={`rounded-full px-1.5 text-3xs font-black tabular-nums ${
@@ -361,7 +362,7 @@ export function LiveNeedsSection({
                     byName: isDrive ? need.ngoName : need.doneeFirstName,
                   }}
                   href={offerUrl}
-                  ctaLabel={isDrive ? "See this drive" : isDonor ? "Offer this item" : "Log in to offer this item"}
+                  ctaLabel={isDrive ? "See this drive" : isDonor ? "Give this item" : "Log in to give this item"}
                   locked={!isDonor && !isDrive}
                   showCta={isDrive || !isDonee}
                   viewHref={isDrive ? undefined : `/requests/${need.id}`}

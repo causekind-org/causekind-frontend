@@ -416,7 +416,7 @@ export function SiteHeader() {
 
   // Elevate-on-scroll: flat at the top of the page, soft shadow fades in once
   // content scrolls beneath the bar (same pattern as the admin panel header).
-  const [scrolled, setScrolled] = useState(false);
+  const [, setScrolled] = useState(false);
   const [overMobileHero, setOverMobileHero] = useState(pathname === "/");
   useEffect(() => {
     if (pathname !== "/") { setOverMobileHero(false); return; }
@@ -774,7 +774,7 @@ export function SiteHeader() {
     // Everyone else (donors, NGOs, signed-out visitors) browses live fundraisers.
     ...(FEATURES.fundraising && user?.role !== "DONEE" ? [{ href: "/fundraisers", label: ui("Fundraisers") }] : []),
     // Campaigns organised by Sahas Charitable Trust (2026-11-03): open to every visitor.
-    ...(FEATURES.sahas ? [{ href: "/sahas", label: ui("Sahas Campaigns") }] : []),
+    ...(FEATURES.sahas ? [{ href: "/sahas", label: ui("CauseKind Campaigns") }] : []),
     { href: "/blog", label: t("nav.blog") },
     ...aboutMenuItems,
   ];
@@ -889,11 +889,7 @@ export function SiteHeader() {
           pointerEvents: immersive ? "none" : undefined,
           transition: "transform 0.45s ease, box-shadow 0.3s ease",
         }}
-        className={`sticky top-0 z-50 w-full bg-[#faf8f5] dark:bg-zinc-950 lg:bg-[#faf8f5]/95 lg:dark:bg-zinc-950/95 border-b border-[#e5e2d5] dark:border-stone-850 ${
-        scrolled
-          ? "shadow-[0_10px_30px_-8px_rgba(28,25,23,0.18)] dark:shadow-[0_10px_30px_-8px_rgba(0,0,0,0.55)]"
-          : "shadow-[0_6px_18px_-6px_rgba(28,25,23,0.10)] dark:shadow-[0_6px_18px_-6px_rgba(0,0,0,0.40)]"
-      }`}>
+        className={`sticky top-0 z-50 w-full bg-[#faf8f5] dark:bg-zinc-950 lg:bg-[#faf8f5]/95 lg:dark:bg-zinc-950/95 border-b border-[#e5e2d5] dark:border-stone-850 shadow-none`}>
         {/* One-day Raksha Bandhan dressing. Renders null on every other day, so
             the header is back to normal on its own at IST midnight. It sits at
             z-0 behind the two content rows below, which are lifted to z-[1]. */}
@@ -988,7 +984,7 @@ export function SiteHeader() {
                       type="button"
                       onClick={() => setOpenMegaMenu((prev) => (prev === "about" ? null : "about"))}
                       aria-expanded={isAboutMegaMenuOpen}
-                      data-pill-on={isAboutMegaMenuOpen || (groupActive && !hoveredHref) ? "true" : undefined}
+                      data-pill-on={isAboutMegaMenuOpen || (groupActive && !hoveredHref && !openMegaMenu) ? "true" : undefined}
                       className={`group relative text-sm px-4 py-2 lg:max-[1440px]:px-2.5 whitespace-nowrap transition-all duration-300 rounded-full flex items-center gap-1.5 font-semibold outline-none cursor-pointer ${
                         groupActive || isAboutMegaMenuOpen
                           ? "text-[var(--ck-role-accent)]"
@@ -999,7 +995,7 @@ export function SiteHeader() {
                           exactly one element ever claims `nav-glass-pill`. Two
                           claimants at once make Framer pick a winner and the
                           slide stutters. */}
-                      {!navPillReady && (isAboutMegaMenuOpen || (groupActive && !hoveredHref)) && <span className="glass-pill absolute inset-0 rounded-full" />}
+                      {!navPillReady && (isAboutMegaMenuOpen || (groupActive && !hoveredHref && !openMegaMenu)) && <span className="glass-pill absolute inset-0 rounded-full" />}
                       {groupActive && <span className="relative z-10 w-2.5 h-2.5 rounded-full bg-[var(--ck-role-highlight)] shrink-0" />}
                       <span className="relative z-10">{triggerLabel}</span>
                       <ChevronDown
@@ -1044,14 +1040,14 @@ export function SiteHeader() {
                       data-tour="nav-requests"
                       onFocus={handleInKindMouseEnter}
                       aria-expanded={isInKindMegaMenuOpen}
-                      data-pill-on={isInKindMegaMenuOpen || (active && !hoveredHref) ? "true" : undefined}
+                      data-pill-on={isInKindMegaMenuOpen || (active && !hoveredHref && !openMegaMenu) ? "true" : undefined}
                       className={`relative text-sm px-4 py-2 lg:max-[1440px]:px-2.5 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-1.5 font-semibold ${
                         active || isInKindMegaMenuOpen
                           ? "text-[var(--ck-role-accent)]"
                           : "text-stone-500 hover:text-[var(--ck-role-accent)] dark:text-stone-400 dark:hover:text-[var(--ck-role-accent)]"
                       }`}
                     >
-                      {!navPillReady && (isInKindMegaMenuOpen || (active && !hoveredHref)) && <span className="glass-pill absolute inset-0 rounded-full" />}
+                      {!navPillReady && (isInKindMegaMenuOpen || (active && !hoveredHref && !openMegaMenu)) && <span className="glass-pill absolute inset-0 rounded-full" />}
                       {active && <span className="relative z-10 w-2.5 h-2.5 rounded-full bg-[var(--ck-role-highlight)] shrink-0" />}
                       <span className="relative z-10">{triggerLabel}</span>
                       <ChevronDown
@@ -1079,7 +1075,7 @@ export function SiteHeader() {
                   onMouseLeave={() => setHoveredHref(null)}
                   onFocus={() => { setHoveredHref(link.href); setOpenMegaMenu(null); }}
                   onBlur={() => setHoveredHref(null)}
-                  data-pill-on={hoveredHref === link.href || (active && !hoveredHref) ? "true" : undefined}
+                  data-pill-on={hoveredHref === link.href || (active && !hoveredHref && !openMegaMenu) ? "true" : undefined}
                   className={`relative text-sm px-4 py-2 lg:max-[1440px]:px-2.5 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-2 font-semibold ${active
                       ? "text-[var(--ck-role-accent)]"
                       : "text-stone-500 hover:text-[var(--ck-role-accent)] dark:text-stone-400 dark:hover:text-[var(--ck-role-accent)]"
@@ -1095,7 +1091,7 @@ export function SiteHeader() {
                       `groupActive || isOpen`, and hovering opens the menu, so
                       they got the slide for free. A plain link has no open state,
                       so it needs `hoveredHref` to say the same thing. */}
-                  {!navPillReady && (hoveredHref === link.href || (active && !hoveredHref)) && <span className="glass-pill absolute inset-0 rounded-full" />}
+                  {!navPillReady && (hoveredHref === link.href || (active && !hoveredHref && !openMegaMenu)) && <span className="glass-pill absolute inset-0 rounded-full" />}
                   {active && <span className="relative z-10 w-2.5 h-2.5 rounded-full bg-[var(--ck-role-highlight)] shrink-0" />}
                   <span className="relative z-10">{link.label}</span>
                 </Link>
@@ -1412,7 +1408,7 @@ export function SiteHeader() {
             label: l.label,
             link: l.href,
             ariaLabel: l.label,
-            active: isActive(l.href.split("?")[0]),
+            active: isActive(l.href.split(/[?#]/)[0]),
             // Donate opens the In-Kind / Money choice; the menu closes itself.
             ...(l.href === DONATE_HREF ? { onClick: openDonateChoice } : {}),
           })),

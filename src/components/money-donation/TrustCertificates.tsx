@@ -30,25 +30,25 @@ export function TrustCertificates() {
               Trust &amp; Credibility
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground leading-tight">
-              Know how your contributions are managed.
+              See how your money is looked after.
             </h2>
           </div>
 
           <div className={styles.mobileTrustHeading}>
             <p>Sahas Charitable Trust</p>
             <h2>Trust, on record.</h2>
-            <span>Take a look at our certificates.</span>
+            <span>See our certificates.</span>
           </div>
 
           <div className={`${styles.certificates} grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 mb-14`}>
             <CertificateCard
               title="12A Registration Certificate"
               mobileSummary={{ title: '12A', subtitle: 'Charitable institution' }}
-              description="Confirms our status as a charitable institution under Section 12AB of the Income Tax Act, 1961."
+              description="Shows that the government accepts us as a charity under Section 12AB of the Income Tax Act."
               icon={<Award className="w-7 h-7" />}
               benefits={[
-                'Tax exemption on income',
-                'Charitable status recognition',
+                'No income tax on the trust',
+                'Accepted as a charity',
                 'Form 10AD approved (12AB)'
               ]}
               documentUrl="/certificates/12A Approval Order_1083926425(1)_20122025.pdf"
@@ -63,10 +63,10 @@ export function TrustCertificates() {
             <CertificateCard
               title="80G Tax Exemption Certificate"
               mobileSummary={{ title: '80G', subtitle: 'Donation tax certificate' }}
-              description="Allows our donors to claim 50% tax deductions on their contributions under Section 80G(5)."
+              description="Lets you save tax on 50% of what you give, under Section 80G."
               icon={<FileText className="w-7 h-7" />}
               benefits={[
-                '50% tax deduction for donors',
+                'Save tax on 50% of your gift',
                 'Valid across India',
                 'Form 10AD approved'
               ]}
@@ -82,12 +82,12 @@ export function TrustCertificates() {
             <CertificateCard
               title="Trust Registration Certificate"
               mobileSummary={{ title: 'Trust registration', subtitle: 'Legal registration document', wide: true }}
-              description="The foundational legal document establishing Sahas Charitable Trust."
+              description="The official paper that set up Sahas Charitable Trust."
               icon={<Shield className="w-7 h-7" />}
               benefits={[
-                'Legal entity status',
-                'Operational authorization',
-                'Regulatory compliance'
+                'Legally registered',
+                'Allowed to work as a trust',
+                'Follows the rules'
               ]}
               documentUrl="/certificates/trust-registration.webp"
               imageUrl="/certificates/trust-registration.webp"
@@ -97,7 +97,7 @@ export function TrustCertificates() {
 
           <div className="hidden md:inline-flex items-center gap-3 px-5 py-3 rounded-full bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300/60 dark:border-amber-700/50 text-amber-950 dark:text-amber-100 text-sm font-semibold shadow-xs">
             <Shield className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            Verified Nonprofit Partner
+            Checked charity partner
           </div>
         </motion.div>
       </div>

@@ -5,6 +5,8 @@ import { videoPreflight } from "@/features/wizard-kit/videoPreflight";
 import { VIDEO_COPY } from "@/features/wizard-kit/mediaStatusCopy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  createRequestVideoSlot, deleteRequestVideo, finalizeRequestVideo, getCurrentRequestVideo,
+  getRequestVideoCapability, getRequestVideoPlayback, getRequestVideoStatus,
   createOfferVideoSlot,
   deleteOfferVideo,
   finalizeOfferVideo,
@@ -95,6 +97,17 @@ export const LISTING_VIDEO_ENDPOINTS: VideoEndpoints = {
   playback: getListingVideoPlayback,
   remove: deleteListingVideo,
   current: getCurrentListingVideo,
+};
+
+/** The optional video on a donee's request (2026-12-02). Team-only. */
+export const REQUEST_VIDEO_ENDPOINTS: VideoEndpoints = {
+  capability: getRequestVideoCapability,
+  slot: createRequestVideoSlot,
+  finalize: finalizeRequestVideo,
+  status: getRequestVideoStatus,
+  playback: getRequestVideoPlayback,
+  remove: deleteRequestVideo,
+  current: getCurrentRequestVideo,
 };
 
 export type OfferVideoState = {

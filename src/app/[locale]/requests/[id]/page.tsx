@@ -12,6 +12,7 @@ import RetryButton from "./RetryButton";
 
 import { UiText, useUiText } from "@/components/UiText";
 import { capTitle } from "@/lib/requestTitle";
+import { CategoryName } from "@/components/CategoryName";
 type Props = {
   params: Promise<{ id: string; locale: string }>;
   searchParams: Promise<{ from?: string | string[] }>;
@@ -179,7 +180,7 @@ function RequestDetail({ req }: { req: PublicItemRequestDetail }) {
         {req.category && (
           <div>
             <dt className="text-xs text-stone-500 dark:text-stone-400"><UiText>Category</UiText></dt>
-            <dd className="font-semibold">{req.category}</dd>
+            <dd className="font-semibold"><CategoryName id={req.category} /></dd>
           </div>
         )}
         {req.city && (

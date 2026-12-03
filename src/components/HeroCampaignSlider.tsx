@@ -9,6 +9,7 @@ import { toast } from "@/lib/toast";
 import type { Campaign } from "@/lib/api";
 import { initiateDonation } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { CategoryName } from "@/components/CategoryName";
 
 const TIMER_MS = 2600;
 
@@ -211,7 +212,7 @@ export function HeroCampaignSlider({
                         className="text-4xs sm:text-3xs font-extrabold tracking-wider uppercase px-2 py-0.5 rounded-md border border-[#e07b3a]/20"
                         style={{ background: "rgba(255,87,34,0.08)", color: "#e07b3a" }}
                       >
-                        {c.category}
+                        <CategoryName id={c.category} />
                       </span>
                       <span className="text-3xs text-stone-500 font-bold flex items-center gap-0.5">
                         <MapPin className="h-3 w-3 text-[#e07b3a]" />

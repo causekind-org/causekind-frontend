@@ -22,10 +22,10 @@ export const DRIVE_MAX_PHOTOS = 5;
 function useTipsCopy() {
   const ui = useUiText();
   return [
-  ui("Daylight, or a well-lit room. No flash glare."),
-  ui("The whole item in frame, then a close-up of any wear."),
-  ui("A plain background, so the item stands out."),
-  ui("No people, faces or personal documents in frame."),
+  ui("Use daylight or a bright room. No flash."),
+  ui("Show the whole item, then a close-up of any marks."),
+  ui("Use a plain background so the item stands out."),
+  ui("No people, faces or personal papers in the photo."),
 ];
 }
 
@@ -83,7 +83,7 @@ export function DriveOfferPhotosStep({
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-6" data-field="photos" tabIndex={-1}>
       <div className="min-w-0 space-y-3">
         <p className="text-xs text-stone-600 dark:text-stone-300">
-          <UiText>Add a main photo and a second angle. You can add up to 3 more. We only check them for things we cannot accept.</UiText>
+          <UiText>Add one main photo and one from another side. You can add up to 3 more. We only check them for things we can&apos;t take.</UiText>
         </p>
         <p aria-live="polite" data-testid="drive-photos-progress"
           className="inline-block rounded-full bg-[var(--ck-role-soft)] px-2.5 py-1 text-2xs font-black uppercase tracking-wide text-[var(--ck-role-accent)] lg:hidden">

@@ -24,7 +24,7 @@ import CategoryExplorer from "@/components/CategoryExplorer";
 import "./CategoryPageClient.css";
 
 import { UiText, useUiText } from "@/components/UiText";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 /* ── Props ─────────────────────────────────────────────────────────────── */
 
@@ -96,6 +96,7 @@ const CATEGORY_GRADIENT: Record<string, string> = {
 /* ── Main Component ────────────────────────────────────────────────────── */
 
 export default function CategoryPageClient({ cat }: Props) {
+  const locale = useLocale();
   const rt = useTranslations("requestsArea");
   const ui = useUiText();
   const categoryLabel = useCategoryLabel();
@@ -191,7 +192,7 @@ export default function CategoryPageClient({ cat }: Props) {
             variants={fadeUp}
             custom={1}
           >
-            {cat.name}
+            {locale === "en" && cat.h1 ? cat.h1 : cat.name}
           </motion.h1>
 
           <motion.div variants={fadeUp} custom={2}>
@@ -239,12 +240,12 @@ export default function CategoryPageClient({ cat }: Props) {
       >
         <div className="mb-6">
           <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100">
-            <UiText>Donation Guidelines</UiText>
+            <UiText>What to give</UiText>
           </h2>
           {/* Fallback caption only for a category without approved card text. */}
           {!cat.guideCard && (
             <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
-              <UiText>Verified criteria to ensure your items are ready for immediate, dignified use.</UiText>
+              <UiText>Simple checks so your items are ready to use right away.</UiText>
             </p>
           )}
         </div>
@@ -381,7 +382,7 @@ export default function CategoryPageClient({ cat }: Props) {
           </h2>
           
           <p className="text-lg sm:text-xl text-white/90 font-medium mb-10 drop-shadow-sm max-w-lg">
-            {cat.preparation.length > 0 ? cat.preparation[0] : ui("Your contribution can make a huge difference right now.")}
+            {cat.preparation.length > 0 ? cat.preparation[0] : ui("Your gift can make a big difference right now.")}
           </p>
           
           <div className="flex flex-col sm:flex-row gap-5 w-full sm:w-auto">

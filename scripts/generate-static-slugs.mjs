@@ -27,6 +27,7 @@ const SOURCES = [
   { name: "BLOG_SLUGS", file: "src/data/blogData.ts", array: "blogPosts" },
   { name: "INITIATIVE_SLUGS", file: "src/lib/initiatives.ts", array: "initiatives" },
   { name: "CATEGORY_SLUGS", file: "src/lib/inKindCategories.ts", array: "IN_KIND_CATEGORIES" },
+  { name: "CITY_SLUGS", file: "src/lib/cityPages.ts", array: "CITY_PAGES" },
 ];
 
 function fail(message) {

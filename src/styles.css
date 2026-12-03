@@ -4194,7 +4194,8 @@ div:not([data-slot]):not([role="dialog"]):not([aria-modal="true"]):has(> .search
   position: relative;
   z-index: 20;
   align-self: start;
-  box-shadow: 0 22px 40px -22px rgb(28 20 16 / 0.45);
+  /* Shadow under the hero block removed (owner, 2026-12-01). */
+  box-shadow: none;
 }
 .ck-hero-film-stage {
   position: relative;
@@ -4880,4 +4881,117 @@ body {
   --font-inter: var(--font-plus-jakarta-sans);
   --font-lora: var(--font-source-serif-4);
   --font-roboto-mono: var(--font-plus-jakarta-sans);
+}
+
+/* Desktop hero CTAs — calm rectangular buttons (owner, 2026-12-01: "better
+   containers than pills"). Replaces the pill + arrow-in-a-circle look above.
+   Unlayered and last in the file, so it beats the Tailwind utilities in
+   HeroSection and the earlier pill rules. `.ck-hero-actions` is doubled to
+   match the specificity of the `[data-guest]` rules, which would otherwise win. lg only; phone CTAs untouched. */
+@media (min-width: 1024px) {
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-primary-cta,
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-secondary-cta {
+    min-height: 3.25rem;
+    padding: 0 1.35rem;
+    gap: 0.6rem;
+    border-radius: 0.75rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: -0.005em;
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-primary-cta {
+    background: var(--ck-home-accent, #b04a15);
+    color: #fff;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 6px 16px -6px rgba(var(--ck-home-shadow-rgb, 176, 74, 21), 0.45);
+  }
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-primary-cta:hover {
+    background: var(--ck-home-hover, #963c0d);
+    transform: translateY(-1px);
+  }
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-secondary-cta {
+    background: #fff;
+    color: #2a1d14;
+    box-shadow: inset 0 0 0 1px rgb(42 29 20 / 0.14), 0 1px 2px rgb(42 29 20 / 0.05);
+  }
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-secondary-cta:hover {
+    background: #fffaf5;
+    box-shadow: inset 0 0 0 1px rgba(var(--ck-home-shadow-rgb, 176, 74, 21), 0.45), 0 4px 12px -4px rgb(42 29 20 / 0.12);
+    transform: translateY(-1px);
+  }
+  .dark .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-secondary-cta {
+    background: rgb(255 255 255 / 0.04);
+    color: #f5ece3;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  }
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-primary-cta::after,
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-secondary-cta::after { display: none; }
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-action-arrow {
+    display: block;
+    box-sizing: border-box;
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    stroke-width: 2;
+    transition: transform 180ms ease;
+  }
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .group:hover .ck-hero-action-arrow { transform: translateX(3px); }
+  .ck-showcase-hero .ck-hero-actions.ck-hero-actions .ck-hero-secondary-cta .ck-hero-cta-icon { color: var(--ck-home-ink, #b04a15); }
+}
+
+/* Hero campaign slide Donate button — same calm rectangle as the hero CTAs
+   (owner, 2026-12-01: no pills). Scoped to the hero; the site-wide Donate
+   Now pill elsewhere is unchanged. Idle breathe/sheen motion dropped here. */
+@media (min-width: 1024px) {
+  .ck-showcase-hero .ck-donate-cta.ck-donate-cta {
+    height: 3.25rem;
+    padding: 0 1.4rem;
+    gap: 0.6rem;
+    border-radius: 0.75rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    animation: none;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 8px 20px -8px rgb(0 0 0 / 0.5);
+  }
+  .ck-showcase-hero .ck-donate-cta.ck-donate-cta .ck-donate-ring { border-radius: 0.75rem; }
+  .ck-showcase-hero .ck-donate-cta.ck-donate-cta .ck-donate-sheen { display: none; }
+  .ck-showcase-hero .ck-donate-cta.ck-donate-cta:hover { transform: translateY(-1px); }
+}
+
+/* Hero slide: compact Donate button (owner, 2026-12-01: "reduce drastically"). */
+@media (min-width: 1024px) {
+  .ck-showcase-hero .ck-donate-cta.ck-donate-cta.ck-hero-slide-donate {
+    height: 2.5rem;
+    padding: 0 1rem;
+    gap: 0.45rem;
+    border-radius: 0.6rem;
+    font-size: 0.82rem;
+  }
+  .ck-showcase-hero .ck-hero-slide-donate .ck-donate-heart svg { width: 0.8rem; height: 0.8rem; }
+  .ck-showcase-hero .ck-hero-slide-donate .ck-donate-arrow svg { width: 0.95rem; height: 0.95rem; }
+}
+
+/* Support bubble drag (2026-12-01): a global `button { touch-action: manipulation }`
+   rule (unlayered) beat the button's Tailwind `touch-none`, so on touch the browser
+   took the gesture as a page scroll, cancelled the pointer and the bubble let go.
+   Unlayered and class-specific so it always wins. */
+.ck-support-fab,
+.ck-support-fab * {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Give-an-item wizard on phones (owner, 2026-12-01: "remove unwanted space").
+   A focused flow: no footer under it (the bottom tab bar shows since 1 Dec 2026,
+   the pinned Back / Save & exit / Continue row is the last thing on screen,
+   at the very bottom, with nothing empty below it. Same rule the drive give
+   wizard already uses. */
+@media (max-width: 1023px) {
+  .ck-main-bottom-pad:has([data-ck-wizard="floating"]) + #footer { display: none; }
 }

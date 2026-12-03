@@ -7,6 +7,7 @@ import { WizardField, controlClass } from "@/features/wizard-kit/WizardField";
 import { LocationPinPicker } from "@/components/LocationPinPicker";
 import type { LocationFields } from "@/hooks/useLocationPinHandlers";
 import type { PinTone } from "@/components/LocationPinPicker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type LatLng = { lat: number; lng: number };
 
@@ -179,27 +180,29 @@ export function LocationStep({
 
       <WizardField label="Country" required error={errors.countryIso}>
         {({ id, describedBy, invalid }) => (
-          <select
-            id={id} name="countryIso" aria-describedby={describedBy} aria-invalid={invalid}
-            className={controlClass} value={model.countryIso}
-            onChange={e => edit("countryIso", e.target.value)}
-          >
-            <option value="">Select a country</option>
-            {countries.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-          </select>
+          // The site's styled dropdown (1 Dec 2026), not the browser's blue list.
+          <Select value={(model.countryIso) || undefined} onValueChange={v => edit("countryIso", v)}>
+            <SelectTrigger id={id} name="countryIso" aria-describedby={describedBy} aria-invalid={invalid} className="h-11 w-full rounded-xl text-sm">
+              <SelectValue placeholder={"Select a country"} />
+            </SelectTrigger>
+            <SelectContent position="popper" className="max-h-72 rounded-xl">
+              {countries.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
         )}
       </WizardField>
 
       <WizardField label="State / province" required error={errors.stateIso}>
         {({ id, describedBy, invalid }) => (
-          <select
-            id={id} name="stateIso" aria-describedby={describedBy} aria-invalid={invalid}
-            className={controlClass} value={model.stateIso} disabled={!model.countryIso}
-            onChange={e => edit("stateIso", e.target.value)}
-          >
-            <option value="">{model.countryIso ? "Select a state" : "—"}</option>
-            {states.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
+          // The site's styled dropdown (1 Dec 2026), not the browser's blue list.
+          <Select value={(model.stateIso) || undefined} onValueChange={v => edit("stateIso", v)} disabled={!model.countryIso}>
+            <SelectTrigger id={id} name="stateIso" aria-describedby={describedBy} aria-invalid={invalid} className="h-11 w-full rounded-xl text-sm">
+              <SelectValue placeholder={model.countryIso ? "Select a state" : "—"} />
+            </SelectTrigger>
+            <SelectContent position="popper" className="max-h-72 rounded-xl">
+              {states.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
         )}
       </WizardField>
 

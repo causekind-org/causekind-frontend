@@ -29,17 +29,17 @@
     "confirm": "تسجيل الخروج"
   },
   "hero": {
-    "badge": "جعل الحياة أفضل",
-    "eyebrow": "نجعل الحياة أفضل",
+    "badge": "نساعد الناس القريبين منك",
+    "eyebrow": "نساعد الناس القريبين منك",
     "headlineTop": "اعثر على شخص قريب منك",
     "headlineAccent": "يحتاج إلى ما لديك",
-    "subtext": "ما هو زائد عن حاجتك قد يكون ضروريًا لشخص آخر.",
+    "subtext": "الشيء الذي لا تحتاجه قد يساعد شخصًا آخر كثيرًا.",
     "donateNow": "تبرع الآن",
     "howWeWork": "كيف نعمل",
     "fastDistribution": "توزيع سريع وفعال",
     "localCampaign": "الحملة المحلية",
-    "ctaBrowse": "استكشف الاحتياجات القريبة منك",
-    "ctaStartGiving": "سجّل الآن",
+    "ctaBrowse": "شاهد الاحتياجات القريبة منك",
+    "ctaStartGiving": "انضم مجانًا",
     "givingPrompt": "هل لديك شيء لتقدمه؟",
     "ctaListItem": "أضف غرضًا",
     "ctaRequestItem": "اطلب غرضًا",
@@ -54,7 +54,16 @@
     "assuranceVerifiedBody": "تُراجع الطلبات قبل ظهورها على اللوحة العامة.",
     "assuranceHandoverTitle": "تسليم متتبَّع",
     "assuranceHandoverBody": "يؤكد الطرفان عند تسليم الغرض.",
-    "photoAlt": "شاب مبتسم يسلّم صندوقًا من الأغراض المفيدة إلى امرأة مسنّة في حي تغمره أشعة الشمس."
+    "photoAlt": "شاب مبتسم يسلّم صندوقًا من الأغراض المفيدة إلى امرأة مسنّة في حي تغمره أشعة الشمس.",
+    "campaignFundraiser": "حملة تبرعات",
+    "campaignSahas": "حملة CauseKind",
+    "campaignCollected": "تم جمع <b>{raised}</b> من {target}",
+    "campaignCollectedNoTarget": "تم جمع <b>{raised}</b>",
+    "campaignsSoonTitle": "الحملات تبدأ قريبًا",
+    "campaignsSoonBody": "أعطِ غرضًا لشخص قريب، أو تبرّع لقضية.",
+    "campaignPrev": "الحملة السابقة",
+    "campaignNext": "الحملة التالية",
+    "campaignsLabel": "الحملات الحالية"
   },
   "stats": {
     "totalRaised": "إجمالي الأموال التي تم جمعها",
@@ -1246,21 +1255,21 @@
       "clothing": "الملابس",
       "household": "المنزل",
       "furniture": "الأثاث",
-      "medicalAid": "المساعدة الطبية",
-      "livelihood": "سبل العيش",
-      "relief": "الإغاثة",
+      "medicalAid": "مساعدة طبية",
+      "livelihood": "عمل ووظائف",
+      "relief": "مساعدة طارئة",
       "electronics": "الإلكترونيات",
       "sports": "الرياضة"
     }
   },
   "trustBand": {
     "label": "لماذا CauseKind آمنة",
-    "trustedTitle": "تتم مراجعة الاحتياجات",
-    "trustedBody": "يراجع فريقنا كل طلب قبل نشره.",
-    "impactTitle": "من يد إلى يد",
-    "impactBody": "تصل الأغراض مباشرة إلى شخص قريب منك.",
-    "togetherTitle": "تأكيد التسليم",
-    "togetherBody": "يُؤكَّد كل تسليم برمز يُستخدم مرة واحدة (OTP)."
+    "trustedTitle": "كل احتياج يتم فحصه",
+    "trustedBody": "يفحص فريقنا كل طلب قبل أن يراه أي أحد.",
+    "impactTitle": "يُعطى يدًا بيد",
+    "impactBody": "يذهب غرضك مباشرة إلى شخص قريب منك.",
+    "togetherTitle": "تسليم آمن",
+    "togetherBody": "يحصل المستلم على رمز. يقوله عندما يستلم الغرض."
   },
   "NgoLanding": {
     "HeroStateA": {

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CAMPAIGN_CATEGORIES as ALL_CATEGORIES, CAMPAIGN_CATEGORY_IMAGES as CATEGORY_IMAGES } from "@/lib/campaignCategories";
+import { CategoryName } from "@/components/CategoryName";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ function CampaignCard({ c, i, featured = false }: { c: Campaign; i: number; feat
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
       <div className="absolute top-3 left-3 flex items-center gap-1.5">
         <span className="bg-[#e07b3a] text-white text-2xs font-bold px-2.5 py-0.5 rounded-full">
-          {c.category}
+          <CategoryName id={c.category} />
         </span>
         <span className="bg-white/20 backdrop-blur-sm text-white text-2xs font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
           <BadgeCheck className="h-3 w-3" /> Verified
@@ -268,7 +269,7 @@ function SearchWithSuggestions({
                       </p>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span className="text-3xs font-bold bg-orange-100 dark:bg-orange-900/30 text-[#b04a15] dark:text-orange-400 px-1.5 py-0.5 rounded-full">
-                          {c.category}
+                          <CategoryName id={c.category} />
                         </span>
                         <span className="text-2xs text-stone-400 flex items-center gap-0.5 truncate">
                           <MapPin className="h-2.5 w-2.5 shrink-0" />{c.city}

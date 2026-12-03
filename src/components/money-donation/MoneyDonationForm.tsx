@@ -20,6 +20,7 @@ import { PHONE_LENGTHS, getDialCode } from '@/lib/phone';
 import { useAuth } from '@/hooks/useAuth';
 import styles from './MoneyDonationForm.module.css';
 import { loadRazorpayCheckout } from '@/lib/razorpayLoader';
+import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
 
 /**
  * Loads Razorpay's checkout script on demand.
@@ -82,7 +83,7 @@ export function MoneyDonationForm() {
   const donorEmail = user?.email ?? '';
 
   const [submitting, setSubmitting] = useState(false);
-  const [wants80g, setWants80g] = useState(false);
+  const [wants80gTick, setWants80g] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
   const [amount, setAmount] = useState<number | ''>(1000);
   const [customAmount, setCustomAmount] = useState<string>('');
@@ -124,6 +125,9 @@ export function MoneyDonationForm() {
   // see the payload comment in api.ts and Donation.platformTip on the backend:
   // the 80G receipt is issued against this number alone.
   const donation = isCustom ? (parseInt(customAmount, 10) || 0) : (amount || 0);
+  // ₹2,000 or more: the 80G receipt is automatic, so the tick is shown on and locked.
+  const auto80g = isAuto80g(donation);
+  const wants80g = auto80g || wants80gTick;
   const tip = isCustomTip ? (parseInt(customTip, 10) || 0) : presetTip;
   const total = donation + tip;
 
@@ -330,10 +334,10 @@ export function MoneyDonationForm() {
                   viewport. Same endpoints as before (1.5rem = 28px-ish floor,
                   2.125rem = 34px ceiling). */}
               <h2 className="text-[clamp(1.5rem,1.15rem+1.5vw,2.125rem)] font-extrabold leading-[1.1] tracking-tight text-foreground text-pretty">
-                Support Sahas&apos;s work.
+                Help Sahas help others.
               </h2>
               <p className="max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-                Goes directly toward education, healthcare and community welfare run by Sahas
+                Your money goes to school, health and family support run by Sahas
                 Charitable Trust.
               </p>
             </div>
@@ -342,7 +346,7 @@ export function MoneyDonationForm() {
               <div className={trustPill}>
                 <ShieldCheck className="size-4 shrink-0 text-amber-700 dark:text-amber-400" />
                 <span className="text-[0.8125rem] font-bold text-foreground">
-                  Registered non-profit &middot; 80G eligible
+                  Registered charity &middot; 80G tax saving
                 </span>
               </div>
             </div>
@@ -412,7 +416,7 @@ export function MoneyDonationForm() {
                       </button>
                     </div>
                     <div id="mobileTipEditor" hidden={!mobileTipOpen} className={styles.tipEditor}>
-                      <p>We take nothing from your donation. You choose whether to support CauseKind.</p>
+                      <p>We take nothing from your donation. You choose if you want to support CauseKind.</p>
                       <div className={styles.presets} role="group" aria-label="Platform support amounts">
                         {TIP_OPTIONS.filter((value) => value > 0).map((value) => (
                           <button key={value} type="button" aria-pressed={tip === value} onClick={() => {
@@ -513,7 +517,7 @@ export function MoneyDonationForm() {
                       stated — it is the whole ask — but at three lines it cost
                       more vertical space than the chips it was introducing. */}
                   <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
-                    We take nothing from your donation — this is what keeps CauseKind running.
+                    We take nothing from your donation. This small extra keeps CauseKind running.
                   </p>
                   {/* Same shape as step 1: the custom control is the last cell
                       of the SAME row and swaps in place, so adding it costs no
@@ -716,11 +720,11 @@ export function MoneyDonationForm() {
                       Don&apos;t display my name publicly
                     </label>
                     <label htmlFor="wants80g" className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-foreground sm:col-span-2">
-                      <input id="wants80g" type="checkbox" checked={wants80g} onChange={(e) => setWants80g(e.target.checked)} className="size-5 shrink-0 accent-amber-700" />
+                      <input id="wants80g" type="checkbox" checked={wants80g} disabled={auto80g} onChange={(e) => setWants80g(e.target.checked)} className="size-5 shrink-0 accent-amber-700" />
                       I want an 80G tax receipt
                     </label>
                     <p className="m-0 text-xs text-stone-500 sm:col-span-2 dark:text-stone-400">
-                      Everyone gets a donation certificate by email. The 80G receipt is sent only if you tick this.
+                      {auto80g ? AUTO_80G_NOTE : "Everyone gets a thank-you certificate by email. The 80G tax receipt is sent only if you tick this."}
                     </p>
                   </div>
                 </div>
@@ -777,7 +781,7 @@ export function MoneyDonationForm() {
                   <Check className="mt-px size-4 shrink-0 text-green-700 dark:text-green-500" aria-hidden="true" />
                   <p className="text-xs leading-relaxed text-stone-700 dark:text-stone-300">
                     All <span className="font-bold tabular-nums text-foreground">₹{money(donation)}</span>{' '}
-                    reaches Sahas. CauseKind takes no cut — only the support you choose to add.
+                    goes to Sahas. CauseKind keeps nothing from it, only the extra you choose to add.
                   </p>
                 </div>
 
@@ -804,7 +808,7 @@ export function MoneyDonationForm() {
                     <span>Secure payment · UPI · Cards · Net Banking</span>
                   </div>
                   <p className="text-center text-[0.6875rem] leading-snug text-stone-400 dark:text-stone-500">
-                    Nothing is charged on this page. You will be taken to a secure payment gateway.
+                    No money is taken on this page. Next, you will go to a safe payment page.
                   </p>
                 </div>
                 </div>
