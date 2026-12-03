@@ -62,6 +62,20 @@ function CampaignList({ onOpen }: { onOpen: (id: number) => void }) {
     catch (e) { setError(messageOf(e)); } finally { setCreating(false); }
   };
 
+  // Quick pause / run from the list. Pausing needs no reason from the admin and shows nothing publicly:
+  // a paused campaign is simply off the site and can't be used from a link until it is run again.
+  // The server still wants the campaign's version and a stored reason, so a fixed internal one is sent.
+  const [acting, setActing] = useState<number | null>(null);
+  const toggle = async (r: SahasAdminRow) => {
+    const pausing = r.status === "APPROVED";
+    setActing(r.id); setError(null);
+    try {
+      const d = await sahasAdmin.get(r.id);
+      await sahasAdmin.transition(r.id, pausing ? "pause" : "resume", d.version, pausing ? "Paused by admin" : null);
+      changed(); load();
+    } catch (e) { setError(messageOf(e)); } finally { setActing(null); }
+  };
+
   const shown = (rows ?? []).filter((r) => (filter === "ALL" || r.status === filter)
     && (!q || `${r.title ?? ""} ${r.slug ?? ""}`.toLowerCase().includes(q.toLowerCase())))
     // Work first: drafts, then live by soonest end date, then paused/closed, cancelled last.
@@ -116,7 +130,14 @@ function CampaignList({ onOpen }: { onOpen: (id: number) => void }) {
                     )}
                   </td>
                   <td className="p-3">{r.featured ? "Featured" : "—"}</td>
-                  <td className="p-3 text-right"><button type="button" onClick={() => onOpen(r.id)} className={secondary}>{r.status === "CANCELLED" || r.status === "COLLECTIONS_CLOSED" ? "View" : "Edit"}</button></td>
+                  <td className="p-3 text-right">
+                    <div className="flex justify-end gap-2">
+                      {(r.status === "APPROVED" || r.status === "PAUSED") && (
+                        <button type="button" disabled={acting === r.id} onClick={() => void toggle(r)} className={secondary}>{r.status === "APPROVED" ? "Pause" : "Run"}</button>
+                      )}
+                      <button type="button" onClick={() => onOpen(r.id)} className={secondary}>{r.status === "CANCELLED" || r.status === "COLLECTIONS_CLOSED" ? "View" : "Edit"}</button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
