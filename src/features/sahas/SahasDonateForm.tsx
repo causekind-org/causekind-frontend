@@ -94,7 +94,7 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
           <div className="mx-auto flex max-w-xl flex-col gap-5">{body}</div>
         </div>
   );
-  if (!data || !data.moneyOpen) {
+  if (!data || !data.moneyOpen || data.card.phase === "PAUSED") {
     return shell(<>
       <h1 className={`${serif} m-0 text-2xl`}><UiText>This campaign isn&apos;t taking donations right now</UiText></h1>
       {leave}

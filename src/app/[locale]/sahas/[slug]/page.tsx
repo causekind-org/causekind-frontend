@@ -46,6 +46,17 @@ function SahasCampaign() {
       </div>
     );
   }
+  // A paused campaign can't be used from a direct link either, until it's resumed.
+  if (data?.card.phase === "PAUSED") {
+    return (
+      <div className="min-h-[60vh] bg-[#FBF7F2] px-4 py-16 dark:bg-zinc-950">
+        <div className="mx-auto max-w-md text-center">
+          <h1 className={`${serif} text-2xl`}><UiText>This campaign isn&apos;t available right now</UiText></h1>
+          <Link href="/sahas" className="mt-4 inline-block font-semibold text-[#b04a15]"><UiText>See all CauseKind campaigns</UiText></Link>
+        </div>
+      </div>
+    );
+  }
   if (state === "error" || !data) {
     return (
       <div className="min-h-[60vh] bg-[#FBF7F2] px-4 py-16 dark:bg-zinc-950">
