@@ -129,7 +129,7 @@ export function NgoProfileChangesPanel({ onChange }: { onChange?: () => void } =
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 bg-stone-50 px-5 py-4 dark:border-zinc-700 dark:bg-zinc-800/60">
                   <div className="min-w-0">
                     <p className="text-base font-bold ck-user-text">{organizationName}</p>
-                    <p className="mt-1 inline-flex rounded-full bg-[#10233a]/10 px-2.5 py-0.5 text-xs font-bold text-[#10233a] dark:bg-white/10 dark:text-stone-100">
+                    <p className="mt-1 inline-flex rounded-full bg-[#1c1917]/10 px-2.5 py-0.5 text-xs font-bold text-[#1c1917] dark:bg-white/10 dark:text-stone-100">
                       Wants to change: {fieldName(r.field)}
                     </p>
                   </div>
