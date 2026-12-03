@@ -21,7 +21,7 @@ export type SaTheme = ReturnType<typeof saTheme>;
 export function saTheme(isDark: boolean) {
   return isDark
     ? {
-        accent: "#c4e2ff",
+        accent: "#f0b97a",
         heading: "text-white",
         text: "text-stone-200",
         muted: "text-stone-400",
@@ -33,24 +33,24 @@ export function saTheme(isDark: boolean) {
         rowHover: "hover:bg-white/[0.05]",
         input:
           "border-white/10 bg-[#0b0f1a] text-stone-200 placeholder:text-stone-600 " +
-          "focus:border-[#c4e2ff]/50 focus:outline-none",
+          "focus:border-[#f0b97a]/50 focus:outline-none",
         btn:
           "border-white/10 bg-white/[0.04] text-stone-300 " +
           "hover:bg-white/[0.08] hover:text-white " +
           "disabled:opacity-35 disabled:pointer-events-none",
-        btnAccent: "bg-[#c4e2ff] text-stone-950 hover:bg-[#e0a96a] border-[#c4e2ff]",
-        chipActive: "bg-[#c4e2ff] text-stone-950 border-[#c4e2ff]",
+        btnAccent: "bg-[#f0b97a] text-stone-950 hover:bg-[#e0a96a] border-[#f0b97a]",
+        chipActive: "bg-[#f0b97a] text-stone-950 border-[#f0b97a]",
         chipInactive:
           "border-white/10 text-stone-400 hover:border-white/25 hover:text-white",
         badge: "border-white/10 bg-white/[0.06] text-stone-300",
-        badgeAccent: "border-[#c4e2ff]/30 bg-[#c4e2ff]/10 text-[#c4e2ff]",
+        badgeAccent: "border-[#f0b97a]/30 bg-[#f0b97a]/10 text-[#f0b97a]",
         badgeDanger: "border-red-500/30 bg-red-500/10 text-red-400",
         badgeOk: "border-emerald-500/25 bg-emerald-500/10 text-emerald-400",
-        tabActive: "border-[#c4e2ff] text-white",
+        tabActive: "border-[#f0b97a] text-white",
         tabInactive: "border-transparent text-stone-400 hover:text-white",
         tabLocked: "border-transparent text-stone-600",
         dangerPanel: "border-red-500/25 bg-red-500/[0.07] text-stone-300",
-        accentPanel: "border-[#c4e2ff]/25 bg-[#c4e2ff]/[0.04]",
+        accentPanel: "border-[#f0b97a]/25 bg-[#f0b97a]/[0.04]",
         overlay: "bg-black/70",
         surface: "border-white/10 bg-[#0b0f1a]",
         surfaceAlt: "bg-white/[0.05]",
@@ -63,40 +63,40 @@ export function saTheme(isDark: boolean) {
     : {
         // Staff console "forest glass" palette (2026-11-19). The console has a
         // single theme now, so this branch is the one every panel renders.
-        accent: "#1f66b3",
-        heading: "text-[#10233a]",
-        text: "text-[#1a2f48]",
-        muted: "text-[#4f6480]",
-        dim: "text-[#6a7f99]",
+        accent: "#b04a15",
+        heading: "text-[#1c1917]",
+        text: "text-[#292524]",
+        muted: "text-[#57534e]",
+        dim: "text-[#78716c]",
         card: "border-white/80 bg-white/90 shadow-[0_16px_34px_-28px_rgba(16,30,24,0.45)]",
-        cardFlat: "border-[#e3edf8]",
+        cardFlat: "border-[#faf7f2]",
         divide: "divide-[#e3ebe6]",
-        tableHead: "bg-[#eef4fb] border-[#e3edf8]",
-        rowHover: "hover:bg-[#f2f7fd]",
+        tableHead: "bg-[#f5f0ea] border-[#faf7f2]",
+        rowHover: "hover:bg-[#faf7f2]",
         input:
-          "border-[#cbdcee] bg-white text-[#10233a] placeholder:text-[#879bb3] " +
-          "focus:border-[#2d7fd6] focus:outline-none focus:ring-2 focus:ring-[#2d7fd6]/20",
+          "border-[#e5e2d5] bg-white text-[#1c1917] placeholder:text-[#a8a29e] " +
+          "focus:border-[#c45520] focus:outline-none focus:ring-2 focus:ring-[#c45520]/20",
         btn:
-          "border-[#cbdcee] bg-white/90 text-[#1a2f48] " +
-          "hover:bg-white hover:text-[#10233a] " +
+          "border-[#e5e2d5] bg-white/90 text-[#292524] " +
+          "hover:bg-white hover:text-[#1c1917] " +
           "disabled:opacity-40 disabled:pointer-events-none",
-        btnAccent: "bg-[#10233a] text-white hover:bg-[#1f66b3] border-[#10233a]",
-        chipActive: "bg-[#10233a] text-white border-[#10233a]",
+        btnAccent: "bg-[#1c1917] text-white hover:bg-[#b04a15] border-[#1c1917]",
+        chipActive: "bg-[#1c1917] text-white border-[#1c1917]",
         chipInactive:
-          "border-white/80 bg-white/60 text-[#3a5070] hover:bg-white hover:text-[#10233a]",
-        badge: "border-[#e3edf8] bg-[#e6eef8] text-[#41567a]",
+          "border-white/80 bg-white/60 text-[#44403c] hover:bg-white hover:text-[#1c1917]",
+        badge: "border-[#faf7f2] bg-[#f0ebe4] text-[#57534e]",
         badgeAccent: "border-[#b9d9e0] bg-[#dcedf1] text-[#1f5f6d]",
         badgeDanger: "border-red-200 bg-[#fbe1dc] text-[#9a2a1b]",
         badgeOk: "border-emerald-200 bg-[#dcf1e7] text-[#1c6b4c]",
-        tabActive: "border-[#2d7fd6] text-[#10233a]",
-        tabInactive: "border-transparent text-[#4f6480] hover:text-[#10233a]",
-        tabLocked: "border-transparent text-[#98abc2]",
-        dangerPanel: "border-red-200 bg-red-50/90 text-[#1a2f48]",
+        tabActive: "border-[#c45520] text-[#1c1917]",
+        tabInactive: "border-transparent text-[#57534e] hover:text-[#1c1917]",
+        tabLocked: "border-transparent text-[#a8a29e]",
+        dangerPanel: "border-red-200 bg-red-50/90 text-[#292524]",
         accentPanel: "border-[#b9d9e0] bg-[#eef6f8]/80",
-        overlay: "bg-[#12355c]/55 backdrop-blur-sm",
+        overlay: "bg-[#12101a]/55 backdrop-blur-sm",
         surface: "border-white/80 bg-white",
-        surfaceAlt: "bg-[#eef4fb]",
-        kbd: "border-[#cbdcee] bg-[#eef4fb] text-[#4f6480]",
-        placeholder: "placeholder:text-[#879bb3]",
+        surfaceAlt: "bg-[#f5f0ea]",
+        kbd: "border-[#e5e2d5] bg-[#f5f0ea] text-[#57534e]",
+        placeholder: "placeholder:text-[#a8a29e]",
       };
 }

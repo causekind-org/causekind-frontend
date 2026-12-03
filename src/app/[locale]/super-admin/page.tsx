@@ -64,28 +64,28 @@ type StatTone = "users" | "campaigns" | "donations" | "requests" | "listings" | 
  *  its own palette and should not be dragged around by the public site. */
 
 const LIGHT: Th = {
-  root:        "text-[#10233a]",
+  root:        "text-[#1c1917]",
   sidebar:     "",
   topbar:      "",
-  divider:     "border-[#e3edf8]",
+  divider:     "border-[#faf7f2]",
   card:        "ck-glass-solid border-white/80",
-  textPrimary: "text-[#10233a]",
-  textMuted:   "text-[#4f6480]",
-  textDim:     "text-[#4f6480]",
-  textDimmer:  "text-[#6a7f99]",
+  textPrimary: "text-[#1c1917]",
+  textMuted:   "text-[#57534e]",
+  textDim:     "text-[#57534e]",
+  textDimmer:  "text-[#78716c]",
   navActive:   "",
   navInactive: "",
   signout:     "",
-  accent:      "#2d7fd6",
-  roleBar:     "bg-[#c8d9ec]",
+  accent:      "#c45520",
+  roleBar:     "bg-[#e5e2d5]",
   toggleBtn:   "",
   sqlLabel:    "text-red-600/70",
-  roleText:    "text-[#4f6480]",
-  barGradient: "from-[#1f66b3] to-[#2d7fd6]",
-  positive:    "text-[#1f66b3]",
+  roleText:    "text-[#57534e]",
+  barGradient: "from-[#b04a15] to-[#c45520]",
+  positive:    "text-[#b04a15]",
   tone: {
-    users: "#1f66b3", campaigns: "#8a5a10", donations: "#1f66b3",
-    requests: "#1f5f6d", listings: "#1f5f6d", matches: "#1f66b3",
+    users: "#b04a15", campaigns: "#8a5a10", donations: "#b04a15",
+    requests: "#1f5f6d", listings: "#1f5f6d", matches: "#b04a15",
   },
 };
 
@@ -198,6 +198,16 @@ const DONATION_FILTERS: TableFilter[] = [
     { value: "given", label: "PAN given", match: (r) => r.hasPan === true },
     { value: "missing", label: "PAN not given", match: (r) => r.hasPan !== true },
     { value: "80g-missing", label: "Wants 80G, no PAN", match: (r) => r.wants80g === true && r.hasPan !== true },
+  ] },
+];
+const nice = (v: string) => v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ");
+const REQUEST_FILTERS: TableFilter[] = [
+  { key: "status", label: "Status", options: REQUEST_STATUS.map(v => ({ value: v, label: nice(v), match: (r: Record<string, unknown>) => r.status === v })) },
+  { key: "urgency", label: "Urgency", options: URGENCY.map(v => ({ value: v, label: nice(v), match: (r: Record<string, unknown>) => r.urgency === v })) },
+  { key: "created", label: "Created", options: [
+    { value: "1", label: "Today", match: joinedWithin(1) },
+    { value: "7", label: "Last 7 days", match: joinedWithin(7) },
+    { value: "30", label: "Last 30 days", match: joinedWithin(30) },
   ] },
 ];
 const USER_CREATE_COLS: Column[] = [
@@ -528,7 +538,7 @@ function OverviewSection({ th, onOpen }: { th: Th; onOpen: (key: SectionKey) => 
                     <span className="font-medium">{roleLabel(role)}</span>
                     <span className="font-semibold tabular-nums">{fmtCount(count)} <span className="font-normal text-[color:var(--st-text-2)]">· {pct}%</span></span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[#c8d9ec]" aria-hidden>
+                  <div className="h-2 overflow-hidden rounded-full bg-[#e5e2d5]" aria-hidden>
                     <div className="h-full rounded-full bg-[color:var(--st-primary)]" style={{ width: `${pct}%` }} />
                   </div>
                 </li>
@@ -683,7 +693,7 @@ export default function SuperAdminPage() {
       case "donations":     return <DonationsPanel isDark={isDark} onOpenProfile={openUser}
                               records={<EntityTable entity="donations" title="Donation records" columns={DONATION_COLS} filters={DONATION_FILTERS} isDark={isDark} enrich={enrichDonations}
                                 onRowClick={(row) => setViewingDonation(row)} />} />;
-      case "item-requests": return <EntityTable entity="item-requests" title="Item Requests" columns={REQUEST_COLS}   isDark={isDark}
+      case "item-requests": return <EntityTable entity="item-requests" title="Item Requests" columns={REQUEST_COLS} filters={REQUEST_FILTERS}   isDark={isDark}
                               onRowClick={(row) => setViewingRequest(row)} />;
       case "item-listings": return <EntityTable entity="item-listings" title="Item Listings" columns={LISTING_COLS}   isDark={isDark}
                               onRowClick={(row) => setViewingListing(row)} />;
@@ -698,8 +708,8 @@ export default function SuperAdminPage() {
 
   if (isLoading || !user || user.role !== "SUPER_ADMIN") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#12355c]">
-        <Loader2 className="w-7 h-7 animate-spin text-[#c4e2ff]" />
+      <div className="min-h-screen flex items-center justify-center bg-[#12101a]">
+        <Loader2 className="w-7 h-7 animate-spin text-[#f0b97a]" />
       </div>
     );
   }

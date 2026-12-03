@@ -123,14 +123,14 @@ export function TopbarSearch({ onOpenUser, onOpenIntervention, sections = [], on
       </div>
 
       {showPanel && (
-        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-white/80 bg-white text-[#10233a] shadow-[0_24px_48px_-20px_rgba(16,35,58,0.55)]">
+        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-white/80 bg-white text-[#1c1917] shadow-[0_24px_48px_-20px_rgba(16,35,58,0.55)]">
           <div className="max-h-[60vh] overflow-y-auto">
             {!typed ? (
-              <p className="px-4 py-4 text-xs text-[#4f6480]">Type at least two characters, or paste an id.</p>
+              <p className="px-4 py-4 text-xs text-[#57534e]">Type at least two characters, or paste an id.</p>
             ) : failed ? (
               <p className="px-4 py-4 text-xs text-red-700" role="alert">Search failed. Try again in a moment.</p>
             ) : flat.length === 0 && !loading ? (
-              <p className="px-4 py-4 text-xs text-[#4f6480]">No sections or records match “{query.trim()}”. Records are found by name, email, phone, title or id.</p>
+              <p className="px-4 py-4 text-xs text-[#57534e]">No sections or records match “{query.trim()}”. Records are found by name, email, phone, title or id.</p>
             ) : (
               <ul id={listId} role="listbox" className="py-1">
                 {flat.map((item, i) => {
@@ -142,12 +142,12 @@ export function TopbarSearch({ onOpenUser, onOpenIntervention, sections = [], on
                   return (
                     <li key={rowId} id={`${listId}-${i}`} role="option" aria-selected={i === cursor}>
                       <button type="button" onMouseEnter={() => setCursor(i)} onClick={() => choose(item)}
-                        className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors duration-100 ${i === cursor ? "bg-[#eef4fb]" : ""} ${clickable ? "" : "cursor-default"}`}>
+                        className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors duration-100 ${i === cursor ? "bg-[#f5f0ea]" : ""} ${clickable ? "" : "cursor-default"}`}>
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{title}</span>
-                          {sub && <span className="block truncate text-xs text-[#4f6480]">{sub}</span>}
+                          {sub && <span className="block truncate text-xs text-[#57534e]">{sub}</span>}
                         </span>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${item.kind === "section" ? "bg-[#d9ebff] text-[#1f66b3]" : "bg-[#e6eef8] text-[#41567a]"}`}>{tag}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${item.kind === "section" ? "bg-[#fbeee6] text-[#b04a15]" : "bg-[#f0ebe4] text-[#57534e]"}`}>{tag}</span>
                       </button>
                     </li>
                   );
@@ -155,7 +155,7 @@ export function TopbarSearch({ onOpenUser, onOpenIntervention, sections = [], on
               </ul>
             )}
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-[#dfe6ef] px-4 py-1.5 text-[11px] text-[#4f6480]">
+          <div className="flex items-center justify-between gap-3 border-t border-[#dfe6ef] px-4 py-1.5 text-[11px] text-[#57534e]">
             <span>↑↓ move · ↵ open · esc close</span>
             <span className="hidden sm:inline">Users, offers and matches open; others are lookup only</span>
           </div>
