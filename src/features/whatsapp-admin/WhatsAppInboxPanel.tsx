@@ -182,6 +182,9 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                   <Clock className="size-3" /> {left ? `Window: ${left}` : "Window closed"}
                 </span>
                 {thread.openSupportId && <span className="wa-tag bg-[#5c1f1f] text-[#ffb4b4]">Wants a human</span>}
+                {thread.accountId
+                  ? <span className="wa-tag bg-[#0b2f4a] text-[#7cc4ff]">{thread.accountRole === "DONOR" ? "Donor" : thread.accountRole} account #{thread.accountId}</span>
+                  : <span className="wa-tag bg-[#2a3942] text-[#aebac1]">No account yet</span>}
               </div>
               {thread.openSupportId && (
                 <button type="button" onClick={resolve}
