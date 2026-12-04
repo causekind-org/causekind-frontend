@@ -24,6 +24,7 @@ import { CasesPanel } from "@/components/super-admin/CasesPanel";
 import { InterventionsPanel } from "@/components/super-admin/InterventionsPanel";
 import { CommunicationsPanel } from "@/components/super-admin/CommunicationsPanel";
 import { GovernancePanel } from "@/components/super-admin/GovernancePanel";
+import { SignupBlocksPanel } from "@/components/super-admin/SignupBlocksPanel";
 import { OperationsPanel } from "@/components/super-admin/OperationsPanel";
 import { FundraisersPanel } from "@/components/super-admin/fundraisers/FundraisersPanel";
 import { MoneyPanel } from "@/components/super-admin/MoneyPanel";
@@ -332,6 +333,7 @@ const NAV = [
   { key: "interventions", label: "Interventions", icon: SlidersHorizontal, group: "Work", hint: "Hold, resume or reassess a request, offer or match" },
   { key: "mail-center",   label: "Mail Center", icon: Mail, group: "People & access", hint: "Write, schedule and send email campaigns" },
   { key: "communications", label: "Communications", icon: Send, group: "People & access", hint: "Messages sent by staff, with delivery log" },
+  { key: "signup-blocks",  label: "Blocked emails", icon: ShieldAlert, group: "People & access", hint: "Emails and sites that can't sign up" },
   { key: "governance",     label: "Governance",     icon: Lock, group: "Platform", hint: "Super-admin guard, permission history, reveal log" },
   { key: "operations",     label: "Operational health", icon: Activity, group: "Platform", hint: "Health checks and runtime config" },
   { key: "fundraisers",   label: "Fundraisers", icon: HandCoins, group: "Money", hint: "Fundraiser campaigns and payouts" },
@@ -683,6 +685,7 @@ export default function SuperAdminPage() {
       case "mail-center":    return <MailCenterPanel isDark={isDark} />;
       case "communications": return <CommunicationsPanel isDark={isDark} />;
       case "governance": return <GovernancePanel isDark={isDark} />;
+      case "signup-blocks": return <SignupBlocksPanel isDark={isDark} />;
       case "operations": return <OperationsPanel isDark={isDark} />;
       case "fundraisers": return <FundraisersPanel isDark={isDark} />;
       case "money":       return <MoneyPanel isDark={isDark} onOpenProfile={openUser} />;
