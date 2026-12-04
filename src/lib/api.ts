@@ -17,6 +17,7 @@ export type RedonationNotice = {
 
 import { filterVisibleListings, hideListingLocally } from "./listingActions";
 import { errorIdOf, toastErrorId } from "./errorId";
+import { takeTurnstileHeader } from "./turnstile";
 import { captureUtm } from "@/features/scan-donation/tracking";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -212,6 +213,7 @@ async function request<T>(
         ? { "ngrok-skip-browser-warning": "true" }
         : {}),
       ...(fetchOptions.headers as Record<string, string>),
+      ...takeTurnstileHeader(path, method),
     };
 
     // Caller-supplied signals win: a component aborting on unmount must not be
