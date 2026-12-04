@@ -9,9 +9,10 @@ import type { SahasAdminDetail } from "@/lib/api";
 
 const list = vi.fn();
 const get = vi.fn();
+const update = vi.fn();
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
-  return { ...actual, sahasAdmin: { list: () => list(), get: (id: number) => get(id), items: () => Promise.resolve([]), offers: () => Promise.resolve([]) } };
+  return { ...actual, sahasAdmin: { list: () => list(), get: (id: number) => get(id), update: (id: number, b: unknown) => update(id, b), items: () => Promise.resolve([]), offers: () => Promise.resolve([]) } };
 });
 
 import { AdminSahasPanel } from "./AdminSahasPanel";
@@ -27,6 +28,7 @@ beforeEach(() => {
   list.mockResolvedValue([{ id: 4, slug: "kits", title: "School kits", status: "DRAFT", phase: "OPEN", collectsItems: true,
     collectsMoney: false, targetAmount: null, amountRaised: null, endDate: null, featured: false, publishAt: null, updatedAt: "" }]);
   get.mockReset();
+  update.mockReset();
 });
 
 describe("Sahas admin panel", () => {
@@ -45,5 +47,31 @@ describe("Sahas admin panel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "School kits" }));
     const publish = await screen.findByRole("button", { name: "Publish" }) as HTMLButtonElement;
     expect(publish.disabled).toBe(false);
+  });
+
+  it("turns the multiples-of-one-unit rule on and off, and sends 0 to clear it", async () => {
+    get.mockResolvedValue({ ...detail([]), collectsItems: false, collectsMoney: true, targetAmount: 50000, donationUnitAmount: 800 });
+    update.mockResolvedValue({ ...detail([]), collectsMoney: true, donationUnitAmount: null });
+    render(<AdminSahasPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "School kits" }));
+    const toggle = await screen.findByLabelText("Only accept multiples of one unit") as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    expect((screen.getByLabelText("Amount per unit (₹)") as HTMLInputElement).value).toBe("800");
+    fireEvent.click(toggle);
+    expect(screen.queryByLabelText("Amount per unit (₹)")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(update).toHaveBeenCalledWith(4, expect.objectContaining({ donationUnitAmount: 0, version: 2 }));
+  });
+
+  it("refuses to save with the rule on and no amount", async () => {
+    get.mockResolvedValue({ ...detail([]), collectsItems: false, collectsMoney: true, targetAmount: 50000 });
+    render(<AdminSahasPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "School kits" }));
+    fireEvent.click(await screen.findByLabelText("Only accept multiples of one unit"));
+    fireEvent.change(await screen.findByLabelText("Amount per unit (₹)"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Amount per unit (₹)"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/amount per unit/i);
+    expect(update).not.toHaveBeenCalled();
   });
 });
