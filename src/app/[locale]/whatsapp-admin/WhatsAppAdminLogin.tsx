@@ -7,6 +7,7 @@ import { login } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import "@/styles/staff-console.css";
+import "@/styles/whatsapp-admin.css";
 
 const LOGIN_DOMAIN = "wa.causekind";
 
@@ -36,12 +37,12 @@ export function WhatsAppAdminLogin() {
   }
 
   return (
-    <div className="ck-staff flex min-h-screen flex-col items-center justify-center gap-6 p-4">
-      <div className="flex items-center gap-3 text-white">
-        <span aria-hidden className="flex size-10 items-center justify-center rounded-[14px] border border-white/20 bg-white/10 text-[15px] font-bold">CK</span>
+    <div className="wa-admin flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+      <div className="flex items-center gap-3 text-slate-900">
+        <span aria-hidden className="flex size-10 items-center justify-center rounded-[14px] bg-[#22c55e] text-[15px] font-bold text-white">CK</span>
         <span>
           <span className="block text-[15px] font-bold leading-tight">CauseKind</span>
-          <span className="block text-[11.5px] leading-tight text-white/70">WhatsApp admin</span>
+          <span className="block text-[11.5px] font-semibold uppercase tracking-[0.08em] leading-tight text-[#16a34a]">WhatsApp admin</span>
         </span>
       </div>
       <div className="w-full max-w-sm">
@@ -61,7 +62,7 @@ export function WhatsAppAdminLogin() {
               onChange={(e) => setPassword(e.target.value)} />
           </label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" className="h-10 w-full rounded-full" disabled={busy || !loginId.trim() || !password}>
+          <Button type="submit" className="h-10 w-full rounded-full bg-[#16a34a] hover:bg-[#15803d]" disabled={busy || !loginId.trim() || !password}>
             {busy && <Loader2 className="size-4 animate-spin" />} Sign in
           </Button>
           <p className="text-xs text-muted-foreground">Forgot your password? Ask your super admin to reset it.</p>

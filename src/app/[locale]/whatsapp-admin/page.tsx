@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { Box, FileText, Inbox, LayoutDashboard, ListChecks, ScrollText } from "lucide-react";
-import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
-import { PageHeader } from "@/components/staff/primitives";
+import { useEffect, useState } from "react";
+import { Box, FileText, Inbox, LayoutDashboard, ListChecks, RefreshCw, ScrollText } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { waOverview, type WhatsAppOverview } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { WhatsAppAdminShell, WhatsAppPageHead, type WhatsAppRailItem } from "@/features/whatsapp-admin/WhatsAppAdminShell";
 import { WhatsAppOverviewPanel, type WhatsAppAdminView } from "@/features/whatsapp-admin/WhatsAppOverviewPanel";
 import { WhatsAppInboxPanel } from "@/features/whatsapp-admin/WhatsAppInboxPanel";
 import { WhatsAppItemDonationsPanel } from "@/features/whatsapp-admin/WhatsAppItemDonationsPanel";
@@ -13,51 +13,50 @@ import { WhatsAppMessageLogPanel } from "@/features/whatsapp-admin/WhatsAppMessa
 import { WhatsAppTemplatesPanel } from "@/features/whatsapp-admin/WhatsAppTemplatesPanel";
 import { WhatsAppConsentPanel } from "@/features/whatsapp-admin/WhatsAppConsentPanel";
 
-const MENU: { id: WhatsAppAdminView; label: string; icon: typeof Inbox; description: string }[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard, description: "Today's numbers and whether WhatsApp is set up." },
-  { id: "inbox", label: "Inbox", icon: Inbox, description: "Chats with the CauseKind number. Reply within the 24-hour window." },
-  { id: "items", label: "Item donations", icon: Box, description: "Items offered on WhatsApp, waiting for the team." },
-  { id: "messages", label: "Message log", icon: ScrollText, description: "Every message we sent, with delivery status." },
-  { id: "templates", label: "Templates", icon: FileText, description: "Our 12 approved templates and how they are doing." },
-  { id: "consent", label: "Consent", icon: ListChecks, description: "Who agreed to WhatsApp updates, and who said STOP." },
-];
+const PAGES: Record<WhatsAppAdminView, { label: string; title: string; description: string; icon: WhatsAppRailItem<WhatsAppAdminView>["icon"] }> = {
+  inbox: { label: "Inbox", title: "Inbox", description: "Chats with the CauseKind number.", icon: Inbox },
+  items: { label: "Items", title: "Item donations", description: "Items offered on WhatsApp, waiting for the team.", icon: Box },
+  messages: { label: "Messages", title: "Message history", description: "Every message we sent, with delivery status.", icon: ScrollText },
+  templates: { label: "Templates", title: "Template library", description: "Our 12 Meta-approved templates and how they are doing.", icon: FileText },
+  consent: { label: "Consent", title: "Consent", description: "Who agreed to WhatsApp updates, and who said STOP.", icon: ListChecks },
+  overview: { label: "Reports", title: "Overview", description: "Today's numbers and whether WhatsApp is set up.", icon: LayoutDashboard },
+};
+const ORDER: WhatsAppAdminView[] = ["inbox", "items", "messages", "templates", "consent", "overview"];
 
 /** WhatsApp admin at /whatsapp-admin (the layout checks sign-in and the WHATSAPP permission). */
 export default function WhatsAppAdminPage() {
   const { user, logout } = useAuth();
-  const [view, setView] = useState<WhatsAppAdminView>("overview");
-  const current = MENU.find((m) => m.id === view)!;
+  const [view, setView] = useState<WhatsAppAdminView>("inbox");
+  const [counts, setCounts] = useState<WhatsAppOverview | null>(null);
+  const [refresh, setRefresh] = useState(0);
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
 
+  // Rail badges: open "talk to a human", new items, recent failures.
+  useEffect(() => { waOverview().then(setCounts).catch(() => {}); }, [view, refresh]);
+
+  const items = ORDER.map((id) => ({
+    id, label: PAGES[id].label, icon: PAGES[id].icon,
+    badge: id === "inbox" ? counts?.openSupportRequests : id === "items" ? counts?.newItemDonations
+      : id === "messages" ? counts?.failedLast7Days : undefined,
+  }));
+  const page = PAGES[view];
+
   return (
-    <StaffShell
-      consoleLabel="WhatsApp admin"
-      email={user?.email ?? ""}
-      onSignOut={logout}
-      nav={
-        <StaffNavGroup title="WhatsApp">
-          {MENU.map((m) => (
-            <StaffNavItem key={m.id} label={m.label} icon={m.icon} active={m.id === view} onClick={() => setView(m.id)} />
-          ))}
-        </StaffNavGroup>
-      }
-      topbarStart={<StaffTopbarTitle label={current.label} hint="CauseKind WhatsApp" />}
-      topbarEnd={isSuperAdmin ? (
-        <Link href="/super-admin"
-          className="inline-flex h-10 items-center rounded-full border border-white/20 bg-white/10 px-4 text-[13px] font-semibold text-white hover:bg-white/15">
-          Super Admin
-        </Link>
-      ) : undefined}
-    >
-      <div className="w-full max-w-6xl">
-        <PageHeader title={current.label} description={current.description} />
-        {view === "overview" && <WhatsAppOverviewPanel onOpen={setView} />}
-        {view === "inbox" && <WhatsAppInboxPanel />}
-        {view === "items" && <WhatsAppItemDonationsPanel />}
-        {view === "messages" && <WhatsAppMessageLogPanel isSuperAdmin={isSuperAdmin} />}
-        {view === "templates" && <WhatsAppTemplatesPanel isSuperAdmin={isSuperAdmin} />}
-        {view === "consent" && <WhatsAppConsentPanel />}
-      </div>
-    </StaffShell>
+    <WhatsAppAdminShell items={items} active={view} onSelect={setView} email={user?.email ?? ""}
+      isSuperAdmin={isSuperAdmin} onSignOut={logout}>
+      {view === "inbox" ? (
+        <WhatsAppInboxPanel email={user?.email ?? ""} />
+      ) : (
+        <div key={refresh} className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8">
+          <WhatsAppPageHead title={page.title} description={page.description}
+            actions={<Button variant="outline" onClick={() => setRefresh((r) => r + 1)}><RefreshCw className="size-4" /> Refresh</Button>} />
+          {view === "overview" && <WhatsAppOverviewPanel onOpen={setView} />}
+          {view === "items" && <WhatsAppItemDonationsPanel />}
+          {view === "messages" && <WhatsAppMessageLogPanel isSuperAdmin={isSuperAdmin} />}
+          {view === "templates" && <WhatsAppTemplatesPanel isSuperAdmin={isSuperAdmin} />}
+          {view === "consent" && <WhatsAppConsentPanel />}
+        </div>
+      )}
+    </WhatsAppAdminShell>
   );
 }
