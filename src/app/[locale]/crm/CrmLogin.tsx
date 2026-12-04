@@ -7,6 +7,7 @@ import { login } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import "@/styles/staff-console.css";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 const LOGIN_DOMAIN = "crm.causekind";
 
@@ -61,6 +62,7 @@ export function CrmLogin() {
               onChange={(e) => setPassword(e.target.value)} />
           </label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <TurnstileWidget />
           <Button type="submit" className="h-10 w-full rounded-full" disabled={busy || !loginId.trim() || !password}>
             {busy && <Loader2 className="size-4 animate-spin" />} Sign in
           </Button>

@@ -18,6 +18,7 @@ import { useTimedFieldValidation } from "@/features/auth-validation/useTimedFiel
 import { ValidatedFieldFeedback, fieldStateClass } from "@/features/auth-validation/ValidatedFieldFeedback";
 import { AuthFormAlert } from "@/features/auth-validation/AuthFormAlert";
 import { useAuthOperation } from "@/features/auth-validation/useAuthOperation";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 // ── Inline brand SVGs ──────────────────────────────────────────────────────────
 function GoogleIcon() {
@@ -335,6 +336,7 @@ function LoginContent() {
         {/* Disabled only while a request is in flight or after success —
             never merely because untouched fields are empty, which would
             remove submit as the safety net that reveals what is missing. */}
+        <TurnstileWidget />
         <button
           type="submit"
           disabled={auth.busy}
