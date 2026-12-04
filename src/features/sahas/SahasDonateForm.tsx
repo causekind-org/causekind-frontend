@@ -20,6 +20,9 @@ const MIN = 1;
  */
 export const unitOf = (card: { donationUnitAmount?: number | null } | undefined): number | null =>
   card?.donationUnitAmount && card.donationUnitAmount > 0 ? card.donationUnitAmount : null;
+/** The smallest gift this campaign accepts: its own setting, else ₹1. */
+export const minOf = (card: { minDonationAmount?: number | null } | undefined): number =>
+  card?.minDonationAmount && card.minDonationAmount > 0 ? card.minDonationAmount : MIN;
 const fitsUnit = (amount: number, unit: number | null) => unit === null || (amount >= unit && amount % unit === 0);
 /** Buttons offered when a unit is set and the page has no amounts list of its own. */
 const UNIT_STEPS = [1, 2, 3, 5, 10];
@@ -37,10 +40,12 @@ export type SahasBundle = { value: number; text: string };
 /** Clickable amounts from the admin's "How your contribution helps" list; rows without a rupee number are skipped. */
 export function bundlesOf(d: SahasCampaignDetail | null | undefined): SahasBundle[] {
   const unit = unitOf(d?.card);
-  if (!d || (!BUNDLE_CAMPAIGNS.has(d.card.slug) && unit === null)) return [];
+  const hasMin = (d?.card.minDonationAmount ?? 0) > 0;
+  if (!d || (!BUNDLE_CAMPAIGNS.has(d.card.slug) && unit === null && !hasMin)) return [];
+  const min = minOf(d.card);
   return (d.page?.tiers ?? [])
     .map((t) => ({ value: Number((t.amount ?? "").replace(/\D/g, "")), text: (t.text ?? "").trim() }))
-    .filter((b) => Number.isSafeInteger(b.value) && b.value >= MIN && fitsUnit(b.value, unit));
+    .filter((b) => Number.isSafeInteger(b.value) && b.value >= min && fitsUnit(b.value, unit));
 }
 const TIPS = [0, 30, 50, 100];
 const FEE_PERCENT = 5;
@@ -118,7 +123,8 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   const wants80g = auto80g || wants80gTick;
   const fee = Math.round(value * FEE_PERCENT) / 100;
   const unit = unitOf(c);
-  const valid = Number.isFinite(value) && value >= MIN && fitsUnit(value, unit) && value <= remaining;
+  const min = minOf(c);
+  const valid = Number.isFinite(value) && value >= min && fitsUnit(value, unit) && value <= remaining;
   const nameOk = name.trim().length >= 2;
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   const cleanPhone = phone.replace(/[\s-]/g, "");
@@ -131,9 +137,12 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   const taxOk = !wants80g || (panOk && address.trim().length >= 10);
   const bundles = bundlesOf(data).filter((b) => b.value <= remaining);
   // Quick amounts: small ones above the page's amounts list, the multiples of one unit, or the usual presets.
-  const quick = (bundles.length ? SMALL : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
-    .filter((p) => fitsUnit(p, unit) && p <= remaining);
-  const amountError = amount === "" ? null : value < MIN ? ui("Enter an amount of ₹1 or more.")
+  // The small amounts belong to the campaigns listed in BUNDLE_CAMPAIGNS only.
+  const smallOnes = BUNDLE_CAMPAIGNS.has(c.slug) ? SMALL : [];
+  const quick = (bundles.length ? smallOnes : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
+    .filter((p) => p >= min && fitsUnit(p, unit) && p <= remaining);
+  // The smallest gift is only mentioned to someone who goes below it.
+  const amountError = amount === "" ? null : value < min ? (min > MIN ? `${ui("Please give")} ₹${min.toLocaleString("en-IN")} ${ui("or more.")}` : ui("Enter an amount of ₹1 or more."))
     : unit !== null && !fitsUnit(value, unit) ? `${ui("Give in multiples of")} ₹${unit.toLocaleString("en-IN")} (₹${unit.toLocaleString("en-IN")}, ₹${(unit * 2).toLocaleString("en-IN")} ${ui("and so on")}).`
     : value > remaining ? `${ui("This campaign needs only")} ₹${remaining.toLocaleString("en-IN")}.` : null;
   // Says what's left to do, so a disabled button is never a mystery.
