@@ -36,7 +36,7 @@ export function WhatsAppSelect({ value, onChange, options, label }: {
 }) {
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
-      className="h-9 rounded-md border bg-white px-2 text-sm">
+      className="h-10 rounded-xl border border-[color:var(--wa-line,#e5e7eb)] bg-white px-3 text-sm">
       {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
   );
@@ -44,10 +44,10 @@ export function WhatsAppSelect({ value, onChange, options, label }: {
 
 export function WhatsAppTable({ head, children, empty }: { head: string[]; children: ReactNode; empty?: boolean }) {
   return (
-    <div className="overflow-x-auto rounded-md border bg-white">
+    <div className="overflow-x-auto rounded-2xl border border-[color:var(--wa-line,#e5e7eb)] bg-white">
       <table className="w-full min-w-[680px] text-sm">
-        <thead className="bg-muted/50 text-left">
-          <tr>{head.map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+        <thead className="border-b text-left">
+          <tr>{head.map((h) => <th key={h} className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">{h}</th>)}</tr>
         </thead>
         <tbody>
           {empty && <tr><td colSpan={head.length} className="px-3 py-6 text-center text-muted-foreground">Nothing here yet.</td></tr>}

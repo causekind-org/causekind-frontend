@@ -15,6 +15,17 @@ export function isCrmPath(pathname: string) {
   return pathname === "/crm" || pathname.startsWith("/crm/") || /^\/[a-z]{2}(-[A-Za-z]{2})?\/crm(\/|$)/.test(pathname);
 }
 
+/** The WhatsApp admin (/whatsapp-admin), with or without a locale prefix. */
+export function isWhatsAppAdminPath(pathname: string) {
+  return pathname === "/whatsapp-admin" || pathname.startsWith("/whatsapp-admin/")
+    || /^\/[a-z]{2}(-[A-Za-z]{2})?\/whatsapp-admin(\/|$)/.test(pathname);
+}
+
+/** Staff consoles with their own shell, where admins and super admins also work. */
+export function isStaffConsolePath(pathname: string) {
+  return isCrmPath(pathname) || isWhatsAppAdminPath(pathname);
+}
+
 export function AdminRedirect() {
   const { user, isLoading } = useAuth();
   const pathname = usePathname();
@@ -22,8 +33,8 @@ export function AdminRedirect() {
 
   useEffect(() => {
     if (isLoading || !user) return;
-    // /crm is the staff CRM portal: admins (CRM staff logins included) work there too.
-    if (user.role === "ADMIN" && !pathname.startsWith("/admin") && !isCrmPath(pathname)) {
+    // /crm and /whatsapp-admin are staff consoles: admins (their staff logins included) work there too.
+    if (user.role === "ADMIN" && !pathname.startsWith("/admin") && !isStaffConsolePath(pathname)) {
       router.replace("/admin/dashboard");
     }
   }, [user, isLoading, pathname, router]);
