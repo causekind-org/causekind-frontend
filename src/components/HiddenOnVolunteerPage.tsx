@@ -2,7 +2,7 @@
 
 // Visitor path without the internal /en segment, so server and client agree (React #418).
 import { useSitePathname as usePathname } from "@/lib/useSitePathname";
-import { isCrmPath } from "./AdminRedirect";
+import { isStaffConsolePath } from "./AdminRedirect";
 import { STAFF_PATH } from "@/lib/internalTraffic";
 
 /**
@@ -13,7 +13,7 @@ import { STAFF_PATH } from "@/lib/internalTraffic";
  */
 export function HiddenOnVolunteerPage({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
-  return pathname.startsWith("/volunteer-handover") || isCrmPath(pathname) ? null : <>{children}</>;
+  return pathname.startsWith("/volunteer-handover") || isStaffConsolePath(pathname) ? null : <>{children}</>;
 }
 
 /** Keeps trackers off staff pages (/admin, /super-admin) so they never load there. */

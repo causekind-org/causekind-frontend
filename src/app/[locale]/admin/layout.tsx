@@ -23,6 +23,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") { router.push("/"); return; }
     // CRM staff logins work only in the CRM portal.
     if (user.email?.endsWith("@crm.causekind")) { router.replace("/crm"); return; }
+    // WhatsApp admin staff logins work only in the WhatsApp admin.
+    if (user.email?.endsWith("@wa.causekind")) { router.replace("/whatsapp-admin"); return; }
   }, [user, isLoading, router]);
 
   if (isLoading || !user || (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN")) {
