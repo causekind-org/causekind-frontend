@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocale } from "next-intl";
 
 import { subscribe, type SubscribeAudience } from "@/lib/api";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 /**
  * The one email capture on the site.
@@ -107,6 +108,8 @@ export function SubscribeForm({
         />
         <span>{consentText}</span>
       </label>
+
+      <TurnstileWidget className="flex justify-start" />
 
       {state === "error" && (
         <p className="text-xs font-semibold text-red-600 dark:text-red-400">{errorText}</p>
