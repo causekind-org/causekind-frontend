@@ -10,6 +10,7 @@ import { Mail, ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Reveal } from "@/components/Reveal";
 import { AuthDotGrid } from "@/components/AuthDotGrid";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 export default function ForgotPasswordPage() {
   const t = useTranslations("forgotPassword");
@@ -146,6 +147,7 @@ export default function ForgotPasswordPage() {
               </Reveal>
 
               <Reveal delay={120}>
+                <TurnstileWidget />
                 <Button
                   type="submit"
                   disabled={loading}

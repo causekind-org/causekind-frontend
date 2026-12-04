@@ -17,6 +17,7 @@ export type RedonationNotice = {
 
 import { filterVisibleListings, hideListingLocally } from "./listingActions";
 import { errorIdOf, toastErrorId } from "./errorId";
+import { takeTurnstileHeader } from "./turnstile";
 import { captureUtm } from "@/features/scan-donation/tracking";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -212,6 +213,7 @@ async function request<T>(
         ? { "ngrok-skip-browser-warning": "true" }
         : {}),
       ...(fetchOptions.headers as Record<string, string>),
+      ...takeTurnstileHeader(path, method),
     };
 
     // Caller-supplied signals win: a component aborting on unmount must not be
@@ -8659,3 +8661,28 @@ export const waMessages = (p: { status?: string; page?: number }) =>
   request<WhatsAppPage<WhatsAppMessageRow>>(`${WA}/messages?${waQuery({ ...p, size: 50 })}`);
 export const waMessage = (id: number) => request<WhatsAppMessageDetail>(`${WA}/messages/${id}`);
 export const waRetry = (id: number) => request<WhatsAppMessageRow>(`${WA}/messages/${id}/retry`, { method: "POST" });
+// ── Super Admin: blocked emails and email domains (no new signups) ───────────
+
+export interface SaSignupBlock {
+  id: number;
+  pattern: string;
+  kind: "EMAIL" | "DOMAIN";
+  reason: string | null;
+  createdBy: string | null;
+  createdAt: string | null;
+}
+
+export function superAdminSignupBlocks() {
+  return request<SaSignupBlock[]>("/api/v1/super-admin/signup-blocks");
+}
+
+export function superAdminAddSignupBlock(body: { pattern: string; reason?: string }) {
+  return request<SaSignupBlock>("/api/v1/super-admin/signup-blocks", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function superAdminRemoveSignupBlock(id: number) {
+  return request<void>(`/api/v1/super-admin/signup-blocks/${id}`, { method: "DELETE" });
+}

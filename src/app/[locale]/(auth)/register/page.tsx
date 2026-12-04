@@ -34,6 +34,7 @@ import { useTimedFieldValidation } from "@/features/auth-validation/useTimedFiel
 import { ValidatedFieldFeedback, fieldStateClass } from "@/features/auth-validation/ValidatedFieldFeedback";
 import { AuthFormAlert } from "@/features/auth-validation/AuthFormAlert";
 import { useReducedMotion } from "framer-motion";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
@@ -1133,6 +1134,7 @@ function RegisterContent() {
         )}
 
         <Reveal delay={300}>
+          <TurnstileWidget />
           {/* Submit */}
           <button
             type="submit"
