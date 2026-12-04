@@ -8446,3 +8446,99 @@ export const mcSystemLog = (p: { category: string; status: string; q: string; pa
   request<{ rows: McSystemLogRow[]; total: number; page: number }>(`${MC}/system/log?${new URLSearchParams({ ...p, page: String(p.page) })}`);
 export const mcTestTransport = (email: string) => mcPost<{ sentTo: string }>("/system/test-transport", { email });
 export const mcProcessDue = () => mcPost<{ started: boolean }>("/system/process-due");
+
+// ---------------------------------------------------------------------------
+// WhatsApp admin (/whatsapp-admin): /api/v1/admin/whatsapp and its staff logins
+// ---------------------------------------------------------------------------
+
+/** Spring page; newer Spring sends totals under `page`. */
+export type WhatsAppPage<T> = {
+  content: T[];
+  totalElements?: number;
+  totalPages?: number;
+  page?: { totalElements: number; totalPages: number; number: number; size: number };
+};
+export const whatsAppTotal = (p: WhatsAppPage<unknown>) => p.page?.totalElements ?? p.totalElements ?? p.content.length;
+export const whatsAppPages = (p: WhatsAppPage<unknown>) => p.page?.totalPages ?? p.totalPages ?? 1;
+
+const WA = "/api/v1/admin/whatsapp";
+const waQuery = (p: Record<string, string | number | boolean | undefined>) =>
+  new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
+
+export type WhatsAppStaffAccount = { id: number; fullName: string; loginId: string; phone: string; active: boolean };
+export const superAdminWhatsAppStaff = () => request<WhatsAppStaffAccount[]>("/api/v1/super-admin/whatsapp-staff");
+export const superAdminCreateWhatsAppStaff = (data: { fullName: string; loginId: string; phone: string; password: string }) =>
+  request<WhatsAppStaffAccount>("/api/v1/super-admin/whatsapp-staff", { method: "POST", body: JSON.stringify(data) });
+export const superAdminResetWhatsAppStaffPassword = (id: number, password: string) =>
+  request<void>(`/api/v1/super-admin/whatsapp-staff/${id}/password`, { method: "POST", body: JSON.stringify({ password }) });
+export const superAdminSetWhatsAppStaffActive = (id: number, active: boolean) =>
+  request<void>(`/api/v1/super-admin/whatsapp-staff/${id}/${active ? "enable" : "disable"}`, { method: "POST" });
+
+export type WhatsAppHealth = {
+  enabled: boolean; sendingReady: boolean; apiVersion: string; phoneNumberSet: boolean; webhookSecretSet: boolean;
+  flowsMode: string; donorFlowSet: boolean; itemFlowSet: boolean; allowlistSize: number; paymentsEnabled: boolean;
+  lastIncomingAt: string | null;
+};
+export type WhatsAppOverview = {
+  incomingToday: number; outgoingToday: number; failedLast7Days: number; waitingToSend: number; newItemDonations: number;
+  openSupportRequests: number; optedIn: number; optedOut: number; health: WhatsAppHealth;
+};
+export const waOverview = () => request<WhatsAppOverview>(`${WA}/overview`);
+
+export type WhatsAppTemplateStats = {
+  name: string; paramCount: number; queued: number; sent: number; delivered: number; read: number; failed: number; skipped: number;
+};
+export const waTemplates = () => request<WhatsAppTemplateStats[]>(`${WA}/templates`);
+export const waTestSend = (template: string, phone: string, params: string[]) =>
+  request<{ status: string; outboxKey: string }>(`${WA}/templates/test-send`, { method: "POST", body: JSON.stringify({ template, phone, params }) });
+
+export type WhatsAppConsentRow = {
+  id: number; phoneMasked: string; phone: string; userId: number | null; status: string; source: string;
+  optedInAt: string | null; optedOutAt: string | null; updatedAt: string;
+};
+export const waConsents = (p: { status?: string; q?: string; page?: number }) =>
+  request<WhatsAppPage<WhatsAppConsentRow>>(`${WA}/consents?${waQuery({ ...p, size: 50 })}`);
+
+export type WhatsAppConversationRow = {
+  phone: string; phoneMasked: string; name: string | null; lastMessage: string | null; lastDirection: "IN" | "OUT";
+  lastAt: string; waiting: boolean; windowOpen: boolean; openSupport: boolean;
+};
+export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string };
+export type WhatsAppThread = {
+  phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
+  messages: WhatsAppChatLine[];
+};
+export const waConversations = (p: { q?: string; waiting?: boolean; page?: number }) =>
+  request<WhatsAppPage<WhatsAppConversationRow>>(`${WA}/conversations?${waQuery({ ...p, size: 30 })}`);
+export const waThread = (phone: string) => request<WhatsAppThread>(`${WA}/conversations/${encodeURIComponent(phone)}`);
+export const waReply = (phone: string, text: string) =>
+  request<{ status: string }>(`${WA}/reply`, { method: "POST", body: JSON.stringify({ phone, text }) });
+export const waCloseSupport = (id: number) => request<unknown>(`${WA}/support-requests/${id}/close`, { method: "POST" });
+
+export type WhatsAppItemSummary = {
+  id: number; phoneMasked: string; donorName: string; itemName: string; quantity: number; condition: string;
+  handoverChoice: string; status: string; createdAt: string;
+};
+export type WhatsAppItemDetail = {
+  id: number; phone: string; userId: number | null; donorName: string; donorEmail: string; donorCity: string | null;
+  itemName: string; condition: string; description: string | null; quantity: number; handoverChoice: string; status: string;
+  adminNote: string | null; handledBy: string | null; createdAt: string; updatedAt: string; closedAt: string | null;
+  photoUrls: string[]; windowOpen: boolean; windowClosesAt: string | null;
+};
+export const waItems = (p: { status?: string; q?: string; page?: number }) =>
+  request<WhatsAppPage<WhatsAppItemSummary>>(`${WA}/item-donations?${waQuery({ ...p, size: 20 })}`);
+export const waItem = (id: number) => request<WhatsAppItemDetail>(`${WA}/item-donations/${id}`);
+export const waUpdateItem = (id: number, body: { status?: string; adminNote?: string }) =>
+  request<{ item: WhatsAppItemDetail; donorNotification: string }>(`${WA}/item-donations/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+
+export type WhatsAppMessageRow = {
+  id: number; phoneMasked: string; kind: string; templateName: string | null; status: string; attempts: number;
+  deliveryStatus: string | null; error: string | null; createdAt: string; updatedAt: string;
+};
+export type WhatsAppMessageDetail = WhatsAppMessageRow & {
+  phone: string; idempotencyKey: string; params: string | null; body: string | null; nextAttemptAt: string | null; wamid: string | null;
+};
+export const waMessages = (p: { status?: string; page?: number }) =>
+  request<WhatsAppPage<WhatsAppMessageRow>>(`${WA}/messages?${waQuery({ ...p, size: 50 })}`);
+export const waMessage = (id: number) => request<WhatsAppMessageDetail>(`${WA}/messages/${id}`);
+export const waRetry = (id: number) => request<WhatsAppMessageRow>(`${WA}/messages/${id}/retry`, { method: "POST" });

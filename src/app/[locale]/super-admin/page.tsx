@@ -18,6 +18,7 @@ import { GlobalSearchPanel } from "@/components/super-admin/GlobalSearchPanel";
 import { UserDirectoryPanel } from "@/components/super-admin/UserDirectoryPanel";
 import { TopbarSearch } from "@/components/super-admin/TopbarSearch";
 import { CrmStaffPanel } from "@/features/crm/CrmStaffPanel";
+import { WhatsAppStaffPanel } from "@/features/whatsapp-admin/WhatsAppStaffPanel";
 import { SaLoadError } from "@/components/super-admin/SaLoadError";
 import { OverviewInsights } from "@/components/super-admin/OverviewInsights";
 import { CasesPanel } from "@/components/super-admin/CasesPanel";
@@ -315,6 +316,7 @@ const MATCH_COLS: Column[] = [
 
 const NAV = [
   { key: "crm-staff",     label: "CRM staff logins", icon: KeyRound, group: "Work", hint: "Logins for CRM call staff" },
+  { key: "whatsapp-staff", label: "WhatsApp admin logins", icon: KeyRound, group: "Work", hint: "Logins for the WhatsApp admin at /whatsapp-admin" },
   { key: "overview",      label: "Overview",    icon: LayoutDashboard, group: "Work", hint: "Platform counts at a glance — click a number to open it" },
   { key: "search",        label: "Search",      icon: Search, group: "Work", hint: "Find any user, item or record" },
   { key: "directory",     label: "User 360",    icon: UserSearch, group: "Work", hint: "Everything about one user, plus restrictions" },
@@ -666,6 +668,7 @@ export default function SuperAdminPage() {
     switch (section) {
       case "overview":      return <OverviewSection th={th} onOpen={openFromOverview} />;
       case "crm-staff":     return <CrmStaffPanel />;
+      case "whatsapp-staff": return <WhatsAppStaffPanel />;
       case "search":        return <GlobalSearchPanel onOpenUser={openUser} onOpenIntervention={openIntervention} isDark={isDark} />;
       case "directory":     return <UserDirectoryPanel initialUserId={focusUserId} isDark={isDark} />;
       case "cases":         return <CasesPanel isDark={isDark} />;
