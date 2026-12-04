@@ -207,6 +207,8 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
     if (d.donationUnitAmount) set("donationUnitAmount", 0);
     else setF((x) => { const { donationUnitAmount: _gone, ...rest } = x; return rest; });
   };
+  // The smallest gift (never shown on the page; only mentioned to a donor who goes below it).
+  const minVal = Number(("minDonationAmount" in f ? f.minDonationAmount : d.minDonationAmount) ?? 0);
   const dirty = Object.keys(f).length > 0;
   const live = d.status !== "DRAFT";
 
@@ -272,6 +274,15 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
                   onChange={(e) => { const n = e.target.value.replace(/\D/g, "").replace(/^0+/, ""); set("donationUnitAmount", n === "" ? 0 : Number(n)); }} />
               </label>
             )}
+          </div>
+        )}
+        {Boolean(v("collectsMoney")) && (
+          <div className="flex flex-col gap-2 rounded-lg bg-stone-50 p-3 dark:bg-zinc-950">
+            <label className="flex max-w-xs flex-col gap-1.5 text-sm font-semibold">Smallest gift accepted (₹)
+              <input inputMode="numeric" maxLength={7} className={`${field} font-normal`} value={minVal > 0 ? minVal : ""} placeholder="No minimum"
+                onChange={(e) => { const n = e.target.value.replace(/\D/g, "").replace(/^0+/, ""); set("minDonationAmount", n === "" ? 0 : Number(n)); }} />
+            </label>
+            <p className="m-0 text-xs text-stone-500">Donors can give any amount at or above this. It is not shown on the page. Setting it also shows the &quot;How your contribution helps&quot; amounts as buttons on the donate form.</p>
           </div>
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
