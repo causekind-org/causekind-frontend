@@ -5,10 +5,18 @@
  * sends it as the `X-Turnstile-Token` header on the protected calls below, then uses it
  * up: a token works only once, so the widget is told to fetch a fresh one.
  *
- * Switched off when NEXT_PUBLIC_TURNSTILE_SITE_KEY is not set: no widget, no header.
+ * Always on (the site key has a fallback below). The backend only enforces it once
+ * TURNSTILE_SECRET_KEY is set, so until then the token is sent and simply ignored.
  */
 
-export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+/**
+ * Public by design (Cloudflare shows it in every page), so a fallback in code is safe. It
+ * only works on the hostnames set in Cloudflare. The env var still wins when the build has it.
+ * The SECRET key must never be here; it lives only on the backend (TURNSTILE_SECRET_KEY).
+ */
+const PUBLIC_SITE_KEY = "0x4AAAAAAGfUyTmhDr71hWgx";
+
+export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || PUBLIC_SITE_KEY;
 
 /** Calls that need the check. Must match TurnstileVerifier.PROTECTED on the backend. */
 const PROTECTED = [
