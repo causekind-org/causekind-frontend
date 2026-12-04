@@ -8583,3 +8583,29 @@ export const mcSystemLog = (p: { category: string; status: string; q: string; pa
   request<{ rows: McSystemLogRow[]; total: number; page: number }>(`${MC}/system/log?${new URLSearchParams({ ...p, page: String(p.page) })}`);
 export const mcTestTransport = (email: string) => mcPost<{ sentTo: string }>("/system/test-transport", { email });
 export const mcProcessDue = () => mcPost<{ started: boolean }>("/system/process-due");
+
+// ── Super Admin: blocked emails and email domains (no new signups) ───────────
+
+export interface SaSignupBlock {
+  id: number;
+  pattern: string;
+  kind: "EMAIL" | "DOMAIN";
+  reason: string | null;
+  createdBy: string | null;
+  createdAt: string | null;
+}
+
+export function superAdminSignupBlocks() {
+  return request<SaSignupBlock[]>("/api/v1/super-admin/signup-blocks");
+}
+
+export function superAdminAddSignupBlock(body: { pattern: string; reason?: string }) {
+  return request<SaSignupBlock>("/api/v1/super-admin/signup-blocks", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function superAdminRemoveSignupBlock(id: number) {
+  return request<void>(`/api/v1/super-admin/signup-blocks/${id}`, { method: "DELETE" });
+}
