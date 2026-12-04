@@ -7853,6 +7853,8 @@ export type SahasCampaignCard = {
   phase: SahasPhase; featured: boolean; description: string | null; moneyOpen: boolean;
   /** When set, a donation must be a whole multiple of this (one kit, one blanket). Null or missing: any amount. */
   donationUnitAmount?: number | null;
+  /** The smallest gift accepted. Null or missing: the usual ₹1. Also turns the page's amounts list into buttons. */
+  minDonationAmount?: number | null;
 };
 /** One item line. `driveId` is what the donor give flow takes; contacts are never public. */
 export type SahasItemLine = {
@@ -7933,6 +7935,7 @@ export type SahasAdminDetail = {
   targetAmount: number | null; amountRaised: number | null; startDate: string | null; endDate: string | null;
   featured: boolean; hidden: boolean; publishAt: string | null; pauseReason: string | null; missingForPublish: string[];
   donationUnitAmount?: number | null;
+  minDonationAmount?: number | null;
 };
 export type SahasUpsert = Partial<{
   title: string; slug: string; summary: string; description: string; category: string; city: string; state: string;
@@ -7940,6 +7943,8 @@ export type SahasUpsert = Partial<{
   targetAmount: number; startDate: string; endDate: string; featured: boolean;
   /** A rupee amount switches the multiples rule on; 0 switches it off. */
   donationUnitAmount: number;
+  /** A rupee amount sets the smallest gift; 0 clears it. */
+  minDonationAmount: number;
 }> & { version?: number };
 export type SahasLineInput = Partial<{
   itemName: string; category: string; quantityNeeded: number; unit: string; itemCondition: string; details: string;
