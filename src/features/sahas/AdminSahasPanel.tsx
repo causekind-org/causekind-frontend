@@ -197,6 +197,18 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
   const [reason, setReason] = useState("");
   const v = <K extends keyof SahasUpsert>(k: K): SahasUpsert[K] => (k in f ? f[k] : (d as unknown as SahasUpsert)[k]);
   const set = <K extends keyof SahasUpsert>(k: K, val: SahasUpsert[K]) => setF((x) => ({ ...x, [k]: val }));
+  // "Give in multiples of one unit" (a ration kit, a blanket). On: donations must be ₹unit, ₹2×unit and so on.
+  const [unitOn, setUnitOn] = useState(Boolean(d.donationUnitAmount));
+  const unitVal = Number(("donationUnitAmount" in f ? f.donationUnitAmount : d.donationUnitAmount) ?? 0);
+  const toggleUnit = (on: boolean) => {
+    setUnitOn(on);
+    if (on) return;
+    // Off: tell the server to clear it, but only if there is something saved to clear.
+    if (d.donationUnitAmount) set("donationUnitAmount", 0);
+    else setF((x) => { const { donationUnitAmount: _gone, ...rest } = x; return rest; });
+  };
+  // The smallest gift (never shown on the page; only mentioned to a donor who goes below it).
+  const minVal = Number(("minDonationAmount" in f ? f.minDonationAmount : d.minDonationAmount) ?? 0);
   const dirty = Object.keys(f).length > 0;
   const live = d.status !== "DRAFT";
 
@@ -218,6 +230,7 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
   const save = () => {
     const body = { ...f, version: d.version };
     if (startV && endV && endV < startV) { onError("The end date can't be before the start date."); return; }
+    if (unitOn && Boolean(v("collectsMoney")) && !(unitVal > 0)) { onError("Enter the amount per unit, or turn off 'Only accept multiples of one unit'."); return; }
     if (body.slug !== undefined) {
       // The short name after /sahas/, never a full link: "Feeding Strays" becomes feeding-strays.
       const slug = slugify(body.slug);
@@ -248,6 +261,29 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
           <label className="flex max-w-xs flex-col gap-1.5 text-sm font-semibold">Money target (₹)
             <input inputMode="numeric" maxLength={9} className={`${field} font-normal`} value={(v("targetAmount") as number | undefined) ?? ""} onChange={(e) => { const n = e.target.value.replace(/\D/g, "").replace(/^0+/, ""); set("targetAmount", n === "" ? undefined : Number(n)); }} />
           </label>
+        )}
+        {Boolean(v("collectsMoney")) && (
+          <div className="flex flex-col gap-2 rounded-lg bg-stone-50 p-3 dark:bg-zinc-950">
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" checked={unitOn} onChange={(e) => toggleUnit(e.target.checked)} /> Only accept multiples of one unit
+            </label>
+            <p className="m-0 text-xs text-stone-500">For a ration kit or a blanket: with ₹800 per unit, donors can give ₹800, ₹1,600, ₹2,400 and so on, never ₹1,000. Off means any amount.</p>
+            {unitOn && (
+              <label className="flex max-w-xs flex-col gap-1.5 text-sm font-semibold">Amount per unit (₹)
+                <input inputMode="numeric" maxLength={7} className={`${field} font-normal`} value={unitVal > 0 ? unitVal : ""}
+                  onChange={(e) => { const n = e.target.value.replace(/\D/g, "").replace(/^0+/, ""); set("donationUnitAmount", n === "" ? 0 : Number(n)); }} />
+              </label>
+            )}
+          </div>
+        )}
+        {Boolean(v("collectsMoney")) && (
+          <div className="flex flex-col gap-2 rounded-lg bg-stone-50 p-3 dark:bg-zinc-950">
+            <label className="flex max-w-xs flex-col gap-1.5 text-sm font-semibold">Smallest gift accepted (₹)
+              <input inputMode="numeric" maxLength={7} className={`${field} font-normal`} value={minVal > 0 ? minVal : ""} placeholder="No minimum"
+                onChange={(e) => { const n = e.target.value.replace(/\D/g, "").replace(/^0+/, ""); set("minDonationAmount", n === "" ? 0 : Number(n)); }} />
+            </label>
+            <p className="m-0 text-xs text-stone-500">Donors can give any amount at or above this. It is not shown on the page. Setting it also shows the &quot;How your contribution helps&quot; amounts as buttons on the donate form.</p>
+          </div>
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {text("title", "Title", { maxLength: 120 })}

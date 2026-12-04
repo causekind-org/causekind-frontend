@@ -22,7 +22,7 @@ vi.mock("@/lib/api", async () => {
   return { ...actual, sahasCampaigns: { detail: (s: string) => detail(s) } };
 });
 
-import { SahasDonateForm, bundlesOf } from "@/features/sahas/SahasDonateForm";
+import { SahasDonateForm, bundlesOf, unitOf, minOf } from "@/features/sahas/SahasDonateForm";
 
 const campaign = (tiers: { amount: string | null; text: string | null }[] | null): SahasCampaignDetail => ({
   card: {
@@ -48,8 +48,89 @@ describe("bundlesOf", () => {
   });
 });
 
+const KIT_TIERS = [
+  { amount: "₹800", text: "One ration kit" },
+  { amount: "₹1,600", text: "Two ration kits" },
+  { amount: "₹1,000", text: "A mistake in the list" },
+  { amount: "Any amount", text: "Whatever you can give helps" },
+];
+const unitCampaign = (unit: number | null, tiers: typeof KIT_TIERS | null): SahasCampaignDetail => {
+  const c = campaign(tiers);
+  c.card = { ...c.card, slug: "ration-kits", donationUnitAmount: unit };
+  return c;
+};
+
+describe("amount per unit", () => {
+  it("reads the unit and ignores zero, null and missing", () => {
+    expect(unitOf({ donationUnitAmount: 800 })).toBe(800);
+    expect(unitOf({ donationUnitAmount: 0 })).toBeNull();
+    expect(unitOf({ donationUnitAmount: null })).toBeNull();
+    expect(unitOf({})).toBeNull();
+    expect(unitOf(undefined)).toBeNull();
+  });
+
+  it("offers only multiples from the page's amounts list", () => {
+    expect(bundlesOf(unitCampaign(800, KIT_TIERS)).map((b) => b.value)).toEqual([800, 1600]);
+  });
+
+  it("does not turn bundles on for a campaign that sets no unit and is not listed", () => {
+    expect(bundlesOf(unitCampaign(null, KIT_TIERS))).toEqual([]);
+  });
+});
+
+const minCampaign = (min: number | null, tiers: typeof KIT_TIERS | null): SahasCampaignDetail => {
+  const c = campaign(tiers);
+  c.card = { ...c.card, slug: "ration-for-the-needy", minDonationAmount: min };
+  return c;
+};
+
+describe("smallest gift", () => {
+  it("reads the minimum and falls back to ₹1", () => {
+    expect(minOf({ minDonationAmount: 50 })).toBe(50);
+    expect(minOf({ minDonationAmount: 0 })).toBe(1);
+    expect(minOf({ minDonationAmount: null })).toBe(1);
+    expect(minOf(undefined)).toBe(1);
+  });
+});
+
 describe("SahasDonateForm", () => {
   beforeEach(() => detail.mockReset());
+
+  it("with a smallest gift: kit buttons only, no small amounts, and the minimum is named only when someone goes below it", async () => {
+    detail.mockResolvedValue(minCampaign(50, KIT_TIERS));
+    const { container } = render(<SahasDonateForm slug="ration-for-the-needy" />);
+    const input = await screen.findByLabelText("Enter your amount (₹)");
+    expect(input).toHaveProperty("value", "800");
+    expect(screen.getByRole("button", { name: /^₹1,600/ })).toBeTruthy();
+    // (₹30, ₹50 and ₹100 are the platform-support buttons every campaign has, not amounts for the campaign.)
+    for (const n of ["₹10", "₹20", "₹101", "₹251"]) expect(screen.queryByRole("button", { name: n })).toBeNull();
+    expect(container.textContent).not.toMatch(/minimum|at least|smallest/i);
+    // Any amount from the minimum up is fine, not only the kit sizes.
+    fireEvent.change(input, { target: { value: "75" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(input, { target: { value: "30" } });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/give ₹50 or more/i);
+  });
+
+  it("takes only multiples of the unit: 800 and 1,600 pass, 1,000 is refused", async () => {
+    detail.mockResolvedValue(unitCampaign(800, KIT_TIERS));
+    render(<SahasDonateForm slug="ration-kits" />);
+    const input = await screen.findByLabelText("Enter your amount (₹)");
+    expect(input).toHaveProperty("value", "800");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.change(input, { target: { value: "1000" } });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/multiples of ₹800/);
+    fireEvent.change(input, { target: { value: "1600" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("offers one, two, three, five and ten units when the page has no amounts list", async () => {
+    detail.mockResolvedValue(unitCampaign(154, null));
+    render(<SahasDonateForm slug="ration-kits" />);
+    expect(await screen.findByLabelText("Amount (₹)")).toHaveProperty("value", "154");
+    for (const n of [154, 308, 462, 770, 1540]) expect(screen.getByRole("button", { name: `₹${n.toLocaleString("en-IN")}` })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "₹101" })).toBeNull();
+  });
 
   it("shows small amounts and bundles, with the first bundle picked", async () => {
     detail.mockResolvedValue(campaign(TIERS));
