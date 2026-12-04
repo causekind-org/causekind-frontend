@@ -8623,7 +8623,7 @@ export type WhatsAppConversationRow = {
 export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string };
 export type WhatsAppThread = {
   phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
-  messages: WhatsAppChatLine[];
+  accountId: number | null; accountRole: string | null; messages: WhatsAppChatLine[];
 };
 export const waConversations = (p: { q?: string; waiting?: boolean; page?: number }) =>
   request<WhatsAppPage<WhatsAppConversationRow>>(`${WA}/conversations?${waQuery({ ...p, size: 30 })}`);
