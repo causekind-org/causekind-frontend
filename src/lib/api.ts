@@ -7851,6 +7851,8 @@ export type SahasCampaignCard = {
   imageUrl: string | null; coverAltText: string | null; collectsItems: boolean; collectsMoney: boolean;
   targetAmount: number | null; amountRaised: number | null; startDate: string | null; endDate: string | null;
   phase: SahasPhase; featured: boolean; description: string | null; moneyOpen: boolean;
+  /** When set, a donation must be a whole multiple of this (one kit, one blanket). Null or missing: any amount. */
+  donationUnitAmount?: number | null;
 };
 /** One item line. `driveId` is what the donor give flow takes; contacts are never public. */
 export type SahasItemLine = {
@@ -7930,11 +7932,14 @@ export type SahasAdminDetail = {
   coverAltText: string | null; coverConsent: boolean | null; collectsItems: boolean; collectsMoney: boolean;
   targetAmount: number | null; amountRaised: number | null; startDate: string | null; endDate: string | null;
   featured: boolean; hidden: boolean; publishAt: string | null; pauseReason: string | null; missingForPublish: string[];
+  donationUnitAmount?: number | null;
 };
 export type SahasUpsert = Partial<{
   title: string; slug: string; summary: string; description: string; category: string; city: string; state: string;
   imageUrl: string; coverAltText: string; coverConsent: boolean; collectsItems: boolean; collectsMoney: boolean;
   targetAmount: number; startDate: string; endDate: string; featured: boolean;
+  /** A rupee amount switches the multiples rule on; 0 switches it off. */
+  donationUnitAmount: number;
 }> & { version?: number };
 export type SahasLineInput = Partial<{
   itemName: string; category: string; quantityNeeded: number; unit: string; itemCondition: string; details: string;
