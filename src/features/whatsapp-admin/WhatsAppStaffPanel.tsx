@@ -35,7 +35,11 @@ export function WhatsAppStaffPanel() {
       load();
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save that.");
+      // The server hides the reason for a 409; for a new login it is always a taken login ID or phone.
+      const status = (e as { status?: number })?.status;
+      toast.error(status === 409
+        ? "That login ID or phone number already belongs to another CauseKind account. Use a different one."
+        : e instanceof Error ? e.message : "Could not save that.");
       return false;
     } finally {
       setBusy(false);
