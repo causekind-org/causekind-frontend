@@ -6,7 +6,7 @@ import { GlassCard, CardTitle, MetricTile } from "@/components/staff/primitives"
 import { waOverview, type WhatsAppOverview } from "@/lib/api";
 import { waWhen } from "./WhatsAppAdminBits";
 
-export type WhatsAppAdminView = "overview" | "inbox" | "items" | "messages" | "templates" | "consent";
+export type WhatsAppAdminView = "overview" | "inbox" | "items" | "messages" | "templates" | "consent" | "reports";
 
 function Check({ ok, label, detail }: { ok: boolean; label: string; detail?: string }) {
   const Icon = ok ? CheckCircle2 : XCircle;
