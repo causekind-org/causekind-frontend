@@ -4193,7 +4193,7 @@ export type SuperAdminInsights = {
     requests: number | null; listings: number | null; offers: number | null; matches: number | null;
     ngoApplications: number | null; fundraisingApplications: number | null;
   };
-  activity: Record<"last7Days" | "last30Days", {
+  activity: Record<"yesterday" | "last7Days" | "last30Days" | "overall", {
     signups: number | null; signupsByRole: Record<string, number> | null; requests: number | null; listings: number | null;
     certificatesIssued: number | null; moneyDonations: number | null; moneyReceived: number | null;
   }>;

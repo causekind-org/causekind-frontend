@@ -39,6 +39,7 @@ import {
   Handshake, Terminal, LogOut, ShieldAlert, Loader2, Database, TrendingUp,
   AlertTriangle, KeyRound, History, Scale, ChevronRight,
   Search, UserSearch, LifeBuoy, Send, ShieldCheck, SlidersHorizontal, Activity, Lock, Mail,
+  ArrowLeft as BackArrow,
 } from "lucide-react";
 
 // ── Theme tokens ──────────────────────────────────────────────────────────────
@@ -569,6 +570,8 @@ export default function SuperAdminPage() {
   const { user, isLoading, logout } = useAuth();
   const router = useRouter();
   const [section, setSection] = useState<SectionKey>("overview");
+  // True while the open section was reached from an Overview card or link.
+  const [fromOverview, setFromOverview] = useState(false);
 
   // Keep the open panel in ?section= so refresh and shared links land on it.
   // window.location instead of useSearchParams: avoids a Suspense boundary
@@ -630,6 +633,7 @@ export default function SuperAdminPage() {
     // Same for Interventions: arriving via the nav is "I want to look something
     // up", not "reopen the record I acted on earlier".
     if (key !== "interventions") setFocusIntervention(undefined);
+    setFromOverview(false);
     setSection(key);
   }
 
@@ -646,15 +650,35 @@ export default function SuperAdminPage() {
    * so this clears the focus first.
    */
   const openFromOverview = useCallback((key: SectionKey) => {
-    if (key === "directory") {
-      setFocusUserId(undefined);
-      setSection("directory");
-      return;
-    }
     setFocusUserId(undefined);
-    setFocusIntervention(undefined);
+    if (key !== "directory") setFocusIntervention(undefined);
+    // A real history step (the ?section= writer only replaces), so the browser's
+    // Back returns to Overview instead of leaving the console.
+    const url = new URL(window.location.href);
+    url.searchParams.set("section", key);
+    window.history.pushState({ ...window.history.state, ckSaFromOverview: true }, "", url);
+    setFromOverview(true);
     setSection(key);
   }, []);
+
+  // Browser Back/Forward: follow ?section= in the URL.
+  useEffect(() => {
+    function onPop() {
+      const wanted = new URLSearchParams(window.location.search).get("section");
+      const next = wanted && NAV.some((n) => n.key === wanted) ? (wanted as SectionKey) : "overview";
+      setSection(next);
+      setFromOverview(next !== "overview" && !!window.history.state?.ckSaFromOverview);
+    }
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  /** "← Back to Overview": undo the pushed step when there is one. */
+  function backToOverview() {
+    if (window.history.state?.ckSaFromOverview) { window.history.back(); return; }
+    setFromOverview(false);
+    setSection("overview");
+  }
 
   /** Search and ⌘K both land on the same User 360 workspace. */
   function openUser(id: number) {
@@ -766,6 +790,13 @@ export default function SuperAdminPage() {
         <div className="w-full max-w-6xl">
           {/* Sections whose panel prints no title of its own get one here, from
               NAV; the rest carry `ck-page-title` inside the panel. */}
+          {fromOverview && section !== "overview" && (
+            <button type="button" onClick={backToOverview}
+              className="mb-5 inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white/80 px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400">
+              <BackArrow className="h-4 w-4" aria-hidden />
+              Back to Overview
+            </button>
+          )}
           {current && UNTITLED_SECTIONS.has(current.key) && <PageHeader title={current.label} description={current.hint} />}
           {content}
         </div>
