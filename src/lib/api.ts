@@ -8630,19 +8630,53 @@ export const waConsents = (p: { status?: string; q?: string; page?: number }) =>
 
 export type WhatsAppConversationRow = {
   phone: string; phoneMasked: string; name: string | null; lastMessage: string | null; lastDirection: "IN" | "OUT";
-  lastAt: string; waiting: boolean; windowOpen: boolean; openSupport: boolean;
+  lastAt: string; waiting: boolean; windowOpen: boolean; openSupport: boolean; archived: boolean; takenOverBy: string | null;
 };
 export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string };
 export type WhatsAppThread = {
   phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
   accountId: number | null; accountRole: string | null; messages: WhatsAppChatLine[];
+  archived: boolean; takenOverBy: string | null; takenOverAt: string | null;
 };
-export const waConversations = (p: { q?: string; waiting?: boolean; page?: number }) =>
+export const waConversations = (p: { q?: string; waiting?: boolean; archived?: boolean; page?: number }) =>
   request<WhatsAppPage<WhatsAppConversationRow>>(`${WA}/conversations?${waQuery({ ...p, size: 30 })}`);
 export const waThread = (phone: string) => request<WhatsAppThread>(`${WA}/conversations/${encodeURIComponent(phone)}`);
 export const waReply = (phone: string, text: string) =>
   request<{ status: string }>(`${WA}/reply`, { method: "POST", body: JSON.stringify({ phone, text }) });
 export const waCloseSupport = (id: number) => request<unknown>(`${WA}/support-requests/${id}/close`, { method: "POST" });
+
+/* Chat actions at the top of each Inbox chat. */
+const waChat = (phone: string) => `${WA}/conversations/${encodeURIComponent(phone)}`;
+export const waArchiveChat = (phone: string, on: boolean) =>
+  request<unknown>(`${waChat(phone)}/archive`, { method: "POST", body: JSON.stringify({ on }) });
+export const waTakeOverChat = (phone: string, on: boolean) =>
+  request<unknown>(`${waChat(phone)}/take-over`, { method: "POST", body: JSON.stringify({ on }) });
+export const waDeleteChat = (phone: string) => request<void>(waChat(phone), { method: "DELETE" });
+export const WA_REPORT_REASONS: [string, string][] = [
+  ["SPAM", "Spam or repeated messages"], ["ABUSIVE", "Abusive or rude language"], ["FAKE_REQUEST", "Fake request for help"],
+  ["FRAUD", "Fraud or asking for money"], ["OTHER", "Something else"],
+];
+export const waReportChat = (phone: string, reason: string, note: string) =>
+  request<unknown>(`${waChat(phone)}/report`, { method: "POST", body: JSON.stringify({ reason, note }) });
+export const waSendChatTemplate = (phone: string, template: string, params: string[]) =>
+  request<{ status: string }>(`${waChat(phone)}/template`, { method: "POST", body: JSON.stringify({ template, params }) });
+/** Photo, video or document; WhatsApp allows it only within 24 hours of the person's last message. */
+export async function waSendChatAttachment(phone: string, file: File, caption: string): Promise<void> {
+  const fd = new FormData();
+  fd.append("file", file);
+  if (caption.trim()) fd.append("caption", caption.trim());
+  invalidateRequestCache();
+  const res = await fetch(`${BASE_URL}${waChat(phone)}/attachment`, { method: "POST", body: fd, credentials: "include" });
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not send the file."));
+}
+
+export type WhatsAppReportRow = {
+  id: number; phone: string; phoneMasked: string; contactName: string | null; reason: string; note: string | null;
+  status: "OPEN" | "REVIEWED"; reportedBy: string; createdAt: string; reviewedAt: string | null; reviewedBy: string | null;
+};
+export const waReports = (p: { status?: string; page?: number }) =>
+  request<WhatsAppPage<WhatsAppReportRow>>(`${WA}/reports?${waQuery({ ...p, size: 30 })}`);
+export const waReviewReport = (id: number) => request<WhatsAppReportRow>(`${WA}/reports/${id}/review`, { method: "POST" });
 
 export type WhatsAppItemSummary = {
   id: number; phoneMasked: string; donorName: string; itemName: string; quantity: number; condition: string;

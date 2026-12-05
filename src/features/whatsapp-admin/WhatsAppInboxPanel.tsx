@@ -8,9 +8,10 @@ import {
   type WhatsAppConversationRow, type WhatsAppThread,
 } from "@/lib/api";
 import { waWhen } from "./WhatsAppAdminBits";
+import { WhatsAppAttachButton, WhatsAppChatActions } from "./WhatsAppChatActions";
 
-type Filter = "all" | "waiting" | "human" | "open";
-const FILTERS: [Filter, string][] = [["all", "All"], ["waiting", "Waiting"], ["human", "Wants a human"], ["open", "Window open"]];
+type Filter = "all" | "waiting" | "human" | "open" | "archived";
+const FILTERS: [Filter, string][] = [["all", "All"], ["waiting", "Waiting"], ["human", "Wants a human"], ["open", "Window open"], ["archived", "Archived"]];
 
 function initials(name: string | null, phone: string) {
   const n = (name ?? "").trim();
@@ -45,7 +46,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
   const bottom = useRef<HTMLDivElement>(null);
 
   const loadList = useCallback(() => {
-    waConversations({ q, waiting: filter === "waiting" || filter === "human" || undefined, page })
+    waConversations({ q, waiting: filter === "waiting" || filter === "human" || undefined, archived: filter === "archived" || undefined, page })
       .then((p) => { setRows(p.content); setPages(whatsAppPages(p)); setTotal(whatsAppTotal(p)); setLoaded(true); })
       .catch(() => { setLoaded(true); toast.error("Could not load the inbox."); });
   }, [q, filter, page]);
@@ -97,25 +98,25 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
   return (
     <div className="wa-inbox">
       <aside className="wa-inbox-list">
-        <div className="space-y-3 border-b border-[#222e35] p-3">
+        <div className="space-y-3 border-b border-[#f8d7e3] p-3">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-[17px] font-bold">WhatsApp Inbox</p>
-              <p className="text-[11.5px] text-[#8696a0]">{email}</p>
+              <p className="text-[11.5px] text-[#8a7680]">{email}</p>
             </div>
-            <button type="button" aria-label="Refresh" onClick={loadList} className="rounded-full p-2 text-[#aebac1] hover:bg-[#202c33]">
+            <button type="button" aria-label="Refresh" onClick={loadList} className="rounded-full p-2 text-[#6b5a62] hover:bg-[#fdeef3]">
               <RefreshCw className="size-4" />
             </button>
           </div>
-          <label className="flex items-center gap-2 rounded-lg bg-[#202c33] px-3">
-            <Search className="size-4 text-[#8696a0]" />
-            <input className="h-9 flex-1 bg-transparent text-sm text-[#e9edef] outline-none placeholder:text-[#8696a0]"
+          <label className="flex items-center gap-2 rounded-lg bg-[#fdeef3] px-3">
+            <Search className="size-4 text-[#8a7680]" />
+            <input className="h-9 flex-1 bg-transparent text-sm text-[#3a2a30] outline-none placeholder:text-[#8a7680]"
               placeholder="Search phone number" inputMode="tel" value={q} onChange={(e) => { setPage(0); setQ(e.target.value); }} />
           </label>
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map(([id, label]) => (
               <button key={id} type="button" aria-pressed={filter === id} onClick={() => { setPage(0); setFilter(id); }}
-                className={`h-7 rounded-full px-3 text-[12px] font-medium ${filter === id ? "bg-[#00a884] text-[#111b21]" : "bg-[#202c33] text-[#aebac1] hover:bg-[#2a3942]"}`}>
+                className={`h-7 rounded-full px-3 text-[12px] font-medium ${filter === id ? "bg-[#d9467a] text-[#ffffff]" : "bg-[#fdeef3] text-[#6b5a62] hover:bg-[#fbe3ec]"}`}>
                 {label}
               </button>
             ))}
@@ -124,8 +125,8 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {loaded && shown.length === 0 && (
-            <div className="px-6 py-12 text-center text-sm text-[#8696a0]">
-              <p className="font-semibold text-[#e9edef]">No chats yet</p>
+            <div className="px-6 py-12 text-center text-sm text-[#8a7680]">
+              <p className="font-semibold text-[#3a2a30]">No chats yet</p>
               <p className="mt-1">Chats appear here once someone messages the CauseKind WhatsApp number. Only messages from now on are saved.</p>
             </div>
           )}
@@ -135,23 +136,25 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-[15px] font-medium">{r.name || r.phoneMasked}</span>
-                  <span className={`shrink-0 text-[11px] ${r.waiting ? "text-[#00a884]" : "text-[#8696a0]"}`}>{waWhen(r.lastAt)}</span>
+                  <span className={`shrink-0 text-[11px] ${r.waiting ? "text-[#d9467a]" : "text-[#8a7680]"}`}>{waWhen(r.lastAt)}</span>
                 </span>
-                <span className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-[#8696a0]">
+                <span className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-[#8a7680]">
                   {r.lastDirection === "OUT" && <CheckCheck className="size-3.5 shrink-0 text-[#53bdeb]" />}
                   <span className="truncate">{r.lastMessage}</span>
                 </span>
                 <span className="mt-1.5 flex flex-wrap gap-1">
-                  {r.openSupport && <span className="wa-tag bg-[#5c1f1f] text-[#ffb4b4]">Wants a human</span>}
-                  {r.waiting && <span className="wa-tag bg-[#0b3d33] text-[#4ade80]">Customer replied</span>}
-                  {!r.windowOpen && <span className="wa-tag bg-[#2a3942] text-[#aebac1]">Window closed</span>}
+                  {r.openSupport && <span className="wa-tag bg-[#fde2e2] text-[#b42318]">Wants a human</span>}
+                  {r.takenOverBy && <span className="wa-tag bg-[#efe7fb] text-[#6b3fb5]">Taken over</span>}
+                  {r.archived && <span className="wa-tag bg-[#fbe3ec] text-[#6b5a62]">Archived</span>}
+                  {r.waiting && <span className="wa-tag bg-[#e6f6ec] text-[#1f7a44]">Customer replied</span>}
+                  {!r.windowOpen && <span className="wa-tag bg-[#fbe3ec] text-[#6b5a62]">Window closed</span>}
                 </span>
               </span>
             </button>
           ))}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#222e35] px-3 py-2 text-[12px] text-[#8696a0]">
+        <div className="flex items-center justify-between border-t border-[#f8d7e3] px-3 py-2 text-[12px] text-[#8a7680]">
           <span>{total} conversations</span>
           {pages > 1 && (
             <span className="flex gap-2">
@@ -166,8 +169,8 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
       <section className="wa-chat">
         {!thread ? (
           <div className="m-auto max-w-sm px-6 text-center">
-            <p className="text-[22px] font-light text-[#e9edef]">CauseKind WhatsApp</p>
-            <p className="mt-2 text-sm text-[#8696a0]">Pick a chat on the left to read it and reply. Messages are kept for 90 days.</p>
+            <p className="text-[22px] font-light text-[#3a2a30]">CauseKind WhatsApp</p>
+            <p className="mt-2 text-sm text-[#8a7680]">Pick a chat on the left to read it and reply. Messages are kept for 90 days.</p>
           </div>
         ) : (
           <>
@@ -176,26 +179,32 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                 <span className="wa-avatar !size-10">{initials(thread.name, thread.phone)}</span>
                 <div className="min-w-0">
                   <p className="truncate font-medium">{thread.name || "Unknown name"}</p>
-                  <p className="font-mono text-[12px] text-[#8696a0]">+{thread.phone}</p>
+                  <p className="font-mono text-[12px] text-[#8a7680]">+{thread.phone}</p>
                 </div>
-                <span className={`wa-tag ml-2 ${left ? "bg-[#0b3d33] text-[#4ade80]" : "bg-[#2a3942] text-[#aebac1]"}`}>
+                <span className={`wa-tag ml-2 ${left ? "bg-[#e6f6ec] text-[#1f7a44]" : "bg-[#fbe3ec] text-[#6b5a62]"}`}>
                   <Clock className="size-3" /> {left ? `Window: ${left}` : "Window closed"}
                 </span>
-                {thread.openSupportId && <span className="wa-tag bg-[#5c1f1f] text-[#ffb4b4]">Wants a human</span>}
+                {thread.openSupportId && <span className="wa-tag bg-[#fde2e2] text-[#b42318]">Wants a human</span>}
+                {thread.takenOverBy && <span className="wa-tag bg-[#efe7fb] text-[#6b3fb5]" title={`Bot is paused. Taken over by ${thread.takenOverBy}`}>Bot paused · {thread.takenOverBy}</span>}
                 {thread.accountId
-                  ? <span className="wa-tag bg-[#0b2f4a] text-[#7cc4ff]">{thread.accountRole === "DONOR" ? "Donor" : thread.accountRole} account #{thread.accountId}</span>
-                  : <span className="wa-tag bg-[#2a3942] text-[#aebac1]">No account yet</span>}
+                  ? <span className="wa-tag bg-[#e3f0fb] text-[#1d5f99]">{thread.accountRole === "DONOR" ? "Donor" : thread.accountRole} account #{thread.accountId}</span>
+                  : <span className="wa-tag bg-[#fbe3ec] text-[#6b5a62]">No account yet</span>}
               </div>
-              {thread.openSupportId && (
-                <button type="button" onClick={resolve}
-                  className="shrink-0 rounded-full border border-[#00a884] px-3 py-1.5 text-[12.5px] font-semibold text-[#00a884] hover:bg-[#00a884]/10">
-                  Mark resolved
-                </button>
-              )}
+              <div className="flex shrink-0 items-center gap-2">
+                {thread.openSupportId && (
+                  <button type="button" onClick={resolve}
+                    className="shrink-0 rounded-full border border-[#d9467a] px-3 py-1.5 text-[12.5px] font-semibold text-[#d9467a] hover:bg-[#d9467a]/10">
+                    Mark resolved
+                  </button>
+                )}
+                <WhatsAppChatActions thread={thread}
+                  onChanged={() => { loadThread(thread.phone); loadList(); }}
+                  onDeleted={() => { setOpen(null); setThread(null); loadList(); }} />
+              </div>
             </header>
 
             <div className="wa-chat-body space-y-1.5">
-              {thread.messages.length === 0 && <p className="text-center text-sm text-[#8696a0]">No messages in the last 90 days.</p>}
+              {thread.messages.length === 0 && <p className="text-center text-sm text-[#8a7680]">No messages in the last 90 days.</p>}
               {thread.messages.map((m) => (
                 <div key={m.id} className={`flex ${m.direction === "OUT" ? "justify-end" : "justify-start"}`}>
                   <div className={`wa-bubble ${m.direction === "OUT" ? "wa-bubble-out" : "wa-bubble-in"}`}>
@@ -210,18 +219,20 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
             <footer className="wa-chat-foot">
               {thread.windowOpen ? (
                 <div className="flex items-end gap-2">
+                  <WhatsAppAttachButton phone={thread.phone} onSent={() => { loadThread(thread.phone); loadList(); }} />
                   <textarea rows={1} maxLength={4096} placeholder="Type a reply"
                     className="wa-dark-input min-h-[42px] flex-1 resize-none px-3 py-2.5 text-sm outline-none"
                     value={text} onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
                   <button type="button" aria-label="Send reply" disabled={busy || !text.trim()} onClick={send}
-                    className="flex size-[42px] items-center justify-center rounded-full bg-[#00a884] text-[#111b21] disabled:opacity-40">
+                    className="flex size-[42px] items-center justify-center rounded-full bg-[#d9467a] text-[#ffffff] disabled:opacity-40">
                     <Send className="size-5" />
                   </button>
                 </div>
               ) : (
-                <p className="py-1 text-center text-[13px] text-[#8696a0]">
-                  The 24-hour window is closed. WhatsApp only allows free replies within 24 hours of the person&apos;s last message.
+                <p className="py-1 text-center text-[13px] text-[#8a7680]">
+                  The 24-hour window is closed. WhatsApp only allows free replies and files within 24 hours of the person&apos;s last
+                  message. Use the ➤ Send a template button at the top to start the chat again.
                 </p>
               )}
             </footer>

@@ -12,7 +12,7 @@ export type WhatsAppRailItem<T extends string> = {
   badge?: number;
 };
 
-/** The WhatsApp admin frame: a narrow dark icon rail on the left and a white page (TaxPlan-style). */
+/** The WhatsApp admin frame: a narrow dark icon rail on the left and a white page (light pink theme). */
 export function WhatsAppAdminShell<T extends string>({ items, active, onSelect, email, isSuperAdmin, onSignOut, children }: {
   items: WhatsAppRailItem<T>[];
   active: T;
@@ -25,7 +25,7 @@ export function WhatsAppAdminShell<T extends string>({ items, active, onSelect, 
   return (
     <div className="wa-admin">
       <nav className="wa-rail" aria-label="WhatsApp admin">
-        <span className="wa-rail-brand mb-3 flex size-11 items-center justify-center rounded-full bg-[#22c55e] text-[14px] font-bold text-white"
+        <span className="wa-rail-brand mb-3 flex size-11 items-center justify-center rounded-full bg-[#d9467a] text-[14px] font-bold text-white"
           title="CauseKind WhatsApp admin">CK</span>
         {items.map((it) => (
           <button key={it.id} type="button" className="wa-rail-item relative" aria-current={it.id === active ? "page" : undefined}
@@ -48,12 +48,12 @@ export function WhatsAppAdminShell<T extends string>({ items, active, onSelect, 
   );
 }
 
-/** Page heading in the TaxPlan style: small green eyebrow, big title, one line of help. */
+/** Page heading : small rose eyebrow, big title, one line of help. */
 export function WhatsAppPageHead({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 border-b border-[color:var(--wa-line)] pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#16a34a]">WhatsApp admin</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#d9467a]">WhatsApp admin</p>
         <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.02em] sm:text-[32px]">{title}</h1>
         <p className="mt-1 text-sm text-[color:var(--st-text-2)]">{description}</p>
       </div>

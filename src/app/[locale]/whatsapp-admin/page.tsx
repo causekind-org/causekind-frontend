@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Box, FileText, Inbox, LayoutDashboard, ListChecks, RefreshCw, ScrollText } from "lucide-react";
+import { Box, FileText, Flag, Inbox, LayoutDashboard, ListChecks, RefreshCw, ScrollText } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { waOverview, type WhatsAppOverview } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { WhatsAppItemDonationsPanel } from "@/features/whatsapp-admin/WhatsAppIt
 import { WhatsAppMessageLogPanel } from "@/features/whatsapp-admin/WhatsAppMessageLogPanel";
 import { WhatsAppTemplatesPanel } from "@/features/whatsapp-admin/WhatsAppTemplatesPanel";
 import { WhatsAppConsentPanel } from "@/features/whatsapp-admin/WhatsAppConsentPanel";
+import { WhatsAppReportsPanel } from "@/features/whatsapp-admin/WhatsAppReportsPanel";
 
 const PAGES: Record<WhatsAppAdminView, { label: string; title: string; description: string; icon: WhatsAppRailItem<WhatsAppAdminView>["icon"] }> = {
   inbox: { label: "Inbox", title: "Inbox", description: "Chats with the CauseKind number.", icon: Inbox },
@@ -19,9 +20,10 @@ const PAGES: Record<WhatsAppAdminView, { label: string; title: string; descripti
   messages: { label: "Messages", title: "Message history", description: "Every message we sent, with delivery status.", icon: ScrollText },
   templates: { label: "Templates", title: "Template library", description: "Our 12 Meta-approved templates and how they are doing.", icon: FileText },
   consent: { label: "Consent", title: "Consent", description: "Who agreed to WhatsApp updates, and who said STOP.", icon: ListChecks },
+  reports: { label: "Reported", title: "Reported numbers", description: "Numbers the team reported from the Inbox, with the reason.", icon: Flag },
   overview: { label: "Reports", title: "Overview", description: "Today's numbers and whether WhatsApp is set up.", icon: LayoutDashboard },
 };
-const ORDER: WhatsAppAdminView[] = ["inbox", "items", "messages", "templates", "consent", "overview"];
+const ORDER: WhatsAppAdminView[] = ["inbox", "items", "messages", "templates", "consent", "reports", "overview"];
 
 /** WhatsApp admin at /whatsapp-admin (the layout checks sign-in and the WHATSAPP permission). */
 export default function WhatsAppAdminPage() {
@@ -55,6 +57,7 @@ export default function WhatsAppAdminPage() {
           {view === "messages" && <WhatsAppMessageLogPanel isSuperAdmin={isSuperAdmin} />}
           {view === "templates" && <WhatsAppTemplatesPanel isSuperAdmin={isSuperAdmin} />}
           {view === "consent" && <WhatsAppConsentPanel />}
+          {view === "reports" && <WhatsAppReportsPanel />}
         </div>
       )}
     </WhatsAppAdminShell>
