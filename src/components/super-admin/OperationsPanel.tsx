@@ -84,9 +84,9 @@ export function OperationsPanel({ isDark }: { isDark: boolean }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className={`ck-page-title ${t.heading}`}>Operational health</h2>
+          <h2 className={`ck-page-title ${t.heading}`}>Website health</h2>
           <p className={`text-xs ${t.muted}`}>
-            Cheap checks only, so this stays safe to open during an incident.
+            Quick checks that the website is working. Safe to open even when something is broken.
           </p>
         </div>
         <button
