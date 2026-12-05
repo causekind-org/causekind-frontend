@@ -121,8 +121,8 @@ export function DisputesPanel({ isDark }: { isDark: boolean }) {
   return (
     <div className="space-y-4 sm:space-y-5">
       <div>
-        <h2 className={`ck-page-title ${t.heading}`}>Disputes</h2>
-        <p className={`text-xs ${t.dim}`}>Post-delivery issue reports from donors and recipients.</p>
+        <h2 className={`ck-page-title ${t.heading}`}>Complaints</h2>
+        <p className={`text-xs ${t.dim}`}>Problems donors or receivers told us about after an item was given.</p>
       </div>
 
       <div className="flex gap-2">
