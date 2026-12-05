@@ -76,14 +76,14 @@ export function OverviewInsights({ data, onOpen }: { data: SuperAdminInsights | 
 function NeedsAttention({ data, onOpen }: { data: SuperAdminInsights; onOpen: (k: SectionKey) => void }) {
   const a = data.attention;
   const rows: { key: SectionKey; label: string; hint: string; icon: ComponentType<{ className?: string }>; count: number | null; warn?: boolean }[] = [
-    { key: "cases", label: "Support cases", icon: LifeBuoy, count: a.openCases,
-      hint: a.overdueCases ? `${num(a.overdueCases)} past their deadline` : "Open cases and information requests", warn: !!a.overdueCases },
-    { key: "disputes", label: "Disputes", icon: Scale, count: a.openDisputes, hint: "Problems raised after handover still open" },
-    { key: "interventions", label: "Requests on hold", icon: SlidersHorizontal, count: a.requestsOnHold, hint: "Held requests waiting to be resumed or decided" },
+    { key: "cases", label: "Help requests", icon: LifeBuoy, count: a.openCases,
+      hint: a.overdueCases ? `${num(a.overdueCases)} are late, please reply soon` : "People who asked us for help", warn: !!a.overdueCases },
+    { key: "disputes", label: "Complaints", icon: Scale, count: a.openDisputes, hint: "Problems after an item was given, not solved yet" },
+    { key: "interventions", label: "Paused requests", icon: SlidersHorizontal, count: a.requestsOnHold, hint: "Requests that are stopped and need your decision" },
   ];
   return (
     <GlassCard className="lg:col-span-3">
-      <CardTitle title="Needs attention" description="Work a super admin settles, as of now." icon={AlertTriangle} />
+      <CardTitle title="Needs your attention" description="Things waiting for you right now." icon={AlertTriangle} />
       <ul className="-mx-3 space-y-0.5">
         {rows.map((r) => (
           <li key={r.key}>
@@ -102,8 +102,8 @@ function NeedsAttention({ data, onOpen }: { data: SuperAdminInsights; onOpen: (k
           </li>
         ))}
         {([
-          ["money", "Money", "Payments, refunds and payout status", HandCoins],
-          ["operations", "Operational health", "Health checks and runtime config", Activity],
+          ["money", "Money", "Money in, money back, and money sent out", HandCoins],
+          ["operations", "Website health", "Check if the website is working fine", Activity],
         ] as const).map(([key, label, hint, Icon]) => (
           <li key={key}>
             <button type="button" onClick={() => onOpen(key)}
@@ -176,10 +176,21 @@ const TREND_SERIES = [
 ] as const;
 type TrendKey = (typeof TREND_SERIES)[number]["key"];
 
+type ActivityPeriod = keyof SuperAdminInsights["activity"];
+const PERIOD_TITLES: Record<ActivityPeriod, string> = {
+  yesterday: "Yesterday",
+  last7Days: "Last 7 days",
+  last30Days: "Last 30 days",
+  overall: "All time",
+};
+
 function ActivityAndTrends({ data }: { data: SuperAdminInsights }) {
-  const [period, setPeriod] = useState<"last7Days" | "last30Days">("last7Days");
+  const [period, setPeriod] = useState<ActivityPeriod>("last7Days");
   const [series, setSeries] = useState<TrendKey>("signups");
-  const act = data.activity[period];
+  // Older backends only send 7/30 days. Never borrow another period's numbers:
+  // show dashes so a missing period can't pass for real data.
+  const missing = !data.activity[period];
+  const act = data.activity[period] ?? ({} as SuperAdminInsights["activity"]["last7Days"]);
   const points = data.trends[series];
   const moneyPoints = data.trends.moneyReceived;
 
@@ -200,9 +211,14 @@ function ActivityAndTrends({ data }: { data: SuperAdminInsights }) {
 
   return (
     <GlassCard>
-      <CardTitle title="Activity" description={period === "last7Days" ? "Last 7 days" : "Last 30 days"}
+      <CardTitle title="Activity" description={PERIOD_TITLES[period]}
         action={<Segmented value={period} onChange={setPeriod} label="Period"
-          options={[{ value: "last7Days", label: "7 days" }, { value: "last30Days", label: "30 days" }]} />} />
+          options={[
+            { value: "yesterday", label: "Yesterday" },
+            { value: "last7Days", label: "7 days" },
+            { value: "last30Days", label: "30 days" },
+            { value: "overall", label: "Overall" },
+          ]} />} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-2xl bg-white/80 px-4 py-3">
@@ -211,6 +227,12 @@ function ActivityAndTrends({ data }: { data: SuperAdminInsights }) {
           </div>
         ))}
       </div>
+
+      {missing && (
+        <p className="mt-3 text-xs text-[#57534e]">
+          These numbers are not available yet. The server needs an update.
+        </p>
+      )}
 
       {roles && roles.length > 0 && (
         <p className="mt-3 text-xs text-[#57534e]">
