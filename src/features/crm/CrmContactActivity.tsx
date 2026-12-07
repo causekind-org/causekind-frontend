@@ -19,7 +19,7 @@ const OUTCOMES: { value: CrmCallOutcome; label: string }[] = [
   { value: "CALLBACK", label: "Callback" },
 ];
 
-const selectClass = "h-8 rounded-md border bg-background px-2 text-sm";
+const selectClass = "h-7 rounded-md border bg-background px-2 text-xs";
 
 type Kind = CrmActivity["kind"];
 
@@ -191,10 +191,10 @@ export function CrmActivityLog({ userId }: { userId: number }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="rounded-full border bg-muted/40 px-2.5 py-0.5 text-xs">Timespan: <b>All time</b></span>
+        <span className="rounded-md border bg-muted/40 px-2.5 py-0.5 text-xs">Timespan: <b>All time</b></span>
         {KIND_FILTERS.map((f) => (
           <button key={f.label} type="button" onClick={() => setKindFilter(f.value)} aria-pressed={kindFilter === f.value}
-            className={`rounded-full border px-2.5 py-0.5 text-xs ${
+            className={`rounded-md border px-2.5 py-0.5 text-xs ${
               kindFilter === f.value ? "border-blue-700 bg-blue-50 text-blue-900" : "bg-background hover:bg-muted"
             }`}>
             Type: {f.label}
@@ -203,8 +203,8 @@ export function CrmActivityLog({ userId }: { userId: number }) {
         <button type="button" onClick={load} className="ml-auto text-xs text-blue-700 hover:underline">Refresh</button>
       </div>
 
-      {items === null ? <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
-        : shown.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">Nothing here yet.</p> : (
+      {items === null ? <p className="py-8 text-center text-xs text-muted-foreground">Loading…</p>
+        : shown.length === 0 ? <p className="py-8 text-center text-xs text-muted-foreground">Nothing here yet.</p> : (
         <div className="flex flex-wrap overflow-hidden rounded-md border">
           <div className="min-w-0 flex-[999_1_480px] overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
@@ -225,7 +225,7 @@ export function CrmActivityLog({ userId }: { userId: number }) {
                         {title(a)}
                       </button>
                     </td>
-                    <td className="px-3 py-2"><span className={`rounded-full px-2 py-px text-[11px] ${KIND_STYLE[a.kind]}`}>{KIND_LABEL[a.kind]}</span></td>
+                    <td className="px-3 py-2"><span className={`rounded-md px-2 py-px text-[11px] ${KIND_STYLE[a.kind]}`}>{KIND_LABEL[a.kind]}</span></td>
                     <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{formatIst(a.occurredAt)}</td>
                     <td className="px-3 py-2 text-muted-foreground">{a.callerName ?? a.actorEmail}</td>
                   </tr>
