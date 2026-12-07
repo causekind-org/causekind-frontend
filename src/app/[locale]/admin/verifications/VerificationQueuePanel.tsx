@@ -406,11 +406,11 @@ export function VerificationQueuePanel() {
             const state = expandedData[r.id];
             return (
               <div key={r.id} className={`ck-glass-solid overflow-hidden transition-shadow duration-200 ${r.isEmergency ? "!border-red-300" : ""} ${isExpanded ? "ring-2 ring-[#c45520]/35" : ""}`}>
-                <div className="p-4 sm:p-5 space-y-3.5">
+                <div className="p-4 sm:p-4 space-y-3.5">
                   {/* Identity row — who's asking, where, and their current status at a glance */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      <span className="shrink-0 w-10 h-10 rounded-full bg-[#fbeee6] text-[#b04a15] flex items-center justify-center font-bold text-sm" aria-hidden>
+                      <span className="shrink-0 w-10 h-9 rounded-full bg-[#fbeee6] text-[#b04a15] flex items-center justify-center font-bold text-sm" aria-hidden>
                         {r.doneeName.slice(0, 1).toUpperCase()}
                       </span>
                       <div className="min-w-0">
@@ -487,7 +487,7 @@ export function VerificationQueuePanel() {
                 </div>
 
                 {isExpanded && (
-                  <div className="border-t border-[#faf7f2] p-4 sm:p-5 space-y-3 bg-[#f5f0ea]">
+                  <div className="border-t border-[#faf7f2] p-4 sm:p-4 space-y-3 bg-[#f5f0ea]">
                     {!state || state.loading ? (
                       <div className="flex justify-center py-5 sm:py-8" role="status" aria-label="Loading review"><Loader2 className="w-5 h-5 animate-spin text-[#c45520]" /></div>
                     ) : (
@@ -501,32 +501,32 @@ export function VerificationQueuePanel() {
                     )}
 
                     {/* Actions */}
-                    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/80 bg-white/95 p-3">
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/80 bg-white/95 p-3">
                       <span className="mr-auto text-[12px] font-semibold uppercase tracking-wide text-[#57534e]">Your decision</span>
                       {r.status === "ON_HOLD" ? (
                         <button onClick={() => handleResume(r.id)} disabled={acting === r.id}
-                          className="flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#1e3a60] text-white text-[13px] font-semibold disabled:opacity-50">
+                          className="flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#1e3a60] text-white text-[13px] font-semibold disabled:opacity-50">
                           <Play className="w-3.5 h-3.5" /> Resume Review
                         </button>
                       ) : r.status === "PENDING_VERIFICATION" ? (
                         <>
                           <button onClick={() => handleApprove(r.id)} disabled={acting === r.id}
-                            className="flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#c45520] hover:bg-[#b04a15] text-white text-[13px] font-semibold disabled:opacity-50">
+                            className="flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#c45520] hover:bg-[#b04a15] text-white text-[13px] font-semibold disabled:opacity-50">
                             {acting === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Approve
                           </button>
                           <button onClick={() => setRejectId(r.id)} disabled={acting === r.id}
-                            className="flex items-center gap-1.5 h-10 px-4 rounded-full bg-red-600 hover:bg-red-700 text-white text-[13px] font-semibold disabled:opacity-50">
+                            className="flex items-center gap-1.5 h-9 px-4 rounded-full bg-red-600 hover:bg-red-700 text-white text-[13px] font-semibold disabled:opacity-50">
                             <X className="w-3.5 h-3.5" /> Reject
                           </button>
                           <button onClick={() => setHoldId(r.id)} disabled={acting === r.id}
-                            className="flex items-center gap-1.5 h-10 px-4 rounded-full border border-amber-300 bg-amber-50 text-amber-800 text-[13px] font-semibold disabled:opacity-50">
+                            className="flex items-center gap-1.5 h-9 px-4 rounded-full border border-amber-300 bg-amber-50 text-amber-800 text-[13px] font-semibold disabled:opacity-50">
                             <Pause className="w-3.5 h-3.5" /> Hold
                           </button>
                           {/* Re-runs every gate rather than approving — for requests
                               parked by a policy that has since been corrected. */}
                           <button onClick={() => handleReassess(r.id)} disabled={acting === r.id}
                             title="Re-run the AI checks. Approves only if it now passes every gate."
-                            className="flex items-center gap-1.5 h-10 px-4 rounded-full border border-[#b9d9e0] bg-[#eef6f8] text-[#1f5f6d] text-[13px] font-semibold disabled:opacity-50">
+                            className="flex items-center gap-1.5 h-9 px-4 rounded-full border border-[#b9d9e0] bg-[#eef6f8] text-[#1f5f6d] text-[13px] font-semibold disabled:opacity-50">
                             {acting === r.id
                               ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Re-running AI</>
                               : <><RefreshCw className="w-3.5 h-3.5" /> Re-run AI</>}
@@ -553,7 +553,7 @@ export function VerificationQueuePanel() {
       {rejectId && (
         <Modal title="Reject Request" onClose={() => setRejectId(null)}>
           <textarea aria-label="Reason for rejection" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={6} maxLength={2000}
-            placeholder="Reason for rejection…" className="w-full rounded-2xl border border-[#e5e2d5] bg-white p-3 text-sm focus:border-[#c45520] focus:outline-none focus:ring-2 focus:ring-[#c45520]/25" />
+            placeholder="Reason for rejection…" className="w-full rounded-xl border border-[#e5e2d5] bg-white p-3 text-xs focus:border-[#c45520] focus:outline-none focus:ring-2 focus:ring-[#c45520]/25" />
           <p className={`text-xs mt-1 ${rejectReason.length > 2000 ? "text-red-600 font-semibold" : "text-stone-400"}`}>
             {rejectReason.length}/2000
           </p>
@@ -573,8 +573,8 @@ export function VerificationQueuePanel() {
               <Sparkles className="w-3.5 h-3.5" /> AI Draft
             </button>
             <div className="flex gap-2">
-              <button onClick={() => setRejectId(null)} className="h-10 px-4 rounded-full text-sm font-semibold text-[#57534e] hover:bg-[#f5f0ea]">Cancel</button>
-              <button onClick={handleReject} disabled={acting === rejectId} className="h-10 px-4 rounded-full bg-red-600 text-white text-sm font-semibold disabled:opacity-50">Confirm reject</button>
+              <button onClick={() => setRejectId(null)} className="h-10 px-4 rounded-full text-xs font-semibold text-[#57534e] hover:bg-[#f5f0ea]">Cancel</button>
+              <button onClick={handleReject} disabled={acting === rejectId} className="h-10 px-4 rounded-full bg-red-600 text-white text-xs font-semibold disabled:opacity-50">Confirm reject</button>
             </div>
           </div>
         </Modal>
@@ -584,10 +584,10 @@ export function VerificationQueuePanel() {
       {holdId && (
         <Modal title="Place Request On Hold" onClose={() => setHoldId(null)}>
           <textarea aria-label="What is pending" value={holdReason} onChange={(e) => setHoldReason(e.target.value)} rows={3}
-            placeholder="What's pending — a call, more documents, etc.?" className="w-full rounded-2xl border border-[#e5e2d5] bg-white p-3 text-sm focus:border-[#c45520] focus:outline-none focus:ring-2 focus:ring-[#c45520]/25" />
+            placeholder="What's pending — a call, more documents, etc.?" className="w-full rounded-xl border border-[#e5e2d5] bg-white p-3 text-xs focus:border-[#c45520] focus:outline-none focus:ring-2 focus:ring-[#c45520]/25" />
           <div className="flex justify-end gap-2 mt-3">
-            <button onClick={() => setHoldId(null)} className="h-10 px-4 rounded-full text-sm font-semibold text-[#57534e] hover:bg-[#f5f0ea]">Cancel</button>
-            <button onClick={handleHold} disabled={acting === holdId} className="h-10 px-4 rounded-full bg-amber-600 text-white text-sm font-semibold disabled:opacity-50">Confirm hold</button>
+            <button onClick={() => setHoldId(null)} className="h-10 px-4 rounded-full text-xs font-semibold text-[#57534e] hover:bg-[#f5f0ea]">Cancel</button>
+            <button onClick={handleHold} disabled={acting === holdId} className="h-10 px-4 rounded-full bg-amber-600 text-white text-xs font-semibold disabled:opacity-50">Confirm hold</button>
           </div>
         </Modal>
       )}
@@ -598,7 +598,7 @@ export function VerificationQueuePanel() {
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12101a]/55 p-3 backdrop-blur-sm sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-5 text-[#1c1917] shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-4 text-[#1c1917] shadow-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
         <p className="mb-3 text-[17px] font-semibold">{title}</p>
         {children}
       </div>
@@ -626,7 +626,7 @@ function VerificationDetail({
         <p className="text-3xs font-semibold uppercase tracking-wide text-stone-400 mb-1.5">Submitted by</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fbeee6] text-sm font-bold text-[#b04a15]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#fbeee6] text-xs font-bold text-[#b04a15]">
               {request.doneeName?.charAt(0)?.toUpperCase() ?? "?"}
             </span>
             <span className="min-w-0">
@@ -650,7 +650,7 @@ function VerificationDetail({
       </div>
 
       {/* What the donee submitted */}
-      <div className="bg-white/95 rounded-2xl p-4 text-[13px] border border-white/80">
+      <div className="bg-white/95 rounded-xl p-4 text-[13px] border border-white/80">
         <p className="font-semibold mb-2">What the donee submitted</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <div><span className="text-stone-400">Category: </span><strong className="text-stone-700 dark:text-stone-200"><CategoryName id={request.category} /></strong></div>
@@ -675,7 +675,7 @@ function VerificationDetail({
         const imageDocs = detail.documents.filter((d) => !isPdfUrl(d.url));
         const otherDocs = detail.documents.filter((d) => isPdfUrl(d.url));
         return (
-          <div className="bg-white/95 rounded-2xl p-4 text-[13px] border border-white/80 space-y-2">
+          <div className="bg-white/95 rounded-xl p-4 text-[13px] border border-white/80 space-y-2">
             <p className="font-bold flex items-center gap-1"><FileText className="w-3 h-3" /> Documents ({detail.documents.length})</p>
             {imageDocs.length > 0 && (
               <PhotoStrip images={imageDocs.map((d) => d.url)} />
@@ -698,12 +698,12 @@ function VerificationDetail({
       {detail.verification && <VerificationFormGrid v={detail.verification} isEmergency={request.isEmergency} />}
 
       {/* AI assessment: advisory output, kept visually apart from human decisions. */}
-      <div className="space-y-3 rounded-2xl border border-[#b9d9e0] bg-[#eef6f8]/80 p-3">
+      <div className="space-y-3 rounded-xl border border-[#b9d9e0] bg-[#eef6f8]/80 p-3">
         <p className="flex items-center gap-2 px-1 text-[12px] font-semibold uppercase tracking-wide text-[#1f5f6d]"><Sparkles className="w-3.5 h-3.5" aria-hidden /> AI assessment, not a staff decision</p>
         {aiPanel}
       {/* Need assessment */}
       {detail.needAssessment && (
-        <div className="bg-white/95 rounded-2xl p-4 text-[13px] border border-white/80 space-y-2">
+        <div className="bg-white/95 rounded-xl p-4 text-[13px] border border-white/80 space-y-2">
           <p className="font-bold flex items-center gap-1">
             <ShieldCheck className="w-3 h-3" /> Need Assessment ({detail.needAssessment.modelVersion})
             <span className="ml-1 rounded-full bg-stone-100 dark:bg-zinc-700 px-1.5 py-0.5 text-4xs font-bold uppercase tracking-wide text-stone-500">
@@ -891,7 +891,7 @@ function VerificationFormGrid({ v, isEmergency }: { v: NonNullable<AdminRequestV
     .map(([label, val]) => [label, isBlank(val) ? "Not provided" : val] as const);
 
   return (
-    <div className="bg-white/95 rounded-2xl p-4 text-[13px] border border-white/80">
+    <div className="bg-white/95 rounded-xl p-4 text-[13px] border border-white/80">
       <p className="font-bold mb-2">Household & Situation</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
         {populated.map(([label, val]) => (

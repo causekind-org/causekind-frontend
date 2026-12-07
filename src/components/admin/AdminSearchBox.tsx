@@ -32,7 +32,7 @@ export function AdminSearchBox({ value, onChange, placeholder, label = "Search",
   }
 
   return (
-    <div role="search" className="relative w-full sm:max-w-md">
+    <div role="search" className="relative w-full sm:max-w-sm">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden />
       <input
         type="search"
@@ -42,11 +42,11 @@ export function AdminSearchBox({ value, onChange, placeholder, label = "Search",
         maxLength={100}
         onChange={(e) => type(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); clear(); } }}
-        className="w-full rounded-lg border border-stone-300 bg-white py-2.5 pl-9 pr-10 text-base text-stone-900 sm:text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-100 [&::-webkit-search-cancel-button]:hidden"
+        className="w-full rounded-lg border border-stone-300 bg-white py-1.5 pl-9 pr-10 text-base text-stone-900 sm:text-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-100 [&::-webkit-search-cancel-button]:hidden"
       />
       {text && (
         <button type="button" aria-label="Clear search" onClick={clear}
-          className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 dark:hover:bg-zinc-800">
+          className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 dark:hover:bg-zinc-800">
           <X className="h-4 w-4" aria-hidden />
         </button>
       )}

@@ -35,27 +35,31 @@ export function CampaignHistoryList({ status }: { status: "APPROVED" | "REJECTED
   );
 
   return (
-    <ul className="space-y-3">
+    <ul className="divide-y divide-stone-100 overflow-hidden rounded-xl border border-stone-200 bg-white">
       {rows.map((c) => (
-        <li key={c.id} className="rounded-2xl border border-stone-200 bg-white px-5 py-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-bold text-stone-900 truncate">{c.title}</p>
-              <p className="text-xs text-stone-500 mt-1">
+        <li key={c.id} className="px-4 py-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-stone-900">{c.title}</p>
+              <p className="truncate text-xs text-stone-500">
                 {[c.doneeName, [c.city, c.state].filter(Boolean).join(", "), c.category].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-2xs font-black uppercase tracking-wide ${
+            <div className="hidden shrink-0 items-center gap-4 text-xs text-stone-600 sm:flex">
+              <span>Goal <b className="tabular-nums">{inr(c.targetAmount)}</b></span>
+              {status === "APPROVED" && <span>Raised <b className="tabular-nums">{inr(c.amountRaised)}</b></span>}
+              <span className="text-stone-400">{new Date(c.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+            </div>
+            <span className={`shrink-0 rounded-md px-2 py-0.5 text-2xs font-black uppercase tracking-wide ${
               status === "APPROVED" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
             }`}>{status === "APPROVED" ? "Approved" : "Rejected"}</span>
           </div>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-stone-600">
+          <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-stone-600 sm:hidden">
             <span>Goal <b className="tabular-nums">{inr(c.targetAmount)}</b></span>
             {status === "APPROVED" && <span>Raised <b className="tabular-nums">{inr(c.amountRaised)}</b></span>}
-            <span>Decided {new Date(c.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
           </div>
           {status === "REJECTED" && c.rejectionReason && (
-            <p className="mt-3 rounded-xl bg-red-50/60 px-3 py-2 text-xs text-red-800">
+            <p className="mt-1.5 rounded-lg bg-red-50/60 px-2.5 py-1.5 text-xs text-red-800">
               <b>Reason:</b> {c.rejectionReason}
             </p>
           )}
