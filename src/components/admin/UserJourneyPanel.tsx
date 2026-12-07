@@ -206,7 +206,7 @@ export function UserJourneyPanel({ initialUserId }: { initialUserId?: number | n
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Search a user by name or email…"
-          className="pl-9 h-11 bg-white/90 dark:bg-zinc-900/80"
+          className="pl-9 h-9 bg-white/90 dark:bg-zinc-900/80"
         />
         {searching && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-stone-400" />}
         {hits.length > 0 && (
@@ -219,11 +219,11 @@ export function UserJourneyPanel({ initialUserId }: { initialUserId?: number | n
                   onClick={() => { setQuery(""); setJourney(null); loadJourney(h.id); }}
                   className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[#b04a15]/5 transition border-b border-stone-100 dark:border-zinc-800 last:border-0"
                 >
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${rs.avatarBg} ${rs.avatarText}`}>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black ${rs.avatarBg} ${rs.avatarText}`}>
                     {h.fullName?.charAt(0)?.toUpperCase() ?? "?"}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{h.fullName}</span>
+                    <span className="block truncate text-xs font-semibold">{h.fullName}</span>
                     <span className="block truncate text-xs text-stone-500">{h.email} · {h.role ?? "—"}{h.city ? ` · ${h.city}` : ""}</span>
                   </span>
                 </button>
@@ -248,7 +248,7 @@ export function UserJourneyPanel({ initialUserId }: { initialUserId?: number | n
           </div>
         ) : allUsers.length === 0 ? (
           <div className="py-16 text-center text-stone-400">
-            <UserRound className="mx-auto mb-3 h-10 w-10 opacity-40" />
+            <UserRound className="mx-auto mb-3 h-9 w-10 opacity-40" />
             <p className="text-sm">No users registered yet. New sign-ups will appear here.</p>
           </div>
         ) : (
@@ -285,7 +285,7 @@ export function UserJourneyPanel({ initialUserId }: { initialUserId?: number | n
                   <p className="text-xs text-stone-400">{visibleUsers.length}</p>
                 </div>
                 {visibleUsers.length === 0 ? (
-                  <p className="py-6 sm:py-10 text-center text-sm text-stone-400">No users match this filter.</p>
+                  <p className="py-6 sm:py-10 text-center text-xs text-stone-400">No users match this filter.</p>
                 ) : (
                   visibleUsers.map((u) => {
                     const rs = roleStyle(u.role);
@@ -295,11 +295,11 @@ export function UserJourneyPanel({ initialUserId }: { initialUserId?: number | n
                         onClick={() => loadJourney(u.id)}
                         className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[#b04a15]/5 transition border-b border-stone-100 dark:border-zinc-800 last:border-0"
                       >
-                        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${rs.avatarBg} ${rs.avatarText}`}>
+                        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black ${rs.avatarBg} ${rs.avatarText}`}>
                           {u.fullName?.charAt(0)?.toUpperCase() ?? "?"}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{u.fullName}</span>
+                          <span className="block truncate text-xs font-semibold">{u.fullName}</span>
                           <span className="block truncate text-xs text-stone-500">{u.email}{u.city ? ` · ${u.city}` : ""}</span>
                         </span>
                         <Badge variant="secondary" className={`shrink-0 ${rs.badge}`}>{roleLabel(u.role)}</Badge>
@@ -322,11 +322,11 @@ export function UserJourneyPanel({ initialUserId }: { initialUserId?: number | n
             ← All users
           </button>
           {/* User summary card */}
-          <Card className="journey-event mb-6 overflow-hidden border-stone-200/70 bg-white/90 shadow-sm dark:border-zinc-700/50 dark:bg-zinc-900/80" style={{ animationDelay: "0ms" }}>
+          <Card className="journey-event mb-4 overflow-hidden border-stone-200/70 bg-white/90 shadow-sm dark:border-zinc-700/50 dark:bg-zinc-900/80" style={{ animationDelay: "0ms" }}>
             <CardContent className="p-3.5 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
                 <div className="flex items-center gap-3 sm:gap-4">
-                  <span className="flex h-11 sm:h-14 w-11 sm:w-14 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#b04a15] to-[#d97a3d] text-base sm:text-xl font-black text-white shadow">
+                  <span className="flex h-9 sm:h-14 w-11 sm:w-14 items-center justify-center rounded-xl sm:rounded-xl bg-gradient-to-br from-[#b04a15] to-[#d97a3d] text-sm sm:text-xl font-black text-white shadow">
                     {journey.user.fullName?.charAt(0)?.toUpperCase() ?? "?"}
                   </span>
                   <div>
@@ -399,7 +399,7 @@ export function UserJourneyPanel({ initialUserId }: { initialUserId?: number | n
           </Card>
 
           {/* Category filter chips */}
-          <div className="journey-event mb-5 flex flex-wrap gap-1.5" style={{ animationDelay: "80ms" }}>
+          <div className="journey-event mb-3 flex flex-wrap gap-1.5" style={{ animationDelay: "80ms" }}>
             {Object.entries(CAT).map(([key, c]) => {
               const count = journey.events.filter((e) => e.category === key).length;
               if (count === 0) return null;
@@ -431,7 +431,7 @@ export function UserJourneyPanel({ initialUserId }: { initialUserId?: number | n
               />
             ))}
             {visibleEvents.length === 0 && (
-              <p className="py-6 sm:py-10 text-sm text-stone-400">No events in the selected categories.</p>
+              <p className="py-6 sm:py-10 text-xs text-stone-400">No events in the selected categories.</p>
             )}
             <div ref={timelineEndRef} />
           </div>
@@ -442,7 +442,7 @@ export function UserJourneyPanel({ initialUserId }: { initialUserId?: number | n
               onClick={scrollToOldest}
               aria-label="Jump to the start of the journey"
               title="Jump to the start of the journey"
-              className="fixed bottom-6 right-6 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[#b04a15] text-white shadow-lg transition-transform hover:scale-105 hover:bg-[#963c0d]"
+              className="fixed bottom-6 right-6 z-30 flex h-9 w-11 items-center justify-center rounded-full bg-[#b04a15] text-white shadow-lg transition-transform hover:scale-105 hover:bg-[#963c0d]"
             >
               <ArrowDown className="h-5 w-5" />
             </button>
@@ -467,7 +467,7 @@ function TimelineEvent({ event, index, showDay }: { event: JourneyEvent; index: 
       >
         <cat.icon className="h-3 w-3 text-white" />
       </span>
-      <div className={`rounded-xl border border-stone-200/70 p-3.5 shadow-sm dark:border-zinc-700/50 ${cat.bg}`}>
+      <div className={`rounded-xl border border-stone-200/70 p-3 shadow-sm dark:border-zinc-700/50 ${cat.bg}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">{event.title}</p>
           <span className="shrink-0 text-2xs font-medium tabular-nums text-stone-400">{fmtDate(event.at)}</span>

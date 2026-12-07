@@ -39,7 +39,7 @@ export function HandoverPhotoLog() {
       {rows === null ? (
         <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-stone-500" /></div>
       ) : rows.length === 0 ? (
-        <p className="py-10 text-center text-sm text-stone-500">No handover photos yet.</p>
+        <p className="py-10 text-center text-xs text-stone-500">No handover photos yet.</p>
       ) : (
         <ul className="space-y-2">
           {rows.map(r => (
@@ -59,7 +59,7 @@ export function HandoverPhotoLog() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-stone-900">
+                  <p className="truncate text-xs font-semibold text-stone-900">
                     {r.itemTitle ?? r.requestTitle ?? "Donation"}
                     <span className="ml-2 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-600">{r.type} #{r.id}</span>
                   </p>
@@ -111,7 +111,7 @@ function RecordPanel({ type, id, onClose }: { type: HandoverProofContext; id: nu
   return (
     <div role="dialog" aria-modal="true" aria-label={`${type} ${id} full record`}
       className="fixed inset-0 z-[200] flex justify-end bg-black/60" onClick={onClose}>
-      <div className="h-full w-full max-w-3xl overflow-y-auto bg-[#141012] p-5 text-stone-200 shadow-2xl" onClick={e => e.stopPropagation()}>
+      <div className="h-full w-full max-w-3xl overflow-y-auto bg-[#141012] p-4 text-stone-200 shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-widest text-stone-500">Full donation record</p>
