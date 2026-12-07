@@ -8507,7 +8507,7 @@ export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: stri
 export type WhatsAppThread = {
   phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
   accountId: number | null; accountRole: string | null; messages: WhatsAppChatLine[];
-  archived: boolean; takenOverBy: string | null; takenOverAt: string | null;
+  archived: boolean; takenOverBy: string | null; takenOverAt: string | null; email: string | null; city: string | null;
 };
 export const waConversations = (p: { q?: string; waiting?: boolean; archived?: boolean; page?: number }) =>
   request<WhatsAppPage<WhatsAppConversationRow>>(`${WA}/conversations?${waQuery({ ...p, size: 30 })}`);

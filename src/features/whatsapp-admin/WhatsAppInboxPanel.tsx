@@ -179,7 +179,11 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                 <span className="wa-avatar !size-10">{initials(thread.name, thread.phone)}</span>
                 <div className="min-w-0">
                   <p className="truncate font-medium">{thread.name || "Unknown name"}</p>
-                  <p className="font-mono text-[12px] text-[#8a7680]">+{thread.phone}</p>
+                  <p className="text-[12px] text-[#8a7680]">
+                    <span className="font-mono">+{thread.phone}</span>
+                    {thread.email && <> · {thread.email}</>}
+                    {thread.city && <> · {thread.city}</>}
+                  </p>
                 </div>
                 <span className={`wa-tag ml-2 ${left ? "bg-[#e6f6ec] text-[#1f7a44]" : "bg-[#fbe3ec] text-[#6b5a62]"}`}>
                   <Clock className="size-3" /> {left ? `Window: ${left}` : "Window closed"}
