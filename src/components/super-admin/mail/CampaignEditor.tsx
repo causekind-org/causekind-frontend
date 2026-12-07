@@ -258,7 +258,7 @@ This can be paused but not undone.`)) return;
                 onChange={(e) => set({ gapMin: e.target.value.replace(/[^0-9]/g, "") })} />
             </div>
             <div>
-              <label className={label} htmlFor="mc-gapmax">Longest gap between mails (seconds)</label>
+              <label className={label} htmlFor="mc-gapmax">Longest gap between mails (seconds, up to 900)</label>
               <input id="mc-gapmax" inputMode="numeric" className={field} placeholder="e.g. 60" value={d.gapMax}
                 onChange={(e) => set({ gapMax: e.target.value.replace(/[^0-9]/g, "") })} />
             </div>
