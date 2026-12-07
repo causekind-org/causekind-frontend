@@ -81,6 +81,8 @@ export function MailCenterPanel({ isDark }: { isDark: boolean }) {
   const toDraft = (c: McCampaign): Draft => ({
     id: c.id, name: c.name, subject: c.subject, preheader: c.preheader ?? "", html: c.html, text: c.text ?? "",
     segments: c.segments.split(",").filter(Boolean), dailyLimit: c.dailyLimit ? String(c.dailyLimit) : "",
+    gapMin: c.gapMinSec != null ? String(c.gapMinSec) : "", gapMax: c.gapMaxSec != null ? String(c.gapMaxSec) : "",
+    windowStart: c.windowStart ?? "", windowEnd: c.windowEnd ?? "",
     identityId: c.identityId ?? null, tracking: c.tracking !== false,
   });
   const applyUrl = useCallback((list: McCampaign[], search: string) => {

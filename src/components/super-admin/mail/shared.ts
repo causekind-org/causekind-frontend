@@ -20,10 +20,12 @@ export const STATUS_STYLE: Record<string, string> = {
 export type Draft = {
   id: number | null; name: string; subject: string; preheader: string; html: string; text: string;
   segments: string[]; dailyLimit: string;
+  /** Sending speed: random gap in seconds and a daily IST window (HH:mm); empty = defaults. */
+  gapMin: string; gapMax: string; windowStart: string; windowEnd: string;
   /** Phase 3a: sender Mail ID (null = default) and tracking (false = personal mode). */
   identityId: number | null; tracking: boolean;
 };
-export const EMPTY: Draft = { id: null, name: "", subject: "", preheader: "", html: "<p>Hello {{first_name}},</p><p></p>", text: "", segments: [], dailyLimit: "", identityId: null, tracking: true };
+export const EMPTY: Draft = { id: null, name: "", subject: "", preheader: "", html: "<p>Hello {{first_name}},</p><p></p>", text: "", segments: [], dailyLimit: "", gapMin: "", gapMax: "", windowStart: "", windowEnd: "", identityId: null, tracking: true };
 export const audienceKey = (id: number) => `AUDIENCE:${id}`;
 
 export const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
