@@ -7,6 +7,12 @@ const PREFIX: Record<SuperAdminEntity, string> = {
   "item-requests": "REQ",
   "item-listings": "LST",
   "matches": "MTC",
+  "ngo-applications": "NAP",
+  "ngo-profiles": "NPF",
+  "ngo-drives": "NDR",
+  "ngo-drive-offers": "NOF",
+  "ngo-activities": "NAC",
+  "ngo-profile-changes": "NPC",
 };
 
 // Crockford base32 — I, L, O and U omitted so codes can't be misread aloud.

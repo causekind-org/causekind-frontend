@@ -30,6 +30,20 @@ import { toast } from "@/lib/toast";
 import { saTheme, type SaTheme } from "@/components/super-admin/saTheme";
 import { SaPagination } from "@/components/super-admin/SaPagination";
 import { ArrowLeft, Eye, Loader2, ShieldAlert, Lock } from "lucide-react";
+import { getNgoRegistration, type NgoRegistrationRow } from "@/lib/api";
+import { NgoProgressBadge } from "@/components/ngo/NgoRegistrationsPanel";
+
+/** NGO sign-up progress under the name in the identity card. */
+function NgoProgressLine({ userId, isDark }: { userId: number; isDark: boolean }) {
+  const [row, setRow] = useState<NgoRegistrationRow | null>(null);
+  useEffect(() => {
+    let live = true;
+    getNgoRegistration("super-admin", userId).then((r) => { if (live) setRow(r); }).catch(() => {});
+    return () => { live = false; };
+  }, [userId]);
+  if (!row) return null;
+  return <div className="mt-2"><NgoProgressBadge row={row} isDark={isDark} /></div>;
+}
 
 type Tab = "identity" | "timeline" | "records" | "restrictions";
 
@@ -39,6 +53,14 @@ const RECORD_TABS: { key: SaRecordType; label: string }[] = [
   { key: "OFFER", label: "Offers made" },
   { key: "OFFER_RECEIVED", label: "Offers received" },
   { key: "MATCH", label: "Matches" },
+  { key: "NGO_DRIVE_OFFER", label: "Drive offers made" },
+];
+
+/** Extra record types for NGO accounts (NGO_PARTNER). */
+const NGO_RECORD_TABS: { key: SaRecordType; label: string }[] = [
+  { key: "NGO_DRIVE", label: "NGO drives" },
+  { key: "NGO_ACTIVITY", label: "Past activity" },
+  { key: "NGO_PROFILE_CHANGE", label: "Profile changes" },
 ];
 
 /**
@@ -117,7 +139,7 @@ export function User360Panel({
   return (
     <div className="space-y-4">
       {backBtn}
-      <IdentityHeader profile={profile} t={t} />
+      <IdentityHeader profile={profile} t={t} isDark={isDark} />
 
       <div className={`flex flex-wrap gap-1 border-b ${t.cardFlat}`}>
         <TabButton active={tab === "identity"} onClick={() => setTab("identity")} t={t}>Identity</TabButton>
@@ -130,7 +152,7 @@ export function User360Panel({
 
       {tab === "identity" && <IdentityTab profile={profile} t={t} />}
       {tab === "timeline" && <TimelineTab userId={userId} t={t} isDark={isDark} />}
-      {tab === "records" && <RecordsTab userId={userId} t={t} isDark={isDark} />}
+      {tab === "records" && <RecordsTab userId={userId} t={t} isDark={isDark} isNgo={profile?.role === "NGO_PARTNER"} />}
       {tab === "restrictions" && <RestrictionsTab userId={userId} t={t} />}
     </div>
   );
@@ -421,7 +443,7 @@ function AddRestrictionForm({
 
 // ── Header ────────────────────────────────────────────────────────────────────
 
-function IdentityHeader({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
+function IdentityHeader({ profile, t, isDark = true }: { profile: SaUserProfile; t: SaTheme; isDark?: boolean }) {
   const s = profile.accountState;
   const pill = "rounded-full border px-2.5 py-0.5 text-[10px] font-bold";
   return (
@@ -432,6 +454,7 @@ function IdentityHeader({ profile, t }: { profile: SaUserProfile; t: SaTheme }) 
           <p className={`text-xs ${t.muted}`}>
             #{profile.id} · {profile.role ?? "—"} · {profile.city ?? "no city"}
           </p>
+          {profile.role === "NGO_PARTNER" && <NgoProgressLine userId={profile.id} isDark={isDark} />}
         </div>
         <div className="flex flex-wrap gap-1.5">
           {s.suspended && (
@@ -732,8 +755,9 @@ function TimelineRow({ event, t }: { event: SaTimelineEvent; t: SaTheme }) {
 
 // ── Records tab ───────────────────────────────────────────────────────────────
 
-function RecordsTab({ userId, t, isDark }: { userId: number; t: SaTheme; isDark: boolean }) {
-  const [type, setType] = useState<SaRecordType>("REQUEST");
+function RecordsTab({ userId, t, isDark, isNgo = false }: { userId: number; t: SaTheme; isDark: boolean; isNgo?: boolean }) {
+  const tabs = isNgo ? [...NGO_RECORD_TABS, ...RECORD_TABS] : RECORD_TABS;
+  const [type, setType] = useState<SaRecordType>(isNgo ? "NGO_DRIVE" : "REQUEST");
   const [data, setData] = useState<SaPage<SaRecordSummary> | null>(null);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -757,7 +781,7 @@ function RecordsTab({ userId, t, isDark }: { userId: number; t: SaTheme; isDark:
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5">
-        {RECORD_TABS.map((rt) => (
+        {tabs.map((rt) => (
           <button
             key={rt.key}
             onClick={() => { setType(rt.key); setPage(0); }}

@@ -4174,7 +4174,8 @@ export function adminGetDonationStats() {
 // ── Super Admin — full DB control ───────────────────────────────────────────────
 
 export type SuperAdminEntity =
-  | "users" | "campaigns" | "donations" | "item-requests" | "item-listings" | "matches";
+  | "users" | "campaigns" | "donations" | "item-requests" | "item-listings" | "matches"
+  | "ngo-applications" | "ngo-profiles" | "ngo-drives" | "ngo-drive-offers" | "ngo-activities" | "ngo-profile-changes";
 
 export type SuperAdminRow = Record<string, unknown>;
 
@@ -4619,7 +4620,8 @@ export type SaUserProfile = {
   panPhotoOnFile?: boolean;
 };
 
-export type SaRecordType = "REQUEST" | "LISTING" | "OFFER" | "OFFER_RECEIVED" | "MATCH";
+export type SaRecordType = "REQUEST" | "LISTING" | "OFFER" | "OFFER_RECEIVED" | "MATCH"
+  | "NGO_DRIVE" | "NGO_ACTIVITY" | "NGO_PROFILE_CHANGE" | "NGO_DRIVE_OFFER";
 
 export type SaRecordSummary = {
   type: string;
@@ -8760,4 +8762,53 @@ export function superAdminAddSignupBlock(body: { pattern: string; reason?: strin
 
 export function superAdminRemoveSignupBlock(id: number) {
   return request<void>(`/api/v1/super-admin/signup-blocks/${id}`, { method: "DELETE" });
+}
+
+
+// ── NGO registration progress (admin + super admin) ──────────────────────────
+
+/** Where an NGO account is: signed up, on a wizard step, or its application status. */
+export type NgoRegistrationStage =
+  | "REGISTERED" | "IN_WIZARD" | "PENDING_VERIFICATION" | "UNDER_REVIEW"
+  | "NEEDS_INFORMATION" | "APPROVED" | "REJECTED";
+
+export type NgoRegistrationRow = {
+  id: number;
+  userId: number;
+  organizationName: string | null;
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+  city: string | null;
+  active: boolean | null;
+  stage: NgoRegistrationStage;
+  /** Ready-to-show text, e.g. "Step 3/6 – Representative" or "Under review". */
+  progress: string;
+  /** Wizard step 1–6 while in the wizard (or fixing a NEEDS_INFORMATION application). */
+  step: number | null;
+  stepKey: string | null;
+  applicationId: string | null;
+  applicationRowId: number | null;
+  signedUpAt: string | null;
+  submittedAt: string | null;
+  lastActivityAt: string | null;
+};
+
+export type NgoRegistrationList = {
+  rows: NgoRegistrationRow[];
+  counts: Record<NgoRegistrationStage, number>;
+  steps: Record<string, string>;
+};
+
+/** `scope` picks the console: "admin" (/api/v1/admin) or "super-admin". Same data. */
+export function getNgoRegistrations(scope: "admin" | "super-admin", stage?: string, q?: string) {
+  const qs = new URLSearchParams();
+  if (stage) qs.set("stage", stage);
+  if (q) qs.set("q", q);
+  const tail = qs.toString() ? `?${qs}` : "";
+  return request<NgoRegistrationList>(`/api/v1/${scope}/ngo-registrations${tail}`);
+}
+
+export function getNgoRegistration(scope: "admin" | "super-admin", userId: number) {
+  return request<NgoRegistrationRow>(`/api/v1/${scope}/ngo-registrations/${userId}`);
 }
