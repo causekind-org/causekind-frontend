@@ -86,25 +86,25 @@ export function FrCampaignDetail({ t, id, onBack, onOpenApplication }: {
     <div className="flex flex-col gap-4">
       <BackLink t={t} onBack={onBack} />
       {d.deletedAt && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-2 text-xs text-red-900">
           <span><b>Deleted</b> by {d.deletedBy ?? "—"} on {dateTime(d.deletedAt)}. Hidden from the donee, the public and the review queues; donations and receipts are kept.</span>
           <button type="button" onClick={() => setPending({ kind: "restore" })} className="min-h-9 rounded-lg border border-red-300 bg-white px-3 text-[13px] font-semibold">Restore</button>
         </div>
       )}
-      {notice && <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">{notice}</p>}
+      {notice && <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-1.5 text-xs text-emerald-900">{notice}</p>}
 
-      <header className="flex flex-wrap items-center gap-5">
+      <header className="flex flex-wrap items-center gap-4">
         <div className="flex h-20 w-[120px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stone-200/70 text-xs text-stone-500">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {c.coverUrl ? <img src={c.coverUrl} alt={c.coverAltText ?? ""} className="h-full w-full object-cover" /> : "No cover"}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className={`text-2xl font-extrabold ${t.heading}`}>{c.title || "Untitled"}</h2>
+            <h2 className={`text-xl font-extrabold ${t.heading}`}>{c.title || "Untitled"}</h2>
             <CampaignStatusPill status={c.status} />
             <Pill tone={d.hidden ? "danger" : "muted"}>{d.hidden ? "Hidden" : "Visible"}</Pill>
           </div>
-          <div className={`mt-1 text-sm ${t.muted}`}>
+          <div className={`mt-1 text-xs ${t.muted}`}>
             #{c.id} · by {d.doneeName ?? "—"}
             {d.applicationId != null && <> · application <button type="button" onClick={() => onOpenApplication(d.applicationId!)} className="font-semibold underline" style={{ color: t.accent }}>#{d.applicationId}</button></>}
           </div>
@@ -123,7 +123,7 @@ export function FrCampaignDetail({ t, id, onBack, onOpenApplication }: {
         ))}
       </nav>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
           {sub === "details" && (
             <EditForm t={t} form={form} setForm={setForm} dirty={changes.length > 0}
@@ -145,7 +145,7 @@ export function FrCampaignDetail({ t, id, onBack, onOpenApplication }: {
             <label className={`flex flex-col gap-1.5 text-[13px] font-medium ${t.text}`}>Status
               <select value={STATUS_CHOICES.some((s) => s.value === c.status) ? c.status : ""}
                 onChange={(e) => e.target.value && e.target.value !== c.status && setPending({ kind: "status", to: e.target.value as CampaignFlowStatus })}
-                className={`min-h-10 rounded-xl border px-3 text-sm ${t.input}`}>
+                className={`min-h-10 rounded-xl border px-3 text-xs ${t.input}`}>
                 {!STATUS_CHOICES.some((s) => s.value === c.status) && <option value="">{c.status.replaceAll("_", " ").toLowerCase()}</option>}
                 {STATUS_CHOICES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
@@ -171,7 +171,7 @@ export function FrCampaignDetail({ t, id, onBack, onOpenApplication }: {
               : <ActionButton t={t} danger onClick={() => setPending({ kind: "delete" })}>Delete fundraiser</ActionButton>}
           </Card>
 
-          <Card t={t} className="flex flex-col gap-2 p-[18px] text-sm">
+          <Card t={t} className="flex flex-col gap-2 p-[18px] text-xs">
             <h3 className={`mb-1 text-[15px] font-bold ${t.heading}`}>Money (read-only)</h3>
             <div className="flex justify-between"><span className={t.muted}>Gross raised</span><b className={t.heading}>{inr(d.money.gross)}</b></div>
             <div className="flex justify-between"><span className={t.muted}>Platform fee{d.money.gross > 0 ? ` (${Math.round((d.money.fees / d.money.gross) * 1000) / 10}%)` : ""}</span><b className={t.heading}>{inr(d.money.fees)}</b></div>
@@ -227,7 +227,7 @@ export function FrCampaignDetail({ t, id, onBack, onOpenApplication }: {
       {pending?.kind === "delete" && (
         <ConfirmDialog t={t} title={`Delete ${c.title || "this fundraiser"}`} danger confirmLabel="Delete" defaultNotify={false}
           changes={[{ field: "Visibility", before: "Visible to the donee and public", after: "Deleted (hidden everywhere)" }]}
-          extra={<p className={`text-sm ${t.muted}`}>The donee, the public and the review queues will no longer see it. Donations, receipts and the audit trail are kept, and you can restore it from the Deleted filter.</p>}
+          extra={<p className={`text-xs ${t.muted}`}>The donee, the public and the review queues will no longer see it. Donations, receipts and the audit trail are kept, and you can restore it from the Deleted filter.</p>}
           onCancel={() => setPending(null)}
           onConfirm={async (r) => { await superAdminFundraising.deleteCampaign(id, { reason: r.reason, details: r.details, notifyUser: r.notifyPrimary }); done("Fundraiser deleted."); }} />
       )}
@@ -279,7 +279,7 @@ function MiniStat({ t, label, value, sub }: { t: SaTheme; label: string; value: 
   return (
     <Card t={t} className="p-3">
       <div className={`text-[11px] font-semibold uppercase tracking-wider ${t.muted}`}>{label}</div>
-      <div className={`truncate text-lg font-extrabold ${t.heading}`}>{value}</div>
+      <div className={`truncate text-base font-extrabold ${t.heading}`}>{value}</div>
       <div className={`text-xs ${t.muted}`}>{sub}</div>
     </Card>
   );
@@ -287,7 +287,7 @@ function MiniStat({ t, label, value, sub }: { t: SaTheme; label: string; value: 
 
 function Toggle({ t, label, checked, onChange }: { t: SaTheme; label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className={`flex min-h-9 items-center justify-between gap-3 text-sm ${t.text}`}>
+    <label className={`flex min-h-9 items-center justify-between gap-3 text-xs ${t.text}`}>
       {label}
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4" />
     </label>
@@ -297,7 +297,7 @@ function Toggle({ t, label, checked, onChange }: { t: SaTheme; label: string; ch
 function ActionButton({ t, children, onClick, danger = false, disabled = false }: { t: SaTheme; children: ReactNode; onClick: () => void; danger?: boolean; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className={`min-h-10 rounded-xl border px-3.5 text-left text-sm disabled:opacity-40 ${danger ? "border-red-300 text-red-700 hover:bg-red-50" : t.btn}`}>
+      className={`min-h-10 rounded-xl border px-3.5 text-left text-xs disabled:opacity-40 ${danger ? "border-red-300 text-red-700 hover:bg-red-50" : t.btn}`}>
       {children}
     </button>
   );
@@ -317,7 +317,7 @@ function EditForm({ t, form, setForm, dirty, onDiscard, onSave }: {
   return (
     <Card t={t} className="flex flex-col gap-[18px] p-[22px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className={`text-base font-bold ${t.heading}`}>Campaign page</h3>
+        <h3 className={`text-sm font-bold ${t.heading}`}>Campaign page</h3>
         <span className={`text-[13px] ${t.muted}`}>Changes go live on save · audit-logged</span>
       </div>
       <Field t={t} label="Title"><input value={form.title} maxLength={120} onChange={(e) => set("title", e.target.value)} className={input} /></Field>
@@ -331,7 +331,7 @@ function EditForm({ t, form, setForm, dirty, onDiscard, onSave }: {
         <Field t={t} label="City"><input value={form.city} maxLength={100} onChange={(e) => set("city", e.target.value)} className={input} /></Field>
         <Field t={t} label="State"><input value={form.state} maxLength={100} onChange={(e) => set("state", e.target.value)} className={input} /></Field>
       </div>
-      <Field t={t} label="Story"><textarea rows={7} value={form.story} maxLength={5000} onChange={(e) => set("story", e.target.value)} className={`rounded-xl border px-3 py-2.5 text-sm ${t.input}`} /></Field>
+      <Field t={t} label="Story"><textarea rows={7} value={form.story} maxLength={5000} onChange={(e) => set("story", e.target.value)} className={`rounded-xl border px-3 py-1.5 text-xs ${t.input}`} /></Field>
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <Field t={t} label="Target amount (₹)"><input inputMode="decimal" value={form.target} onChange={(e) => set("target", e.target.value.replace(/[^\d.]/g, ""))} className={input} /></Field>
         <Field t={t} label="End date"><input type="date" value={form.endDate} onChange={(e) => set("endDate", e.target.value)} className={input} /></Field>
@@ -341,20 +341,20 @@ function EditForm({ t, form, setForm, dirty, onDiscard, onSave }: {
         <div className={`overflow-hidden rounded-xl border ${t.cardFlat}`}>
           {form.costs.map((x, i) => (
             <div key={i} className={`grid grid-cols-[1fr_150px_40px] items-center gap-2 border-b px-3 py-2 ${t.cardFlat}`}>
-              <input aria-label={`Cost item ${i + 1}`} value={x.expense} onChange={(e) => set("costs", form.costs.map((y, j) => (j === i ? { ...y, expense: e.target.value } : y)))} className={`min-h-9 rounded-lg border px-2 text-sm ${t.input}`} />
-              <input aria-label={`Amount for cost item ${i + 1}`} inputMode="decimal" value={x.amount ?? ""} onChange={(e) => set("costs", form.costs.map((y, j) => (j === i ? { ...y, amount: e.target.value === "" ? null : Number(e.target.value.replace(/[^\d.]/g, "")) } : y)))} className={`min-h-9 rounded-lg border px-2 text-sm ${t.input}`} />
+              <input aria-label={`Cost item ${i + 1}`} value={x.expense} onChange={(e) => set("costs", form.costs.map((y, j) => (j === i ? { ...y, expense: e.target.value } : y)))} className={`min-h-9 rounded-lg border px-2 text-xs ${t.input}`} />
+              <input aria-label={`Amount for cost item ${i + 1}`} inputMode="decimal" value={x.amount ?? ""} onChange={(e) => set("costs", form.costs.map((y, j) => (j === i ? { ...y, amount: e.target.value === "" ? null : Number(e.target.value.replace(/[^\d.]/g, "")) } : y)))} className={`min-h-9 rounded-lg border px-2 text-xs ${t.input}`} />
               <button type="button" aria-label={`Remove cost item ${i + 1}`} onClick={() => set("costs", form.costs.filter((_, j) => j !== i))} className={`flex h-9 w-9 items-center justify-center rounded-lg ${t.muted}`}><X className="h-4 w-4" /></button>
             </div>
           ))}
-          <button type="button" onClick={() => set("costs", [...form.costs, { expense: "", amount: null }])} className="flex w-full items-center justify-center gap-1.5 py-2.5 text-[13px] font-medium" style={{ color: t.accent }}>
+          <button type="button" onClick={() => set("costs", [...form.costs, { expense: "", amount: null }])} className="flex w-full items-center justify-center gap-1.5 py-1.5 text-[13px] font-medium" style={{ color: t.accent }}>
             <Plus className="h-4 w-4" />Add cost item
           </button>
         </div>
       </div>
       <p className={`text-xs ${t.dim}`}>Cover and photos are changed by the organiser from their workspace.</p>
       <div className={`flex justify-end gap-2.5 border-t pt-4 ${t.cardFlat}`}>
-        <button type="button" onClick={onDiscard} disabled={!dirty} className={`min-h-10 rounded-xl border px-4 text-sm ${t.btn}`}>Discard</button>
-        <button type="button" onClick={onSave} disabled={!dirty || !valid} className={`min-h-10 rounded-xl border px-5 text-sm font-semibold disabled:opacity-50 ${t.btnAccent}`}>Save changes…</button>
+        <button type="button" onClick={onDiscard} disabled={!dirty} className={`min-h-10 rounded-xl border px-4 text-xs ${t.btn}`}>Discard</button>
+        <button type="button" onClick={onSave} disabled={!dirty || !valid} className={`min-h-10 rounded-xl border px-5 text-xs font-semibold disabled:opacity-50 ${t.btnAccent}`}>Save changes…</button>
       </div>
     </Card>
   );
@@ -368,19 +368,19 @@ function DonationsTab({ t, id }: { t: SaTheme; id: number }) {
   if (!r) return <Spinner t={t} />;
   return (
     <Card t={t} className="overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3">
-        <span className={`text-sm ${t.text}`}>{r.summary.confirmedCount} confirmed · {inr(r.summary.gross)} gross · {inr(r.summary.netToTransfer)} net</span>
+      <div className="flex items-center justify-between px-4 py-2">
+        <span className={`text-xs ${t.text}`}>{r.summary.confirmedCount} confirmed · {inr(r.summary.gross)} gross · {inr(r.summary.netToTransfer)} net</span>
         <button type="button" onClick={() => void fundraisingDonors.downloadCsv(id)} className={`min-h-9 rounded-lg border px-3 text-[13px] ${t.btn}`}>Export CSV</button>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[700px] text-sm">
-          <thead><tr className={`border-y text-left text-xs uppercase tracking-wider ${t.tableHead} ${t.muted}`}><th className="px-3.5 py-2.5">Date</th><th className="px-3.5 py-2.5">Donor</th><th className="px-3.5 py-2.5">Amount</th><th className="px-3.5 py-2.5">Fee</th><th className="px-3.5 py-2.5">Net</th><th className="px-3.5 py-2.5">Status</th></tr></thead>
+        <table className="w-full min-w-[700px] text-xs">
+          <thead><tr className={`border-y text-left text-xs uppercase tracking-wider ${t.tableHead} ${t.muted}`}><th className="px-3.5 py-1.5">Date</th><th className="px-3.5 py-1.5">Donor</th><th className="px-3.5 py-1.5">Amount</th><th className="px-3.5 py-1.5">Fee</th><th className="px-3.5 py-1.5">Net</th><th className="px-3.5 py-1.5">Status</th></tr></thead>
           <tbody className={`divide-y ${t.divide}`}>
             {r.rows.length === 0 && <tr><td colSpan={6} className={`px-4 py-8 text-center ${t.muted}`}>No donations yet.</td></tr>}
             {r.rows.map((x) => (
-              <tr key={x.id}><td className={`px-3.5 py-2.5 ${t.text}`}>{dateTime(x.at)}</td><td className={`px-3.5 py-2.5 ${t.text}`}>{x.anonymous ? "Anonymous" : x.name ?? "—"}<div className={`text-xs ${t.muted}`}>{x.email}</div></td>
-                <td className={`px-3.5 py-2.5 font-semibold ${t.heading}`}>{inr(x.amount)}</td><td className={`px-3.5 py-2.5 ${t.text}`}>{inr(x.fee)}</td><td className={`px-3.5 py-2.5 ${t.text}`}>{inr(x.net)}</td>
-                <td className="px-3.5 py-2.5"><Pill tone={x.status === "COMPLETED" ? "ok" : x.status === "FAILED" ? "danger" : "warn"}>{x.status === "COMPLETED" ? "Success" : x.status === "FAILED" ? "Failed" : "Pending"}</Pill></td></tr>
+              <tr key={x.id}><td className={`px-3.5 py-1.5 ${t.text}`}>{dateTime(x.at)}</td><td className={`px-3.5 py-1.5 ${t.text}`}>{x.anonymous ? "Anonymous" : x.name ?? "—"}<div className={`text-xs ${t.muted}`}>{x.email}</div></td>
+                <td className={`px-3.5 py-1.5 font-semibold ${t.heading}`}>{inr(x.amount)}</td><td className={`px-3.5 py-1.5 ${t.text}`}>{inr(x.fee)}</td><td className={`px-3.5 py-1.5 ${t.text}`}>{inr(x.net)}</td>
+                <td className="px-3.5 py-1.5"><Pill tone={x.status === "COMPLETED" ? "ok" : x.status === "FAILED" ? "danger" : "warn"}>{x.status === "COMPLETED" ? "Success" : x.status === "FAILED" ? "Failed" : "Pending"}</Pill></td></tr>
             ))}
           </tbody>
         </table>
@@ -394,10 +394,10 @@ const KIND_LABEL: Record<string, string> = { UPDATE: "Update", REVISION: "Page c
 function ReviewList({ t, rows, empty }: { t: SaTheme; rows: ReviewItemRow[]; empty: string }) {
   return (
     <Card t={t} className="overflow-hidden">
-      {rows.length === 0 ? <p className={`px-4 py-8 text-center text-sm ${t.muted}`}>{empty}</p> : (
+      {rows.length === 0 ? <p className={`px-4 py-8 text-center text-xs ${t.muted}`}>{empty}</p> : (
         <ul className={`divide-y ${t.divide}`}>
           {rows.map((r) => (
-            <li key={`${r.kind}-${r.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-sm">
+            <li key={`${r.kind}-${r.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-xs">
               <span className={t.text}><Pill tone={r.kind === "CLOSURE" ? "warn" : r.kind === "OUTCOME" ? "ok" : "info"}>{KIND_LABEL[r.kind] ?? r.kind}</Pill> <span className="ml-2">Submitted {dateTime(r.submittedAt)}{r.material ? " · material change" : ""}</span></span>
               <a href="/admin/fundraising/review" className={`min-h-9 rounded-lg border px-3 py-1.5 text-[13px] ${t.btn}`}>Review</a>
             </li>
@@ -409,12 +409,12 @@ function ReviewList({ t, rows, empty }: { t: SaTheme; rows: ReviewItemRow[]; emp
 }
 
 function ReportsTab({ t, rc }: { t: SaTheme; rc: ReportCase | null }) {
-  if (!rc || rc.reports.length === 0) return <Card t={t}><p className={`px-4 py-8 text-center text-sm ${t.muted}`}>No donor reports for this fundraiser.</p></Card>;
+  if (!rc || rc.reports.length === 0) return <Card t={t}><p className={`px-4 py-8 text-center text-xs ${t.muted}`}>No donor reports for this fundraiser.</p></Card>;
   return (
     <Card t={t} className="overflow-hidden">
       <ul className={`divide-y ${t.divide}`}>
         {rc.reports.map((r) => (
-          <li key={r.id} className="px-4 py-3.5 text-sm">
+          <li key={r.id} className="px-4 py-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <b className={t.heading}>{r.reason.replaceAll("_", " ").toLowerCase()} · {r.reference}</b>
               <Pill tone={r.status === "RECEIVED" || r.status === "UNDER_INVESTIGATION" ? "danger" : "muted"}>{r.status.replaceAll("_", " ").toLowerCase()}</Pill>
@@ -424,19 +424,19 @@ function ReportsTab({ t, rc }: { t: SaTheme; rc: ReportCase | null }) {
           </li>
         ))}
       </ul>
-      <div className="px-4 py-3"><a href={`/admin/fundraising/reports/${rc.campaignId}`} className="text-[13px] font-semibold" style={{ color: t.accent }}>Open the full report case →</a></div>
+      <div className="px-4 py-2"><a href={`/admin/fundraising/reports/${rc.campaignId}`} className="text-[13px] font-semibold" style={{ color: t.accent }}>Open the full report case →</a></div>
     </Card>
   );
 }
 
 function QuestionsTab({ t, rc }: { t: SaTheme; rc: ReportCase | null }) {
   const qs = rc?.inquiries.flatMap((i) => i.questions.map((q) => ({ ...q, inquiry: i }))) ?? [];
-  if (qs.length === 0) return <Card t={t}><p className={`px-4 py-8 text-center text-sm ${t.muted}`}>No questions have been asked of this organiser.</p></Card>;
+  if (qs.length === 0) return <Card t={t}><p className={`px-4 py-8 text-center text-xs ${t.muted}`}>No questions have been asked of this organiser.</p></Card>;
   return (
     <Card t={t} className="overflow-hidden">
       <ul className={`divide-y ${t.divide}`}>
         {qs.map((q) => (
-          <li key={q.id} className="px-4 py-3.5 text-sm">
+          <li key={q.id} className="px-4 py-3.5 text-xs">
             <b className={t.heading}>{q.question}</b>
             <p className={`mt-1 ${q.answer ? t.text : t.muted}`}>{q.answer ?? `Waiting for the organiser's answer${q.inquiry.deadline ? ` · due ${shortDate(q.inquiry.deadline)}` : ""}`}</p>
           </li>
@@ -447,12 +447,12 @@ function QuestionsTab({ t, rc }: { t: SaTheme; rc: ReportCase | null }) {
 }
 
 function ActivityTab({ t, d }: { t: SaTheme; d: SaFrCampaignDetail }) {
-  if (d.activity.length === 0) return <Card t={t}><p className={`px-4 py-8 text-center text-sm ${t.muted}`}>No admin activity on this fundraiser yet.</p></Card>;
+  if (d.activity.length === 0) return <Card t={t}><p className={`px-4 py-8 text-center text-xs ${t.muted}`}>No admin activity on this fundraiser yet.</p></Card>;
   return (
     <Card t={t} className="overflow-hidden">
       <ul className={`divide-y ${t.divide}`}>
         {d.activity.map((a) => (
-          <li key={a.id} className="px-4 py-3 text-sm">
+          <li key={a.id} className="px-4 py-2 text-xs">
             <span className={t.text}><b>{a.actorEmail ?? "System"}</b> · {a.action.replaceAll("_", " ").toLowerCase()}</span>
             {a.detail && <p className={`mt-0.5 ${t.text}`}>{a.detail}</p>}
             <div className={`text-xs ${t.muted}`}>{a.reason ? `Reason: ${a.reason} · ` : ""}{dateTime(a.at)}</div>
@@ -469,7 +469,7 @@ function ExtendDialog({ t, d, onCancel, onDone }: { t: SaTheme; d: SaFrCampaignD
   return (
     <ConfirmDialog t={t} title="Extend end date" changes={date && date !== current ? [{ field: "End date", before: current, after: date }] : []}
       extra={<label className={`flex flex-col gap-1.5 text-[13px] font-medium ${t.text}`}>New end date
-        <input type="date" value={date} min={current || undefined} onChange={(e) => setDate(e.target.value)} className={`min-h-11 rounded-xl border px-3 text-sm ${t.input}`} /></label>}
+        <input type="date" value={date} min={current || undefined} onChange={(e) => setDate(e.target.value)} className={`min-h-11 rounded-xl border px-3 text-xs ${t.input}`} /></label>}
       onCancel={onCancel}
       onConfirm={async (r) => {
         if (!date || date === current) throw new Error("Pick a new end date.");
@@ -486,14 +486,14 @@ function MessageDialog({ t, id, onCancel, onDone }: { t: SaTheme; id: number; on
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <div className={`absolute inset-0 ${t.overlay}`} aria-hidden="true" onClick={busy ? undefined : onCancel} />
-      <div role="dialog" aria-modal="true" aria-labelledby="fr-msg-title" className={`relative flex w-full max-w-[520px] flex-col gap-4 rounded-[20px] border p-6 shadow-2xl ${t.surface}`}>
-        <h2 id="fr-msg-title" className={`text-xl font-extrabold ${t.heading}`}>Message the donee</h2>
-        <p className={`text-sm ${t.muted}`}>Sent as an in-app notification from the CauseKind team, and recorded in the audit log.</p>
-        <textarea rows={5} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} aria-label="Message" className={`rounded-xl border px-3 py-2.5 text-sm ${t.input}`} />
+      <div role="dialog" aria-modal="true" aria-labelledby="fr-msg-title" className={`relative flex w-full max-w-[520px] flex-col gap-4 rounded-[20px] border p-4 shadow-2xl ${t.surface}`}>
+        <h2 id="fr-msg-title" className={`text-lg font-extrabold ${t.heading}`}>Message the donee</h2>
+        <p className={`text-xs ${t.muted}`}>Sent as an in-app notification from the CauseKind team, and recorded in the audit log.</p>
+        <textarea rows={5} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} aria-label="Message" className={`rounded-xl border px-3 py-1.5 text-xs ${t.input}`} />
         {error && <ErrorLine message={error} />}
         <div className="flex justify-end gap-2.5">
-          <button type="button" onClick={onCancel} disabled={busy} className={`min-h-11 rounded-xl border px-4 text-sm ${t.btn}`}>Cancel</button>
-          <button type="button" disabled={!text.trim() || busy} className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-5 text-sm font-semibold disabled:opacity-50 ${t.btnAccent}`}
+          <button type="button" onClick={onCancel} disabled={busy} className={`min-h-11 rounded-xl border px-4 text-xs ${t.btn}`}>Cancel</button>
+          <button type="button" disabled={!text.trim() || busy} className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-5 text-xs font-semibold disabled:opacity-50 ${t.btnAccent}`}
             onClick={async () => {
               setBusy(true); setError(null);
               try { await superAdminFundraising.message(id, text.trim()); onDone(); }

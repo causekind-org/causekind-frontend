@@ -22,7 +22,10 @@ export function StaffShell({
   topbarStart,
   topbarEnd,
   children,
+  compact = false,
 }: {
+  /** Tighter sidebar, topbar, workspace and page titles (Super Admin). */
+  compact?: boolean;
   /** "Admin" or "Super Admin" — shown under the CauseKind wordmark. */
   consoleLabel: string;
   nav: ReactNode;
@@ -58,15 +61,15 @@ export function StaffShell({
   );
 
   return (
-    <div className="ck-staff">
+    <div className={compact ? "ck-staff ck-staff-compact" : "ck-staff"}>
       <aside className="ck-staff-aside hidden lg:flex" aria-label={`${consoleLabel} navigation`}>
         <div className="shrink-0 px-4 pb-3 pt-4">{brand}</div>
         <nav className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3">{nav}</nav>
         {footer}
       </aside>
 
-      <div className="flex min-h-screen min-w-0 flex-col gap-5 p-3 sm:p-4 lg:py-6 lg:pr-6 lg:pl-[calc(var(--st-sidebar-w)+48px)]">
-        <header className="ck-staff-topbar sticky top-3 z-20 lg:top-6">
+      <div className={`flex min-h-screen min-w-0 flex-col p-3 sm:p-4 ${compact ? "gap-3 lg:py-4 lg:pr-4 lg:pl-[calc(var(--st-sidebar-w)+32px)]" : "gap-5 lg:py-6 lg:pr-6 lg:pl-[calc(var(--st-sidebar-w)+48px)]"}`}>
+        <header className={`ck-staff-topbar sticky top-3 z-20 ${compact ? "lg:top-4" : "lg:top-6"}`}>
           <button type="button" className="ck-staff-icon-btn lg:hidden" aria-label="Open navigation" onClick={() => setDrawerOpen(true)}>
             <Menu className="size-4.5" aria-hidden />
           </button>

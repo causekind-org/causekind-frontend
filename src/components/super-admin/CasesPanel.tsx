@@ -135,10 +135,10 @@ function CaseQueue({
       ) : failed ? (
         <SaLoadError what="the case queue" onRetry={() => setReloadKey((k) => k + 1)} />
       ) : !data || data.items.length === 0 ? (
-        <p className={`py-10 text-center text-sm ${t.muted}`}>No cases match these filters.</p>
+        <p className={`py-10 text-center text-xs ${t.muted}`}>No cases match these filters.</p>
       ) : (
         <div className={`overflow-x-auto rounded-xl border ${t.cardFlat}`}>
-          <table className="w-full text-sm">
+          <table className="w-full text-xs">
             <thead className={`border-b ${t.tableHead}`}>
               <tr>
                 <th className={th}>Case</th>
@@ -231,7 +231,7 @@ function CaseWorkspace({
     return (
       <div className="space-y-4">
         <BackButton t={t} onBack={onBack} />
-        <p className={`py-10 text-center text-sm ${t.muted}`}>Case not found.</p>
+        <p className={`py-10 text-center text-xs ${t.muted}`}>Case not found.</p>
       </div>
     );
   }
@@ -246,7 +246,7 @@ function CaseWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className={`font-mono text-xs ${t.muted}`}>{s.caseNumber}</p>
-            <h2 className={`text-lg font-bold ${t.heading}`}>{s.subject}</h2>
+            <h2 className={`text-base font-bold ${t.heading}`}>{s.subject}</h2>
             <p className={`mt-0.5 text-xs ${t.muted}`}>
               {s.category.replace(/_/g, " ")}
               {s.subjectUserName && ` · about ${s.subjectUserName}`}
@@ -262,7 +262,7 @@ function CaseWorkspace({
           </div>
         </div>
 
-        {data.description && <p className={`mt-3 text-sm ${t.text}`}>{data.description}</p>}
+        {data.description && <p className={`mt-3 text-xs ${t.text}`}>{data.description}</p>}
 
         <div className={`mt-3 flex flex-wrap gap-4 border-t pt-3 text-xs ${t.cardFlat} ${t.muted}`}>
           <span>Due {s.dueAt ? serverDate(s.dueAt).toLocaleString() : "—"}</span>
@@ -331,7 +331,7 @@ function CaseWorkspace({
       {/* Information requests */}
       <section className={`rounded-xl border p-4 ${t.card}`}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 className={`text-sm font-bold ${t.heading}`}>Information requested</h3>
+          <h3 className={`text-xs font-bold ${t.heading}`}>Information requested</h3>
           {!asking && (
             <button
               disabled={busy || s.subjectUserId == null}
@@ -387,7 +387,7 @@ function CaseWorkspace({
             {data.informationRequests.map((r) => (
               <li key={r.id} className={`rounded-lg border p-3 ${t.cardFlat}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className={`text-sm ${t.text}`}>{r.instructions}</p>
+                  <p className={`text-xs ${t.text}`}>{r.instructions}</p>
                   <Pill t={t} tone={r.overdue ? "danger" : "plain"}>{r.status.replace(/_/g, " ")}</Pill>
                 </div>
                 <ul className="mt-2 space-y-1">
@@ -427,7 +427,7 @@ function CaseWorkspace({
       {/* Linked records */}
       {data.links.length > 0 && (
         <section className={`rounded-xl border p-4 ${t.card}`}>
-          <h3 className={`mb-2 text-sm font-bold ${t.heading}`}>Linked records</h3>
+          <h3 className={`mb-2 text-xs font-bold ${t.heading}`}>Linked records</h3>
           <div className="flex flex-wrap gap-1.5">
             {data.links.map((l) => (
               <span key={l.id} className={`rounded-full border px-2.5 py-1 text-[11px] ${t.badge}`}
@@ -441,13 +441,13 @@ function CaseWorkspace({
 
       {/* Message composer */}
       <section className={`rounded-xl border p-4 ${t.card}`}>
-        <h3 className={`mb-2 text-sm font-bold ${t.heading}`}>Add to the case</h3>
+        <h3 className={`mb-2 text-xs font-bold ${t.heading}`}>Add to the case</h3>
         <textarea
           rows={3}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Write a note or a reply…"
-          className={`w-full rounded-lg border p-2.5 text-sm ${t.input} ${t.placeholder}`}
+          className={`w-full rounded-lg border p-2.5 text-xs ${t.input} ${t.placeholder}`}
         />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {/* Two explicit buttons rather than a toggle with a default. The
@@ -479,13 +479,13 @@ function CaseWorkspace({
 
       {/* Timeline */}
       <section className="space-y-2">
-        <h3 className={`text-sm font-bold ${t.heading}`}>History</h3>
+        <h3 className={`text-xs font-bold ${t.heading}`}>History</h3>
         <ol className="space-y-2">
           {data.events.map((e) => (
             <li key={e.id}
                 className={`rounded-xl border p-3 ${e.visibility === "USER" ? t.accentPanel : t.card}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className={`text-sm font-semibold ${t.heading}`}>
+                <p className={`text-xs font-semibold ${t.heading}`}>
                   {e.eventType.replace(/_/g, " ").toLowerCase()}
                   {e.previousValue && e.newValue && (
                     <span className={`font-normal ${t.muted}`}> · {e.previousValue} → {e.newValue}</span>
@@ -577,7 +577,7 @@ function RequestInformationForm({
         value={instructions}
         onChange={(e) => setInstructions(e.target.value)}
         placeholder="What do you need, and why? The user reads this."
-        className={`w-full rounded-lg border p-2.5 text-sm ${t.input} ${t.placeholder}`}
+        className={`w-full rounded-lg border p-2.5 text-xs ${t.input} ${t.placeholder}`}
       />
 
       <p className={`mb-1 mt-3 text-[11px] font-semibold uppercase tracking-wide ${t.dim}`}>

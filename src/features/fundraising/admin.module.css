@@ -34,6 +34,10 @@
 .table { width: 100%; border-collapse: collapse; }
 .table th { text-align: left; font-size: 12px; font-weight: 700; color: #6b5d52; text-transform: uppercase; letter-spacing: .05em; padding: 10px 14px; border-bottom: 1px solid #e4ddd5; background: #faf8f5; }
 .table td { padding: 14px; border-bottom: 1px solid #efe9e2; vertical-align: top; }
+/* List tables scroll inside their own screen-sized box with a fixed header,
+   so the scrollbars stay in view (same as the Super Admin EntityTable). */
+.tableScroll { overflow: auto; max-height: calc(100dvh - 16rem); min-height: 14rem; }
+.tableScroll .table th { position: sticky; top: 0; z-index: 1; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .pane { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
 .skel { height: 12px; border-radius: 6px; background: #ece5dd; }

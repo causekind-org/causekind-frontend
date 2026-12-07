@@ -19,7 +19,7 @@ const num = (n: number | null | undefined) => (n == null ? "n/a" : n.toLocaleStr
 const dt = (s: string | null | undefined) => (s ? new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
 
 function Failed({ msg, retry }: { msg: string; retry: () => void }) {
-  return <p role="alert" className="text-sm text-red-500">Couldn&apos;t load: {msg} <button type="button" className="underline" onClick={retry}>Try again</button></p>;
+  return <p role="alert" className="text-xs text-red-500">Couldn&apos;t load: {msg} <button type="button" className="underline" onClick={retry}>Try again</button></p>;
 }
 
 /** Small stacked-free bar chart: one row per day, bars scaled to the busiest day. */
@@ -58,7 +58,7 @@ export function OverviewV2({ isDark, onGo }: { isDark: boolean; onGo: (view: str
   const card = (label: string, value: string, sub: string, go?: string) => (
     <button type="button" disabled={!go} onClick={() => go && onGo(go)} className={`rounded-xl border p-3 text-left ${t.cardFlat} ${go ? "hover:ring-1 hover:ring-sky-500/40" : ""}`}>
       <p className={`text-3xs font-black uppercase tracking-wider ${t.dim}`}>{label}</p>
-      <p className={`text-xl font-black tabular-nums ${t.heading}`}>{value}</p>
+      <p className={`text-lg font-black tabular-nums ${t.heading}`}>{value}</p>
       <p className={`text-3xs ${t.muted}`}>{sub}</p>
     </button>
   );
@@ -80,7 +80,7 @@ export function OverviewV2({ isDark, onGo }: { isDark: boolean; onGo: (view: str
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className={`rounded-2xl border p-4 ${t.card}`}>
-          <p className={`mb-2 text-sm font-bold ${t.heading}`}>Last 14 days</p>
+          <p className={`mb-2 text-xs font-bold ${t.heading}`}>Last 14 days</p>
           <DayBars isDark={isDark} days={o.days} series={[
             { key: "broadcast", label: "Campaign emails", color: "#2563eb" },
             { key: "sent", label: "1:1 sent", color: "#10b981" },
@@ -88,7 +88,7 @@ export function OverviewV2({ isDark, onGo }: { isDark: boolean; onGo: (view: str
           ]} />
         </div>
         <div className={`space-y-2 rounded-2xl border p-4 text-xs ${t.card}`}>
-          <p className={`text-sm font-bold ${t.heading}`}>Last 30 days</p>
+          <p className={`text-xs font-bold ${t.heading}`}>Last 30 days</p>
           {([["Sent (accepted by SES)", s.sent], ["Delivered", s.delivered], ["Opened (approx.)", s.opened], ["Clicked", s.clicked], ["Replied", s.replied], ["Bounced", s.bounced]] as [string, number | null][]).map(([l, n]) => (
             <p key={l} className={`flex justify-between ${t.text}`}><span>{l}</span><span className="tabular-nums">{num(n)} <span className={t.muted}>{l.startsWith("Sent") ? "" : pct(n, s.sent)}</span></span></p>
           ))}
@@ -96,7 +96,7 @@ export function OverviewV2({ isDark, onGo }: { isDark: boolean; onGo: (view: str
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <div className={`rounded-2xl border p-4 text-xs ${t.card}`}>
-          <p className={`mb-1 text-sm font-bold ${t.heading}`}>Quick actions</p>
+          <p className={`mb-1 text-xs font-bold ${t.heading}`}>Quick actions</p>
           <div className="flex flex-wrap gap-1.5">
             {[["New campaign", "campaigns"], ["Upload a list", "audiences"], ["New Mail ID", "mailids"], ["New automation", "automations"]].map(([l, v]) => (
               <button key={v} type="button" onClick={() => onGo(v)} className={`min-h-8 rounded-lg border px-2.5 font-semibold ${t.btn}`}>{l}</button>
@@ -105,11 +105,11 @@ export function OverviewV2({ isDark, onGo }: { isDark: boolean; onGo: (view: str
           <p className={`mt-2 ${t.muted}`}>{o.rules.active} of {o.rules.total} automations on · {o.mailIds.active} of {o.mailIds.total} Mail IDs active · receiving {o.setup.receivingConfigured ? "on" : "not set up"}</p>
         </div>
         <div className={`rounded-2xl border p-4 text-xs ${t.card}`}>
-          <p className={`mb-1 text-sm font-bold ${t.heading}`}>Scheduled</p>
+          <p className={`mb-1 text-xs font-bold ${t.heading}`}>Scheduled</p>
           {o.scheduled.length === 0 ? <p className={t.muted}>Nothing scheduled.</p> : o.scheduled.map((c) => <p key={c.id} className={t.text}>{dt(c.at)} · {c.name}</p>)}
         </div>
         <div className={`rounded-2xl border p-4 text-xs ${t.card}`}>
-          <p className={`mb-1 text-sm font-bold ${t.heading}`}>Needs attention</p>
+          <p className={`mb-1 text-xs font-bold ${t.heading}`}>Needs attention</p>
           {o.attention.length === 0 ? <p className="text-emerald-600">All clear.</p> : o.attention.map((a, i) => <p key={i} className="text-amber-700">• {a.text}</p>)}
         </div>
       </div>
@@ -147,7 +147,7 @@ export function ReportsView({ isDark, onOpenCampaign }: { isDark: boolean; onOpe
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Status" className={`rounded-xl border px-3 py-2 text-sm ${t.input}`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select aria-label="Status" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           {["SCHEDULED", "SENDING", "PAUSED", "SENT", "FAILED", "CANCELLED"].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
@@ -157,13 +157,13 @@ export function ReportsView({ isDark, onOpenCampaign }: { isDark: boolean; onOpe
       {T && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           {([["Campaigns", T.campaigns], ["Sent", T.sent], ["Delivered", T.delivered], ["Bounced", T.bounced], ["Opened ≈", T.opened], ["Clicked", T.clicked], ["Replied", T.replied]] as [string, number | null][]).map(([l, n]) => (
-            <div key={l} className={`rounded-xl border p-3 ${t.cardFlat}`}><p className={`text-3xs font-black uppercase tracking-wider ${t.dim}`}>{l}</p><p className={`text-lg font-black tabular-nums ${t.heading}`}>{num(n)}</p>
+            <div key={l} className={`rounded-xl border p-3 ${t.cardFlat}`}><p className={`text-3xs font-black uppercase tracking-wider ${t.dim}`}>{l}</p><p className={`text-base font-black tabular-nums ${t.heading}`}>{num(n)}</p>
               {l !== "Campaigns" && l !== "Sent" && <p className={`text-3xs ${t.muted}`}>{pct(n, T.sent)}</p>}</div>
           ))}
         </div>
       )}
       {error ? <Failed msg={error} retry={load} /> : !data ? <Loader2 className={`h-5 w-5 animate-spin ${t.muted}`} />
-        : rows.length === 0 ? <p className={`py-8 text-center text-sm ${t.muted}`}>No campaigns {status ? "with this status" : "sent yet"}.</p> : (
+        : rows.length === 0 ? <p className={`py-8 text-center text-xs ${t.muted}`}>No campaigns {status ? "with this status" : "sent yet"}.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[980px] text-left text-xs">
               <thead className={t.dim}><tr>
@@ -226,15 +226,15 @@ export function ActivityView({ isDark }: { isDark: boolean }) {
               className={`min-h-8 rounded-full border px-3 text-xs font-bold ${type === v ? t.chipActive : t.chipInactive}`}>{l}</button>
           ))}
         </div>
-        <select aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-sm ${t.input}`} value={mailbox ?? ""} onChange={(e) => setMailbox(e.target.value ? Number(e.target.value) : null)}>
+        <select aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={mailbox ?? ""} onChange={(e) => setMailbox(e.target.value ? Number(e.target.value) : null)}>
           <option value="">All senders</option>
           {boxes.map((b) => <option key={b.id} value={b.id}>{b.address}</option>)}
         </select>
         <input type="search" aria-label="Search activity" placeholder="Subject, address or campaign" value={q} onChange={(e) => setQ(e.target.value)}
-          className={`w-full max-w-xs rounded-xl border px-3 py-2 text-sm ${t.input}`} />
+          className={`w-full max-w-xs rounded-xl border px-3 py-2 text-xs ${t.input}`} />
       </div>
       {error ? <Failed msg={error} retry={load} /> : rows == null ? <Loader2 className={`h-5 w-5 animate-spin ${t.muted}`} />
-        : rows.length === 0 ? <p className={`py-8 text-center text-sm ${t.muted}`}>No mail activity yet.</p> : (
+        : rows.length === 0 ? <p className={`py-8 text-center text-xs ${t.muted}`}>No mail activity yet.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-xs">
               <thead className={t.dim}><tr>{["When (IST)", "Type", "Mail ID", "From → To", "Subject", "Status"].map((h) => <th key={h} className="px-2 py-1.5 font-black uppercase tracking-wider">{h}</th>)}</tr></thead>
@@ -296,17 +296,17 @@ export function SystemView({ isDark }: { isDark: boolean }) {
         <>
           <div className="grid grid-cols-3 gap-2">
             {([["Sent today", data.sentToday], ["Failed today", data.failedToday], ["Skipped (blocked)", data.skippedToday]] as [string, number][]).map(([l, n]) => (
-              <div key={l} className={`rounded-xl border p-3 ${t.cardFlat}`}><p className={`text-3xs font-black uppercase tracking-wider ${t.dim}`}>{l}</p><p className={`text-lg font-black tabular-nums ${l.startsWith("Failed") && n ? "text-red-500" : t.heading}`}>{n}</p></div>
+              <div key={l} className={`rounded-xl border p-3 ${t.cardFlat}`}><p className={`text-3xs font-black uppercase tracking-wider ${t.dim}`}>{l}</p><p className={`text-base font-black tabular-nums ${l.startsWith("Failed") && n ? "text-red-500" : t.heading}`}>{n}</p></div>
             ))}
           </div>
           <p className={`text-xs ${t.muted}`}>Queue: {data.queue} {data.loggingSince}</p>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className={`rounded-2xl border p-4 ${t.card}`}>
-              <p className={`mb-2 text-sm font-bold ${t.heading}`}>Last 30 days (accepted by SES, not proof of inbox delivery)</p>
+              <p className={`mb-2 text-xs font-bold ${t.heading}`}>Last 30 days (accepted by SES, not proof of inbox delivery)</p>
               <DayBars isDark={isDark} days={data.trend} series={[{ key: "sent", label: "Sent", color: "#2563eb" }, { key: "failed", label: "Failed", color: "#ef4444" }]} />
             </div>
             <div className={`rounded-2xl border p-4 text-xs ${t.card}`}>
-              <p className={`mb-1 text-sm font-bold ${t.heading}`}>Today by type</p>
+              <p className={`mb-1 text-xs font-bold ${t.heading}`}>Today by type</p>
               {data.todayByCategory.length === 0 ? <p className={t.muted}>Nothing sent today.</p> : data.todayByCategory.map((c) => (
                 <button key={c.category} type="button" onClick={() => setFilter({ ...filter, category: c.category, page: 0 })} className={`flex w-full justify-between border-t py-1 text-left ${t.text}`}>
                   <span>{c.category.replace("_", " / ").toLowerCase()}</span><span className="tabular-nums">{c.sent} sent · {c.failed} failed ({c.failurePct}%)</span>
@@ -318,7 +318,7 @@ export function SystemView({ isDark }: { isDark: boolean }) {
       )}
       <div className={`rounded-2xl border p-4 ${t.card}`}>
         <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-          <p className={`mr-auto text-sm font-bold ${t.heading}`}>Email log</p>
+          <p className={`mr-auto text-xs font-bold ${t.heading}`}>Email log</p>
           <select aria-label="Category" className={`rounded-lg border px-2 py-1.5 ${t.input}`} value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value, page: 0 })}>
             <option value="">All types</option>
             {["OTP_SECURITY", "ACCOUNT", "DONATION", "HANDOVER", "FUNDRAISING", "NGO", "SUPPORT", "OTHER"].map((c) => <option key={c} value={c}>{c}</option>)}

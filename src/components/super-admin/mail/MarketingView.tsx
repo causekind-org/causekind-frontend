@@ -58,7 +58,7 @@ export function MarketingView({ isDark }: { isDark: boolean }) {
     <button type="button" disabled={!go} onClick={() => go && (setCohort(go), setPage(0))}
       className={`rounded-xl border p-3 text-left ${t.cardFlat} ${go ? "hover:ring-1 hover:ring-sky-500/40" : ""}`}>
       <p className={`text-3xs font-black uppercase tracking-wider ${t.dim}`}>{label}</p>
-      <p className={`text-lg font-black tabular-nums ${t.heading}`}>{n ?? "—"}</p>
+      <p className={`text-base font-black tabular-nums ${t.heading}`}>{n ?? "—"}</p>
       {sub && <p className={`text-3xs ${t.muted}`}>{sub}</p>}
     </button>
   );
@@ -66,13 +66,13 @@ export function MarketingView({ isDark }: { isDark: boolean }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Campaign" className={`rounded-xl border px-3 py-2 text-sm ${t.input}`} value={campaign ?? ""}
+        <select aria-label="Campaign" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={campaign ?? ""}
           onChange={(e) => { setCampaign(e.target.value ? Number(e.target.value) : null); setPage(0); setSel(null); }}>
           <option value="">All campaigns</option>
           {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <input type="search" aria-label="Search people" placeholder="Search name or email" value={q}
-          onChange={(e) => { setQ(e.target.value); setPage(0); }} className={`w-full max-w-xs rounded-xl border px-3 py-2 text-sm ${t.input}`} />
+          onChange={(e) => { setQ(e.target.value); setPage(0); }} className={`w-full max-w-xs rounded-xl border px-3 py-2 text-xs ${t.input}`} />
         <button type="button" onClick={() => setFactsOpen((x) => !x)} className={`ml-auto ${btn}`}><Sparkles className="h-3.5 w-3.5" /> CauseKind facts for AI</button>
       </div>
 
@@ -100,12 +100,12 @@ export function MarketingView({ isDark }: { isDark: boolean }) {
         ))}
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-500">{error} <button type="button" className="underline" onClick={load}>Try again</button></p>}
+      {error && <p role="alert" className="text-xs text-red-500">{error} <button type="button" className="underline" onClick={load}>Try again</button></p>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className={sel ? "hidden lg:block" : ""}>
           {rows == null ? <Loader2 className={`h-5 w-5 animate-spin ${t.muted}`} />
-            : rows.length === 0 ? <p className={`py-8 text-center text-sm ${t.muted}`}>No one in this group{campaign ? " for this campaign" : ""} yet.</p>
+            : rows.length === 0 ? <p className={`py-8 text-center text-xs ${t.muted}`}>No one in this group{campaign ? " for this campaign" : ""} yet.</p>
             : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-xs">
@@ -190,7 +190,7 @@ function PersonPanel({ isDark, person, aiReady, onClose, onChanged }: {
     <div className={`space-y-3 rounded-2xl border p-4 ${t.card}`}>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className={`truncate text-base font-black ${t.heading}`}>{p.name || p.email}</p>
+          <p className={`truncate text-sm font-black ${t.heading}`}>{p.name || p.email}</p>
           <p className={`truncate text-xs ${t.muted}`}>{p.email} · {p.campaignName}{p.round ? ` · round ${p.round}` : ""}</p>
         </div>
         <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 hover:bg-black/10"><X className="h-4 w-4" /></button>
@@ -286,7 +286,7 @@ function FactsEditor({ isDark, onClose }: { isDark: boolean; onClose: () => void
   useEffect(() => { mcAiFacts().then((f) => { setFacts(f.facts); setMeta(f.updatedBy ? `Last edited by ${f.updatedBy}` : ""); }).catch((e) => setMsg(errText(e))); }, []);
   return (
     <div className={`space-y-2 rounded-2xl border p-4 ${t.card}`}>
-      <p className={`text-sm font-bold ${t.heading}`}>CauseKind facts the AI may use</p>
+      <p className={`text-xs font-bold ${t.heading}`}>CauseKind facts the AI may use</p>
       <p className={`text-xs ${t.muted}`}>Only true, current, public facts: what CauseKind does, how giving works, live drives, contact details. The AI is told not to state anything that isn&apos;t here or in your instructions. Don&apos;t put personal or donee information here.</p>
       {facts == null ? <Loader2 className={`h-4 w-4 animate-spin ${t.muted}`} /> : (
         <textarea rows={8} className={`w-full rounded-xl border px-3 py-2 text-xs ${t.input}`} value={facts} maxLength={20000} onChange={(e) => setFacts(e.target.value)} />

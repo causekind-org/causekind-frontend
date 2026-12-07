@@ -14,7 +14,6 @@ import { SqlConsole } from "@/components/super-admin/SqlConsole";
 import { AdminPermissionsPanel } from "@/components/super-admin/AdminPermissionsPanel";
 import { DisputesPanel } from "@/components/super-admin/DisputesPanel";
 import { AuditLogPanel } from "@/components/super-admin/AuditLogPanel";
-import { GlobalSearchPanel } from "@/components/super-admin/GlobalSearchPanel";
 import { UserDirectoryPanel } from "@/components/super-admin/UserDirectoryPanel";
 import { TopbarSearch } from "@/components/super-admin/TopbarSearch";
 import { CrmStaffPanel } from "@/features/crm/CrmStaffPanel";
@@ -39,7 +38,7 @@ import {
   LayoutDashboard, Users, Megaphone, CreditCard, ClipboardList, Package, HandCoins,
   Handshake, Terminal, LogOut, ShieldAlert, Loader2, Database, TrendingUp,
   AlertTriangle, KeyRound, History, Scale, ChevronRight,
-  Search, UserSearch, LifeBuoy, Send, ShieldCheck, SlidersHorizontal, Activity, Lock, Mail,
+  UserSearch, LifeBuoy, Send, SlidersHorizontal, Activity, Lock, Mail,
   ArrowLeft as BackArrow,
 } from "lucide-react";
 
@@ -163,12 +162,12 @@ const URGENCY = ["NORMAL", "HIGH", "CRITICAL"];
 // ── Column configs per entity ─────────────────────────────────────────────────
 const USER_COLS: Column[] = [
   { key: "fullName", label: "Name", editable: true },
-  { key: "email", label: "Email", editable: true },
+  { key: "email", label: "Email", editable: true, inTable: false },
   { key: "phone", label: "Phone", editable: true },
-  { key: "city", label: "City", editable: true },
+  { key: "city", label: "City", editable: true, inTable: false },
   { key: "role", label: "Role" },
   { key: "active", label: "Active", editable: true, type: "boolean" },
-  { key: "createdAt", label: "Joined" },
+  { key: "createdAt", label: "Joined", inTable: false },
   { key: "password", label: "Reset password", editable: true, type: "text", inTable: false },
 ];
 const DAY = 86_400_000;
@@ -201,8 +200,10 @@ const DONATION_FILTERS: TableFilter[] = [
     { value: "given", label: "PAN given", match: (r) => r.hasPan === true },
     { value: "missing", label: "PAN not given", match: (r) => r.hasPan !== true },
   ] },
+  { key: "status", label: "Status", options: ["INITIATED", "COMPLETED", "FAILED"].map(v => ({
+    value: v, label: v.charAt(0) + v.slice(1).toLowerCase(), match: (r: Record<string, unknown>) => r.status === v })) },
 ];
-const nice = (v: string) => v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ");
+const nice =(v: string) => v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ");
 const REQUEST_FILTERS: TableFilter[] = [
   { key: "status", label: "Status", options: REQUEST_STATUS.map(v => ({ value: v, label: nice(v), match: (r: Record<string, unknown>) => r.status === v })) },
   { key: "urgency", label: "Urgency", options: URGENCY.map(v => ({ value: v, label: nice(v), match: (r: Record<string, unknown>) => r.urgency === v })) },
@@ -212,6 +213,24 @@ const REQUEST_FILTERS: TableFilter[] = [
     { value: "30", label: "Last 30 days", match: joinedWithin(30) },
   ] },
 ];
+const CREATED_FILTER: TableFilter = { key: "created", label: "Created", options: [
+  { value: "1", label: "Today", match: joinedWithin(1) },
+  { value: "7", label: "Last 7 days", match: joinedWithin(7) },
+  { value: "30", label: "Last 30 days", match: joinedWithin(30) },
+] };
+const statusFilter = (values: string[], label = "Status"): TableFilter => ({
+  key: "status", label, options: values.map(v => ({ value: v, label: nice(v), match: (r: Record<string, unknown>) => r.status === v })),
+});
+const CAMPAIGN_FILTERS: TableFilter[] = [
+  statusFilter(CAMPAIGN_STATUS, "Approval"),
+  { key: "ended", label: "End date", options: [
+    { value: "running", label: "Still running", match: (r) => !r.endDate || String(r.endDate).slice(0, 10) >= todayIso() },
+    { value: "ended", label: "Ended", match: (r) => !!r.endDate && String(r.endDate).slice(0, 10) < todayIso() },
+  ] },
+  CREATED_FILTER,
+];
+const LISTING_FILTERS: TableFilter[] = [statusFilter(LISTING_STATUS), CREATED_FILTER];
+const MATCH_FILTERS: TableFilter[] = [statusFilter(FULFILMENT_STATUS), CREATED_FILTER];
 const USER_CREATE_COLS: Column[] = [
   { key: "fullName", label: "Name", editable: true },
   { key: "email", label: "Email", editable: true },
@@ -222,10 +241,10 @@ const USER_CREATE_COLS: Column[] = [
 ];
 const CAMPAIGN_COLS: Column[] = [
   { key: "title", label: "Title", editable: true },
-  { key: "doneeName", label: "Donee" },
-  { key: "category", label: "Category", editable: true },
-  { key: "city", label: "City", editable: true },
-  { key: "state", label: "State", editable: true },
+  { key: "doneeName", label: "Donee", inTable: false },
+  { key: "category", label: "Category", editable: true, inTable: false },
+  { key: "city", label: "City", editable: true, inTable: false },
+  { key: "state", label: "State", editable: true, inTable: false },
   { key: "targetAmount", label: "Target", editable: true, type: "number" },
   { key: "amountRaised", label: "Raised", editable: true, type: "number" },
   { key: "status", label: "Approval", editable: true, type: "select", options: CAMPAIGN_STATUS,
@@ -264,11 +283,11 @@ const DONATION_COLS: Column[] = [
 const REQUEST_COLS: Column[] = [
   { key: "title", label: "Title", editable: true },
   { key: "doneeName", label: "Donee" },
-  { key: "category", label: "Category", editable: true },
-  { key: "quantity", label: "Qty", editable: true, type: "number" },
+  { key: "category", label: "Category", editable: true, inTable: false },
+  { key: "quantity", label: "Qty", editable: true, type: "number", inTable: false },
   { key: "urgency", label: "Urgency", editable: true, type: "select", options: URGENCY },
-  { key: "city", label: "City", editable: true },
-  { key: "pincode", label: "Pincode", editable: true },
+  { key: "city", label: "City", editable: true, inTable: false },
+  { key: "pincode", label: "Pincode", editable: true, inTable: false },
   { key: "status", label: "Status", editable: true, type: "select", options: REQUEST_STATUS },
   { key: "description", label: "Description", editable: true, type: "textarea", inTable: false },
   { key: "rejectionReason", label: "Rejection reason", editable: true, type: "text", inTable: false },
@@ -276,11 +295,11 @@ const REQUEST_COLS: Column[] = [
 const LISTING_COLS: Column[] = [
   { key: "title", label: "Title", editable: true },
   { key: "donorName", label: "Donor" },
-  { key: "category", label: "Category", editable: true },
-  { key: "quantity", label: "Qty", editable: true, type: "number" },
-  { key: "condition", label: "Condition", editable: true },
-  { key: "city", label: "City", editable: true },
-  { key: "pincode", label: "Pincode", editable: true },
+  { key: "category", label: "Category", editable: true, inTable: false },
+  { key: "quantity", label: "Qty", editable: true, type: "number", inTable: false },
+  { key: "condition", label: "Condition", editable: true, inTable: false },
+  { key: "city", label: "City", editable: true, inTable: false },
+  { key: "pincode", label: "Pincode", editable: true, inTable: false },
   { key: "status", label: "Status", editable: true, type: "select", options: LISTING_STATUS },
   { key: "description", label: "Description", editable: true, type: "textarea", inTable: false },
   { key: "rejectionReason", label: "Rejection reason", editable: true, type: "text", inTable: false },
@@ -315,11 +334,11 @@ async function enrichDonations(rows: SuperAdminRow[]): Promise<SuperAdminRow[]> 
 }
 
 const MATCH_COLS: Column[] = [
-  { key: "matchType", label: "Type" },
+  { key: "matchType", label: "Type", inTable: false },
   { key: "donorName", label: "Donor" },
   { key: "doneeName", label: "Donee" },
-  { key: "requestId", label: "Req" },
-  { key: "listingId", label: "Lst" },
+  { key: "requestId", label: "Request ID", inTable: false },
+  { key: "listingId", label: "Listing ID", inTable: false },
   { key: "status", label: "Status", editable: true, type: "select", options: FULFILMENT_STATUS },
   { key: "matchScore", label: "AI score", editable: true, type: "number", inTable: false },
   { key: "rejectionReason", label: "Rejection reason", editable: true, type: "text", inTable: false },
@@ -329,8 +348,7 @@ const NAV = [
   { key: "crm-staff",     label: "CRM staff logins", icon: KeyRound, group: "Work", hint: "Logins for CRM call staff" },
   { key: "whatsapp-staff", label: "WhatsApp admin logins", icon: KeyRound, group: "Work", hint: "Logins for the WhatsApp admin at /whatsapp-admin" },
   { key: "overview",      label: "Overview",    icon: LayoutDashboard, group: "Work", hint: "Platform counts at a glance — click a number to open it" },
-  { key: "search",        label: "Search",      icon: Search, group: "Work", hint: "Find any user, item or record" },
-  { key: "directory",     label: "User 360",    icon: UserSearch, group: "Work", hint: "Everything about one user, plus restrictions" },
+  { key: "directory",     label: "Users",       icon: UserSearch, group: "Work", hint: "Find a user, see everything about them, or edit the user table" },
   { key: "cases",         label: "Help requests", icon: LifeBuoy, group: "Work", hint: "People who asked us for help" },
   { key: "interventions", label: "Interventions", icon: SlidersHorizontal, group: "Work", hint: "Hold, resume or reassess a request, offer or match" },
   { key: "mail-center",   label: "Mail Center", icon: Mail, group: "People & access", hint: "Write, schedule and send email campaigns" },
@@ -339,10 +357,13 @@ const NAV = [
   { key: "governance",     label: "Governance",     icon: Lock, group: "Platform", hint: "Super-admin guard, permission history, reveal log" },
   { key: "operations",     label: "Website health", icon: Activity, group: "Platform", hint: "Check if the website is working fine" },
   { key: "fundraisers",   label: "Fundraisers", icon: HandCoins, group: "Money", hint: "Fundraiser campaigns and payouts" },
-  { key: "users",         label: "Users (raw)", icon: Users, group: "Records", hint: "Raw user table — edit fields directly" },
+  // The "Edit table" tab of Users. Kept as its own key so ?section=users links
+  // still work, but not shown in the sidebar (sidebarHidden).
+  { key: "users",         label: "Users · Edit table", icon: Users, group: "Records", hint: "Edit user fields directly or add a user", sidebarHidden: true },
   { key: "campaigns",     label: "Campaigns",   icon: Megaphone, group: "Records", hint: "Raw campaign table" },
-  { key: "donations",     label: "Donations",   icon: CreditCard, group: "Money", hint: "Every money donation record" },
-  { key: "money",         label: "Money",       icon: HandCoins, group: "Money", hint: "Money in, money back, and money sent out" },
+  { key: "donations",     label: "Donations",   icon: CreditCard, group: "Money", hint: "Every payment, and where the money went" },
+  // Second tab of Donations; own key so ?section=money links still work.
+  { key: "money",         label: "Donations · Money split", icon: HandCoins, group: "Money", hint: "Money in, money back, and money sent out", sidebarHidden: true },
   { key: "item-requests", label: "Requests",    icon: ClipboardList, group: "Records", hint: "Raw in-kind request table" },
   { key: "item-listings", label: "Listings",    icon: Package, group: "Records", hint: "Raw donor listing table" },
   { key: "matches",       label: "Matches",     icon: Handshake, group: "Records", hint: "Raw match table" },
@@ -352,27 +373,10 @@ const NAV = [
   { key: "sql",           label: "SQL Console", icon: Terminal, group: "Platform", hint: "Raw SQL against the live database — careful" },
 ] as const;
 
-/**
- * Areas of the target information architecture that are not built yet. Shown as
- * disabled rows rather than left out: the shape of the finished console should
- * be visible, so nobody goes hunting for a screen that simply does not exist
- * and no one rebuilds one of these by accident.
- *
- * Kept separate from NAV on purpose — SectionKey derives from NAV, so listing
- * these there would force the content switch to handle sections that render
- * nothing.
- */
-const PLANNED_NAV = [
-  // Restrictions shipped in Phase 4 but is a tab inside User 360 rather than a
-  // section of its own, so it stays listed here as a destination that exists
-  // elsewhere rather than one that does not exist yet.
-  { label: "Restrictions",      icon: ShieldCheck,       phase: "in User 360" },
-] as const;
-
 type SectionKey = (typeof NAV)[number]["key"];
 
 /** Panels that render no page title themselves (round 2 audit, 2026-11-19). */
-const UNTITLED_SECTIONS = new Set<SectionKey>(["search", "directory", "cases", "mail-center", "admin-permissions", "audit-log"]);
+const UNTITLED_SECTIONS = new Set<SectionKey>(["directory", "cases", "mail-center", "admin-permissions", "audit-log"]);
 
 /** Sidebar headings, in display order. Every NAV entry carries one of these. */
 const NAV_GROUPS = ["Work", "People & access", "Money", "Records", "Platform"] as const;
@@ -518,31 +522,31 @@ function OverviewSection({ th, onOpen }: { th: Th; onOpen: (key: SectionKey) => 
     <div>
       {header}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {/* Users opens User 360, not the raw table — that is where user work happens. */}
-        <MetricTile label="Users" value={fmtCount(c["users"] ?? 0)} icon={Users} tone="green" hint="All time" onOpen={() => onOpen("directory")} />
-        <MetricTile label="Requests" value={fmtCount(c["item-requests"] ?? 0)} icon={ClipboardList} tone="teal" hint="All time" onOpen={() => onOpen("item-requests")} />
-        <MetricTile label="Listings" value={fmtCount(c["item-listings"] ?? 0)} icon={Package} tone="teal" hint="All time" onOpen={() => onOpen("item-listings")} />
-        <MetricTile label="Matches" value={fmtCount(c["matches"] ?? 0)} icon={Handshake} tone="green" hint="All time" onOpen={() => onOpen("matches")} />
-        <MetricTile label="Campaigns" value={fmtCount(c["campaigns"] ?? 0)} icon={Megaphone} tone="amber" hint="All time" onOpen={() => onOpen("campaigns")} />
-        <MetricTile label="Donations" value={fmtCount(c["donations"] ?? 0)} icon={CreditCard} tone="amber" hint="All time" onOpen={() => onOpen("donations")} />
+        <MetricTile label="Users" value={fmtCount(c["users"] ?? 0)} icon={Users} tone="green" hint="All time" compact onOpen={() => onOpen("directory")} />
+        <MetricTile label="Requests" value={fmtCount(c["item-requests"] ?? 0)} icon={ClipboardList} tone="teal" hint="All time" compact onOpen={() => onOpen("item-requests")} />
+        <MetricTile label="Listings" value={fmtCount(c["item-listings"] ?? 0)} icon={Package} tone="teal" hint="All time" compact onOpen={() => onOpen("item-listings")} />
+        <MetricTile label="Matches" value={fmtCount(c["matches"] ?? 0)} icon={Handshake} tone="green" hint="All time" compact onOpen={() => onOpen("matches")} />
+        <MetricTile label="Campaigns" value={fmtCount(c["campaigns"] ?? 0)} icon={Megaphone} tone="amber" hint="All time" compact onOpen={() => onOpen("campaigns")} />
+        <MetricTile label="Donations" value={fmtCount(c["donations"] ?? 0)} icon={CreditCard} tone="amber" hint="All time" compact onOpen={() => onOpen("donations")} />
       </div>
 
       <OverviewInsights data={data.insights} onOpen={onOpen} />
 
-      <div className="mt-5 grid grid-cols-1 gap-5">
-        <GlassCard>
-          <CardTitle title="Users by role" description={`${fmtCount(roleTotal)} accounts in total`} icon={Database} />
-          <ul className="space-y-3.5">
+      <div className="mt-4 grid grid-cols-1 gap-4">
+        <GlassCard compact>
+          <CardTitle compact title="Users by role" description={`${fmtCount(roleTotal)} accounts in total`} icon={Database} />
+          <ul className="space-y-2">
             {roles.map(([role, count]) => {
               const pct = Math.round((count / roleTotal) * 100);
               return (
                 <li key={role}>
-                  <div className="mb-1.5 flex justify-between text-[13px]">
+                  <div className="mb-1 flex justify-between text-xs">
                     <span className="font-medium">{roleLabel(role)}</span>
                     <span className="font-semibold tabular-nums">{fmtCount(count)} <span className="font-normal text-[color:var(--st-text-2)]">· {pct}%</span></span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-[#e5e2d5]" aria-hidden>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[#e5e2d5]" aria-hidden>
                     <div className="h-full rounded-full bg-[color:var(--st-primary)]" style={{ width: `${pct}%` }} />
                   </div>
                 </li>
@@ -551,12 +555,12 @@ function OverviewSection({ th, onOpen }: { th: Th; onOpen: (key: SectionKey) => 
           </ul>
 
           <button type="button" onClick={() => onOpen("money")}
-            className="mt-6 flex w-full flex-col items-start gap-2 rounded-2xl bg-white/70 px-4 py-4 text-left transition-colors duration-150 hover:bg-white sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            className="mt-4 flex w-full flex-col items-start gap-2 rounded-xl bg-white/70 px-3 py-3 text-left transition-colors duration-150 hover:bg-white sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <span>
               <span className="flex items-center gap-2 text-[13px] font-semibold"><TrendingUp className="size-4 text-[color:var(--st-primary)]" /> Total raised</span>
               <span className="block text-xs text-[color:var(--st-text-2)]">Completed money donations, all time</span>
             </span>
-            <span className="whitespace-nowrap text-2xl font-bold tabular-nums sm:text-right sm:text-[28px]">
+            <span className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-right">
               ₹{new Intl.NumberFormat("en-IN").format(Number(data.totalRaised ?? 0))}
             </span>
           </button>
@@ -593,7 +597,7 @@ export default function SuperAdminPage() {
     url.searchParams.set("section", section);
     window.history.replaceState(window.history.state, "", url);
   }, [section, urlRead]);
-  // Set when a user is chosen from search or ⌘K, so the directory opens straight
+  // Set when a user is chosen from search or Ctrl + K, so the directory opens straight
   // into their 360 instead of making the agent find them a second time.
   const [focusUserId, setFocusUserId] = useState<number | undefined>(undefined);
 
@@ -681,7 +685,7 @@ export default function SuperAdminPage() {
     setSection("overview");
   }
 
-  /** Search and ⌘K both land on the same User 360 workspace. */
+  /** Search and Ctrl + K both land on the same User 360 workspace. */
   function openUser(id: number) {
     setFocusUserId(id);
     setSection("directory");
@@ -704,7 +708,6 @@ export default function SuperAdminPage() {
       case "overview":      return <OverviewSection th={th} onOpen={openFromOverview} />;
       case "crm-staff":     return <CrmStaffPanel />;
       case "whatsapp-staff": return <WhatsAppStaffPanel />;
-      case "search":        return <GlobalSearchPanel onOpenUser={openUser} onOpenIntervention={openIntervention} isDark={isDark} />;
       case "directory":     return <UserDirectoryPanel initialUserId={focusUserId} isDark={isDark} />;
       case "cases":         return <CasesPanel isDark={isDark} />;
       case "interventions": return <InterventionsPanel initialTarget={focusIntervention} isDark={isDark} />;
@@ -715,18 +718,18 @@ export default function SuperAdminPage() {
       case "operations": return <OperationsPanel isDark={isDark} />;
       case "fundraisers": return <FundraisersPanel isDark={isDark} />;
       case "money":       return <MoneyPanel isDark={isDark} onOpenProfile={openUser} />;
-      case "users":         return <EntityTable entity="users"         title="Users"         columns={USER_COLS}    filters={USER_FILTERS} canCreate createColumns={USER_CREATE_COLS} isDark={isDark}
+      case "users":         return <EntityTable entity="users"         title="Edit table"    columns={USER_COLS}    filters={USER_FILTERS} compact hideTitle canCreate createColumns={USER_CREATE_COLS} isDark={isDark}
                               onView={(row) => router.push(`/admin/dashboard?journeyUser=${row.id}`)}
                               onRowClick={(row) => openUser(Number(row.id))} />;
-      case "campaigns":     return <EntityTable entity="campaigns"     title="Campaigns"     columns={CAMPAIGN_COLS} isDark={isDark} />;
+      case "campaigns":     return <EntityTable entity="campaigns"     title="Campaigns"     columns={CAMPAIGN_COLS} filters={CAMPAIGN_FILTERS} compact isDark={isDark} />;
       case "donations":     return <DonationsPanel isDark={isDark} onOpenProfile={openUser}
-                              records={<EntityTable entity="donations" title="Donation records" columns={DONATION_COLS} filters={DONATION_FILTERS} isDark={isDark} enrich={enrichDonations}
+                              records={<EntityTable entity="donations" title="Donation records" columns={DONATION_COLS} filters={DONATION_FILTERS} compact isDark={isDark} enrich={enrichDonations}
                                 onRowClick={(row) => setViewingDonation(row)} />} />;
-      case "item-requests": return <EntityTable entity="item-requests" title="Item Requests" columns={REQUEST_COLS} filters={REQUEST_FILTERS}   isDark={isDark}
+      case "item-requests": return <EntityTable entity="item-requests" title="Item Requests" columns={REQUEST_COLS} filters={REQUEST_FILTERS} compact isDark={isDark}
                               onRowClick={(row) => setViewingRequest(row)} />;
-      case "item-listings": return <EntityTable entity="item-listings" title="Item Listings" columns={LISTING_COLS}   isDark={isDark}
+      case "item-listings": return <EntityTable entity="item-listings" title="Item Listings" columns={LISTING_COLS} filters={LISTING_FILTERS} compact isDark={isDark}
                               onRowClick={(row) => setViewingListing(row)} />;
-      case "matches":       return <EntityTable entity="matches"       title="Matches"       columns={MATCH_COLS}    isDark={isDark} />;
+      case "matches":       return <EntityTable entity="matches"       title="Matches"       columns={MATCH_COLS} filters={MATCH_FILTERS} compact isDark={isDark} />;
       case "admin-permissions": return <AdminPermissionsPanel />;
       case "disputes":      return <DisputesPanel isDark={isDark} />;
       case "audit-log":     return <AuditLogPanel />;
@@ -748,28 +751,20 @@ export default function SuperAdminPage() {
     <div className="space-y-1">
       {NAV_GROUPS.map((group) => (
         <StaffNavGroup key={group} title={group}>
-          {NAV.filter((n) => n.group === group).map(({ key, label, icon, hint }) => (
-            <StaffNavItem key={key} label={label} icon={icon} title={hint} active={section === key} onClick={() => handleNavClick(key)}
+          {NAV.filter((n) => n.group === group && !("sidebarHidden" in n)).map(({ key, label, icon, hint }) => (
+            <StaffNavItem key={key} label={label} icon={icon} title={hint}
+              active={section === key || (key === "directory" && section === "users") || (key === "donations" && section === "money")} onClick={() => handleNavClick(key)}
               trailing={key === "sql" ? <span className="ml-auto rounded-full bg-red-500/25 px-2 py-0.5 text-[10px] font-bold uppercase text-red-100">Danger</span> : undefined} />
           ))}
         </StaffNavGroup>
       ))}
-      <StaffNavGroup title="Lives elsewhere">
-        {PLANNED_NAV.map(({ label, icon: Icon, phase }) => (
-          <div key={label} title={`Built — find it ${phase}`} className="ck-staff-nav-item cursor-default opacity-60 hover:!bg-transparent">
-            <Icon className="size-4 shrink-0" aria-hidden />
-            <span className="flex-1 truncate">{label}</span>
-            <span className="text-[10px]">{phase}</span>
-          </div>
-        ))}
-      </StaffNavGroup>
     </div>
   );
 
 
   return (
     <>
-      <StaffShell
+      <StaffShell compact
         consoleLabel="Super Admin"
         email={user.email ?? ""}
         onSignOut={() => { logout(); router.push("/login"); }}
@@ -800,6 +795,30 @@ export default function SuperAdminPage() {
             </button>
           )}
           {current && UNTITLED_SECTIONS.has(current.key) && <PageHeader title={current.label} description={current.hint} />}
+          {/* Both Users tabs share one title; the table's own heading is the tab name. */}
+          {section === "users" && <PageHeader title="Users" description="Find a user, see everything about them, or edit the user table" />}
+          {(section === "directory" || section === "users") && (
+            <div role="tablist" aria-label="Users" className="mb-6 inline-flex gap-1 rounded-xl border border-stone-200 bg-white/80 p-1">
+              {([["directory", "Find a user"], ["users", "Edit table"]] as const).map(([key, label]) => (
+                <button key={key} type="button" role="tab" aria-selected={section === key}
+                  onClick={() => handleNavClick(key)}
+                  className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${section === key ? "bg-stone-900 text-white" : "text-stone-700 hover:bg-white"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {(section === "donations" || section === "money") && (
+            <div role="tablist" aria-label="Donations" className="mb-4 inline-flex gap-1 rounded-xl border border-stone-200 bg-white/80 p-1">
+              {([["donations", "Payments"], ["money", "Money split"]] as const).map(([key, label]) => (
+                <button key={key} type="button" role="tab" aria-selected={section === key}
+                  onClick={() => handleNavClick(key)}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${section === key ? "bg-stone-900 text-white" : "text-stone-700 hover:bg-white"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           {content}
         </div>
       </StaffShell>

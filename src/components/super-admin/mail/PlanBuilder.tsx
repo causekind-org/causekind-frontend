@@ -143,7 +143,7 @@ export function PlanBuilder({ ensureSaved, confirmVariables, onScheduled, fieldC
       <div className="max-w-[14rem]"><label className={labelClass} htmlFor="pl-stop">Stop after this many people (optional)</label>
         <input id="pl-stop" inputMode="numeric" className={fieldClass} value={stopAfter} onChange={(e) => { setStopAfter(e.target.value.replace(/\D/g, "")); setPreview(null); }} /></div>
 
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={doPreview} className={`min-h-10 rounded-xl border px-4 text-xs font-bold ${btnClass}`}>{busy && <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />}Preview plan</button>
         <button type="button" disabled={busy} onClick={doSchedule} className={`min-h-10 rounded-xl border px-4 text-xs font-bold ${accentClass}`}>Schedule the rounds</button>

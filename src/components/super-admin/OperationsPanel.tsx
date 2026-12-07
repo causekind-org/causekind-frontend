@@ -100,17 +100,18 @@ export function OperationsPanel({ isDark }: { isDark: boolean }) {
         </button>
       </div>
 
-      {error && <div className={`rounded-xl border p-3 text-sm ${t.dangerPanel}`}>{error}</div>}
+      {error && <div className={`rounded-xl border p-3 text-xs ${t.dangerPanel}`}>{error}</div>}
 
       {/* ── Checks ──────────────────────────────────────────────────────── */}
       {health && (
         <>
-          <ul className={`divide-y rounded-xl border ${t.card} ${t.divide}`}>
+          {/* Checks side by side, one small card each, instead of a tall stacked list. */}
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {health.checks.map((c) => {
               const meta = STATE_META[c.state] ?? STATE_META.UNKNOWN;
               const Icon = meta.icon;
               return (
-                <li key={c.name} className="flex items-start gap-2.5 p-3">
+                <li key={c.name} className={`flex items-start gap-2.5 rounded-xl border p-3 ${t.card}`}>
                   <Icon className={`mt-0.5 size-4 shrink-0 ${meta.className}`} />
                   <div className="min-w-0">
                     <p className={`text-xs font-bold ${t.text}`}>
@@ -124,7 +125,7 @@ export function OperationsPanel({ isDark }: { isDark: boolean }) {
             })}
           </ul>
 
-          <div className={`rounded-xl border p-4 ${t.card}`}>
+          <div className={`rounded-xl border p-3 ${t.card}`}>
             <h3 className={`mb-2 text-xs font-black uppercase tracking-wider ${t.dim}`}>
               Environment
             </h3>
@@ -157,21 +158,21 @@ export function OperationsPanel({ isDark }: { isDark: boolean }) {
           Runtime settings
         </h3>
 
-        <div className={`space-y-2 rounded-xl border p-4 ${t.card}`}>
+        <div className={`space-y-2 rounded-xl border p-3 ${t.card}`}>
           <div className="flex flex-wrap gap-2">
             <input
               value={newKey}
               onChange={(e) => setNewKey(e.target.value)}
               aria-label="Setting key"
               placeholder="key — e.g. autopilot.mode"
-              className={`flex-1 rounded-lg border px-3 py-1.5 text-sm ${t.input}`}
+              className={`flex-1 rounded-lg border px-3 py-1.5 text-xs ${t.input}`}
             />
             <input
               value={newValue}
               onChange={(e) => setNewValue(e.target.value)}
               aria-label="Setting value"
               placeholder="value"
-              className={`w-40 rounded-lg border px-3 py-1.5 text-sm ${t.input}`}
+              className={`w-40 rounded-lg border px-3 py-1.5 text-xs ${t.input}`}
             />
           </div>
           <textarea
@@ -180,7 +181,7 @@ export function OperationsPanel({ isDark }: { isDark: boolean }) {
             rows={2}
             aria-label="Reason"
             placeholder="Why is this changing? Recorded against your name."
-            className={`w-full rounded-lg border px-3 py-2 text-sm ${t.input}`}
+            className={`w-full rounded-lg border px-3 py-2 text-xs ${t.input}`}
           />
           <button
             type="button"
@@ -194,7 +195,7 @@ export function OperationsPanel({ isDark }: { isDark: boolean }) {
         </div>
 
         {config.length === 0 ? (
-          <p className={`rounded-xl border p-6 text-center text-xs ${t.card} ${t.muted}`}>
+          <p className={`rounded-xl border p-4 text-center text-xs ${t.card} ${t.muted}`}>
             Nothing is overridden. Everything is running on its deployed default.
           </p>
         ) : (

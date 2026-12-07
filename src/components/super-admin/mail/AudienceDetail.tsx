@@ -115,7 +115,7 @@ export function AudienceDetail({ isDark, id, onBack, onSendCampaign, onDeleted }
     await mcDeleteAudience(id); onDeleted();
   });
 
-  if (loadError) return <p role="alert" className="text-sm text-red-500">Couldn&apos;t load this list. <button type="button" className="underline" onClick={loadList}>Try again</button> · <button type="button" className="underline" onClick={onBack}>Back</button></p>;
+  if (loadError) return <p role="alert" className="text-xs text-red-500">Couldn&apos;t load this list. <button type="button" className="underline" onClick={loadList}>Try again</button> · <button type="button" className="underline" onClick={onBack}>Back</button></p>;
   if (!a) return <Loader2 className={`h-5 w-5 animate-spin ${t.muted}`} />;
 
   return (
@@ -140,8 +140,8 @@ export function AudienceDetail({ isDark, id, onBack, onSendCampaign, onDeleted }
         ) : (
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <h3 className={`text-lg font-black ${t.heading}`}>{a.name}</h3>
-              {a.description && <p className={`text-sm ${t.text}`}>{a.description}</p>}
+              <h3 className={`text-base font-black ${t.heading}`}>{a.name}</h3>
+              {a.description && <p className={`text-xs ${t.text}`}>{a.description}</p>}
               <p className={`mt-1 text-xs ${t.muted}`}>
                 {a.memberCount.toLocaleString("en-IN")} people · {a.campaigns.length} campaign{a.campaigns.length === 1 ? "" : "s"} ·
                 {" "}{ORIGIN_LABEL[a.origin ?? ""] ?? "Uploaded"} · made by {a.createdBy ?? "—"} on {day(a.createdAt)} · updated {day(a.updatedAt)}
@@ -169,12 +169,12 @@ export function AudienceDetail({ isDark, id, onBack, onSendCampaign, onDeleted }
         </div>
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-      {note && <p className="text-sm text-emerald-500">{note}</p>}
+      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+      {note && <p className="text-xs text-emerald-500">{note}</p>}
 
       <div className={`rounded-2xl border p-4 ${t.card}`}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h4 className={`mr-auto text-sm font-black ${t.heading}`}>People</h4>
+          <h4 className={`mr-auto text-xs font-black ${t.heading}`}>People</h4>
           <input type="search" aria-label="Search people" placeholder="Search name or email" value={q}
             onChange={(e) => { setQ(e.target.value); setPage(0); }} className={`${field} max-w-[14rem]`} />
           <button type="button" onClick={() => setPerson({ id: null, email: "", name: "", values: {}, newKey: "", newValue: "" })} className={btn}><Plus className="h-4 w-4" aria-hidden /> Add person</button>
@@ -206,9 +206,9 @@ export function AudienceDetail({ isDark, id, onBack, onSendCampaign, onDeleted }
           </div>
         )}
 
-        {rowsError ? <p role="alert" className="text-sm text-red-500">Couldn&apos;t load people. <button type="button" className="underline" onClick={loadRows}>Try again</button></p>
+        {rowsError ? <p role="alert" className="text-xs text-red-500">Couldn&apos;t load people. <button type="button" className="underline" onClick={loadRows}>Try again</button></p>
           : rows == null ? <Loader2 className={`h-4 w-4 animate-spin ${t.muted}`} />
-          : rows.length === 0 ? <p className={`py-4 text-center text-sm ${t.muted}`}>{q ? "No one matches." : "No people yet."}</p>
+          : rows.length === 0 ? <p className={`py-3 text-center text-xs ${t.muted}`}>{q ? "No one matches." : "No people yet."}</p>
           : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-xs">
@@ -244,7 +244,7 @@ export function AudienceDetail({ isDark, id, onBack, onSendCampaign, onDeleted }
       </div>
 
       <div className={`rounded-2xl border p-4 ${t.card}`}>
-        <h4 className={`mb-2 text-sm font-black ${t.heading}`}>Campaigns sent to this list</h4>
+        <h4 className={`mb-2 text-xs font-black ${t.heading}`}>Campaigns sent to this list</h4>
         {a.campaigns.length === 0 ? <p className={`text-xs ${t.muted}`}>None yet.</p> : (
           <ul className="space-y-1 text-xs">
             {a.campaigns.map((c) => (

@@ -17,7 +17,7 @@ export function AdminReviewTable<T>({ rows, columns, rowKey, onReview, label, hi
   name?: (row: T) => string | null | undefined; rowTestId?: string;
 }) {
   return (
-    <div className={a.card} style={{ overflowX: "auto" }}>
+    <div className={`${a.card} ${a.tableScroll}`}>
       <table className={a.table} aria-label={label}>
         <thead><tr>{columns.map((c) => <th key={c.header} className={c.num ? a.num : undefined}>{c.header}</th>)}<th><span className="sr-only">Review</span></th></tr></thead>
         <tbody>

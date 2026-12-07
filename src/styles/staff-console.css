@@ -381,3 +381,26 @@
    room showed as a cream strip under the console. Scoped with :has() to pages
    that render a console. */
 .ck-main-bottom-pad:has(.ck-staff) { padding-bottom: 0; }
+
+/* Compact console (Super Admin, 2026-12-07): StaffShell `compact` adds
+   `.ck-staff-compact`. Same look, less padding and smaller titles. */
+.ck-staff.ck-staff-compact {
+  --st-sidebar-w: 212px;
+  --st-gutter: 16px;
+}
+.ck-staff-compact .ck-staff-nav-heading { padding: 10px 12px 4px; }
+.ck-staff-compact .ck-staff-nav-group .ck-staff-nav-item {
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+}
+.ck-staff-compact .ck-staff-nav-group { border-radius: 14px; }
+.ck-staff-compact .ck-staff-topbar {
+  min-height: 50px;
+  padding: 6px 8px 6px 16px;
+}
+.ck-staff-compact .ck-staff-workspace { padding: 22px 24px; }
+.ck-staff-compact .ck-page-header { margin-bottom: 16px; }
+.ck-staff-compact .ck-page-header h1,
+.ck-staff-compact .ck-page-title { font-size: 22px; }
+.ck-staff-compact .ck-page-header p { margin-top: 2px; font-size: 12.5px; }

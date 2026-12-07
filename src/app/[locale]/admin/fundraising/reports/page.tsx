@@ -51,7 +51,7 @@ export default function AdminReportsPage() {
         ) : rows === null ? <div className={a.card} aria-busy="true" style={{ padding: 20 }}><div className={a.skel} /></div>
           : rows.length === 0 ? <div className={a.card} style={{ padding: 20 }}><strong>Nothing here</strong><p className={a.muted}>{open ? "No fundraiser has an open report. Switch to All to see past cases." : "No fundraiser has ever been reported."}</p></div>
           : (
-            <div className={a.card} style={{ overflowX: "auto" }}>
+            <div className={`${a.card} ${a.tableScroll}`}>
               <table className={a.table}>
                 <thead><tr><th>Fundraiser</th><th>State</th><th className={a.num}>Open</th><th className={a.num}>Total</th><th>Organiser response</th><th>Latest</th><th></th></tr></thead>
                 <tbody>

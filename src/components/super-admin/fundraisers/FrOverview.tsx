@@ -54,7 +54,7 @@ export function FrOverview({ t, onGo, onOpenCampaign }: { t: SaTheme; onGo: (tab
   ];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Totals">
         <Stat t={t} label="Total raised" value={inr(data.totalRaised)} sub={`${data.successfulDonations} successful donations`} />
         <Stat t={t} label="Platform fees" value={inr(data.platformFees)} sub={`at ${data.feePercent}% current rate`} />
@@ -63,17 +63,17 @@ export function FrOverview({ t, onGo, onOpenCampaign }: { t: SaTheme; onGo: (tab
       </section>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
-        <Card t={t} className="flex flex-col gap-3.5 p-5">
-          <h2 className={`text-base font-bold ${t.heading}`}>Needs attention</h2>
+        <Card t={t} className="flex flex-col gap-3.5 p-4">
+          <h2 className={`text-sm font-bold ${t.heading}`}>Needs attention</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {attention.map((a) => (
               <button key={a.label} type="button" onClick={() => onGo(a.tab)}
-                className={`flex min-h-12 items-center justify-between rounded-xl border px-3.5 text-left text-sm ${t.cardFlat} ${t.rowHover} ${t.text}`}>
+                className={`flex min-h-12 items-center justify-between rounded-xl border px-3.5 text-left text-xs ${t.cardFlat} ${t.rowHover} ${t.text}`}>
                 <span>{a.label}</span><Pill tone={a.count ? a.tone : "muted"}>{a.count}</Pill>
               </button>
             ))}
           </div>
-          <h2 className={`mt-2 text-base font-bold ${t.heading}`}>Campaigns by status</h2>
+          <h2 className={`mt-2 text-sm font-bold ${t.heading}`}>Campaigns by status</h2>
           <div className="flex h-3.5 overflow-hidden rounded-full bg-stone-200/60" role="img"
             aria-label={segments.map((x) => `${x.label} ${x.value}`).join(", ")}>
             {segments.map((x) => x.value > 0 && <div key={x.label} style={{ width: `${(x.value / total) * 100}%`, background: x.color }} />)}
@@ -83,12 +83,12 @@ export function FrOverview({ t, onGo, onOpenCampaign }: { t: SaTheme; onGo: (tab
           </div>
         </Card>
 
-        <Card t={t} className="flex flex-col gap-2.5 p-5">
-          <h2 className={`text-base font-bold ${t.heading}`}>Recent admin activity</h2>
-          {data.recentActivity.length === 0 ? <p className={`text-sm ${t.muted}`}>No admin activity yet.</p> : (
-            <ul className={`flex flex-col divide-y text-sm ${t.divide}`}>
+        <Card t={t} className="flex max-h-96 flex-col gap-2.5 p-4 xl:h-0 xl:max-h-none xl:min-h-full">
+          <h2 className={`text-sm font-bold ${t.heading}`}>Recent admin activity</h2>
+          {data.recentActivity.length === 0 ? <p className={`text-xs ${t.muted}`}>No admin activity yet.</p> : (
+            <ul className={`-mr-2 flex min-h-0 flex-1 flex-col divide-y overflow-y-auto pr-2 text-xs ${t.divide}`}>
               {data.recentActivity.map((a) => (
-                <li key={a.id} className="py-2.5">
+                <li key={a.id} className="py-1.5">
                   <span className={t.text}><b>{a.actorEmail ?? "System"}</b> {ACTION_WORDS[a.action] ?? a.action.toLowerCase().replaceAll("_", " ")}{" "}
                     {a.entityType === "fundraising_campaign" && a.entityId != null
                       ? <button type="button" onClick={() => onOpenCampaign(a.entityId!)} className="font-semibold underline" style={{ color: t.accent }}>#{a.entityId}</button>

@@ -51,14 +51,14 @@ export function MailIdsView({ isDark }: { isDark: boolean }) {
     setForm(null);
   });
 
-  if (loadError) return <p role="alert" className="text-sm text-red-500">Couldn&apos;t load Mail IDs. <button type="button" className="underline" onClick={load}>Try again</button></p>;
+  if (loadError) return <p role="alert" className="text-xs text-red-500">Couldn&apos;t load Mail IDs. <button type="button" className="underline" onClick={load}>Try again</button></p>;
   if (!data) return <Loader2 className={`h-5 w-5 animate-spin ${t.muted}`} />;
   const { setup, identities } = data;
 
   return (
     <div className="space-y-4">
       <div className={`rounded-2xl border p-4 text-xs ${t.cardFlat}`}>
-        <p className={`mb-1 text-sm font-bold ${t.heading}`}>Setup</p>
+        <p className={`mb-1 text-xs font-bold ${t.heading}`}>Setup</p>
         <ul className={`space-y-0.5 ${t.text}`}>
           <li>{setup.identityDomainConfigured ? "✅" : "⚠️"} Sending domain: {setup.identityDomain ?? "not set (MAIL_IDENTITY_DOMAIN). New Mail IDs can't be created until a verified SES domain is configured."}</li>
           <li>{setup.untrackedModeConfigured ? "✅" : "⚠️"} Personal mode (no open/click tracking): {setup.untrackedModeConfigured ? "available" : "not set up (MAIL_MARKETING_CONFIGURATION_SET_UNTRACKED). Campaigns must keep tracking on."}</li>
@@ -67,12 +67,12 @@ export function MailIdsView({ isDark }: { isDark: boolean }) {
       </div>
 
       <div className="flex items-center gap-2">
-        <h3 className={`mr-auto text-base font-black ${t.heading}`}>Mail IDs</h3>
+        <h3 className={`mr-auto text-sm font-black ${t.heading}`}>Mail IDs</h3>
         <button type="button" disabled={!setup.identityDomainConfigured} onClick={() => setForm({ ...EMPTY_FORM })}
           className={`${btn} ${t.btnAccent}`}><Plus className="h-4 w-4" aria-hidden /> New Mail ID</button>
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
 
       {form && (
         <div className={`grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 ${t.card}`}>
@@ -82,10 +82,10 @@ export function MailIdsView({ isDark }: { isDark: boolean }) {
               <div className="flex items-center gap-1">
                 <input id="mid-local" className={field} value={form.localPart} maxLength={64} placeholder="support"
                   onChange={(e) => setForm({ ...form, localPart: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "") })} />
-                <span className={`whitespace-nowrap text-sm ${t.muted}`}>@{setup.identityDomain}</span>
+                <span className={`whitespace-nowrap text-xs ${t.muted}`}>@{setup.identityDomain}</span>
               </div>
             </div>
-          ) : <div><span className={label}>Address</span><p className={`py-2 text-sm ${t.text}`}>{identities.find((i) => i.id === form.id)?.address}</p></div>}
+          ) : <div><span className={label}>Address</span><p className={`py-2 text-xs ${t.text}`}>{identities.find((i) => i.id === form.id)?.address}</p></div>}
           <div><label className={label} htmlFor="mid-name">Display name (what people see)</label>
             <input id="mid-name" className={field} value={form.displayName} maxLength={120} placeholder="CauseKind Support" onChange={(e) => setForm({ ...form, displayName: e.target.value })} /></div>
           <div><label className={label} htmlFor="mid-dept">Team (optional)</label>
@@ -105,7 +105,7 @@ export function MailIdsView({ isDark }: { isDark: boolean }) {
       )}
 
       {identities.length === 0 ? (
-        <p className={`text-sm ${t.muted}`}>No Mail IDs yet. Campaigns use the default newsletter sender.</p>
+        <p className={`text-xs ${t.muted}`}>No Mail IDs yet. Campaigns use the default newsletter sender.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-xs">

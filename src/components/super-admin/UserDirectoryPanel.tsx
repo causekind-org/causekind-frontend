@@ -63,7 +63,7 @@ export function UserDirectoryPanel({
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
 
-  // A user chosen from elsewhere (search, ⌘K) opens straight into their 360.
+  // A user chosen from elsewhere (search, Ctrl + K) opens straight into their 360.
   useEffect(() => {
     if (initialUserId) setSelected(initialUserId);
   }, [initialUserId]);

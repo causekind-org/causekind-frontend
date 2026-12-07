@@ -76,13 +76,13 @@ export function FrReviews({ t, onOpenCampaign }: { t: SaTheme; onOpenCampaign: (
       </div>
       {error ? <ErrorLine message={error} onRetry={load} /> : !items ? <Spinner t={t} /> : (
         <Card t={t} className="overflow-hidden">
-          <div className={`hidden grid-cols-[150px_minmax(0,1fr)_200px_110px] gap-4 border-b px-[18px] py-3 text-xs font-semibold uppercase tracking-wider md:grid ${t.tableHead} ${t.muted}`}>
+          <div className={`hidden grid-cols-[150px_minmax(0,1fr)_200px_110px] gap-4 border-b px-[18px] py-2 text-xs font-semibold uppercase tracking-wider md:grid ${t.tableHead} ${t.muted}`}>
             <span>Type</span><span>Item</span><span>Campaign</span><span />
           </div>
-          {shown.length === 0 && <p className={`px-4 py-10 text-center text-sm ${t.muted}`}>Nothing waiting here.</p>}
+          {shown.length === 0 && <p className={`px-4 py-10 text-center text-xs ${t.muted}`}>Nothing waiting here.</p>}
           <ul className={`divide-y ${t.divide}`}>
             {shown.map((i) => (
-              <li key={i.key} className="grid grid-cols-1 items-center gap-2 px-[18px] py-4 text-sm md:grid-cols-[150px_minmax(0,1fr)_200px_110px] md:gap-4">
+              <li key={i.key} className="grid grid-cols-1 items-center gap-2 px-[18px] py-2 text-xs md:grid-cols-[150px_minmax(0,1fr)_200px_110px] md:gap-4">
                 <span><Pill tone={KIND[i.kind].tone}>{KIND[i.kind].label}</Pill></span>
                 <div><b className={t.heading}>{i.title}</b><div className={`mt-0.5 text-[13px] ${t.muted}`}>{i.sub} · {dateTime(i.at)}</div></div>
                 <button type="button" onClick={() => onOpenCampaign(i.campaignId)} className="truncate text-left underline" style={{ color: t.accent }}>{i.campaignTitle}</button>

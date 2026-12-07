@@ -114,18 +114,18 @@ export function AdminPermissionsPanel() {
   if (failed) return <SaLoadError what="admin accounts" onRetry={load} />;
 
   if (admins.length === 0) {
-    return <p className="text-sm text-muted-foreground py-10 text-center">No admin accounts found.</p>;
+    return <p className="text-xs text-muted-foreground py-10 text-center">No admin accounts found.</p>;
   }
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Toggle what each admin can access. Revoking a capability blocks the matching
         API endpoints (403) and hides that tab in their dashboard.
       </p>
       {admins.map(admin => (
         <Card key={admin.id}>
-          <CardContent className="py-3 sm:py-4 space-y-2.5 sm:space-y-3">
+          <CardContent className="py-2 sm:py-2 space-y-2.5 sm:space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <p className="font-medium">{admin.fullName}</p>
@@ -144,7 +144,7 @@ export function AdminPermissionsPanel() {
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {group.capabilities.map(cap => (
-                      <label key={cap} className="flex items-center gap-2 text-sm">
+                      <label key={cap} className="flex items-center gap-2 text-xs">
                         <Switch
                           // Explicitly true, not "not false": capabilities now carry
                           // their own default and the sensitive ones default OFF, so

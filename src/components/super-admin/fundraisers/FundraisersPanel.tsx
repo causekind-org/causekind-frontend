@@ -38,11 +38,11 @@ export function FundraisersPanel({ isDark }: { isDark: boolean }) {
   const openApplication = (id: number) => { setTab("applications"); setApplicationId(id); setCampaignId(null); };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className={`ck-page-title ${t.heading}`}>Fundraisers</h1>
-          <p className={`mt-1 text-sm ${t.muted}`}>Every application, campaign, donation and report in one place. Edits are audit-logged.</p>
+          <p className={`mt-1 text-xs ${t.muted}`}>Every application, campaign, donation and report in one place. Edits are audit-logged.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           {enabled != null && <Pill tone={enabled ? "ok" : "danger"}>{enabled ? "Fundraising ON" : "Fundraising OFF"}</Pill>}
@@ -50,7 +50,7 @@ export function FundraisersPanel({ isDark }: { isDark: boolean }) {
             className={`flex w-full min-w-0 items-center gap-2 rounded-xl border px-3 sm:w-[300px] ${t.input}`}>
             <Search className={`h-4 w-4 shrink-0 ${t.dim}`} aria-hidden="true" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search fundraisers"
-              placeholder="Search campaign, donee, city, #ID…" className="min-h-10 min-w-0 flex-1 bg-transparent text-sm outline-none" />
+              placeholder="Search campaign, donee, city, #ID…" className="min-h-10 min-w-0 flex-1 bg-transparent text-xs outline-none" />
           </form>
         </div>
       </header>
