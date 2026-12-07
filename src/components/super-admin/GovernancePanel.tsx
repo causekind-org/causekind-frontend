@@ -128,13 +128,13 @@ export function GovernancePanel({ isDark }: { isDark: boolean }) {
             inputMode="numeric"
             aria-label="User id"
             placeholder="User id"
-            className={`w-32 rounded-lg border px-3 py-1.5 text-sm ${t.input}`}
+            className={`w-32 rounded-lg border px-3 py-1.5 text-xs ${t.input}`}
           />
           <select
             value={field}
             aria-label="Field"
             onChange={(e) => setField(e.target.value as SaRevealField)}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${t.input}`}
+            className={`rounded-lg border px-3 py-1.5 text-xs ${t.input}`}
           >
             {FIELDS.map((f) => (
               <option key={f.value} value={f.value}>{f.label}</option>
@@ -148,7 +148,7 @@ export function GovernancePanel({ isDark }: { isDark: boolean }) {
           rows={2}
           aria-label="Justification"
           placeholder="Why do you need this? Recorded against your name, permanently."
-          className={`w-full rounded-lg border px-3 py-2 text-sm ${t.input}`}
+          className={`w-full rounded-lg border px-3 py-2 text-xs ${t.input}`}
         />
         {justification.trim().length === 0 && (
           <p className={`text-xs ${t.muted}`}>
@@ -182,7 +182,7 @@ export function GovernancePanel({ isDark }: { isDark: boolean }) {
                   className="max-h-64 rounded-lg border border-current/20"
                 />
               ) : (
-                <p className="break-all font-mono text-sm">{revealed.value}</p>
+                <p className="break-all font-mono text-xs">{revealed.value}</p>
               )}
               <button
                 type="button"
@@ -196,37 +196,38 @@ export function GovernancePanel({ isDark }: { isDark: boolean }) {
         )}
       </div>
 
-      {/* ── Audit export ────────────────────────────────────────────────── */}
-      <div className={`flex flex-wrap items-center gap-3 rounded-xl border p-4 ${t.card}`}>
-        <button
-          type="button"
-          onClick={onExport}
-          disabled={exporting}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold ${t.btn}`}
-        >
-          {exporting ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
-          Export audit log (CSV)
-        </button>
-        {exportNote && (
-          <p className={`flex items-center gap-1.5 text-xs ${t.muted}`}>
-            <Copy className="size-3" />
-            {exportNote}
-          </p>
-        )}
-      </div>
-
       {/* ── Reveal trail ────────────────────────────────────────────────── */}
       <div className="space-y-2">
-        <h3 className={`flex items-center gap-1.5 text-xs font-black uppercase tracking-wider ${t.dim}`}>
-          <ScrollText className="size-3.5" />
-          Who has read what
-        </h3>
+        {/* Export sits on the list's own heading row: it exports this audit trail. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className={`flex items-center gap-1.5 text-xs font-black uppercase tracking-wider ${t.dim}`}>
+            <ScrollText className="size-3.5" />
+            Who has read what
+          </h3>
+          <div className="flex flex-wrap items-center gap-3">
+            {exportNote && (
+              <p className={`flex items-center gap-1.5 text-xs ${t.muted}`}>
+                <Copy className="size-3" />
+                {exportNote}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={onExport}
+              disabled={exporting}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold ${t.btn}`}
+            >
+              {exporting ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
+              Export CSV
+            </button>
+          </div>
+        </div>
         {logLoading ? (
           <p className={`text-xs ${t.muted}`}>Loading…</p>
         ) : logFailed ? (
           <SaLoadError what="the reveal log" onRetry={() => void loadLog()} />
         ) : log.length === 0 ? (
-          <p className={`rounded-xl border p-6 text-center text-xs ${t.card} ${t.muted}`}>
+          <p className={`rounded-xl border p-4 text-center text-xs ${t.card} ${t.muted}`}>
             Nobody has revealed a private detail yet.
           </p>
         ) : (

@@ -280,7 +280,7 @@ export function OffersQueuePanel() {
       : "No open offers";
 
   const purchaseToggle = (
-    <div role="group" aria-label="Offer type" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+    <div role="group" aria-label="Offer type" className="flex w-fit max-w-full gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
       <button aria-pressed={!showPurchases} onClick={() => setShowPurchases(false)} className={`h-9 shrink-0 rounded-full px-4 text-[13px] font-medium transition-colors duration-150 ${!showPurchases ? "bg-[#1c1917] text-white" : "text-[#44403c] hover:bg-white/70"}`}>Item offers</button>
       <button aria-pressed={showPurchases} onClick={() => setShowPurchases(true)} className={`h-9 shrink-0 rounded-full px-4 text-[13px] font-medium transition-colors duration-150 ${showPurchases ? "bg-[#1c1917] text-white" : "text-[#44403c] hover:bg-white/70"}`}>Purchases</button>
     </div>
@@ -303,7 +303,7 @@ export function OffersQueuePanel() {
       </div>
 
       {/* Filter tabs */}
-      <div role="group" aria-label="Offer status" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+      <div role="group" aria-label="Offer status" className="flex w-fit max-w-full gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
         {FILTER_OPTIONS.map(f => {
           const count = countFor(f.key);
           const active = filter === f.key;

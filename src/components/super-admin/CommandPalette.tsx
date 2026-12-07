@@ -16,7 +16,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 /**
- * ⌘K / Ctrl-K overlay over the same global search as the Search page.
+ * Ctrl + K overlay over the same global search as the Search page.
  *
  * <p>Shares {@link useGlobalSearch} with that page rather than re-querying its
  * own way, so debounce, minimum length and the stale-response guard cannot drift

@@ -102,7 +102,7 @@ export function ComposeWindow({ draft: initial, mailboxes, isDark, onClose, onSe
     <div role="dialog" aria-label={TITLE[d.mode]} onKeyDown={onKey}
       className={`fixed z-50 flex flex-col rounded-t-2xl border shadow-2xl ${panel} ${pos} ${size === "full" ? "rounded-2xl" : ""}`}>
       <div className="flex items-center gap-1 border-b px-3 py-2">
-        <p className="mr-auto truncate text-sm font-bold">{TITLE[d.mode]}{d.subject ? ` · ${d.subject}` : ""}</p>
+        <p className="mr-auto truncate text-xs font-bold">{TITLE[d.mode]}{d.subject ? ` · ${d.subject}` : ""}</p>
         <span className="text-3xs opacity-60">{status}</span>
         <button type="button" aria-label={size === "min" ? "Restore" : "Minimise"} onClick={() => setSize(size === "min" ? "normal" : "min")} className="rounded p-1 hover:bg-black/10"><Minus className="h-4 w-4" /></button>
         <button type="button" aria-label={size === "full" ? "Exit full screen" : "Full screen"} onClick={() => setSize(size === "full" ? "normal" : "full")} className="rounded p-1 hover:bg-black/10">
@@ -132,7 +132,7 @@ export function ComposeWindow({ draft: initial, mailboxes, isDark, onClose, onSe
             </>
           )}
           <input aria-label="Subject" placeholder="Subject" className={field} value={d.subject} onChange={(e) => change({ subject: e.target.value })} />
-          <textarea aria-label="Message" className={`min-h-[12rem] flex-1 resize-none bg-transparent px-1 py-2 text-sm focus:outline-none`}
+          <textarea aria-label="Message" className={`min-h-[12rem] flex-1 resize-none bg-transparent px-1 py-2 text-xs focus:outline-none`}
             value={d.body} onChange={(e) => change({ body: e.target.value })} autoFocus={d.mode === "REPLY" || d.mode === "REPLY_ALL"} />
           {d.quoted && (
             <details className="text-xs opacity-70"><summary className="cursor-pointer">Show the quoted message</summary>

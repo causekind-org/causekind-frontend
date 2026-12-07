@@ -123,10 +123,10 @@ export function PaymentDetailCard({
       <div className={`absolute inset-0 ${t.overlay}`} aria-hidden="true" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-labelledby="sa-payment-title"
         className={`relative flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-[20px] border shadow-2xl ${t.surface}`}>
-        <div className={`flex shrink-0 items-start justify-between gap-4 border-b px-5 py-4 ${t.cardFlat}`}>
+        <div className={`flex shrink-0 items-start justify-between gap-4 border-b px-5 py-3 ${t.cardFlat}`}>
           <div className="min-w-0">
-            <h2 id="sa-payment-title" className={`truncate text-lg font-extrabold ${t.heading}`}>{row.donorName ?? "—"}</h2>
-            <p className={`mt-1 flex flex-wrap items-center gap-2 text-sm ${t.muted}`}>
+            <h2 id="sa-payment-title" className={`truncate text-base font-extrabold ${t.heading}`}>{row.donorName ?? "—"}</h2>
+            <p className={`mt-1 flex flex-wrap items-center gap-2 text-xs ${t.muted}`}>
               <b className={t.heading}>{inr(row.paid)}</b>
               <Pill tone={state.tone}>{state.label}</Pill>
               {row.anonymous && <Pill tone="muted">Anonymous</Pill>}
@@ -136,7 +136,7 @@ export function PaymentDetailCard({
           <button type="button" autoFocus onClick={onClose} aria-label="Close" className={`rounded-lg p-1 ${t.muted}`}><X className="h-5 w-5" /></button>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-4">
+        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 py-2">
           <Section title="Donor" t={t}>
             <Item label="Name" t={t}>{row.donorName}</Item>
             <Item label="Email" t={t}>{row.donorEmail && <a className="hover:underline" href={`mailto:${row.donorEmail}`}>{row.donorEmail}</a>}</Item>

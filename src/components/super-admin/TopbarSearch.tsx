@@ -13,9 +13,9 @@ const TYPE_LABEL: Record<string, string> = {
  * Inline global search in the Super Admin top bar (2026-11-20, owner request:
  * type right in the bar, suggestions drop down under it — no pop-up window).
  *
- * Same {@link useGlobalSearch} hook and the same destinations as the old ⌘K
+ * Same {@link useGlobalSearch} hook and the same destinations as the old Ctrl + K
  * palette, so debounce, minimum length and the stale-response guard are shared.
- * Ctrl/⌘K focuses this field. A combobox: ↑↓ move, Enter opens, Esc closes.
+ * Ctrl + K focuses this field. A combobox: ↑↓ move, Enter opens, Esc closes.
  */
 export type SearchSection = { key: string; label: string; hint?: string };
 
@@ -47,7 +47,7 @@ export function TopbarSearch({ onOpenUser, onOpenIntervention, sections = [], on
 
   useEffect(() => { setCursor(0); }, [results]);
 
-  // Ctrl/⌘K focuses the field from anywhere in the console.
+  // Ctrl + K focuses the field from anywhere in the console.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {

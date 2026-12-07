@@ -83,7 +83,7 @@ export default function AdminFundraisingQueuePage() {
             <p className={a.muted}>{q ? `No applications match "${search}".` : "No applications in this list."} {q && <button type="button" className={`${a.btn} ${a.bs}`} onClick={() => setSearch("")}>Clear search</button>}</p>
           </div>
         ) : (
-          <div className={a.card} style={{ overflowX: "auto" }}>
+          <div className={`${a.card} ${a.tableScroll}`}>
             <table className={a.table}>
               <thead><tr><th>Applicant</th><th>Purpose</th><th className={a.num}>Requested</th><th>Submitted</th><th>State</th><th>Open questions</th><th></th></tr></thead>
               <tbody>

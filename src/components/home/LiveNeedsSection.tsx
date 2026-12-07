@@ -62,6 +62,14 @@ export function LiveNeedsSection({
   const needsRowRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(sectionRef, { once: true, amount: 0.1 });
   const reduceMotion = useReducedMotion();
+  // Safety net: on live the in-view signal sometimes never fires (GSAP-moved
+  // layout), which left every card stuck at opacity 0. Reveal anyway after 1.5s.
+  const [forceReveal, setForceReveal] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setForceReveal(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+  const revealCards = isInView || forceReveal;
 
   /*
    * Who, if anyone, is offered the "post a need" action in the empty state.
@@ -348,7 +356,7 @@ export function LiveNeedsSection({
                   key={isDrive ? `drive-${need.ngoDriveId}` : `request-${need.id}`}
                   motionProps={{
                     initial: reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 },
-                    animate: isInView ? { opacity: 1, y: 0 } : undefined,
+                    animate: revealCards ? { opacity: 1, y: 0 } : undefined,
                     transition: { duration: 0.45, delay: Math.min(idx, 5) * 0.06, ease: [0.22, 1, 0.36, 1] },
                   }}
                   need={{

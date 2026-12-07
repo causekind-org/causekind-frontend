@@ -40,18 +40,18 @@ export function CampaignList({ isDark, campaigns, openReport, setOpenReport, onE
   };
 
   if (campaigns.length === 0) {
-    return <p className={`py-12 text-center text-sm ${t.muted}`}>No campaigns yet. Click “New campaign” to write your first email.</p>;
+    return <p className={`py-12 text-center text-xs ${t.muted}`}>No campaigns yet. Click “New campaign” to write your first email.</p>;
   }
 
   return (
     <div className="space-y-3">
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
       {campaigns.map((c) => (
         <div key={c.id} className={`rounded-2xl border p-4 ${t.card}`}>
           <div className="flex flex-wrap items-center gap-3">
             <Mail className={`h-4 w-4 ${t.muted}`} aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className={`truncate text-sm font-bold ${t.heading}`}>{c.name}</p>
+              <p className={`truncate text-xs font-bold ${t.heading}`}>{c.name}</p>
               <p className={`truncate text-xs ${t.muted}`}>{c.subject}</p>
             </div>
             <span className={`rounded-full px-2.5 py-1 text-3xs font-black uppercase tracking-wider ${STATUS_STYLE[c.status]}`}>{c.status}</span>
@@ -140,7 +140,7 @@ function ReportBox({ isDark, id }: { isDark: boolean; id: number }) {
         {tiles.map(([label, n]) => (
           <div key={label} className={`rounded-xl border p-3 ${t.cardFlat}`}>
             <p className={`text-3xs font-black uppercase tracking-wider ${t.dim}`}>{label}</p>
-            <p className={`text-lg font-black tabular-nums ${t.heading}`}>{n}</p>
+            <p className={`text-base font-black tabular-nums ${t.heading}`}>{n}</p>
           </div>
         ))}
       </div>
@@ -201,7 +201,7 @@ function RecipientTable({ isDark, id }: { isDark: boolean; id: number }) {
       ) : rows == null ? (
         <Loader2 className={`h-4 w-4 animate-spin ${t.muted}`} />
       ) : rows.length === 0 ? (
-        <p className={`py-3 text-center text-xs ${t.muted}`}>{page > 0 ? "No more people." : "No one in this group."}</p>
+        <p className={`py-2 text-center text-xs ${t.muted}`}>{page > 0 ? "No more people." : "No one in this group."}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">

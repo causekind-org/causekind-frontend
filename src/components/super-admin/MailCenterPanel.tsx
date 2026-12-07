@@ -128,7 +128,7 @@ export function MailCenterPanel({ isDark }: { isDark: boolean }) {
   if (loadError) return <SaLoadError what="the Mail Center" onRetry={load} />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {VIEWS.map((v) => (
           <button key={v} type="button" onClick={() => { setView(v); setEditing(null); setOpenList(null); }}

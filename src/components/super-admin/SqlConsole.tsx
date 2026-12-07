@@ -15,7 +15,6 @@ export function SqlConsole({ isDark = true }: { isDark?: boolean }) {
   const [result, setResult] = useState<SqlResult | null>(null);
   const [running, setRunning] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
-
   async function run() {
     if (!query.trim()) return;
     setRunning(true);
@@ -99,7 +98,7 @@ export function SqlConsole({ isDark = true }: { isDark?: boolean }) {
       <div className={`rounded-xl sm:rounded-2xl border overflow-hidden ${t.editor}`}>
         <div className={`flex items-center justify-between px-4 py-2 ${t.editorHeader}`}>
           <span className={`text-2xs font-mono ${t.filenameText}`}>query.sql</span>
-          <span className={`text-3xs font-mono ${t.shortcutText}`}>⌘/Ctrl + Enter to run</span>
+          <span className={`text-3xs font-mono ${t.shortcutText}`}>Ctrl + Enter to run</span>
         </div>
         <textarea
           value={query}

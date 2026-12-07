@@ -11,7 +11,7 @@ export function PageHeader({ title, description, actions, eyebrow }: {
   eyebrow?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="ck-page-header mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && <div className="mb-3">{eyebrow}</div>}
         <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-[color:var(--st-text)] sm:text-[32px]">{title}</h1>
@@ -22,23 +22,24 @@ export function PageHeader({ title, description, actions, eyebrow }: {
   );
 }
 
-export function GlassCard({ children, className = "", solid = false }: { children: ReactNode; className?: string; solid?: boolean }) {
-  return <section className={`${solid ? "ck-glass-solid" : "ck-glass-card"} min-w-0 p-5 sm:p-6 ${className}`}>{children}</section>;
+export function GlassCard({ children, className = "", solid = false, compact = false }: { children: ReactNode; className?: string; solid?: boolean; compact?: boolean }) {
+  return <section className={`${solid ? "ck-glass-solid" : "ck-glass-card"} min-w-0 ${compact ? "p-4" : "p-5 sm:p-6"} ${className}`}>{children}</section>;
 }
 
-export function CardTitle({ title, description, icon: Icon, action }: {
+export function CardTitle({ title, description, icon: Icon, action, compact = false }: {
+  compact?: boolean;
   title: string;
   description?: string;
   icon?: ComponentType<{ className?: string }>;
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-3">
+    <div className={`${compact ? "mb-3" : "mb-4"} flex items-start justify-between gap-3`}>
       <div className="min-w-0">
-        <h2 className="flex items-center gap-2 text-[17px] font-semibold text-[color:var(--st-text)]">
+        <h2 className={`flex items-center gap-2 ${compact ? "text-[15px]" : "text-[17px]"} font-semibold text-[color:var(--st-text)]`}>
           {Icon && <Icon className="size-4 text-[color:var(--st-primary)]" />}{title}
         </h2>
-        {description && <p className="mt-0.5 text-[12.5px] text-[color:var(--st-text-2)]">{description}</p>}
+        {description && <p className={`mt-0.5 ${compact ? "text-xs" : "text-[12.5px]"} text-[color:var(--st-text-2)]`}>{description}</p>}
       </div>
       {action}
     </div>
@@ -58,7 +59,9 @@ const TONE_BG: Record<string, string> = {
  * given `onOpen` (no nested controls), a plain block otherwise. No count-up
  * animation — values must read instantly on every refresh.
  */
-export function MetricTile({ label, value, icon: Icon, tone = "green", hint, onOpen }: {
+export function MetricTile({ label, value, icon: Icon, tone = "green", hint, onOpen, compact = false }: {
+  /** Smaller padding, icon and number (Super Admin Overview). */
+  compact?: boolean;
   label: string;
   value: ReactNode;
   icon?: ComponentType<{ className?: string }>;
@@ -70,21 +73,21 @@ export function MetricTile({ label, value, icon: Icon, tone = "green", hint, onO
     <>
       <div className="flex items-center justify-between">
         {Icon && (
-          <span className={`flex size-9 items-center justify-center rounded-full ${TONE_BG[tone]}`}>
-            <Icon className="size-4" />
+          <span className={`flex ${compact ? "size-7" : "size-9"} items-center justify-center rounded-full ${TONE_BG[tone]}`}>
+            <Icon className={compact ? "size-3.5" : "size-4"} />
           </span>
         )}
         {onOpen && <ChevronRight className="size-4 text-[color:var(--st-text-2)]" aria-hidden />}
       </div>
-      <p className="mt-4 text-[30px] font-bold leading-none tracking-[-0.02em] tabular-nums text-[color:var(--st-text)]">{value}</p>
-      <p className="mt-2 text-[13px] font-semibold text-[color:var(--st-text)]">{label}</p>
-      {hint && <p className="mt-0.5 text-xs text-[color:var(--st-text-2)]">{hint}</p>}
+      <p className={`${compact ? "mt-2.5 text-[22px]" : "mt-4 text-[30px]"} font-bold leading-none tracking-[-0.02em] tabular-nums text-[color:var(--st-text)]`}>{value}</p>
+      <p className={`${compact ? "mt-1 text-xs" : "mt-2 text-[13px]"} font-semibold text-[color:var(--st-text)]`}>{label}</p>
+      {hint && <p className={`mt-0.5 ${compact ? "text-2xs" : "text-xs"} text-[color:var(--st-text-2)]`}>{hint}</p>}
     </>
   );
   return onOpen ? (
-    <button type="button" onClick={onOpen} className="ck-glass-card ck-glass-interactive block w-full p-5 text-left">{body}</button>
+    <button type="button" onClick={onOpen} className={`ck-glass-card ck-glass-interactive block w-full ${compact ? "p-3.5" : "p-5"} text-left`}>{body}</button>
   ) : (
-    <div className="ck-glass-card p-5">{body}</div>
+    <div className={`ck-glass-card ${compact ? "p-3.5" : "p-5"}`}>{body}</div>
   );
 }
 

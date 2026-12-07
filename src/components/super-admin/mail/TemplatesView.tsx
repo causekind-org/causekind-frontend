@@ -51,7 +51,7 @@ export function TemplatesView({ isDark, templates, variables, onChanged }: {
         </div>
         <textarea rows={5} className={`${field} font-mono text-xs`} placeholder="Plain-text version (optional — made automatically if empty)"
           value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} />
-        {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+        {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
         <div className="flex gap-2">
           <button type="button" onClick={save} className={`min-h-10 rounded-xl border px-4 text-xs font-bold ${t.btnAccent}`}>Save template</button>
           <button type="button" onClick={() => setEdit(null)} className={`min-h-10 rounded-xl border px-4 text-xs font-bold ${t.btn}`}>Cancel</button>
@@ -66,12 +66,12 @@ export function TemplatesView({ isDark, templates, variables, onChanged }: {
         className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-4 text-xs font-bold ${t.btnAccent}`}>
         <Plus className="h-4 w-4" aria-hidden /> New template
       </button>
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-      {templates.length === 0 && <p className={`py-8 text-center text-sm ${t.muted}`}>No templates yet.</p>}
+      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+      {templates.length === 0 && <p className={`py-8 text-center text-xs ${t.muted}`}>No templates yet.</p>}
       {templates.map((tp) => (
         <div key={tp.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border p-4 ${t.card}`}>
           <div className="min-w-0 flex-1">
-            <p className={`truncate text-sm font-bold ${t.heading}`}>{tp.name}</p>
+            <p className={`truncate text-xs font-bold ${t.heading}`}>{tp.name}</p>
             <p className={`truncate text-xs ${t.muted}`}>{tp.subject}</p>
           </div>
           <button type="button" onClick={() => setEdit({ id: tp.id, name: tp.name, subject: tp.subject, preheader: tp.preheader ?? "", html: tp.html, text: tp.text ?? "" })}

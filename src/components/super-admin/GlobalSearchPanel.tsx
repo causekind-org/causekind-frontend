@@ -73,7 +73,7 @@ export function GlobalSearchPanel({
   const { query, setQuery, results, loading, failed } = useGlobalSearch(2, 10);
 
   // Kept in step with CommandPalette's destinationOf — the same hit must lead to
-  // the same place whether it was found here or through ⌘K.
+  // the same place whether it was found here or through Ctrl + K.
   const hasDestination = useCallback(
     (hit: SaSearchHit) => hit.type === "USER" || hit.type === "OFFER" || hit.type === "MATCH",
     []

@@ -160,13 +160,13 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
   const sel = [...selected];
 
   if (boxes && boxes.length === 0) {
-    return <p className={`text-sm ${t.muted}`}>No Mail IDs yet. Create one under Mail IDs; once receiving is set up, its mail appears here.</p>;
+    return <p className={`text-xs ${t.muted}`}>No Mail IDs yet. Create one under Mail IDs; once receiving is set up, its mail appears here.</p>;
   }
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-sm ${t.input}`} value={mailbox ?? ""}
+        <select aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={mailbox ?? ""}
           onChange={(e) => { setMailbox(e.target.value ? Number(e.target.value) : null); setOpen(null); }}>
           <option value="">All Mail IDs{boxes ? ` (${boxes.reduce((s, b) => s + b.unread, 0)} unread)` : ""}</option>
           {boxes?.map((b) => <option key={b.id} value={b.id}>{b.address}{b.unread ? ` (${b.unread})` : ""}{b.receiveReady ? "" : " · not receiving yet"}</option>)}
@@ -178,7 +178,7 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
           ))}
         </div>
         <input type="search" aria-label="Search mail" placeholder="Search subject, sender, text" value={q} onChange={(e) => setQ(e.target.value)}
-          className={`ml-auto w-full max-w-xs rounded-xl border px-3 py-2 text-sm ${t.input}`} />
+          className={`ml-auto w-full max-w-xs rounded-xl border px-3 py-2 text-xs ${t.input}`} />
         <button type="button" aria-label="Refresh" onClick={() => { load(); loadBoxes(); }} className={btn}><RefreshCw className="h-3.5 w-3.5" /></button>
         <button type="button" aria-label="Keyboard shortcuts" onClick={() => setShowKeys((x) => !x)} className={btn}><Keyboard className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={() => startCompose("NEW")} className={`${btn} ${t.btnAccent}`}><PencilLine className="h-3.5 w-3.5" /> Compose</button>
@@ -209,7 +209,7 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
 
           {folder === "DRAFTS" && !loadError ? (
             drafts == null ? <Loader2 className={`h-5 w-5 animate-spin ${t.muted}`} />
-            : drafts.length === 0 ? <p className={`py-8 text-center text-sm ${t.muted}`}>No drafts.</p>
+            : drafts.length === 0 ? <p className={`py-8 text-center text-xs ${t.muted}`}>No drafts.</p>
             : (
               <ul className={`divide-y overflow-hidden rounded-2xl border ${t.card}`}>
                 {drafts.map((dr) => (
@@ -217,7 +217,7 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
                     <button type="button" onClick={() => (compose ? window.alert("Close the open message first.") : setCompose(dr))} className="w-full p-2.5 text-left">
                       <div className="flex items-baseline gap-2">
                         <span className="text-xs font-bold text-red-500">Draft</span>
-                        <span className={`truncate text-sm ${t.text}`}>{dr.to || "(no recipients)"}</span>
+                        <span className={`truncate text-xs ${t.text}`}>{dr.to || "(no recipients)"}</span>
                         <span className={`ml-auto text-3xs ${t.muted}`}>{short(dr.updatedAt)}</span>
                       </div>
                       <p className={`truncate text-xs ${t.text}`}>{dr.subject || "(no subject)"}</p>
@@ -228,11 +228,11 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
               </ul>
             )
           ) : loadError ? (
-            <p role="alert" className="text-sm text-red-500">Couldn&apos;t load mail: {loadError} <button type="button" className="underline" onClick={load}>Try again</button></p>
+            <p role="alert" className="text-xs text-red-500">Couldn&apos;t load mail: {loadError} <button type="button" className="underline" onClick={load}>Try again</button></p>
           ) : rows == null ? (
             <Loader2 className={`h-5 w-5 animate-spin ${t.muted}`} />
           ) : rows.length === 0 ? (
-            <p className={`py-8 text-center text-sm ${t.muted}`}>{q ? "No mail matches." : folder === "TRASH" ? "Trash is empty." : "Nothing here yet."}</p>
+            <p className={`py-8 text-center text-xs ${t.muted}`}>{q ? "No mail matches." : folder === "TRASH" ? "Trash is empty." : "Nothing here yet."}</p>
           ) : (
             <ul className={`divide-y overflow-hidden rounded-2xl border ${t.card}`}>
               {rows.map((r) => (
@@ -267,9 +267,9 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
         </div>
 
         <div className={`${open ? "" : "hidden lg:block"} min-w-0`}>
-          {openError && <p role="alert" className="text-sm text-red-500">{openError}</p>}
+          {openError && <p role="alert" className="text-xs text-red-500">{openError}</p>}
           {!open ? (
-            <p className={`hidden py-16 text-center text-sm lg:block ${t.muted}`}>Choose a conversation to read it.</p>
+            <p className={`hidden py-16 text-center text-xs lg:block ${t.muted}`}>Choose a conversation to read it.</p>
           ) : (
             <div className={`space-y-3 rounded-2xl border p-4 ${t.card}`}>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -291,7 +291,7 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
                 </label>
               </div>
               <div>
-                <h3 className={`text-lg font-black ${t.heading}`}>{open.subject}</h3>
+                <h3 className={`text-base font-black ${t.heading}`}>{open.subject}</h3>
                 <p className={`text-xs ${t.muted}`}>
                   {open.mailbox}{open.campaignName ? ` · reply to campaign “${open.campaignName}”` : ""}{open.automated ? " · automated (not a person)" : ""}
                 </p>
@@ -313,7 +313,7 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
                       <iframe title={`Message from ${m.fromAddress ?? "sender"}`} sandbox="allow-popups allow-popups-to-escape-sandbox"
                         srcDoc={frameDoc(m.html, showImages)} className="h-[420px] w-full rounded-lg border bg-white" />
                     ) : (
-                      <pre className={`whitespace-pre-wrap break-words font-sans text-sm ${t.text}`}>{m.text ?? "(empty message)"}</pre>
+                      <pre className={`whitespace-pre-wrap break-words font-sans text-xs ${t.text}`}>{m.text ?? "(empty message)"}</pre>
                     )}
                     {m.attachments.length > 0 && (
                       <ul className="mt-2 flex flex-wrap gap-1.5">

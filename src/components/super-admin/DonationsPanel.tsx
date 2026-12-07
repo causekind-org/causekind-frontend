@@ -75,11 +75,10 @@ export function DonationsPanel({ isDark, onOpenProfile, records }: { isDark: boo
 
   const sel = `min-h-9 rounded-lg border px-2 text-[13px] ${t.input}`;
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className={`ck-page-title ${t.heading}`}>Donations</h1>
-          <p className={`mt-1 text-sm ${t.muted}`}>Every payment: paid, failed and not completed. Select a row for all its details.</p>
+          <p className={`text-xs ${t.muted}`}>Every payment: paid, failed and not completed. Select a row for all its details.</p>
         </div>
         <div className="flex gap-2">
           <button type="button" className={`min-h-9 rounded-lg border px-3 text-[13px] ${t.btn}`} onClick={load}>Refresh</button>
@@ -87,7 +86,7 @@ export function DonationsPanel({ isDark, onOpenProfile, records }: { isDark: boo
         </div>
       </header>
 
-      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-3" aria-label="Donation totals">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Donation totals">
         {STATUSES.map((s) => {
           const own = matched.filter((r) => r.status === s.value);
           return <Stat key={s.value} t={t} label={s.label} value={own.length}
@@ -122,26 +121,26 @@ export function DonationsPanel({ isDark, onOpenProfile, records }: { isDark: boo
         </select>
         <input aria-label="From date" type="date" className={sel} value={from} onChange={(e) => setFrom(e.target.value)} />
         <input aria-label="To date" type="date" className={sel} value={to} onChange={(e) => setTo(e.target.value)} />
-        <input aria-label="Search donations" placeholder="Donor, email, phone, campaign or ad" className={`${sel} min-w-0 flex-1 sm:max-w-[280px]`} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input aria-label="Search donations" placeholder="Search donor, email, phone, campaign or ad" className={`${sel} min-w-[240px] flex-1`} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       <Card t={t} className="overflow-x-auto">
         <table className={`w-full min-w-[920px] text-left text-[13px] ${t.text}`}>
           <thead className={`border-b ${t.tableHead}`}>
-            <tr>{["Date", "Donor", "Towards", "Donor type", "Ad / platform", "Amount", "Status"].map((h) => <th key={h} scope="col" className="px-3 py-2.5 font-semibold">{h}</th>)}</tr>
+            <tr>{["Date", "Donor", "Towards", "Donor type", "Ad / platform", "Amount", "Status"].map((h) => <th key={h} scope="col" className="px-3 py-1.5 font-semibold">{h}</th>)}</tr>
           </thead>
           <tbody className={`divide-y ${t.divide}`}>
             {filtered.slice(0, shown).map((r) => {
               const s = paymentState(r);
               return (
                 <tr key={r.id} className={`cursor-pointer ${t.rowHover}`} onClick={() => setOpen(r)}>
-                  <td className="px-3 py-2.5">{when(r.at)}</td>
-                  <td className="px-3 py-2.5"><DonorCell row={r} t={t} onOpen={() => setOpen(r)} /></td>
-                  <td className="px-3 py-2.5"><div className="font-semibold">{r.towards ?? "—"}</div><div className={t.muted}>{KINDS[r.kind]}</div></td>
-                  <td className="whitespace-nowrap px-3 py-2.5">{donorType(r)}</td>
-                  <td className="max-w-[220px] px-3 py-2.5"><AdCell row={r} t={t} /></td>
-                  <td className="px-3 py-2.5 font-semibold tabular-nums">{inr(r.paid)}</td>
-                  <td className="px-3 py-2.5"><Pill tone={s.tone}>{s.label}</Pill><div className={`mt-0.5 ${t.muted}`}>{s.stage}</div></td>
+                  <td className="px-3 py-1.5">{when(r.at)}</td>
+                  <td className="px-3 py-1.5"><DonorCell row={r} t={t} onOpen={() => setOpen(r)} /></td>
+                  <td className="px-3 py-1.5"><div className="font-semibold">{r.towards ?? "—"}</div><div className={t.muted}>{KINDS[r.kind]}</div></td>
+                  <td className="whitespace-nowrap px-3 py-1.5">{donorType(r)}</td>
+                  <td className="max-w-[220px] px-3 py-1.5"><AdCell row={r} t={t} /></td>
+                  <td className="px-3 py-1.5 font-semibold tabular-nums">{inr(r.paid)}</td>
+                  <td className="px-3 py-1.5"><Pill tone={s.tone}>{s.label}</Pill><div className={`mt-0.5 ${t.muted}`}>{s.stage}</div></td>
                 </tr>
               );
             })}

@@ -54,7 +54,7 @@ export default function AdminCampaignQueuePage() {
         ) : rows.length === 0 ? (
           <div className={a.card} style={{ padding: 20 }}><strong>Nothing here</strong><p className={a.muted}>No campaigns in this list.</p></div>
         ) : (
-          <div className={a.card} style={{ overflowX: "auto" }}>
+          <div className={`${a.card} ${a.tableScroll}`}>
             <table className={a.table}>
               <thead><tr><th>Campaign</th><th>Category</th><th className={a.num}>Target</th><th>Submitted</th><th>State</th><th>Changes</th><th></th></tr></thead>
               <tbody>

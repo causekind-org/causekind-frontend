@@ -41,18 +41,18 @@ export function SuppressionView({ isDark }: { isDark: boolean }) {
         <button type="button" disabled={busy || !email.includes("@")} onClick={() => run(() => mcSuppressionLookup(email))}
           className={`min-h-10 rounded-xl border px-4 text-xs font-bold ${t.btnAccent}`}>Look up</button>
       </div>
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
       {result && (
         <div className={`space-y-3 rounded-2xl border p-4 ${t.card}`}>
-          <p className={`text-sm font-bold ${t.heading}`}>{result.email}</p>
+          <p className={`text-xs font-bold ${t.heading}`}>{result.email}</p>
           {result.suppressed ? (
-            <p className="text-sm text-red-500">
+            <p className="text-xs text-red-500">
               Blocked for all email (reason: {result.reason}, from {result.source}
               {result.since ? `, since ${new Date(result.since).toLocaleDateString("en-IN")}` : ""}).
               This also stops OTPs and receipts to this address.
             </p>
           ) : (
-            <p className="text-sm text-emerald-500">Not blocked.</p>
+            <p className="text-xs text-emerald-500">Not blocked.</p>
           )}
           <p className={`text-xs ${t.muted}`}>
             {result.optedOut ? "Has unsubscribed from campaign emails." : "Has not unsubscribed from campaign emails."}
