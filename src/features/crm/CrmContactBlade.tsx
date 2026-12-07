@@ -24,8 +24,8 @@ const OUTCOME_LABELS: Record<string, string> = {
   SWITCHED_OFF: "Switched off", WRONG_NUMBER: "Wrong number", CALLBACK: "Callback",
 };
 
-const selectClass = "h-8 rounded-md border bg-background px-2 text-sm";
-const commandClass = "inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-sm text-blue-700 hover:bg-blue-50 disabled:opacity-50";
+const selectClass = "h-7 rounded-md border bg-background px-2 text-xs";
+const commandClass = "inline-flex h-8 items-center gap-1.5 rounded px-2 text-xs text-blue-700 hover:bg-blue-50 disabled:opacity-50";
 
 function formatIst(value: string) {
   return new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) + " IST";
@@ -99,7 +99,7 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
 
   return (
     <div className="-m-4 flex min-h-[calc(100vh-8rem)] flex-col bg-background">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1 px-6 pt-3 text-sm text-muted-foreground">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1 px-6 pt-3 text-xs text-muted-foreground">
         <button type="button" onClick={onBack} className="text-blue-700 hover:underline">Contacts</button>
         <span aria-hidden>›</span>
         <span className="truncate">{contact.fullName}</span>
@@ -159,7 +159,7 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
         </div>
       )}
       {contact.doNotCall && (
-        <p className="border-b bg-red-50 px-6 py-2 text-sm text-red-800">This person asked not to be called{contact.doNotCallReason ? `: ${contact.doNotCallReason}` : "."}</p>
+        <p className="border-b bg-red-50 px-6 py-2 text-xs text-red-800">This person asked not to be called{contact.doNotCallReason ? `: ${contact.doNotCallReason}` : "."}</p>
       )}
 
       <div className="flex flex-1 flex-wrap">
@@ -169,7 +169,7 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
             const Icon = m.icon;
             return (
               <button key={m.id} type="button" onClick={() => setView(m.id)} aria-current={active ? "page" : undefined}
-                className={`flex w-full items-center gap-2 border-l-[3px] px-4 py-2 text-left text-sm ${
+                className={`flex w-full items-center gap-2 border-l-[3px] px-4 py-2 text-left text-xs ${
                   active ? "border-blue-700 bg-blue-50 font-semibold text-blue-900" : "border-transparent hover:bg-muted"
                 }`}>
                 <Icon className="size-4" aria-hidden /> {m.label}
@@ -180,7 +180,7 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
 
         <div className="min-w-0 flex-1 p-4 md:p-6">
           {view === "overview" && (
-            <dl className="grid max-w-3xl gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+            <dl className="grid max-w-3xl gap-x-8 gap-y-3 text-xs sm:grid-cols-2">
               {facts.map(([k, v]) => (
                 <div key={k} className="border-b pb-2">
                   <dt className="text-xs text-muted-foreground">{k}</dt>
