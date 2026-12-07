@@ -170,49 +170,49 @@ export function AnalyticsPanel() {
       {stats && (
         <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
-            <CardContent className="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#b04a15]/10 text-[#b04a15]">
+            <CardContent className="flex items-center gap-3 sm:gap-4 p-3 sm:p-5">
+              <div className="flex h-9 w-11 items-center justify-center rounded-xl bg-[#b04a15]/10 text-[#b04a15]">
                 <HandCoins className="h-5 w-5" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">{t("totalRaised")}</p>
-                <p className="text-base sm:text-xl font-bold">{formatINR(Number(stats.totalCollected))}</p>
+                <p className="text-base sm:text-lg font-bold">{formatINR(Number(stats.totalCollected))}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
+            <CardContent className="flex items-center gap-3 sm:gap-4 p-3 sm:p-5">
+              <div className="flex h-9 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
                 <Users className="h-5 w-5" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">{t("uniqueDonors")}</p>
-                <p className="text-base sm:text-xl font-bold">{stats.uniqueDonors}</p>
+                <p className="text-base sm:text-lg font-bold">{stats.uniqueDonors}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+            <CardContent className="flex items-center gap-3 sm:gap-4 p-3 sm:p-5">
+              <div className="flex h-9 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
                 <TrendingUp className="h-5 w-5" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">{t("avgDonation")}</p>
-                <p className="text-base sm:text-xl font-bold">{formatINR(Math.round(avgDonation))}</p>
+                <p className="text-base sm:text-lg font-bold">{formatINR(Math.round(avgDonation))}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-100 text-green-600">
+            <CardContent className="flex items-center gap-3 sm:gap-4 p-3 sm:p-5">
+              <div className="flex h-9 w-11 items-center justify-center rounded-xl bg-green-100 text-green-600">
                 <CheckCircle className="h-5 w-5" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">{t("paymentSuccess")}</p>
-                <p className="text-base sm:text-xl font-bold">{successRate}%</p>
+                <p className="text-base sm:text-lg font-bold">{successRate}%</p>
               </div>
             </CardContent>
           </Card>
@@ -226,11 +226,11 @@ export function AnalyticsPanel() {
           </CardHeader>
           <CardContent>
             {monthlyTrend.length === 0 ? (
-              <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+              <div className="flex h-52 items-center justify-center text-xs text-muted-foreground">
                 {t("noCompletedDonations")}
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height={280}>
+              <ResponsiveContainer width="100%" height={220}>
                 {/* Bars, not a line: each month is a separate total, and a line between two
                     months implied a steady trend that never happened. */}
                 <BarChart data={monthlyTrend} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
@@ -264,11 +264,11 @@ export function AnalyticsPanel() {
           </CardHeader>
           <CardContent>
             {categoryPie.length === 0 ? (
-              <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+              <div className="flex h-52 items-center justify-center text-xs text-muted-foreground">
                 {t("noApprovedCampaigns")}
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height={280}>
+              <ResponsiveContainer width="100%" height={220}>
                 <PieChart>
                   <Pie
                     data={categoryPie}
@@ -307,11 +307,11 @@ export function AnalyticsPanel() {
           </CardHeader>
           <CardContent>
             {topCampaigns.length === 0 ? (
-              <div className="flex h-52 items-center justify-center text-sm text-muted-foreground">
+              <div className="flex h-52 items-center justify-center text-xs text-muted-foreground">
                 {t("noDonationData")}
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height={240}>
+              <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={topCampaigns} layout="vertical" margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
                   <XAxis
@@ -356,7 +356,7 @@ export function AnalyticsPanel() {
                 <CheckCircle className="h-4 w-4 text-green-600" />
                 <span className="text-sm font-medium">{t("approved")}</span>
               </div>
-              <span className="text-lg sm:text-2xl font-bold text-green-700">{approvedCount}</span>
+              <span className="text-lg sm:text-xl font-bold text-green-700">{approvedCount}</span>
             </div>
 
             <div className="flex items-center justify-between rounded-xl border border-amber-100 bg-amber-50/50 p-3 sm:p-4">
@@ -364,7 +364,7 @@ export function AnalyticsPanel() {
                 <Clock className="h-4 w-4 text-amber-600" />
                 <span className="text-sm font-medium">{t("pendingReview")}</span>
               </div>
-              <span className="text-lg sm:text-2xl font-bold text-amber-700">{pendingCount}</span>
+              <span className="text-lg sm:text-xl font-bold text-amber-700">{pendingCount}</span>
             </div>
 
             <div className="flex items-center justify-between rounded-xl border border-red-100 bg-red-50/50 p-3 sm:p-4">
@@ -372,12 +372,12 @@ export function AnalyticsPanel() {
                 <XCircle className="h-4 w-4 text-red-500" />
                 <span className="text-sm font-medium">{t("rejected")}</span>
               </div>
-              <span className="text-lg sm:text-2xl font-bold text-red-600">{rejectedCount}</span>
+              <span className="text-lg sm:text-xl font-bold text-red-600">{rejectedCount}</span>
             </div>
 
             <div className="rounded-xl border p-3 sm:p-4 text-center">
               <p className="text-xs text-muted-foreground">{t("approvalRate")}</p>
-              <p className="mt-0.5 text-xl sm:text-3xl font-extrabold text-[#b04a15]">{approvalRate}%</p>
+              <p className="mt-0.5 text-xl sm:text-2xl font-extrabold text-[#b04a15]">{approvalRate}%</p>
               <p className="text-xs text-muted-foreground">{t("ofReviewedCampaigns")}</p>
             </div>
           </CardContent>
@@ -390,32 +390,32 @@ export function AnalyticsPanel() {
         </CardHeader>
         <CardContent>
           {donations.length === 0 ? (
-            <p className="py-6 sm:py-10 text-center text-sm text-muted-foreground">{t("noTransactions")}</p>
+            <p className="py-6 sm:py-10 text-center text-xs text-muted-foreground">{t("noTransactions")}</p>
           ) : (
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-sm">
                 <thead className="border-b bg-muted/50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">{t("colDate")}</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">{t("colDonor")}</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground">{t("colCampaign")}</th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-muted-foreground">{t("colAmount")}</th>
-                    <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground">{t("colStatus")}</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">{t("colDate")}</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">{t("colDonor")}</th>
+                    <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">{t("colCampaign")}</th>
+                    <th className="px-4 py-2 text-right text-xs font-medium text-muted-foreground">{t("colAmount")}</th>
+                    <th className="px-4 py-2 text-center text-xs font-medium text-muted-foreground">{t("colStatus")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {donations.slice(0, 20).map((d) => (
                     <tr key={d.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                      <td className="whitespace-nowrap px-4 py-2 text-xs text-muted-foreground">
                         {serverDate(d.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-medium leading-tight">{d.donorName}</p>
                         <p className="text-xs text-muted-foreground">{d.donorEmail}</p>
                       </td>
-                      <td className="max-w-[200px] truncate px-4 py-3 text-sm">{d.campaignTitle}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold">{formatINR(Number(d.amount))}</td>
-                      <td className="px-4 py-3 text-center">
+                      <td className="max-w-[200px] truncate px-4 py-2 text-sm">{d.campaignTitle}</td>
+                      <td className="whitespace-nowrap px-4 py-2 text-right font-semibold">{formatINR(Number(d.amount))}</td>
+                      <td className="px-4 py-2 text-center">
                         <Badge
                           variant={d.status === "COMPLETED" ? "default" : d.status === "FAILED" ? "destructive" : "secondary"}
                           className="text-xs"
@@ -428,7 +428,7 @@ export function AnalyticsPanel() {
                 </tbody>
               </table>
               {donations.length > 20 && (
-                <p className="border-t px-4 py-3 text-center text-xs text-muted-foreground">
+                <p className="border-t px-4 py-2 text-center text-xs text-muted-foreground">
                   {t("showingTransactions", { shown: 20, total: donations.length })}
                 </p>
               )}

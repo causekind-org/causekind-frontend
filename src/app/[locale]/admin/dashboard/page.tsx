@@ -1278,12 +1278,12 @@ function AiLogCard({ assessment: a, expanded, onToggle }: {
   const fraudBadge = a.fraudRisk ? (FRAUD_BADGE[a.fraudRisk] ?? "") : "";
 
   return (
-    <div className="bg-white rounded-xl sm:rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-xl sm:rounded-xl border border-stone-200 shadow-sm overflow-hidden">
       <button className="w-full text-left p-3 sm:p-4 hover:bg-stone-50 transition" onClick={onToggle}>
         <div className="flex flex-wrap items-center gap-2 justify-between">
           <div className="flex items-center gap-2 min-w-0">
             <Bot className="h-4 w-4 text-violet-400 shrink-0" />
-            <span className="font-medium text-sm truncate">{a.listingTitle || `Listing #${a.listingId}`}</span>
+            <span className="font-medium text-xs truncate">{a.listingTitle || `Listing #${a.listingId}`}</span>
             <span className="text-xs text-stone-400">#{a.listingId}</span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1306,7 +1306,7 @@ function AiLogCard({ assessment: a, expanded, onToggle }: {
       </button>
 
       {expanded && (
-        <div className="border-t px-4 py-3 bg-stone-50 space-y-3">
+        <div className="border-t px-4 py-2 bg-stone-50 space-y-3">
           {/* Score bars */}
           <div className="grid grid-cols-2 gap-x-6 gap-y-2">
             <MiniBar label="Confidence" value={a.confidence} color="bg-violet-500" />
@@ -1325,7 +1325,7 @@ function AiLogCard({ assessment: a, expanded, onToggle }: {
             <p className="text-3xs font-semibold uppercase tracking-wide text-stone-400 mb-1.5">Submitted by</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#b04a15]/10 text-sm font-black text-[#b04a15]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#b04a15]/10 text-xs font-black text-[#b04a15]">
                   {a.donorName?.charAt(0)?.toUpperCase() ?? "?"}
                 </span>
                 <span className="min-w-0">
@@ -1433,7 +1433,7 @@ function AiStatCard({ label, value, color }: { label: string; value: number; col
     rose: "bg-rose-50 border-rose-200 text-rose-700",
   };
   return (
-    <div className={`rounded-xl border px-4 py-3 ${styles[color] ?? ""}`}>
+    <div className={`rounded-xl border px-4 py-2 ${styles[color] ?? ""}`}>
       <p className="text-lg sm:text-2xl font-bold tabular-nums">{value}</p>
       <p className="text-xs font-medium mt-0.5 opacity-80">{label}</p>
     </div>
