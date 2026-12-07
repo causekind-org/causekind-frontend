@@ -39,9 +39,9 @@ import {
   Handshake, Terminal, LogOut, ShieldAlert, Loader2, Database, TrendingUp,
   AlertTriangle, KeyRound, History, Scale, ChevronRight,
   UserSearch, LifeBuoy, Send, SlidersHorizontal, Activity, Lock, Mail,
-  ArrowLeft as BackArrow, Building2, Route, Truck, Camera, FileEdit, FileCheck2,
+  ArrowLeft as BackArrow, Building2, Truck, Camera, FileEdit,
 } from "lucide-react";
-import { NgoRegistrationsPanel } from "@/components/ngo/NgoRegistrationsPanel";
+import { NgoDirectoryPanel } from "@/components/ngo/NgoDirectoryPanel";
 
 // ── Theme tokens ──────────────────────────────────────────────────────────────
 type Th = {
@@ -336,7 +336,6 @@ async function enrichDonations(rows: SuperAdminRow[]): Promise<SuperAdminRow[]> 
 
 // ── NGO records (added 2026-12-07) ──────────────────────────────────────────
 // Status options mirror the backend enums; the backend rejects anything else.
-const NGO_APPLICATION_STATUS = ["PENDING_VERIFICATION", "UNDER_REVIEW", "NEEDS_INFORMATION", "APPROVED", "REJECTED"];
 const NGO_DRIVE_STATUS = ["PENDING_REVIEW", "CHANGES_REQUESTED", "REJECTED", "LIVE", "FULLY_PLEDGED", "COLLECTION_COMPLETE", "PROOF_SUBMITTED", "FULFILLED", "CLOSED", "CANCELLED"];
 const NGO_DRIVE_OFFER_STATUS = ["DRAFT", "SUBMITTED", "AI_ELIGIBILITY_SCREENING", "AI_COMPATIBILITY_SCREENING", "NEEDS_INFORMATION", "PENDING_NGO_REVIEW", "NGO_ACCEPTED", "NGO_DECLINED", "PENDING_ADMIN_APPROVAL", "ADMIN_APPROVED", "ADMIN_REJECTED", "HANDOVER_IN_PROGRESS", "HANDOVER_AT_RISK", "ISSUE_WINDOW_OPEN", "ISSUE_RAISED", "COMPLETED", "WITHDRAWN", "CANCELLED", "ENDED"];
 const NGO_REVIEW_STATUS = ["PENDING", "APPROVED", "REJECTED"];
@@ -351,38 +350,6 @@ const withinFilter = (key: string, label: string, field: string): TableFilter =>
 })) });
 
 // NGO tables fit the page (no sideways scroll): a few columns in the table, the rest under "View".
-const NGO_APPLICATION_COLS: Column[] = [
-  { key: "organizationName", label: "NGO", editable: true },
-  { key: "representativeName", label: "Representative" },
-  { key: "legalStructure", label: "Type" },
-  { key: "status", label: "Status", editable: true, type: "select", options: NGO_APPLICATION_STATUS, render: ngoStatus },
-  { key: "submittedAt", label: "Submitted" },
-  { key: "applicationId", label: "Application", inTable: false },
-  { key: "registrationNumber", label: "Reg. no.", inTable: false },
-  { key: "panNumber", label: "PAN", inTable: false },
-  { key: "officialEmail", label: "Email", editable: true, inTable: false },
-  { key: "mobileNumber", label: "Mobile", editable: true, inTable: false },
-  { key: "registeredOfficeAddress", label: "Office address", inTable: false },
-  { key: "rejectionReason", label: "Rejection reason", editable: true, type: "textarea", inTable: false },
-  { key: "needsInformationDetails", label: "Information asked for", editable: true, type: "textarea", inTable: false },
-];
-const NGO_APPLICATION_FILTERS: TableFilter[] = [
-  statusFilter(NGO_APPLICATION_STATUS), valueFilter("legalStructure", "Type"), withinFilter("submitted", "Submitted", "submittedAt"),
-];
-const NGO_PROFILE_COLS: Column[] = [
-  { key: "organizationName", label: "NGO", editable: true },
-  { key: "email", label: "Email" },
-  { key: "city", label: "City", editable: true },
-  { key: "createdAt", label: "Created" },
-  { key: "phone", label: "Phone", inTable: false },
-  { key: "state", label: "State", editable: true, inTable: false },
-  { key: "website", label: "Website", editable: true, inTable: false },
-  { key: "publicSlug", label: "Public page", inTable: false },
-  { key: "panNumber", label: "PAN", inTable: false },
-];
-const NGO_PROFILE_FILTERS: TableFilter[] = [
-  valueFilter("city", "City"), valueFilter("state", "State"), withinFilter("created", "Created", "createdAt"),
-];
 const NGO_DRIVE_COLS: Column[] = [
   { key: "title", label: "Drive", editable: true },
   { key: "ngoName", label: "NGO" },
@@ -475,9 +442,7 @@ const NAV = [
   { key: "item-listings", label: "Listings",    icon: Package, group: "Records", hint: "Raw donor listing table" },
   { key: "matches",       label: "Matches",     icon: Handshake, group: "Records", hint: "Raw match table" },
   { key: "disputes",      label: "Complaints",  icon: Scale, group: "Records", hint: "Problems after an item was given" },
-  { key: "ngo-registrations", label: "NGO registrations", icon: Route, group: "NGOs", hint: "Every NGO and its sign-up progress (registered, wizard step 1–6, review)" },
-  { key: "ngo-applications", label: "Applications", icon: FileCheck2, group: "NGOs", hint: "Raw NGO application table" },
-  { key: "ngo-profiles",     label: "NGO profiles", icon: Building2, group: "NGOs", hint: "Raw NGO profile table" },
+  { key: "ngos",             label: "All NGOs",     icon: Building2, group: "NGOs", hint: "Every NGO: progress, documents, drives — click one to open its page" },
   { key: "ngo-drives",       label: "Drives",       icon: Truck, group: "NGOs", hint: "Raw NGO drive table" },
   { key: "ngo-drive-offers", label: "Drive offers", icon: Handshake, group: "NGOs", hint: "Donor offers to NGO drives" },
   { key: "ngo-activities",   label: "Past activity", icon: Camera, group: "NGOs", hint: "NGO past-activity posts" },
@@ -642,7 +607,7 @@ function OverviewSection({ th, onOpen }: { th: Th; onOpen: (key: SectionKey) => 
         <MetricTile label="Requests" value={fmtCount(c["item-requests"] ?? 0)} icon={ClipboardList} tone="teal" hint="All time" compact onOpen={() => onOpen("item-requests")} />
         <MetricTile label="Listings" value={fmtCount(c["item-listings"] ?? 0)} icon={Package} tone="teal" hint="All time" compact onOpen={() => onOpen("item-listings")} />
         <MetricTile label="Matches" value={fmtCount(c["matches"] ?? 0)} icon={Handshake} tone="green" hint="All time" compact onOpen={() => onOpen("matches")} />
-        <MetricTile label="NGOs" value={fmtCount(data.roleBreakdown["NGO_PARTNER"] ?? 0)} icon={Building2} tone="teal" hint="Accounts · see progress" compact onOpen={() => onOpen("ngo-registrations")} />
+        <MetricTile label="NGOs" value={fmtCount(data.roleBreakdown["NGO_PARTNER"] ?? 0)} icon={Building2} tone="teal" hint="Accounts · see progress" compact onOpen={() => onOpen("ngos")} />
         <MetricTile label="Campaigns" value={fmtCount(c["campaigns"] ?? 0)} icon={Megaphone} tone="amber" hint="All time" compact onOpen={() => onOpen("campaigns")} />
         <MetricTile label="Donations" value={fmtCount(c["donations"] ?? 0)} icon={CreditCard} tone="amber" hint="All time" compact onOpen={() => onOpen("donations")} />
       </div>
@@ -845,11 +810,7 @@ export default function SuperAdminPage() {
       case "item-listings": return <EntityTable entity="item-listings" title="Item Listings" columns={LISTING_COLS} filters={LISTING_FILTERS} compact isDark={isDark}
                               onRowClick={(row) => setViewingListing(row)} />;
       case "matches":       return <EntityTable entity="matches"       title="Matches"       columns={MATCH_COLS} filters={MATCH_FILTERS} compact isDark={isDark} />;
-      case "ngo-registrations": return <NgoRegistrationsPanel scope="super-admin" isDark={isDark} onOpenUser={openUser} />;
-      case "ngo-applications":  return <EntityTable entity="ngo-applications" title="NGO applications" columns={NGO_APPLICATION_COLS} filters={NGO_APPLICATION_FILTERS} compact fit isDark={isDark}
-                                  onView={(row) => openUser(Number(row.userId))} />;
-      case "ngo-profiles":      return <EntityTable entity="ngo-profiles" title="NGO profiles" columns={NGO_PROFILE_COLS} filters={NGO_PROFILE_FILTERS} compact fit isDark={isDark}
-                                  onView={(row) => openUser(Number(row.userId))} />;
+      case "ngos":              return <NgoDirectoryPanel scope="super-admin" isDark={isDark} onOpenUser={openUser} />;
       case "ngo-drives":        return <EntityTable entity="ngo-drives" title="NGO drives" columns={NGO_DRIVE_COLS} filters={NGO_DRIVE_FILTERS} compact fit isDark={isDark}
                                   onView={(row) => openUser(Number(row.ngoUserId))} />;
       case "ngo-drive-offers":  return <EntityTable entity="ngo-drive-offers" title="Drive offers" columns={NGO_DRIVE_OFFER_COLS} filters={NGO_DRIVE_OFFER_FILTERS} compact fit isDark={isDark}

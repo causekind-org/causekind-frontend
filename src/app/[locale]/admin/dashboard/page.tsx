@@ -1,6 +1,6 @@
 "use client";
 
-import { NgoRegistrationsPanel } from "@/components/ngo/NgoRegistrationsPanel";
+import { NgoDirectoryPanel } from "@/components/ngo/NgoDirectoryPanel";
 import { serverDate } from "@/lib/serverTime";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -713,7 +713,7 @@ export default function AdminDashboardPage() {
     : tab === "ngo-profile-changes"
     ? "Changes NGOs request to their verified profile details, for review"
     : tab === "ngo-registrations"
-    ? "Every NGO account and where it is: registered, on a wizard step, or waiting for review"
+    ? "Every NGO: sign-up progress, documents and drives — click one to open its page"
     : tab === "ngo-activities"
     ? "Past work NGOs share for their public page, with photos and consent checks"
     : tab === "drive-proofs"
@@ -837,7 +837,7 @@ export default function AdminDashboardPage() {
           {tab === "ngo-applications" && <NgoReviewPanel initialApplicationId={ngoDeepLink} onDecision={loadNgoCount} />}
           {tab === "ngo-activities" && <NgoActivityModerationPanel onChange={loadDriveCounts} onCount={setActivitiesPending} />}
           {tab === "ngo-profile-changes" && <NgoProfileChangesPanel onChange={loadDriveCounts} />}
-          {tab === "ngo-registrations" && <NgoRegistrationsPanel scope="admin" isDark />}
+          {tab === "ngo-registrations" && <NgoDirectoryPanel scope="admin" isDark />}
 
           {/* ── NGO DRIVE QUEUES ── */}
           {tab === "ngo-drives" && <NgoDriveReviewPanel onChange={loadDriveCounts} />}
