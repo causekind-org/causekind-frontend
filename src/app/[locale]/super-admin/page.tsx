@@ -339,67 +339,104 @@ const NGO_APPLICATION_STATUS = ["PENDING_VERIFICATION", "UNDER_REVIEW", "NEEDS_I
 const NGO_DRIVE_STATUS = ["PENDING_REVIEW", "CHANGES_REQUESTED", "REJECTED", "LIVE", "FULLY_PLEDGED", "COLLECTION_COMPLETE", "PROOF_SUBMITTED", "FULFILLED", "CLOSED", "CANCELLED"];
 const NGO_DRIVE_OFFER_STATUS = ["DRAFT", "SUBMITTED", "AI_ELIGIBILITY_SCREENING", "AI_COMPATIBILITY_SCREENING", "NEEDS_INFORMATION", "PENDING_NGO_REVIEW", "NGO_ACCEPTED", "NGO_DECLINED", "PENDING_ADMIN_APPROVAL", "ADMIN_APPROVED", "ADMIN_REJECTED", "HANDOVER_IN_PROGRESS", "HANDOVER_AT_RISK", "ISSUE_WINDOW_OPEN", "ISSUE_RAISED", "COMPLETED", "WITHDRAWN", "CANCELLED", "ENDED"];
 const NGO_REVIEW_STATUS = ["PENDING", "APPROVED", "REJECTED"];
+const ngoStatus = (r: Record<string, unknown>) => (r.status ? nice(String(r.status)) : "—");
+/** Filter whose options are every distinct value of one field in the loaded rows. */
+const valueFilter = (key: string, label: string, field = key): TableFilter =>
+  ({ key, label, options: [], fromRows: (r) => (r[field] == null ? null : String(r[field])) });
+/** "Last 7 / 30 days" on a date field. */
+const withinFilter = (key: string, label: string, field: string): TableFilter => ({ key, label, options: [7, 30, 90].map((d) => ({
+  value: String(d), label: `Last ${d} days`,
+  match: (r: Record<string, unknown>) => { const t = r[field] ? new Date(String(r[field])).getTime() : NaN; return !Number.isNaN(t) && Date.now() - t <= d * DAY; },
+})) });
+
+// NGO tables fit the page (no sideways scroll): a few columns in the table, the rest under "View".
 const NGO_APPLICATION_COLS: Column[] = [
-  { key: "applicationId", label: "Application" },
   { key: "organizationName", label: "NGO", editable: true },
+  { key: "representativeName", label: "Representative" },
   { key: "legalStructure", label: "Type" },
+  { key: "status", label: "Status", editable: true, type: "select", options: NGO_APPLICATION_STATUS, render: ngoStatus },
+  { key: "submittedAt", label: "Submitted" },
+  { key: "applicationId", label: "Application", inTable: false },
   { key: "registrationNumber", label: "Reg. no.", inTable: false },
   { key: "panNumber", label: "PAN", inTable: false },
-  { key: "representativeName", label: "Representative" },
   { key: "officialEmail", label: "Email", editable: true, inTable: false },
   { key: "mobileNumber", label: "Mobile", editable: true, inTable: false },
-  { key: "status", label: "Status", editable: true, type: "select", options: NGO_APPLICATION_STATUS },
-  { key: "submittedAt", label: "Submitted" },
+  { key: "registeredOfficeAddress", label: "Office address", inTable: false },
   { key: "rejectionReason", label: "Rejection reason", editable: true, type: "textarea", inTable: false },
   { key: "needsInformationDetails", label: "Information asked for", editable: true, type: "textarea", inTable: false },
+];
+const NGO_APPLICATION_FILTERS: TableFilter[] = [
+  statusFilter(NGO_APPLICATION_STATUS), valueFilter("legalStructure", "Type"), withinFilter("submitted", "Submitted", "submittedAt"),
 ];
 const NGO_PROFILE_COLS: Column[] = [
   { key: "organizationName", label: "NGO", editable: true },
   { key: "email", label: "Email" },
-  { key: "phone", label: "Phone", inTable: false },
   { key: "city", label: "City", editable: true },
+  { key: "createdAt", label: "Created" },
+  { key: "phone", label: "Phone", inTable: false },
   { key: "state", label: "State", editable: true, inTable: false },
   { key: "website", label: "Website", editable: true, inTable: false },
   { key: "publicSlug", label: "Public page", inTable: false },
-  { key: "createdAt", label: "Created" },
+  { key: "panNumber", label: "PAN", inTable: false },
+];
+const NGO_PROFILE_FILTERS: TableFilter[] = [
+  valueFilter("city", "City"), valueFilter("state", "State"), withinFilter("created", "Created", "createdAt"),
 ];
 const NGO_DRIVE_COLS: Column[] = [
   { key: "title", label: "Drive", editable: true },
   { key: "ngoName", label: "NGO" },
-  { key: "itemName", label: "Item", inTable: false },
   { key: "quantityNeeded", label: "Needed", editable: true, type: "number" },
   { key: "quantityPledged", label: "Pledged" },
+  { key: "status", label: "Status", editable: true, type: "select", options: NGO_DRIVE_STATUS, render: ngoStatus },
+  { key: "itemName", label: "Item", inTable: false },
   { key: "quantityReceived", label: "Received", inTable: false },
-  { key: "city", label: "City", editable: true },
-  { key: "status", label: "Status", editable: true, type: "select", options: NGO_DRIVE_STATUS },
+  { key: "city", label: "City", editable: true, inTable: false },
+  { key: "urgency", label: "Urgency", inTable: false },
   { key: "createdAt", label: "Created", inTable: false },
   { key: "description", label: "Description", editable: true, type: "textarea", inTable: false },
+];
+const NGO_DRIVE_FILTERS: TableFilter[] = [
+  statusFilter(NGO_DRIVE_STATUS), valueFilter("ngo", "NGO", "ngoName"), valueFilter("city", "City"), valueFilter("category", "Category"),
 ];
 const NGO_DRIVE_OFFER_COLS: Column[] = [
   { key: "driveTitle", label: "Drive" },
   { key: "ngoName", label: "NGO" },
   { key: "donorName", label: "Donor" },
-  { key: "donorCity", label: "Donor city", inTable: false },
-  { key: "status", label: "Status", editable: true, type: "select", options: NGO_DRIVE_OFFER_STATUS },
+  { key: "status", label: "Status", editable: true, type: "select", options: NGO_DRIVE_OFFER_STATUS, render: ngoStatus },
   { key: "submittedAt", label: "Submitted" },
+  { key: "donorEmail", label: "Donor email", inTable: false },
+  { key: "donorCity", label: "Donor city", inTable: false },
+  { key: "distanceKm", label: "Distance (km)", inTable: false },
   { key: "rejectionReason", label: "Rejection reason", inTable: false },
+  { key: "ngoDeclineReason", label: "NGO decline reason", inTable: false },
+];
+const NGO_DRIVE_OFFER_FILTERS: TableFilter[] = [
+  statusFilter(NGO_DRIVE_OFFER_STATUS), valueFilter("ngo", "NGO", "ngoName"), valueFilter("drive", "Drive", "driveTitle"), valueFilter("donorCity", "Donor city"),
 ];
 const NGO_ACTIVITY_COLS: Column[] = [
   { key: "title", label: "Activity", editable: true },
   { key: "ngoName", label: "NGO" },
   { key: "activityDate", label: "Date" },
-  { key: "status", label: "Status", editable: true, type: "select", options: NGO_REVIEW_STATUS },
+  { key: "status", label: "Status", editable: true, type: "select", options: NGO_REVIEW_STATUS, render: ngoStatus },
+  { key: "summary", label: "Summary", inTable: false },
   { key: "rejectionReason", label: "Rejection reason", editable: true, type: "textarea", inTable: false },
+];
+const NGO_ACTIVITY_FILTERS: TableFilter[] = [
+  statusFilter(NGO_REVIEW_STATUS), valueFilter("ngo", "NGO", "ngoName"), withinFilter("created", "Posted", "createdAt"),
 ];
 const NGO_PROFILE_CHANGE_COLS: Column[] = [
   { key: "ngoName", label: "NGO" },
   { key: "field", label: "Field" },
-  { key: "oldValue", label: "Old", inTable: false },
-  { key: "newValue", label: "New" },
-  { key: "reason", label: "Reason", inTable: false },
-  { key: "status", label: "Status", editable: true, type: "select", options: NGO_REVIEW_STATUS },
-  { key: "adminReason", label: "Admin note", editable: true, type: "textarea", inTable: false },
+  { key: "newValue", label: "New value" },
+  { key: "status", label: "Status", editable: true, type: "select", options: NGO_REVIEW_STATUS, render: ngoStatus },
   { key: "createdAt", label: "Asked" },
+  { key: "oldValue", label: "Old value", inTable: false },
+  { key: "reason", label: "Reason", inTable: false },
+  { key: "adminReason", label: "Admin note", editable: true, type: "textarea", inTable: false },
+  { key: "decidedBy", label: "Decided by", inTable: false },
+];
+const NGO_PROFILE_CHANGE_FILTERS: TableFilter[] = [
+  statusFilter(NGO_REVIEW_STATUS), valueFilter("ngo", "NGO", "ngoName"), valueFilter("field", "Field"),
 ];
 
 const MATCH_COLS: Column[] = [
@@ -806,17 +843,17 @@ export default function SuperAdminPage() {
                               onRowClick={(row) => setViewingListing(row)} />;
       case "matches":       return <EntityTable entity="matches"       title="Matches"       columns={MATCH_COLS} filters={MATCH_FILTERS} compact isDark={isDark} />;
       case "ngo-registrations": return <NgoRegistrationsPanel scope="super-admin" isDark={isDark} onOpenUser={openUser} />;
-      case "ngo-applications":  return <EntityTable entity="ngo-applications" title="NGO applications" columns={NGO_APPLICATION_COLS} filters={[statusFilter(NGO_APPLICATION_STATUS)]} compact isDark={isDark}
+      case "ngo-applications":  return <EntityTable entity="ngo-applications" title="NGO applications" columns={NGO_APPLICATION_COLS} filters={NGO_APPLICATION_FILTERS} compact fit isDark={isDark}
                                   onView={(row) => openUser(Number(row.userId))} />;
-      case "ngo-profiles":      return <EntityTable entity="ngo-profiles" title="NGO profiles" columns={NGO_PROFILE_COLS} compact isDark={isDark}
+      case "ngo-profiles":      return <EntityTable entity="ngo-profiles" title="NGO profiles" columns={NGO_PROFILE_COLS} filters={NGO_PROFILE_FILTERS} compact fit isDark={isDark}
                                   onView={(row) => openUser(Number(row.userId))} />;
-      case "ngo-drives":        return <EntityTable entity="ngo-drives" title="NGO drives" columns={NGO_DRIVE_COLS} filters={[statusFilter(NGO_DRIVE_STATUS)]} compact isDark={isDark}
+      case "ngo-drives":        return <EntityTable entity="ngo-drives" title="NGO drives" columns={NGO_DRIVE_COLS} filters={NGO_DRIVE_FILTERS} compact fit isDark={isDark}
                                   onView={(row) => openUser(Number(row.ngoUserId))} />;
-      case "ngo-drive-offers":  return <EntityTable entity="ngo-drive-offers" title="Drive offers" columns={NGO_DRIVE_OFFER_COLS} filters={[statusFilter(NGO_DRIVE_OFFER_STATUS)]} compact isDark={isDark}
+      case "ngo-drive-offers":  return <EntityTable entity="ngo-drive-offers" title="Drive offers" columns={NGO_DRIVE_OFFER_COLS} filters={NGO_DRIVE_OFFER_FILTERS} compact fit isDark={isDark}
                                   onView={(row) => openUser(Number(row.donorId))} />;
-      case "ngo-activities":    return <EntityTable entity="ngo-activities" title="Past activity" columns={NGO_ACTIVITY_COLS} filters={[statusFilter(NGO_REVIEW_STATUS)]} compact isDark={isDark}
+      case "ngo-activities":    return <EntityTable entity="ngo-activities" title="Past activity" columns={NGO_ACTIVITY_COLS} filters={NGO_ACTIVITY_FILTERS} compact fit isDark={isDark}
                                   onView={(row) => openUser(Number(row.ngoUserId))} />;
-      case "ngo-profile-changes": return <EntityTable entity="ngo-profile-changes" title="Profile changes" columns={NGO_PROFILE_CHANGE_COLS} filters={[statusFilter(NGO_REVIEW_STATUS)]} compact isDark={isDark}
+      case "ngo-profile-changes": return <EntityTable entity="ngo-profile-changes" title="Profile changes" columns={NGO_PROFILE_CHANGE_COLS} filters={NGO_PROFILE_CHANGE_FILTERS} compact fit isDark={isDark}
                                   onView={(row) => openUser(Number(row.ngoUserId))} />;
       case "admin-permissions": return <AdminPermissionsPanel />;
       case "disputes":      return <DisputesPanel isDark={isDark} />;
