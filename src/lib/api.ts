@@ -8565,6 +8565,37 @@ export const waItem = (id: number) => request<WhatsAppItemDetail>(`${WA}/item-do
 export const waUpdateItem = (id: number, body: { status?: string; adminNote?: string }) =>
   request<{ item: WhatsAppItemDetail; donorNotification: string }>(`${WA}/item-donations/${id}`, { method: "PATCH", body: JSON.stringify(body) });
 
+export type WhatsAppStockItem = {
+  id: number; itemName: string; condition: string | null; quantity: number; available: number;
+  donorName: string | null; donorCity: string | null; handoverChoice: string | null; status: string; updatedAt: string | null;
+};
+export type WhatsAppOpenRequest = {
+  id: number; title: string; category: string | null; quantity: number; remaining: number; urgency: string | null;
+  city: string | null; doneeName: string | null; status: string; verified: boolean; createdAt: string | null;
+};
+export type WhatsAppMatchType = "INVENTORY" | "DIRECT";
+export type WhatsAppMatch = {
+  id: number; matchType: WhatsAppMatchType; itemDonationId: number; itemName: string | null; donorName: string | null;
+  donorPhone: string | null; requestId: number; requestTitle: string | null; doneeName: string | null; doneePhone: string;
+  quantity: number; status: string; handover: "COURIER" | "DROPOFF" | null; courierPaidBy: "DONOR" | "DONEE" | null;
+  distanceKm: number | null; dropoffAt: string | null; replyDeadline: string | null;
+  deliveryAddress: string | null; courierName: string | null; trackingNumber: string | null; receivedPhotoUrl: string | null;
+  cancelReason: string | null; certificateNumber: string | null; assignedBy: string; createdAt: string; updatedAt: string; shippedAt: string | null;
+  deliveredAt: string | null; messageSent: boolean;
+};
+const WA_MATCH = `${WA}/matching`;
+export const waMatchStock = (type: WhatsAppMatchType) => request<WhatsAppStockItem[]>(`${WA_MATCH}/stock?type=${type}`);
+export const waMatchRequests = () => request<WhatsAppOpenRequest[]>(`${WA_MATCH}/requests`);
+export const waMatches = () => request<WhatsAppMatch[]>(`${WA_MATCH}/matches`);
+export const waAssignMatch = (body: { itemDonationId: number; requestId: number; quantity: number }) =>
+  request<WhatsAppMatch>(`${WA_MATCH}/matches`, { method: "POST", body: JSON.stringify(body) });
+export const waShipMatch = (id: number, body: { courierName: string; trackingNumber: string }) =>
+  request<WhatsAppMatch>(`${WA_MATCH}/matches/${id}/ship`, { method: "POST", body: JSON.stringify(body) });
+export const waDropoffMatch = (id: number, at: string) =>
+  request<WhatsAppMatch>(`${WA_MATCH}/matches/${id}/dropoff`, { method: "POST", body: JSON.stringify({ at }) });
+export const waCancelMatch = (id: number, reason: string) =>
+  request<WhatsAppMatch>(`${WA_MATCH}/matches/${id}/cancel`, { method: "POST", body: JSON.stringify({ reason }) });
+
 export type WhatsAppMessageRow = {
   id: number; phoneMasked: string; kind: string; templateName: string | null; status: string; attempts: number;
   deliveryStatus: string | null; error: string | null; createdAt: string; updatedAt: string;
