@@ -82,7 +82,13 @@ export function CampaignEditor({ isDark, draft, segments, variables, templates, 
     if (d.segments.length === 0) { setError("Choose at least one audience."); return null; }
     const perDay = d.dailyLimit.trim() === "" ? null : Number(d.dailyLimit);
     if (perDay != null && (!Number.isInteger(perDay) || perDay < 1)) { setError("“Per day” must be a whole number, or empty."); return null; }
+    const gapMin = d.gapMin.trim() === "" ? null : Number(d.gapMin);
+    const gapMax = d.gapMax.trim() === "" ? null : Number(d.gapMax);
+    if ((gapMin != null && !Number.isInteger(gapMin)) || (gapMax != null && !Number.isInteger(gapMax))) { setError("The gap must be whole seconds, or empty."); return null; }
+    if (gapMin != null && gapMax != null && gapMin > gapMax) { setError("The shortest gap can't be longer than the longest gap."); return null; }
+    if (!d.windowStart !== !d.windowEnd) { setError("Set both the start and the end of the sending window, or leave both empty."); return null; }
     const body = { name: d.name, subject: d.subject, preheader: d.preheader, html: d.html, text: d.text, segments: d.segments, dailyLimit: perDay,
+      gapMinSec: gapMin, gapMaxSec: gapMax, windowStart: d.windowStart || null, windowEnd: d.windowEnd || null,
       identityId: d.identityId, tracking: d.tracking };
     const saved = d.id == null ? await mcCreateCampaign(body) : await mcUpdateCampaign(d.id, body);
     setD((p) => ({ ...p, id: saved.id }));
@@ -236,6 +242,46 @@ This can be paused but not undone.`)) return;
           {d.dailyLimit && estimate != null && Number(d.dailyLimit) > 0 && (
             <p className={`mt-1 text-xs ${t.muted}`}>
               About {Math.ceil(estimate / Number(d.dailyLimit))} day(s) to reach everyone. Leave empty to send as fast as allowed.
+            </p>
+          )}
+        </div>
+
+        <div className={`space-y-3 rounded-2xl border p-4 ${t.cardFlat}`}>
+          <h3 className={`text-sm font-bold ${t.heading}`}>Sending speed (optional)</h3>
+          <p className={`text-xs ${t.muted}`}>
+            Slow, uneven sending looks more natural to mailbox providers. Leave these empty to use the server&apos;s default speed.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={label} htmlFor="mc-gapmin">Shortest gap between mails (seconds)</label>
+              <input id="mc-gapmin" inputMode="numeric" className={field} placeholder="e.g. 30" value={d.gapMin}
+                onChange={(e) => set({ gapMin: e.target.value.replace(/[^0-9]/g, "") })} />
+            </div>
+            <div>
+              <label className={label} htmlFor="mc-gapmax">Longest gap between mails (seconds)</label>
+              <input id="mc-gapmax" inputMode="numeric" className={field} placeholder="e.g. 60" value={d.gapMax}
+                onChange={(e) => set({ gapMax: e.target.value.replace(/[^0-9]/g, "") })} />
+            </div>
+            <div>
+              <label className={label} htmlFor="mc-winstart">Send only from (IST)</label>
+              <input id="mc-winstart" type="time" className={field} value={d.windowStart} onChange={(e) => set({ windowStart: e.target.value })} />
+            </div>
+            <div>
+              <label className={label} htmlFor="mc-winend">Until (IST)</label>
+              <input id="mc-winend" type="time" className={field} value={d.windowEnd} onChange={(e) => set({ windowEnd: e.target.value })} />
+            </div>
+          </div>
+          {(d.gapMin || d.gapMax) && (
+            <p className={`text-xs ${t.muted}`}>Each gap is picked at random between {d.gapMin || "0"} and {d.gapMax || d.gapMin} seconds.</p>
+          )}
+          {d.windowStart && d.windowEnd && (
+            <p className={`text-xs ${t.muted}`}>
+              Mails go out only between {d.windowStart} and {d.windowEnd} IST{d.windowStart > d.windowEnd ? " (through midnight)" : ""}. Outside it the campaign waits, and checks again about every 30 minutes.
+            </p>
+          )}
+          {d.windowStart && d.windowEnd && d.dailyLimit && (
+            <p className={`text-xs ${t.muted}`}>
+              Tip: with {d.gapMax || "a long"} second gaps, one day&apos;s window fits only so many mails. Pick a window long enough for your per-day amount.
             </p>
           )}
         </div>
