@@ -8055,6 +8055,12 @@ export interface McCampaign {
   text: string | null;
   segments: string;
   dailyLimit: number | null;
+  /** Random pause between mails, seconds; null = server default. */
+  gapMinSec?: number | null;
+  gapMaxSec?: number | null;
+  /** Daily sending window, IST "HH:mm"; null = any hour. */
+  windowStart?: string | null;
+  windowEnd?: string | null;
   status: McStatus;
   scheduledAt: string | null;
   pauseReason: string | null;
@@ -8085,6 +8091,10 @@ export interface McCampaignInput {
   text?: string;
   segments: string[];
   dailyLimit?: number | null;
+  gapMinSec?: number | null;
+  gapMaxSec?: number | null;
+  windowStart?: string | null;
+  windowEnd?: string | null;
   /** Mail ID to send from; null = default marketing sender (Phase 3a). */
   identityId?: number | null;
   /** false = personal mode: no open/click tracking. */
