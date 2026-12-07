@@ -8666,3 +8666,39 @@ export function getNgoRegistrations(scope: "admin" | "super-admin", stage?: stri
 export function getNgoRegistration(scope: "admin" | "super-admin", userId: number) {
   return request<NgoRegistrationRow>(`/api/v1/${scope}/ngo-registrations/${userId}`);
 }
+
+// ── All NGOs (admin + super admin) ──────────────────────────────────────────
+
+export type NgoDirectoryRow = NgoRegistrationRow & {
+  legalStructure: string | null;
+  /** Required wizard documents uploaded / required on the latest application (null before a submission). */
+  documentsUploaded: number | null;
+  documentsRequired: number | null;
+  documentsMissing: string[];
+  drivesLive: number;
+  drivesTotal: number;
+};
+
+type Row = Record<string, unknown>;
+export type NgoDetail = {
+  progress: NgoRegistrationRow;
+  account: Row | null;
+  profile: Row | null;
+  draft: Row | null;
+  submissions: Row[];
+  latestApplicationId: string | null;
+  documents: { uploaded: number | null; required: number | null; missing: string[] };
+  timeline: { label: string; at: string; applicationId: string | null }[];
+  drives: Row[];
+  driveOffers: Row[];
+  activities: Row[];
+  profileChanges: Row[];
+};
+
+export function getNgoDirectory(scope: "admin" | "super-admin") {
+  return request<NgoDirectoryRow[]>(`/api/v1/${scope}/ngo-registrations/directory`);
+}
+
+export function getNgoDetail(scope: "admin" | "super-admin", userId: number) {
+  return request<NgoDetail>(`/api/v1/${scope}/ngo-registrations/${userId}/detail`);
+}
