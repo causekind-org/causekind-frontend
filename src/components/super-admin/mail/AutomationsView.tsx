@@ -53,10 +53,10 @@ export function AutomationsView({ isDark, segments, audiences }: { isDark: boole
         <button type="button" onClick={() => setHistoryFor(historyFor === undefined ? null : undefined)} className={btn}>Send history</button>
         <button type="button" onClick={() => setEdit({ ...EMPTY, id: null })} className={`${btn} ${t.btnAccent}`}><Plus className="h-3.5 w-3.5" /> New rule</button>
       </div>
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
       {historyFor !== undefined && <History isDark={isDark} ruleId={historyFor} />}
       {rules == null ? <Loader2 className={`h-5 w-5 animate-spin ${t.muted}`} />
-        : rules.length === 0 ? <p className={`py-8 text-center text-sm ${t.muted}`}>No rules yet.</p>
+        : rules.length === 0 ? <p className={`py-8 text-center text-xs ${t.muted}`}>No rules yet.</p>
         : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-xs">
@@ -135,9 +135,9 @@ function RuleEditor({ isDark, initial, segments, audiences, onClose }: {
   const sourceLabel = (s: string) => SEGMENT_LABEL[s] ?? audiences.find((a) => audienceKey(a.id) === s)?.name ?? s;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <div className="space-y-3">
-        <h3 className={`text-base font-black ${t.heading}`}>{r.id ? "Edit rule" : "New rule (saved switched off)"}</h3>
+        <h3 className={`text-sm font-black ${t.heading}`}>{r.id ? "Edit rule" : "New rule (saved switched off)"}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="ru-title">Rule name</label><input id="ru-title" className={field} value={r.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} /></div>
           <div><label className={label} htmlFor="ru-tag">Label for {"{{tag_label}}"} (optional)</label><input id="ru-tag" className={field} value={r.tagLabel ?? ""} maxLength={120} onChange={(e) => set({ tagLabel: e.target.value })} /></div>
@@ -198,7 +198,7 @@ function RuleEditor({ isDark, initial, segments, audiences, onClose }: {
           </div>
           <p className={`mt-1 text-xs ${t.dim}`}>{"{{due_date}}"} = the repeating date (e.g. 31 Mar 2027) · {"{{days_left}}"} = days before it · an unsubscribe line is always added.</p>
         </div>
-        {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+        {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={doSave} className={`min-h-10 rounded-xl border px-4 text-xs font-bold ${t.btnAccent}`}>{busy && <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />}Save rule</button>
           <button type="button" disabled={busy} onClick={doPreview} className={`min-h-10 rounded-xl border px-4 text-xs font-bold ${t.btn}`}>Preview upcoming sends</button>
@@ -207,7 +207,7 @@ function RuleEditor({ isDark, initial, segments, audiences, onClose }: {
         <p className={`text-xs ${t.dim}`}>Saving never switches a rule on. Editing a rule that is on keeps it on, and its next sends use the new version.</p>
       </div>
       <div className={`h-fit space-y-2 rounded-2xl border p-4 text-xs ${t.card}`}>
-        <p className={`text-sm font-bold ${t.heading}`}>Upcoming sends</p>
+        <p className={`text-xs font-bold ${t.heading}`}>Upcoming sends</p>
         {!preview ? <p className={t.muted}>Press “Preview upcoming sends”.</p> : (
           <>
             <p className={t.text}>{preview.audience != null ? `About ${preview.audience} people today, after removing unsubscribed, blocked and donee addresses.` : "Choose who gets it to see the audience size."}</p>
@@ -237,7 +237,7 @@ function History({ isDark, ruleId }: { isDark: boolean; ruleId: number | null })
   const STYLE: Record<string, string> = { QUEUED: "text-emerald-600", SKIPPED: "text-stone-500", MISSED: "text-amber-600", FAILED: "text-red-500" };
   return (
     <div className={`rounded-2xl border p-4 text-xs ${t.card}`}>
-      <p className={`mb-2 text-sm font-bold ${t.heading}`}>Send history {ruleId != null ? "(this rule)" : "(all rules)"}</p>
+      <p className={`mb-2 text-xs font-bold ${t.heading}`}>Send history {ruleId != null ? "(this rule)" : "(all rules)"}</p>
       {error ? <p role="alert" className="text-red-500">{error}</p> : rows == null ? <Loader2 className={`h-4 w-4 animate-spin ${t.muted}`} />
         : rows.length === 0 ? <p className={t.muted}>Nothing sent yet.</p> : (
           <div className="overflow-x-auto">

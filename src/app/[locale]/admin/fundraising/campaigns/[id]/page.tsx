@@ -265,7 +265,7 @@ function DonorDetails({ id }: { id: number }) {
           </div>
           <p className={`${a.small} ${a.muted}`}>Totals count confirmed donations only. Sahas Charitable Trust makes the transfer outside CauseKind.</p>
           {r.rows.length === 0 ? <div className={a.card} style={{ padding: 20 }}><p className={a.muted}>No donations yet.</p></div> : (
-            <div className={a.card} style={{ overflowX: "auto" }}>
+            <div className={`${a.card} ${a.tableScroll}`}>
               <table className={a.table}>
                 <thead><tr><th>Donor</th><th>Contact</th><th className={a.num}>Amount</th><th className={a.num}>Fee</th><th className={a.num}>Net</th><th>Status</th><th>Date</th><th>Razorpay</th></tr></thead>
                 <tbody>

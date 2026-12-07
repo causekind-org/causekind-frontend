@@ -68,7 +68,7 @@ export function InterventionsPanel({
   initialTarget,
 }: {
   isDark: boolean;
-  /** Set when arriving from search or ⌘K, so the record is already loaded. */
+  /** Set when arriving from search or Ctrl + K, so the record is already loaded. */
   initialTarget?: { entity: SaInterventionEntity; id: number };
 }) {
   const t = saTheme(isDark);
@@ -181,7 +181,7 @@ export function InterventionsPanel({
           </button>
         </div>
         <p className={`mt-2 text-[11px] ${t.dim}`}>
-          ⌘K search opens offers and matches here directly.
+          Ctrl + K search opens offers and matches here directly.
         </p>
       </form>
 

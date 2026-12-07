@@ -338,7 +338,7 @@ export function VerificationQueuePanel() {
     <div className="space-y-4 sm:space-y-5">
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 justify-between">
-        <div role="group" aria-label="Request status" className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+        <div role="group" aria-label="Request status" className="flex max-w-full gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
           {STATUS_FILTERS.map((f) => (
             <button key={f.key} aria-pressed={statusFilter === f.key} onClick={() => setStatusFilter(f.key)}
               className={`h-9 shrink-0 rounded-full px-4 text-[13px] font-medium transition-colors duration-150 ${statusFilter === f.key ? "bg-[#1c1917] text-white" : "text-[#44403c] hover:bg-white/70"}`}>

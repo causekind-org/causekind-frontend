@@ -2,7 +2,7 @@
 
 import { SaLoadError } from "./SaLoadError";
 import { serverDate } from "@/lib/serverTime";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
   superAdminList, superAdminUpdate, superAdminDelete, superAdminCreateUser,
@@ -221,7 +221,7 @@ export type TableFilter = {
 };
 
 export function EntityTable({
-  entity, title, columns, canCreate = false, createColumns, isDark = true, onView, onRowClick, enrich, filters,
+  entity, title, columns, canCreate = false, createColumns, isDark = true, onView, onRowClick, enrich, filters, compact = false, hideTitle = false,
 }: {
   entity: SuperAdminEntity;
   title: string;
@@ -229,6 +229,10 @@ export function EntityTable({
   canCreate?: boolean;
   createColumns?: Column[];
   isDark?: boolean;
+  /** Tighter rows and toolbar, matching the Users "Find a user" table. */
+  compact?: boolean;
+  /** Skip the table heading when the page already shows one (Users tabs). */
+  hideTitle?: boolean;
   /** Optional per-row "view" action (e.g. deep-link to a user's full profile). */
   onView?: (row: SuperAdminRow) => void;
   /**
@@ -259,6 +263,10 @@ export function EntityTable({
       return opt ? opt.match(r) : true;
     }));
   const [editRow, setEditRow] = useState<SuperAdminRow | null>(null);
+  // Rows whose extra details are open in a panel right under the row ("View").
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggleExpanded = (id: string) =>
+    setExpanded(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const [creating, setCreating] = useState(false);
   const [deleteRow, setDeleteRow] = useState<SuperAdminRow | null>(null);
   const [deleteBlockers, setDeleteBlockers] = useState<SuperAdminDependent[] | null>(null);
@@ -281,6 +289,9 @@ export function EntityTable({
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(selectable.map(r => String(r.id))));
 
   const tableCols = columns.filter(c => c.inTable !== false);
+  // Fields shown when a row is expanded: the ones kept off the table, minus write-only ones like a password reset.
+  const viewCols = columns.filter(c => c.inTable === false && c.key !== "password");
+  const hasHiddenCols = viewCols.length > 0;
 
   // A failed load used to leave "No rows found." on screen.
   const [loadFailed, setLoadFailed] = useState(false);
@@ -402,7 +413,7 @@ export function EntityTable({
     search:      "bg-white/5 border-white/10 text-white placeholder:text-stone-600 focus:border-[#f0b97a]/50",
     refreshBtn:  "border-white/10 text-stone-400 hover:text-white hover:bg-white/5",
     table:       "border-white/10 bg-[#0b0f1a]",
-    thead:       "bg-white/[0.03] border-b border-white/10",
+    thead:       "bg-[#10141f] border-b border-white/10",
     theadTh:     "text-stone-500",
     divider:     "divide-y divide-white/5",
     rowHover:    "hover:bg-white/[0.03]",
@@ -434,12 +445,16 @@ export function EntityTable({
     newBtn:      "bg-[#b04a15] hover:bg-[#963c0d] text-white",
   };
 
+  const pad = compact ? "px-3 py-2" : "px-2.5 py-2 sm:px-4 sm:py-3";
+  const chk = compact ? "pl-3 pr-1 py-2" : "pl-3 pr-1 py-2 sm:pl-4 sm:py-3";
+  const ctl = compact ? "h-9 text-xs" : "py-2 text-sm";
+
   return (
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
         <div>
-          <h2 className={`ck-page-title ${t.title}`}>{title}</h2>
+          {!hideTitle && <h2 className={compact ? `text-lg font-bold leading-tight ${t.title}` : `ck-page-title ${t.title}`}>{title}</h2>}
           <p className={`text-xs ${t.subtitle}`}>{rows.length}{activeFilters.length > 0 ? ` of ${allRows.length}` : ""} row{rows.length !== 1 ? "s" : ""}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 ml-auto">
@@ -449,7 +464,7 @@ export function EntityTable({
               aria-label={f.label}
               value={filterValues[f.key] ?? ""}
               onChange={e => { setFilterValues(v => ({ ...v, [f.key]: e.target.value })); setSelected(new Set()); }}
-              className={`py-2 pl-3 pr-8 rounded-lg border text-sm focus:outline-none transition-colors cursor-pointer ${t.search}`}
+              className={`${ctl} pl-3 pr-8 rounded-lg border focus:outline-none transition-colors cursor-pointer ${t.search}`}
             >
               <option value="">{f.label}: All</option>
               {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -466,7 +481,7 @@ export function EntityTable({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search…"
-              className={`pl-9 pr-3 py-2 w-44 sm:w-56 rounded-lg border text-sm focus:outline-none transition-colors ${t.search}`}
+              className={`pl-9 pr-3 ${ctl} w-44 sm:w-56 rounded-lg border focus:outline-none transition-colors ${t.search}`}
             />
           </form>
           <button
@@ -479,7 +494,7 @@ export function EntityTable({
           {canCreate && (
             <button
               onClick={() => setCreating(true)}
-              className={`flex items-center gap-1.5 font-bold px-4 py-2 rounded-lg text-sm transition-colors ${t.newBtn}`}
+              className={`flex items-center gap-1.5 font-bold px-4 ${ctl} rounded-lg transition-colors ${t.newBtn}`}
             >
               <Plus className="w-4 h-4" /> New
             </button>
@@ -499,11 +514,13 @@ export function EntityTable({
 
       {/* Table */}
       <div className={`rounded-xl sm:rounded-2xl border overflow-hidden ${t.table}`}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className={t.thead}>
+        {/* Own scroll box sized to the screen, so the scrollbars stay in view
+            instead of the admin scrolling the whole page to the last row. */}
+        <div className="overflow-auto max-h-[calc(100dvh-16rem)] min-h-[14rem]">
+          <table className={`w-full ${compact ? "text-xs" : "text-sm"}`}>
+            <thead className={`sticky top-0 z-10 ${t.thead}`}>
               <tr>
-                <th className="pl-3 pr-1 py-2 sm:pl-4 sm:py-3 w-8">
+                <th className={`${chk} w-8`}>
                   <input
                     type="checkbox"
                     aria-label="Select all rows"
@@ -513,18 +530,18 @@ export function EntityTable({
                     className="w-4 h-4 cursor-pointer accent-[#b04a15]"
                   />
                 </th>
-                <th className={`px-2.5 py-2 sm:px-4 sm:py-3 text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
+                <th className={`${pad} text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
                   #
                 </th>
-                <th className={`px-2.5 py-2 sm:px-4 sm:py-3 text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
+                <th className={`${pad} text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
                   Code
                 </th>
                 {tableCols.map(c => (
-                  <th key={c.key} className={`px-2.5 py-2 sm:px-4 sm:py-3 text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
+                  <th key={c.key} className={`${pad} text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
                     {c.label}
                   </th>
                 ))}
-                <th className={`px-2.5 py-2 sm:px-4 sm:py-3 text-right font-bold text-2xs uppercase tracking-wider ${t.theadTh}`}>
+                <th className={`${pad} text-right font-bold text-2xs uppercase tracking-wider ${t.theadTh}`}>
                   Actions
                 </th>
               </tr>
@@ -534,11 +551,11 @@ export function EntityTable({
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i}>
                     {Array.from({ length: tableCols.length + 3 }).map((_, c) => (
-                      <td key={c} className="px-2.5 py-2 sm:px-4 sm:py-3">
+                      <td key={c} className={pad}>
                         <div className={`h-3.5 rounded animate-pulse ${t.skeleton}`} />
                       </td>
                     ))}
-                    <td className="px-2.5 py-2 sm:px-4 sm:py-3">
+                    <td className={pad}>
                       <div className={`h-3.5 w-16 rounded animate-pulse ml-auto ${t.skeleton}`} />
                     </td>
                   </tr>
@@ -557,13 +574,13 @@ export function EntityTable({
                 </tr>
               ) : (
                 rows.map((row, i) => (
+                  <Fragment key={String(row.id)}>
                   <tr
-                    key={String(row.id)}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
                     className={`sa-row-cascade transition-colors ${t.rowHover} ${onRowClick ? "cursor-pointer" : ""}`}
                     style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}
                   >
-                    <td className="pl-3 pr-1 py-2 sm:pl-4 sm:py-3" onClick={(e) => e.stopPropagation()}>
+                    <td className={chk} onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         aria-label={`Select row ${rowCode(entity, row.id)}`}
@@ -574,10 +591,10 @@ export function EntityTable({
                         className="w-4 h-4 cursor-pointer accent-[#b04a15] disabled:cursor-not-allowed disabled:opacity-30"
                       />
                     </td>
-                    <td className={`px-2.5 py-2 sm:px-4 sm:py-3 whitespace-nowrap tabular-nums ${t.cellId}`}>{i + 1}</td>
-                    <td className={`px-2.5 py-2 sm:px-4 sm:py-3 whitespace-nowrap font-mono text-xs ${t.cellId}`}>{rowCode(entity, row.id)}</td>
+                    <td className={`${pad} whitespace-nowrap tabular-nums ${t.cellId}`}>{i + 1}</td>
+                    <td className={`${pad} whitespace-nowrap font-mono text-xs ${t.cellId}`}>{rowCode(entity, row.id)}</td>
                     {tableCols.map(c => (
-                      <td key={c.key} className={`px-2.5 py-2 sm:px-4 sm:py-3 whitespace-nowrap ${t.cell}`}>
+                      <td key={c.key} className={`${pad} whitespace-nowrap ${t.cell}`}>
                         {c.render
                           ? c.render(row)
                           : c.type === "boolean"
@@ -585,8 +602,18 @@ export function EntityTable({
                           : fmt(row[c.key])}
                       </td>
                     ))}
-                    <td className="px-2.5 py-2 sm:px-4 sm:py-3" onClick={(e) => e.stopPropagation()}>
+                    <td className={pad} onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
+                        {hasHiddenCols && (
+                          <button
+                            onClick={() => toggleExpanded(String(row.id))}
+                            aria-expanded={expanded.has(String(row.id))}
+                            className={`px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors ${t.refreshBtn}`}
+                            title={expanded.has(String(row.id)) ? "Hide details" : "See all details"}
+                          >
+                            {expanded.has(String(row.id)) ? "Hide" : "View"}
+                          </button>
+                        )}
                         {onView && (
                           <button
                             onClick={() => onView(row)}
@@ -613,6 +640,25 @@ export function EntityTable({
                       </div>
                     </td>
                   </tr>
+                  {expanded.has(String(row.id)) && (
+                    // No divider above: the panel belongs to the row it opened from.
+                    <tr className="!border-t-0">
+                      <td colSpan={tableCols.length + 4} className="px-4 pb-3 pt-0">
+                        <div className={`flex flex-wrap items-start gap-x-6 gap-y-2 rounded-lg px-4 py-2.5 ${isDark ? "bg-white/5" : "bg-stone-100/70"}`}>
+                          <dl className="grid flex-1 grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+                            {viewCols.map(c => (
+                              <div key={c.key} className="min-w-0">
+                                <dt className={`text-2xs font-semibold uppercase tracking-wider ${t.iconMuted}`}>{c.label}</dt>
+                                <dd className={`mt-0.5 whitespace-pre-wrap break-words text-xs ${t.cell}`}>{c.render ? c.render(row) : fmt(row[c.key])}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          <button onClick={() => setEditRow(row)} className={`shrink-0 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors ${t.refreshBtn}`}>Edit</button>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))
               )}
             </tbody>

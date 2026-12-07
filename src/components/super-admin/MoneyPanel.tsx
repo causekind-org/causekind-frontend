@@ -64,13 +64,12 @@ export function MoneyPanel({ isDark, onOpenProfile }: { isDark: boolean; onOpenP
 
   const sel = `min-h-9 rounded-lg border px-2 text-[13px] ${t.input}`;
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <header>
-        <h1 className={`ck-page-title ${t.heading}`}>Money</h1>
-        <p className={`mt-1 text-sm ${t.muted}`}>Successful payments only. Select a row for all its details. Payment provider charges aren&apos;t recorded, so they are still inside the cause figure.</p>
+        <p className={`text-xs ${t.muted}`}>Successful payments only. Select a row for all its details. Payment provider charges aren&apos;t recorded, so they are still inside the cause figure.</p>
       </header>
 
-      <section className="grid grid-cols-2 gap-3.5 xl:grid-cols-4" aria-label="Money totals">
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Money totals">
         <Stat t={t} label="Total paid" value={inr(total(filtered, "paid"))} sub={`${filtered.length} payments`} />
         <Stat t={t} label="For the cause" value={inr(total(filtered, "cause"))} />
         <Stat t={t} label="Platform fee" value={inr(total(filtered, "platformFee"))} />
@@ -96,25 +95,25 @@ export function MoneyPanel({ isDark, onOpenProfile }: { isDark: boolean; onOpenP
         </select>
         <input aria-label="From date" type="date" className={sel} value={from} onChange={(e) => setFrom(e.target.value)} />
         <input aria-label="To date" type="date" className={sel} value={to} onChange={(e) => setTo(e.target.value)} />
-        <input aria-label="Search donor" placeholder="Donor, email, phone, payment ID or ad" className={`${sel} min-w-0 flex-1 sm:max-w-[260px]`} value={q} onChange={(e) => setQ(e.target.value)} />
+        <input aria-label="Search donor" placeholder="Search donor, email, phone, payment ID or ad" className={`${sel} min-w-[240px] flex-1`} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       <Card t={t} className="overflow-x-auto">
         <table className={`w-full min-w-[1020px] text-left text-[13px] ${t.text}`}>
           <thead className={`border-b ${t.tableHead}`}>
-            <tr>{["Date", "Donor", "From", "Ad / platform", "For the cause", "Platform fee", "Platform support", "Paid"].map((h) => <th key={h} scope="col" className="px-3 py-2.5 font-semibold">{h}</th>)}</tr>
+            <tr>{["Date", "Donor", "From", "Ad / platform", "For the cause", "Platform fee", "Platform support", "Paid"].map((h) => <th key={h} scope="col" className="px-3 py-1.5 font-semibold">{h}</th>)}</tr>
           </thead>
           <tbody className={`divide-y ${t.divide}`}>
             {filtered.slice(0, shown).map((r) => (
               <tr key={r.id} className={`cursor-pointer ${t.rowHover}`} onClick={() => setOpen(r)}>
-                <td className="px-3 py-2.5">{when(r.at)}</td>
-                <td className="px-3 py-2.5"><DonorCell row={r} t={t} onOpen={() => setOpen(r)} /></td>
-                <td className="px-3 py-2.5"><div className="font-semibold">{r.towards ?? "—"}</div><div className={t.muted}>{KINDS[r.kind]}</div></td>
-                <td className="max-w-[220px] px-3 py-2.5"><AdCell row={r} t={t} /></td>
-                <td className="px-3 py-2.5 tabular-nums">{inr(r.cause)}</td>
-                <td className="px-3 py-2.5 tabular-nums">{inr(r.platformFee)}</td>
-                <td className="px-3 py-2.5 tabular-nums">{inr(r.platformSupport)}</td>
-                <td className="px-3 py-2.5 font-semibold tabular-nums">{inr(r.paid)}</td>
+                <td className="px-3 py-1.5">{when(r.at)}</td>
+                <td className="px-3 py-1.5"><DonorCell row={r} t={t} onOpen={() => setOpen(r)} /></td>
+                <td className="px-3 py-1.5"><div className="font-semibold">{r.towards ?? "—"}</div><div className={t.muted}>{KINDS[r.kind]}</div></td>
+                <td className="max-w-[220px] px-3 py-1.5"><AdCell row={r} t={t} /></td>
+                <td className="px-3 py-1.5 tabular-nums">{inr(r.cause)}</td>
+                <td className="px-3 py-1.5 tabular-nums">{inr(r.platformFee)}</td>
+                <td className="px-3 py-1.5 tabular-nums">{inr(r.platformSupport)}</td>
+                <td className="px-3 py-1.5 font-semibold tabular-nums">{inr(r.paid)}</td>
               </tr>
             ))}
             {filtered.length === 0 && <tr><td colSpan={8} className={`px-3 py-8 text-center ${t.muted}`}>No payments match these filters.</td></tr>}

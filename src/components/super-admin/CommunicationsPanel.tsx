@@ -164,13 +164,13 @@ export function CommunicationsPanel({
             inputMode="numeric"
             aria-label="User id"
             placeholder="User id"
-            className={`w-32 rounded-lg border px-3 py-1.5 text-sm ${t.input}`}
+            className={`w-32 rounded-lg border px-3 py-1.5 text-xs ${t.input}`}
           />
           <select
             value={template}
             aria-label="Template"
             onChange={(e) => edited(setTemplate)(e.target.value)}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${t.input}`}
+            className={`rounded-lg border px-3 py-1.5 text-xs ${t.input}`}
           >
             {templates.map((x) => (
               <option key={x.name} value={x.name}>
@@ -190,7 +190,7 @@ export function CommunicationsPanel({
               onChange={(e) => edited(setSubject)(e.target.value)}
               aria-label="Subject"
               placeholder="Subject"
-              className={`w-full rounded-lg border px-3 py-2 text-sm ${t.input}`}
+              className={`w-full rounded-lg border px-3 py-2 text-xs ${t.input}`}
             />
             <textarea
               value={body}
@@ -198,7 +198,7 @@ export function CommunicationsPanel({
               rows={6}
               aria-label="Message"
               placeholder="What do you want to say? This is sent exactly as written."
-              className={`w-full rounded-lg border px-3 py-2 text-sm ${t.input}`}
+              className={`w-full rounded-lg border px-3 py-2 text-xs ${t.input}`}
             />
           </>
         ) : (
@@ -212,7 +212,7 @@ export function CommunicationsPanel({
               rows={4}
               aria-label="Detail"
               placeholder="The specific detail this template asks for — what exactly is needed, or what is on hold."
-              className={`w-full rounded-lg border px-3 py-2 text-sm ${t.input}`}
+              className={`w-full rounded-lg border px-3 py-2 text-xs ${t.input}`}
             />
           </>
         )}
@@ -265,7 +265,7 @@ export function CommunicationsPanel({
             <div className={`flex gap-2.5 rounded-lg border p-3 ${t.dangerPanel}`}>
               <Ban className="mt-0.5 size-4 shrink-0" />
               <div className="space-y-0.5">
-                <p className="text-sm font-bold">This cannot be sent</p>
+                <p className="text-xs font-bold">This cannot be sent</p>
                 <p className="text-xs">{preview.blockedReason}</p>
               </div>
             </div>
@@ -287,7 +287,7 @@ export function CommunicationsPanel({
           )}
 
           <div className={`rounded-lg border p-3 ${t.cardFlat}`}>
-            <p className={`text-sm font-bold ${t.heading}`}>{preview.subject}</p>
+            <p className={`text-xs font-bold ${t.heading}`}>{preview.subject}</p>
             <p className={`mt-2 whitespace-pre-wrap text-xs ${t.text}`}>{preview.body}</p>
           </div>
         </div>
@@ -315,7 +315,7 @@ export function CommunicationsPanel({
         ) : logFailed ? (
           <SaLoadError what="the delivery log" onRetry={() => void loadLog(initialUserId)} />
         ) : log.length === 0 ? (
-          <p className={`rounded-xl border p-6 text-center text-xs ${t.card} ${t.muted}`}>
+          <p className={`rounded-xl border p-4 text-center text-xs ${t.card} ${t.muted}`}>
             Nothing has been sent yet.
           </p>
         ) : (

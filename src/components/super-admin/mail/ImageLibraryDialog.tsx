@@ -95,7 +95,7 @@ export function ImageLibraryDialog({ open, onOpenChange, onInsert, columns, isDa
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); upload(Array.from(e.dataTransfer.files)); }}
-          className={`mt-3 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-5 text-center text-sm ${drag ? "border-sky-500 bg-sky-500/10" : "border-slate-400/40"}`}>
+          className={`mt-3 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center text-xs ${drag ? "border-sky-500 bg-sky-500/10" : "border-slate-400/40"}`}>
           <Upload className="h-5 w-5 opacity-70" aria-hidden />
           <span>Drop images here, or</span>
           <button type="button" className={btn} onClick={() => fileRef.current?.click()} disabled={!!busy}>Choose files</button>
@@ -104,15 +104,15 @@ export function ImageLibraryDialog({ open, onOpenChange, onInsert, columns, isDa
           {busy && <span className="inline-flex items-center gap-1.5 text-xs"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{busy}</span>}
         </div>
 
-        {error && <p role="alert" className="mt-2 text-sm text-red-500">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-xs text-red-500">{error}</p>}
 
         <div className="mt-3">
           {loadError ? (
-            <p role="alert" className="text-sm text-red-500">{loadError} <button type="button" className="underline" onClick={load}>Try again</button></p>
+            <p role="alert" className="text-xs text-red-500">{loadError} <button type="button" className="underline" onClick={load}>Try again</button></p>
           ) : assets == null ? (
-            <p className="inline-flex items-center gap-1.5 text-sm opacity-70"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Loading…</p>
+            <p className="inline-flex items-center gap-1.5 text-xs opacity-70"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />Loading…</p>
           ) : assets.length === 0 ? (
-            <p className="text-sm opacity-70">No images yet. Upload one above.</p>
+            <p className="text-xs opacity-70">No images yet. Upload one above.</p>
           ) : (
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {assets.map((a) => {

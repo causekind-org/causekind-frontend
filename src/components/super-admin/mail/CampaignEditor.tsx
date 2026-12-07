@@ -153,10 +153,10 @@ This can be paused but not undone.`)) return;
   const label = `mb-1 block text-3xs font-black uppercase tracking-wider ${t.dim}`;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className={`text-base font-black ${t.heading}`}>{d.id ? "Edit campaign" : "New campaign"}</h3>
+          <h3 className={`text-sm font-black ${t.heading}`}>{d.id ? "Edit campaign" : "New campaign"}</h3>
           <button type="button" onClick={onClose} aria-label="Close editor" className={`rounded-lg border p-1.5 ${t.btn}`}><X className="h-4 w-4" /></button>
         </div>
 
@@ -323,8 +323,8 @@ This can be paused but not undone.`)) return;
         <CampaignAttachments campaignId={d.id} editable onItems={setFiles} labelClass={label} btnClass={t.btn} mutedClass={t.muted}
           ensureSaved={async () => { setError(null); try { return await save(); } catch (e) { setError(errText(e)); return null; } }} />
 
-        {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-        {note && <p className="text-sm text-emerald-500">{note}</p>}
+        {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+        {note && <p className="text-xs text-emerald-500">{note}</p>}
 
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={doSave} className={`min-h-10 rounded-xl border px-4 text-xs font-bold ${t.btn}`}>Save draft</button>
@@ -335,7 +335,7 @@ This can be paused but not undone.`)) return;
         </div>
 
         <details className={`rounded-2xl border p-4 ${t.cardFlat}`}>
-          <summary className={`cursor-pointer text-sm font-bold ${t.heading}`}>Send in rounds (batch plan)</summary>
+          <summary className={`cursor-pointer text-xs font-bold ${t.heading}`}>Send in rounds (batch plan)</summary>
           <p className={`mt-1 mb-3 text-xs ${t.muted}`}>Start small and grow, or follow date phases. Each person is put in one round when you schedule, and nobody gets it twice.</p>
           <PlanBuilder fieldClass={field} labelClass={label} btnClass={t.btn} accentClass={t.btnAccent} mutedClass={t.muted} headingClass={`font-bold ${t.heading}`}
             ensureSaved={async () => {
@@ -366,13 +366,13 @@ This can be paused but not undone.`)) return;
       <div className="space-y-4">
         {check && (
           <div className={`rounded-2xl border p-4 ${t.card}`}>
-            <p className={`mb-2 text-sm font-bold ${t.heading}`}>Variable check · {check.recipients} people</p>
+            <p className={`mb-2 text-xs font-bold ${t.heading}`}>Variable check · {check.recipients} people</p>
             {check.unknown.length > 0 ? (
-              <p className="mb-2 text-sm text-red-500">
+              <p className="mb-2 text-xs text-red-500">
                 Can&apos;t be filled: {check.unknown.map((u) => `{{${u}}}`).join(", ")}. Fix these — the email can&apos;t be sent until you do.
               </p>
             ) : check.missing.length > 0 ? (
-              <div className="mb-2 text-sm text-amber-500">
+              <div className="mb-2 text-xs text-amber-500">
                 <p>Every tag is known, but some people have no value:</p>
                 <ul className="mt-1 list-disc pl-5 text-xs">
                   {check.missing.map((m) => (
@@ -385,7 +385,7 @@ This can be paused but not undone.`)) return;
                 <p className="mt-1 text-xs">They will see nothing in that spot. You&apos;ll be asked to confirm before sending.</p>
               </div>
             ) : (
-              <p className="mb-2 text-sm text-emerald-500">All variables are filled for everyone on the list.</p>
+              <p className="mb-2 text-xs text-emerald-500">All variables are filled for everyone on the list.</p>
             )}
             <p className={`mb-1 text-xs font-bold ${t.muted}`}>First person, as an example:</p>
             <ul className="space-y-1 text-xs">
@@ -400,12 +400,12 @@ This can be paused but not undone.`)) return;
           <div className={`rounded-2xl border p-4 ${t.card}`}>
             <p className={`text-xs ${t.muted}`}>To: {preview.to} (example person) · From: {fromLine} · {trackLine}</p>
             <p className={`text-xs ${t.muted}`}>{filesLine}</p>
-            <p className={`mb-3 text-sm font-bold ${t.heading}`}>{preview.subject}</p>
+            <p className={`mb-3 text-xs font-bold ${t.heading}`}>{preview.subject}</p>
             <iframe title="Email preview" sandbox="" srcDoc={preview.html} className="h-[480px] w-full rounded-xl border bg-white" />
           </div>
         )}
         {!check && !preview && (
-          <p className={`rounded-2xl border p-6 text-center text-sm ${t.cardFlat} ${t.muted}`}>
+          <p className={`rounded-2xl border p-4 text-center text-xs ${t.cardFlat} ${t.muted}`}>
             Click “Preview” to see the email exactly as the first person will get it.
           </p>
         )}

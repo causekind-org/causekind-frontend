@@ -62,30 +62,30 @@ export function FrSettings({ t, onSaved }: { t: SaTheme; onSaved: () => void }) 
   const lastChange = saved.filter((s) => s.updatedAt).sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))[0];
   const num = (k: string, placeholder = "No limit") => (
     <input inputMode="decimal" value={v(k)} placeholder={placeholder} onChange={(e) => set(k, e.target.value.replace(/[^\d.]/g, ""))}
-      className={`min-h-10 rounded-xl border px-3 text-sm ${t.input}`} />
+      className={`min-h-10 rounded-xl border px-3 text-xs ${t.input}`} />
   );
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className={`text-sm ${t.muted}`}>Platform-wide fundraising rules. Changes apply without a deploy and are audit-logged.
+        <p className={`text-xs ${t.muted}`}>Platform-wide fundraising rules. Changes apply without a deploy and are audit-logged.
           {lastChange && <> Last change by {lastChange.updatedBy ?? "—"} on {dateTime(lastChange.updatedAt)}.</>}</p>
         <div className="flex gap-2">
-          <button type="button" disabled={!changes.length} onClick={() => setValues(Object.fromEntries(saved.map((x) => [x.key, x.value])))} className={`min-h-10 rounded-xl border px-4 text-sm ${t.btn}`}>Discard</button>
-          <button type="button" disabled={!changes.length} onClick={() => setConfirm(true)} className={`min-h-10 rounded-xl border px-5 text-sm font-semibold disabled:opacity-50 ${t.btnAccent}`}>Save settings…</button>
+          <button type="button" disabled={!changes.length} onClick={() => setValues(Object.fromEntries(saved.map((x) => [x.key, x.value])))} className={`min-h-10 rounded-xl border px-4 text-xs ${t.btn}`}>Discard</button>
+          <button type="button" disabled={!changes.length} onClick={() => setConfirm(true)} className={`min-h-10 rounded-xl border px-5 text-xs font-semibold disabled:opacity-50 ${t.btnAccent}`}>Save settings…</button>
         </div>
       </div>
-      {notice && <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">{notice}</p>}
+      {notice && <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-1.5 text-xs text-emerald-900">{notice}</p>}
 
       <div className="grid grid-cols-1 gap-[18px] xl:grid-cols-2">
         <Card t={t} className="p-[22px]">
-          <h2 className={`mb-1.5 text-base font-bold ${t.heading}`}>Switches</h2>
+          <h2 className={`mb-1.5 text-sm font-bold ${t.heading}`}>Switches</h2>
           <Switch t={t} label="Fundraising enabled" hint="Off hides every fundraiser page and stops new donations and applications." checked={bool(K.enabled)} onChange={(x) => set(K.enabled, String(x))} />
           <Switch t={t} label="Accept new applications" hint="Donees can start new fundraiser applications." checked={bool(K.apps)} onChange={(x) => set(K.apps, String(x))} />
           <Switch t={t} label="Accept new donations" hint="Global pause on all fundraiser checkouts." checked={bool(K.donations)} onChange={(x) => set(K.donations, String(x))} last />
         </Card>
         <Card t={t} className="flex flex-col gap-3.5 p-[22px]">
-          <h2 className={`text-base font-bold ${t.heading}`}>Money</h2>
+          <h2 className={`text-sm font-bold ${t.heading}`}>Money</h2>
           <Field t={t} label="Platform fee (%)" hint="Applies to donations made after saving. Past donations keep their rate.">{num(K.fee, "5.00")}</Field>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Field t={t} label="Minimum donation (₹)">{num(K.donMin)}</Field>
@@ -93,7 +93,7 @@ export function FrSettings({ t, onSaved }: { t: SaTheme; onSaved: () => void }) 
           </div>
         </Card>
         <Card t={t} className="flex flex-col gap-3.5 p-[22px]">
-          <h2 className={`text-base font-bold ${t.heading}`}>Campaign limits</h2>
+          <h2 className={`text-sm font-bold ${t.heading}`}>Campaign limits</h2>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <Field t={t} label="Minimum target (₹)">{num(K.tMin)}</Field>
             <Field t={t} label="Maximum target (₹)">{num(K.tMax)}</Field>
@@ -103,7 +103,7 @@ export function FrSettings({ t, onSaved }: { t: SaTheme; onSaved: () => void }) 
           <span className={`text-xs ${t.dim}`}>Checked when a donee submits a campaign; live campaigns are not changed.</span>
         </Card>
         <Card t={t} className="flex flex-col gap-3.5 p-[22px]">
-          <h2 className={`text-base font-bold ${t.heading}`}>Categories</h2>
+          <h2 className={`text-sm font-bold ${t.heading}`}>Categories</h2>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((c) => (
               <label key={c} className={`flex min-h-9 items-center gap-2 rounded-full border px-3 text-[13px] ${t.cardFlat} ${t.text}`}>
@@ -114,7 +114,7 @@ export function FrSettings({ t, onSaved }: { t: SaTheme; onSaved: () => void }) 
           <span className={`text-xs ${t.dim}`}>Turning a category off hides it for new applications only. Categories also need to be open on the server (fundraising.categories).</span>
         </Card>
         <Card t={t} className="flex flex-col gap-3.5 p-[22px] xl:col-span-2">
-          <h2 className={`text-base font-bold ${t.heading}`}>Review timings</h2>
+          <h2 className={`text-sm font-bold ${t.heading}`}>Review timings</h2>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
             <Field t={t} label="Application review target (hours)">{num(K.reviewH, "Not set")}</Field>
             <Field t={t} label="Info request reply window (days)">{num(K.infoD, "Not set")}</Field>

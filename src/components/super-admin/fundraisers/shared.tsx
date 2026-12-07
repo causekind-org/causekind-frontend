@@ -94,9 +94,9 @@ export function Card({ t, className = "", children }: { t: SaTheme; className?: 
 
 export function Stat({ t, label, value, sub }: { t: SaTheme; label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <Card t={t} className="p-4 sm:p-5">
+    <Card t={t} className="p-4 sm:p-4">
       <div className={`text-xs font-semibold uppercase tracking-wider ${t.muted}`}>{label}</div>
-      <div className={`mt-1.5 text-2xl font-extrabold sm:text-[28px] ${t.heading}`}>{value}</div>
+      <div className={`mt-1.5 text-xl font-extrabold sm:text-[28px] ${t.heading}`}>{value}</div>
       {sub != null && <div className={`mt-1 text-[13px] ${t.muted}`}>{sub}</div>}
     </Card>
   );
@@ -104,7 +104,7 @@ export function Stat({ t, label, value, sub }: { t: SaTheme; label: string; valu
 
 export function ErrorLine({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <p role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+    <p role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-2 text-xs text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
       {message} {onRetry && <button type="button" onClick={onRetry} className="ml-1 font-semibold underline">Retry</button>}
     </p>
   );
@@ -159,21 +159,21 @@ export function ConfirmDialog({
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <div className={`absolute inset-0 ${t.overlay}`} aria-hidden="true" onClick={busy ? undefined : onCancel} />
       <div role="dialog" aria-modal="true" aria-labelledby="fr-confirm-title"
-        className={`relative flex max-h-[90dvh] w-full max-w-[620px] flex-col gap-4 overflow-y-auto rounded-[20px] border p-6 shadow-2xl sm:p-7 ${t.surface}`}>
+        className={`relative flex max-h-[90dvh] w-full max-w-[620px] flex-col gap-4 overflow-y-auto rounded-[20px] border p-4 shadow-2xl sm:p-7 ${t.surface}`}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="fr-confirm-title" className={`text-xl font-extrabold ${t.heading}`}>{title}</h2>
-            <p className={`mt-1 text-sm ${t.muted}`}>Review what will change. This is recorded in the audit log with your name.</p>
+            <h2 id="fr-confirm-title" className={`text-lg font-extrabold ${t.heading}`}>{title}</h2>
+            <p className={`mt-1 text-xs ${t.muted}`}>Review what will change. This is recorded in the audit log with your name.</p>
           </div>
           <button type="button" onClick={onCancel} disabled={busy} aria-label="Close" className={`rounded-lg p-1 ${t.muted}`}><X className="h-5 w-5" /></button>
         </div>
         {changes.length > 0 && (
-          <div className={`overflow-hidden rounded-xl border text-sm ${t.cardFlat}`}>
-            <div className={`grid grid-cols-[120px_1fr_1fr] gap-2 px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider ${t.tableHead} ${t.muted}`}>
+          <div className={`overflow-hidden rounded-xl border text-xs ${t.cardFlat}`}>
+            <div className={`grid grid-cols-[120px_1fr_1fr] gap-2 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider ${t.tableHead} ${t.muted}`}>
               <span>Field</span><span>Before</span><span>After</span>
             </div>
             {changes.map((c) => (
-              <div key={c.field} className={`grid grid-cols-[120px_1fr_1fr] gap-2 border-t px-3.5 py-3 ${t.cardFlat}`}>
+              <div key={c.field} className={`grid grid-cols-[120px_1fr_1fr] gap-2 border-t px-3.5 py-2 ${t.cardFlat}`}>
                 <span className={t.muted}>{c.field}</span>
                 <span className={`break-words line-through ${t.dim}`}>{c.before || "—"}</span>
                 <b className={`break-words ${t.heading}`}>{c.after || "—"}</b>
@@ -184,7 +184,7 @@ export function ConfirmDialog({
         {extra}
         <label className={`flex flex-col gap-1.5 text-[13px] font-medium ${t.text}`}>
           Reason (required)
-          <select value={reason} onChange={(e) => setReason(e.target.value)} className={`min-h-11 rounded-xl border px-3 text-sm ${t.input}`}>
+          <select value={reason} onChange={(e) => setReason(e.target.value)} className={`min-h-11 rounded-xl border px-3 text-xs ${t.input}`}>
             <option value="">Choose a reason…</option>
             {REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
@@ -192,19 +192,19 @@ export function ConfirmDialog({
         <label className={`flex flex-col gap-1.5 text-[13px] font-medium ${t.text}`}>
           Details{reason === "Other" ? " (required)" : ""}
           <textarea rows={3} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="What happened and why this change is needed"
-            className={`rounded-xl border px-3 py-2.5 text-sm ${t.input}`} />
+            className={`rounded-xl border px-3 py-1.5 text-xs ${t.input}`} />
         </label>
         {(primaryNotify || secondaryNotify) && (
-          <div className={`flex flex-col gap-2 text-sm ${t.text}`}>
+          <div className={`flex flex-col gap-2 text-xs ${t.text}`}>
             {primaryNotify && <label className="flex items-center gap-2"><input type="checkbox" checked={notifyPrimary} onChange={(e) => setNotifyPrimary(e.target.checked)} /> {primaryNotify}</label>}
             {secondaryNotify && <label className="flex items-center gap-2"><input type="checkbox" checked={notifySecondary} onChange={(e) => setNotifySecondary(e.target.checked)} /> {secondaryNotify}</label>}
           </div>
         )}
         {error && <ErrorLine message={error} />}
         <div className={`flex justify-end gap-2.5 border-t pt-4 ${t.cardFlat}`}>
-          <button type="button" onClick={onCancel} disabled={busy} className={`min-h-11 rounded-xl border px-4 text-sm ${t.btn}`}>Cancel</button>
+          <button type="button" onClick={onCancel} disabled={busy} className={`min-h-11 rounded-xl border px-4 text-xs ${t.btn}`}>Cancel</button>
           <button type="button" onClick={() => void submit()} disabled={!canSave}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-5 text-sm font-semibold disabled:opacity-50 ${danger ? "border-red-600 bg-red-600 text-white hover:bg-red-700" : t.btnAccent}`}>
+            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-5 text-xs font-semibold disabled:opacity-50 ${danger ? "border-red-600 bg-red-600 text-white hover:bg-red-700" : t.btnAccent}`}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}{confirmLabel}
           </button>
         </div>

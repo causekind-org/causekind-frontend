@@ -57,9 +57,9 @@ export function DonationDetailModal({
         className={`flex max-h-[85vh] sm:max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border shadow-2xl ${t.card}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`flex shrink-0 items-center justify-between px-5 py-4 border-b ${t.cardFlat}`}>
+        <div className={`flex shrink-0 items-center justify-between px-5 py-3 border-b ${t.cardFlat}`}>
           <div className="min-w-0">
-            <h3 className={`truncate text-sm font-bold ${t.heading}`}>{name}</h3>
+            <h3 className={`truncate text-xs font-bold ${t.heading}`}>{name}</h3>
             <p className={`text-xs ${t.muted}`}>
               {isGuest ? "Guest donation — no account" : `Donor #${row.donorId}`}
             </p>
@@ -70,7 +70,7 @@ export function DonationDetailModal({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="px-5 py-4 space-y-1">
+          <div className="px-5 py-2 space-y-1">
             <Row label="Email" value={email} t={t} />
             <Row label="Amount" value={`${fmt(row.currency)} ${fmt(row.amount)}`} t={t} />
             <Row label="Status" value={fmt(row.status)} t={t} />
@@ -182,7 +182,7 @@ function GuestPanReveal({ donationId, t }: { donationId: number; t: SaTheme }) {
             </>
 
           ) : (
-            <p className="break-all font-mono text-sm">{revealed.value}</p>
+            <p className="break-all font-mono text-xs">{revealed.value}</p>
           )}
           <button type="button" onClick={() => setRevealed(null)} className="mt-1.5 text-[11px] underline opacity-80">
             Hide it

@@ -2,12 +2,11 @@
 
 import { SaLoadError } from "./SaLoadError";
 import { serverDate } from "@/lib/serverTime";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { superAdminAuditLog, type AuditLogEntry } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 
 /** Read-only trail of every recorded admin/super-admin action — the direct fix
@@ -20,6 +19,10 @@ export function AuditLogPanel() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [actorFilter, setActorFilter] = useState("");
+  // Entries whose details are open in a panel right under the row ("View").
+  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  const toggle = (id: number) =>
+    setExpanded(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   function load() {
     setLoading(true);
@@ -40,9 +43,9 @@ export function AuditLogPanel() {
           value={actorFilter}
           onChange={(e) => setActorFilter(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { setPage(0); load(); } }}
-          className="max-w-xs"
+          className="h-9 max-w-xs text-xs"
         />
-        <Button variant="outline" size="sm" onClick={() => { setPage(0); load(); }}>Filter</Button>
+        <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => { setPage(0); load(); }}>Filter</Button>
       </div>
 
       {loading ? (
@@ -53,34 +56,52 @@ export function AuditLogPanel() {
         <p className="text-sm text-muted-foreground py-10 text-center">No audit entries found.</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
+          <table className="w-full text-xs">
             <thead className="border-b bg-muted/50">
               <tr>
-                <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">When</th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">Actor</th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">Action</th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">Entity</th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">Detail</th>
+                <th className="px-3 py-1.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">When</th>
+                <th className="px-3 py-1.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Actor</th>
+                <th className="px-3 py-1.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Action</th>
+                <th className="px-3 py-1.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground"><span className="sr-only">Details</span></th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {entries.map(e => (
-                <tr key={e.id}>
-                  <td className="px-4 py-2 whitespace-nowrap text-xs text-muted-foreground">
-                    {serverDate(e.createdAt).toLocaleString()}
+                <Fragment key={e.id}>
+                <tr>
+                  <td className="px-3 py-1.5 whitespace-nowrap text-xs text-muted-foreground">
+                    {serverDate(e.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                   </td>
-                  <td className="px-4 py-2">
-                    <p className="text-xs">{e.actorEmail}</p>
-                    <Badge variant="secondary" className="text-3xs">{e.actorRole}</Badge>
+                  <td className="px-3 py-1.5">
+                    <span className="whitespace-nowrap">{e.actorEmail}</span>
                   </td>
-                  <td className="px-4 py-2 font-medium text-xs">{e.action}</td>
-                  <td className="px-4 py-2 text-xs text-muted-foreground">
-                    {e.entityType ? `${e.entityType}${e.entityId ? ` #${e.entityId}` : ""}` : "—"}
-                  </td>
-                  <td className="px-4 py-2 max-w-[320px] truncate text-xs text-muted-foreground" title={e.detail ?? undefined}>
-                    {e.detail ?? "—"}
+                  <td className="px-3 py-1.5 font-medium">{e.action}</td>
+                  <td className="px-3 py-1.5 text-right">
+                    <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs" aria-expanded={expanded.has(e.id)} onClick={() => toggle(e.id)}>
+                      {expanded.has(e.id) ? "Hide" : "View"}
+                    </Button>
                   </td>
                 </tr>
+                {expanded.has(e.id) && (
+                  // No divider above: the panel belongs to the row it opened from.
+                  <tr className="!border-t-0">
+                    <td colSpan={4} className="px-3 pb-3 pt-0">
+                      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg bg-muted/40 px-4 py-2.5 sm:grid-cols-[auto_auto_1fr]">
+                        {([
+                          ["Role", e.actorRole],
+                          ["Entity", e.entityType ? `${e.entityType}${e.entityId ? ` #${e.entityId}` : ""}` : "—"],
+                          ["Detail", e.detail ?? "—"],
+                        ] as const).map(([k, v]) => (
+                          <div key={k} className="min-w-0">
+                            <dt className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">{k}</dt>
+                            <dd className="mt-0.5 whitespace-pre-wrap break-words">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

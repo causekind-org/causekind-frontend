@@ -88,9 +88,9 @@ export function AudiencesView({ isDark, audiences, segments, onChanged, onSendCa
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2">
       <div className={`space-y-4 rounded-2xl border p-4 ${t.card}`}>
-        <h3 className={`text-base font-black ${t.heading}`}>New list</h3>
+        <h3 className={`text-sm font-black ${t.heading}`}>New list</h3>
         <div role="tablist" aria-label="Where the people come from" className="flex flex-wrap gap-1.5">
           {([["sheet", "Spreadsheet"], ["paste", "Paste emails"], ["segment", "Copy of a group"]] as const).map(([m, l]) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setError(null); }}
@@ -155,8 +155,8 @@ export function AudiencesView({ isDark, audiences, segments, onChanged, onSendCa
             onChange={(e) => setConsent(e.target.value)} />
           <p className={`mt-1 text-xs ${t.dim}`}>Required. Donee accounts, unsubscribed and blocked addresses stay on the list but are never emailed.</p>
         </div>
-        {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-        {progress && <p className="text-sm text-emerald-500">{progress}</p>}
+        {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+        {progress && <p className="text-xs text-emerald-500">{progress}</p>}
         <button type="button" disabled={busy} onClick={create}
           className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-5 text-xs font-bold ${t.btnAccent}`}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} Save list
@@ -165,7 +165,7 @@ export function AudiencesView({ isDark, audiences, segments, onChanged, onSendCa
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className={`mr-auto text-base font-black ${t.heading}`}>Saved lists</h3>
+          <h3 className={`mr-auto text-sm font-black ${t.heading}`}>Saved lists</h3>
           <input type="search" aria-label="Search lists" placeholder="Search name, description, tag" value={q}
             onChange={(e) => setQ(e.target.value)} className={`${field} max-w-[14rem] py-2`} />
         </div>
@@ -179,8 +179,8 @@ export function AudiencesView({ isDark, audiences, segments, onChanged, onSendCa
             ))}
           </div>
         )}
-        {listError && <p role="alert" className="text-sm text-red-500">Couldn&apos;t search the lists. Try again.</p>}
-        {!listError && list.length === 0 && <p className={`text-sm ${t.muted}`}>{q || tag ? "No list matches." : "No saved lists yet."}</p>}
+        {listError && <p role="alert" className="text-xs text-red-500">Couldn&apos;t search the lists. Try again.</p>}
+        {!listError && list.length === 0 && <p className={`text-xs ${t.muted}`}>{q || tag ? "No list matches." : "No saved lists yet."}</p>}
         {list.map((a) => {
           const tags = tagsOfAudience(a);
           const cols = a.columns ? a.columns.split(",").filter(Boolean) : [];
@@ -188,7 +188,7 @@ export function AudiencesView({ isDark, audiences, segments, onChanged, onSendCa
             <div key={a.id} className={`rounded-2xl border p-4 ${t.card}`}>
               <div className="flex items-start gap-3">
                 <button type="button" onClick={() => onOpen(a.id)} className="min-w-0 flex-1 text-left">
-                  <p className={`truncate text-sm font-bold ${t.heading}`}>{a.name}</p>
+                  <p className={`truncate text-xs font-bold ${t.heading}`}>{a.name}</p>
                   {a.description && <p className={`truncate text-xs ${t.muted}`}>{a.description}</p>}
                   <p className={`text-xs ${t.muted}`}>
                     {a.memberCount.toLocaleString("en-IN")} people · {cols.length} variable{cols.length === 1 ? "" : "s"}
