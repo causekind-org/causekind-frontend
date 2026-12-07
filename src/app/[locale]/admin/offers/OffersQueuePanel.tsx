@@ -296,7 +296,7 @@ export function OffersQueuePanel() {
       {/* Header strip */}
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-[#57534e]" aria-live="polite">{headline}</p>
-        <button onClick={load} className="flex h-10 items-center gap-1.5 rounded-full border border-white/80 bg-white/85 px-4 text-[13px] font-semibold text-[#292524] transition-colors duration-150 hover:bg-white disabled:opacity-50">
+        <button onClick={load} className="flex h-9 items-center gap-1.5 rounded-full border border-white/80 bg-white/85 px-4 text-[13px] font-semibold text-[#292524] transition-colors duration-150 hover:bg-white disabled:opacity-50">
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </button>
@@ -328,9 +328,9 @@ export function OffersQueuePanel() {
       )}
 
       {!loading && loadError && (
-        <div role="alert" className="rounded-[22px] border border-red-200 bg-red-50/95 p-6 text-center">
+        <div role="alert" className="rounded-[22px] border border-red-200 bg-red-50/95 p-4 text-center">
           <p className="text-sm font-semibold text-red-700">{loadError}</p>
-          <button onClick={load} className="mt-3 h-10 rounded-full bg-red-600 px-5 text-[13px] font-semibold text-white hover:bg-red-700">Retry</button>
+          <button onClick={load} className="mt-3 h-9 rounded-full bg-red-600 px-4 text-[13px] font-semibold text-white hover:bg-red-700">Retry</button>
         </div>
       )}
 
@@ -341,18 +341,18 @@ export function OffersQueuePanel() {
       {/* Reject modal */}
       {rejectId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12101a]/55 p-3 sm:p-4 backdrop-blur-sm">
-          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-5 sm:p-6 text-[#1c1917] shadow-2xl space-y-3 sm:space-y-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-4 sm:p-6 text-[#1c1917] shadow-2xl space-y-3 sm:space-y-4">
             <h3 className="text-[17px] font-semibold">Reject Offer</h3>
             <p className="text-sm text-stone-500">The donor and donee will both receive a notification with this reason.</p>
             <ReasonField value={rejectReason} onChange={setRejectReason}
               placeholder="Enter the reason for rejection..." disabled={acting !== null} />
             <div className="flex gap-2">
               <button onClick={handleReject} disabled={acting !== null || !isMeaningfulReason(rejectReason)}
-                className="h-10 flex-1 rounded-full bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-50">
+                className="h-10 flex-1 rounded-full bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50">
                 {acting ? "Rejecting..." : "Confirm Rejection"}
               </button>
               <button onClick={() => { setRejectId(null); setRejectReason(""); }}
-                className="h-10 rounded-full border border-[#e5e2d5] px-4 text-sm font-semibold text-[#57534e] hover:bg-[#f5f0ea]">
+                className="h-10 rounded-full border border-[#e5e2d5] px-4 text-xs font-semibold text-[#57534e] hover:bg-[#f5f0ea]">
                 Cancel
               </button>
             </div>
@@ -363,18 +363,18 @@ export function OffersQueuePanel() {
       {/* Cancel Donation modal (dispute — sides with donee) */}
       {cancelId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12101a]/55 p-3 sm:p-4 backdrop-blur-sm">
-          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-5 sm:p-6 text-[#1c1917] shadow-2xl space-y-3 sm:space-y-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-4 sm:p-6 text-[#1c1917] shadow-2xl space-y-3 sm:space-y-4">
             <h3 className="text-[17px] font-semibold">Cancel Donation</h3>
             <p className="text-sm text-stone-500">This sides with the donee — the item was not received. Both parties will be notified and the reservation will be released.</p>
             <ReasonField value={cancelReason} onChange={setCancelReason}
               placeholder="Reason for cancellation (shared with both parties)..." disabled={disputeActing !== null} />
             <div className="flex gap-2">
               <button onClick={handleCancelDonation} disabled={disputeActing !== null || !isMeaningfulReason(cancelReason)}
-                className="h-10 flex-1 rounded-full bg-red-700 text-white text-sm font-semibold hover:bg-red-800 disabled:opacity-50">
+                className="h-10 flex-1 rounded-full bg-red-700 text-white text-xs font-semibold hover:bg-red-800 disabled:opacity-50">
                 {disputeActing ? "Cancelling..." : "Confirm Cancellation"}
               </button>
               <button onClick={() => { setCancelId(null); setCancelReason(""); }}
-                className="h-10 rounded-full border border-[#e5e2d5] px-4 text-sm font-semibold text-[#57534e] hover:bg-[#f5f0ea]">
+                className="h-10 rounded-full border border-[#e5e2d5] px-4 text-xs font-semibold text-[#57534e] hover:bg-[#f5f0ea]">
                 Back
               </button>
             </div>
@@ -385,19 +385,19 @@ export function OffersQueuePanel() {
       {/* Request Info modal */}
       {requestInfoId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#12101a]/55 p-3 sm:p-4 backdrop-blur-sm">
-          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-5 sm:p-6 text-[#1c1917] shadow-2xl space-y-3 sm:space-y-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl border border-white/80 bg-white p-4 sm:p-6 text-[#1c1917] shadow-2xl space-y-3 sm:space-y-4">
             <h3 className="text-[17px] font-semibold">Request More Information</h3>
             <p className="text-sm text-stone-500">The donor will receive a notification and be asked to update their offer.</p>
             <textarea aria-label="Information needed from the donor" value={requestInfoNote} onChange={e => setRequestInfoNote(e.target.value)} rows={3}
               placeholder="What information is needed from the donor?"
-              className="w-full rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 px-3 py-2 text-sm outline-none focus:border-amber-400" />
+              className="w-full rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 px-3 py-2 text-xs outline-none focus:border-amber-400" />
             <div className="flex gap-2">
               <button onClick={handleRequestInfo} disabled={acting !== null}
-                className="h-10 flex-1 rounded-full bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 disabled:opacity-50">
+                className="h-10 flex-1 rounded-full bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 disabled:opacity-50">
                 Send to Donor
               </button>
               <button onClick={() => { setRequestInfoId(null); setRequestInfoNote(""); }}
-                className="h-10 rounded-full border border-[#e5e2d5] px-4 text-sm font-semibold text-[#57534e] hover:bg-[#f5f0ea]">
+                className="h-10 rounded-full border border-[#e5e2d5] px-4 text-xs font-semibold text-[#57534e] hover:bg-[#f5f0ea]">
                 Cancel
               </button>
             </div>
@@ -419,11 +419,11 @@ export function OffersQueuePanel() {
 
             {/* Summary row */}
             <button onClick={() => toggleExpand(offer.id)} aria-expanded={isExpanded}
-              className="w-full text-left p-4 sm:p-5 flex items-start gap-3 sm:gap-4 hover:bg-stone-50 dark:hover:bg-zinc-800/50 transition-colors">
+              className="w-full text-left p-4 sm:p-4 flex items-start gap-3 sm:gap-4 hover:bg-stone-50 dark:hover:bg-zinc-800/50 transition-colors">
 
               {/* Thumbnail */}
               {offer.media?.[0] ? (
-                <div className="relative h-11 sm:h-14 w-11 sm:w-14 flex-shrink-0 rounded-xl overflow-hidden bg-stone-100 dark:bg-zinc-800">
+                <div className="relative h-9 sm:h-14 w-11 sm:w-14 flex-shrink-0 rounded-xl overflow-hidden bg-stone-100 dark:bg-zinc-800">
                   <Image src={offer.media[0].mediaUrl} alt="" fill className="object-cover" />
                 </div>
               ) : (
@@ -498,7 +498,7 @@ export function OffersQueuePanel() {
                 )}
 
                 {expandedData && expandedData.offer.id === offer.id && (
-                  <div className="p-3.5 sm:p-5 space-y-4 sm:space-y-6">
+                  <div className="p-3.5 sm:p-4 space-y-3 sm:space-y-6">
                     {/* Full stage progress.
                         No per-segment labels. Nine multi-word labels in nine
                         flex-1 columns gave each about 40px while "Sent to
@@ -811,7 +811,7 @@ export function OffersQueuePanel() {
                         <div className="rounded-xl border border-stone-100 dark:border-zinc-800 overflow-hidden">
                           {expandedData.history.map((entry, i) => (
                             <div key={entry.id}
-                              className={`flex items-start gap-3 px-4 py-3 text-sm ${i % 2 === 0 ? "bg-stone-50 dark:bg-zinc-800/50" : "bg-white dark:bg-zinc-900"}`}>
+                              className={`flex items-start gap-3 px-4 py-2 text-xs ${i % 2 === 0 ? "bg-stone-50 dark:bg-zinc-800/50" : "bg-white dark:bg-zinc-900"}`}>
                               <div className="flex-shrink-0 mt-0.5">
                                 <div className={`w-5 h-5 rounded-full flex items-center justify-center text-white text-4xs font-black ${
                                   entry.toStatus.includes("APPROVED") || entry.toStatus === "COMPLETED" ? "bg-green-500" :
@@ -909,7 +909,7 @@ export function OffersQueuePanel() {
                               .filter(m => !m.content.includes("[HANDOVER PROBLEM]"))
                               .map((m, i) => (
                                 <div key={m.id}
-                                  className={`px-4 py-2.5 text-sm ${i % 2 === 0 ? "bg-stone-50 dark:bg-zinc-800/50" : "bg-white dark:bg-zinc-900"}`}>
+                                  className={`px-4 py-2.5 text-xs ${i % 2 === 0 ? "bg-stone-50 dark:bg-zinc-800/50" : "bg-white dark:bg-zinc-900"}`}>
                                   <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                                     <span className={`text-3xs font-bold px-1.5 py-0.5 rounded ${
                                       m.messageType === "ADMIN_NOTE" ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400" :
@@ -973,12 +973,12 @@ export function OffersQueuePanel() {
                                   : "e.g. We are looking into this. Please wait while we contact the other party."
                               }
                               rows={2}
-                              className="flex-1 rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 px-3 py-2 text-sm text-stone-800 dark:text-stone-200 outline-none focus:border-[#b04a15] resize-none"
+                              className="flex-1 rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 px-3 py-2 text-xs text-stone-800 dark:text-stone-200 outline-none focus:border-[#b04a15] resize-none"
                             />
                             <button
                               onClick={() => sendAdminReply(offer.id)}
                               disabled={!adminReply[offer.id]?.trim() || replySending === offer.id}
-                              className="rounded-xl bg-[#b04a15] px-4 text-sm font-semibold text-white hover:bg-[#c45520] disabled:opacity-40"
+                              className="rounded-xl bg-[#b04a15] px-4 text-xs font-semibold text-white hover:bg-[#c45520] disabled:opacity-40"
                             >
                               {replySending === offer.id ? "..." : "Send"}
                             </button>
@@ -989,8 +989,8 @@ export function OffersQueuePanel() {
 
                     {/* Your decision (round 3): read the checks, then decide. */}
                     {["DONOR_RECONFIRMED", "PENDING_ADMIN_APPROVAL", "PENDING_DONEE_REVIEW"].includes(offer.status) && (
-                      <div className="space-y-3 rounded-2xl border border-white/80 bg-[#f5f0ea] p-4">
-                        <div className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-[13px] text-amber-800 space-y-1">
+                      <div className="space-y-3 rounded-xl border border-white/80 bg-[#f5f0ea] p-4">
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-2 text-[13px] text-amber-800 space-y-1">
                           <p className="font-semibold">Before approving, verify:</p>
                           <ul className="list-disc list-inside space-y-0.5">
                             <li>Item photos match description and appear genuine</li>
@@ -1000,18 +1000,18 @@ export function OffersQueuePanel() {
                             <li>No red flags in status history (repeated reconfirmations, suspicious activity)</li>
                           </ul>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/80 bg-white/95 p-3">
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/80 bg-white/95 p-3">
                           <span className="mr-auto text-[12px] font-semibold uppercase tracking-wide text-[#57534e]">Your decision</span>
                           <button onClick={() => handleApprove(offer.id)} disabled={acting === offer.id}
-                            className="flex h-10 items-center gap-1.5 rounded-full bg-[#c45520] px-4 text-[13px] font-semibold text-white hover:bg-[#b04a15] disabled:opacity-50">
+                            className="flex h-9 items-center gap-1.5 rounded-full bg-[#c45520] px-4 text-[13px] font-semibold text-white hover:bg-[#b04a15] disabled:opacity-50">
                             <Check className="w-4 h-4" aria-hidden /> Approve
                           </button>
                           <button onClick={() => { setRequestInfoId(offer.id); setRequestInfoNote(""); }}
-                            className="flex h-10 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-4 text-[13px] font-semibold text-amber-800 hover:bg-amber-100">
+                            className="flex h-9 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-4 text-[13px] font-semibold text-amber-800 hover:bg-amber-100">
                             <Info className="w-4 h-4" aria-hidden /> Request info
                           </button>
                           <button onClick={() => { setRejectId(offer.id); setRejectReason(""); }}
-                            className="flex h-10 items-center gap-1.5 rounded-full bg-red-600 px-4 text-[13px] font-semibold text-white hover:bg-red-700">
+                            className="flex h-9 items-center gap-1.5 rounded-full bg-red-600 px-4 text-[13px] font-semibold text-white hover:bg-red-700">
                             <X className="w-4 h-4" aria-hidden /> Reject
                           </button>
                         </div>
@@ -1019,7 +1019,7 @@ export function OffersQueuePanel() {
                     )}
 
                     {offer.status === "ISSUE_RAISED" && (
-                      <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+                      <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 px-4 py-2 text-xs text-red-700 dark:text-red-400">
                         <p className="font-bold flex items-center gap-2 mb-1"><AlertTriangle className="w-4 h-4" /> Issue Reported</p>
                         <p>A post-delivery issue has been raised. Review the issue details and resolve it before the donation can be marked complete.</p>
                       </div>

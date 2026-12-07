@@ -60,7 +60,7 @@ function useErrors() {
   }, []);
   const clear = useCallback(() => { setError(""); setItems([]); }, []);
   const view = error ? (
-    <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+    <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-xs text-red-800">
       <p>{error}</p>
       {items.length > 0 && <ul className="mt-2 list-disc pl-5 space-y-0.5">{items.map(i => <li key={i}>{i}</li>)}</ul>}
     </div>
@@ -115,14 +115,14 @@ function PhotoViewer({ urls, start, onClose }: { urls: string[]; start: number; 
       <img src={urls[i]} alt={`Photo ${i + 1} of ${n}`} onClick={(e) => e.stopPropagation()}
         className="max-h-[85vh] max-w-[92vw] rounded-lg object-contain shadow-2xl" />
       <button type="button" aria-label="Close" onClick={onClose}
-        className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold text-stone-900 hover:bg-white">Close</button>
+        className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-stone-900 hover:bg-white">Close</button>
       {n > 1 && (
         <>
           <button type="button" aria-label="Previous photo" onClick={(e) => { e.stopPropagation(); go(-1); }}
             className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 px-3 py-2 text-lg font-bold text-stone-900 hover:bg-white">‹</button>
           <button type="button" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); go(1); }}
             className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 px-3 py-2 text-lg font-bold text-stone-900 hover:bg-white">›</button>
-          <p className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-sm text-white">{i + 1} / {n}</p>
+          <p className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs text-white">{i + 1} / {n}</p>
         </>
       )}
     </div>,
@@ -217,7 +217,7 @@ export function NgoDriveReviewPanel({ onChange }: { onChange?: () => void }) {
         onSelect={i => { if (i !== statusIndex) { setStatusIndex(i); setReviewId(null); setDetail(null); } }} />
       <AdminSearchBox value={query} onChange={setQuery} label="Search drives" placeholder="Search drive title, ID, NGO name or item" />
       {errorView}
-      {notice && <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-900">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-4 text-xs text-green-900">{notice}</p>}
       {reviewId ? <BackToList onBack={() => setReviewId(null)} /> : (
         <section aria-label="Drives" className="min-w-0 space-y-3">
           {loading ? <p role="status">Loading drives…</p> : drives.length === 0 ? <p className="text-sm text-stone-500">No drives in this status.</p>
@@ -238,8 +238,8 @@ export function NgoDriveReviewPanel({ onChange }: { onChange?: () => void }) {
         <section aria-label="Drive details" className={`min-w-0 ${card}`}>
           {!d ? <p role="status" className="text-sm text-stone-500">Loading drive…</p> : <>
             <h2 className="text-2xl font-bold ck-user-text">{d.title}</h2>
-            {d.tagline && <p className="mt-1 text-sm italic text-stone-500">{d.tagline}</p>}
-            <p className="mt-1 text-sm capitalize">{label(d.status)}</p>
+            {d.tagline && <p className="mt-1 text-xs italic text-stone-500">{d.tagline}</p>}
+            <p className="mt-1 text-xs capitalize">{label(d.status)}</p>
             {ngo && (
               <p className="mt-2 text-sm">
                 By <strong>{ngo.ngoName}</strong>
@@ -257,7 +257,7 @@ export function NgoDriveReviewPanel({ onChange }: { onChange?: () => void }) {
                 />
               </div>
             )}
-            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+            <dl className="mt-5 grid gap-4 text-xs sm:grid-cols-2">
               {Object.entries({
                 Location: [d.locationArea, d.locationCity, d.locationPincode].filter(Boolean).join(", "),
                 "Drop-off address": driveDropOffAddress(d),
@@ -282,7 +282,7 @@ export function NgoDriveReviewPanel({ onChange }: { onChange?: () => void }) {
               }).filter(([, v]) => v).map(([name, value]) => <div key={name}><dt className="text-stone-500 ck-user-text">{name}</dt><dd className="mt-1 break-words ck-user-text">{value}</dd></div>)}
             </dl>
             {d.whoFor || d.whyNow || d.whatChanges ? (
-              <div className="mt-5 space-y-2 text-sm border-t border-stone-100 pt-4 dark:border-zinc-800">
+              <div className="mt-5 space-y-2 text-xs border-t border-stone-100 pt-4 dark:border-zinc-800">
                 <p className="text-stone-500 font-semibold">Drive Story</p>
                 {d.whoFor && <div><span className="text-xs text-stone-500 font-medium">Who is this for:</span><p className="whitespace-pre-wrap">{d.whoFor}</p></div>}
                 {d.whyNow && <div><span className="text-xs text-stone-500 font-medium">Why now:</span><p className="whitespace-pre-wrap ck-user-text">{d.whyNow}</p></div>}
@@ -293,7 +293,7 @@ export function NgoDriveReviewPanel({ onChange }: { onChange?: () => void }) {
             )}
             {d.details && <div className="mt-4 text-sm"><p className="text-stone-500">Details</p><p className="mt-1 whitespace-pre-wrap ck-user-text">{d.details}</p></div>}
             {(d.changemakerName || d.changemakerWhy) && (
-              <div className="mt-4 text-sm space-y-2 border-t border-stone-100 pt-3 dark:border-zinc-800">
+              <div className="mt-4 text-xs space-y-2 border-t border-stone-100 pt-3 dark:border-zinc-800">
                 <p className="text-stone-500 font-semibold">Who is behind the drive</p>
                 <div className="flex items-start gap-3">
                   {d.changemakerPhotoUrl && <Photo src={d.changemakerPhotoUrl} alt={d.changemakerName || "Changemaker"} />}
@@ -322,14 +322,14 @@ export function NgoDriveReviewPanel({ onChange }: { onChange?: () => void }) {
             ) : d.referencePhotoUrl ? (
               <div className="mt-4 text-sm"><p className="mb-1 text-stone-500">Reference photo</p><Photo src={d.referencePhotoUrl} alt="Reference" /></div>
             ) : null}
-            {d.adminReason && <p className="mt-4 rounded-lg bg-stone-50 p-3 text-sm dark:bg-zinc-800"><strong>Last reason given:</strong> {d.adminReason}</p>}
+            {d.adminReason && <p className="mt-4 rounded-lg bg-stone-50 p-3 text-xs dark:bg-zinc-800"><strong>Last reason given:</strong> {d.adminReason}</p>}
             {d.status === "PENDING_REVIEW" && (
-              <div className="mt-6 space-y-4 border-t border-stone-200 pt-6 dark:border-zinc-700">
+              <div className="mt-6 space-y-3 border-t border-stone-200 pt-6 dark:border-zinc-700">
                 <h3 className="font-bold">Record your decision</h3>
                 <fieldset className="flex flex-wrap gap-2" aria-label="Decision">
                   {DRIVE_DECISIONS.map(option => (
                     <label key={option.value}
-                      className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold ${choice === option.value
+                      className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold ${choice === option.value
                         ? (option.value === "reject" ? "border-red-400 bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200" : "border-ngo-700 bg-ngo-50 text-ngo-900 dark:bg-ngo-900/30 dark:text-ngo-100")
                         : "border-stone-300 dark:border-zinc-700"}`}>
                       <input type="radio" name="drive-decision" value={option.value} checked={choice === option.value} disabled={busy}
@@ -435,8 +435,8 @@ export function NgoDriveOffersPanel() {
       {reviewing.map(o => (
         <article key={o.id} className={card}>
           <h2 className="text-lg font-bold">{o.donorName || "Donor"} → {o.driveTitle}</h2>
-          <p className="mt-1 text-sm text-stone-500 ck-user-text">{o.ngoName} · <span className="capitalize">{label(o.status)}</span>{o.submittedAt ? ` · submitted ${serverDate(o.submittedAt).toLocaleString()}` : ""}</p>
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+          <p className="mt-1 text-xs text-stone-500 ck-user-text">{o.ngoName} · <span className="capitalize">{label(o.status)}</span>{o.submittedAt ? ` · submitted ${serverDate(o.submittedAt).toLocaleString()}` : ""}</p>
+          <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
             {([
               ["Offering", `${o.quantity ?? "?"} ${label(o.driveUnit)} of ${o.driveItemName ?? "items"}`],
               ["Condition", label(o.condition)],
@@ -471,7 +471,7 @@ export function NgoDriveOffersPanel() {
             ))}
           </dl>
           {detail?.id === o.id && (
-            <section aria-label="Offer details" className="mt-4 space-y-3 border-t border-stone-200 pt-4 text-sm dark:border-zinc-700">
+            <section aria-label="Offer details" className="mt-4 space-y-3 border-t border-stone-200 pt-4 text-xs dark:border-zinc-700">
               {detail.photos.length > 0
                 ? <div className="flex flex-wrap gap-2">{detail.photos.map((url, i) => <Photo key={url} src={url} alt={`Offer photo ${i + 1}`} />)}</div>
                 : <p className="text-stone-500">No approved photos.</p>}
@@ -543,11 +543,11 @@ export function NgoDriveProofsPanel({ onChange }: { onChange?: () => void }) {
         <div role="dialog" aria-modal="true" aria-label="Proof photo" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setEnlarged(null)}>
           {/* eslint-disable-next-line @next/next/no-img-element -- signed URL */}
           <img src={enlarged} alt="Proof photo, enlarged" className="max-h-[85vh] max-w-full rounded-lg object-contain" />
-          <button type="button" className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-stone-900" onClick={() => setEnlarged(null)}>Close</button>
+          <button type="button" className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-stone-900" onClick={() => setEnlarged(null)}>Close</button>
         </div>
       )}
       {errorView}
-      {notice && <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-900">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-4 text-xs text-green-900">{notice}</p>}
       <AdminStatusTabs label="Proof status" options={tabOptions(PROOF_TABS, drives, proofStatus)} selected={statusIndex} onSelect={i => { setReviewId(null); setStatusIndex(i); }} />
       <AdminSearchBox value={query} onChange={setQuery} label="Search distribution proofs" placeholder="Search NGO name, drive title or drive ID" />
       {reviewId && <BackToList onBack={() => setReviewId(null)} />}
@@ -575,7 +575,7 @@ export function NgoDriveProofsPanel({ onChange }: { onChange?: () => void }) {
           </label>
           {confirmApprove === d.id ? (
             // Approving closes the drive as fulfilled and publishes the photos: ask once before it happens.
-            <div className="mt-3 rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-900 dark:border-green-800 dark:bg-green-950/30 dark:text-green-100" data-testid="proof-approve-confirm">
+            <div className="mt-3 rounded-lg border border-green-300 bg-green-50 p-3 text-xs text-green-900 dark:border-green-800 dark:bg-green-950/30 dark:text-green-100" data-testid="proof-approve-confirm">
               <p className="font-semibold">Approve this proof? The drive becomes fulfilled and the photos go on its public page.</p>
               <div className="mt-2 flex gap-3">
                 <button className={primary} disabled={busy === d.id} onClick={() => { setConfirmApprove(null); void decide(d, true); }}>Yes, approve</button>
@@ -620,11 +620,11 @@ export function ProofDetails({ d, onEnlarge }: { d: AdminProofDrive; onEnlarge: 
   return (
     <>
       <h2 className="text-lg font-bold ck-user-text">{d.title}</h2>
-      <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2" data-testid="proof-fields">
+      <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2" data-testid="proof-fields">
         {rows.map(([name, value]) => <div key={name}><dt className="text-stone-500 ck-user-text">{name}</dt><dd className="mt-1 whitespace-pre-wrap break-words ck-user-text">{value}</dd></div>)}
       </dl>
-      {rejection && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><strong>Previous rejection reason:</strong> {rejection}</p>}
-      <p className="mt-4 text-sm font-semibold text-stone-500">Photos ({photos.length})</p>
+      {rejection && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><strong>Previous rejection reason:</strong> {rejection}</p>}
+      <p className="mt-4 text-xs font-semibold text-stone-500">Photos ({photos.length})</p>
       <div className="mt-2 flex flex-wrap gap-3">
         {photos.map((url, i) => (
           <button key={url} type="button" aria-label={`Enlarge proof photo ${i + 1}`} onClick={() => onEnlarge(url)}>
@@ -633,9 +633,9 @@ export function ProofDetails({ d, onEnlarge }: { d: AdminProofDrive; onEnlarge: 
           </button>
         ))}
       </div>
-      <p className="mt-4 text-sm font-semibold text-stone-500">Donors</p>
+      <p className="mt-4 text-xs font-semibold text-stone-500">Donors</p>
       {donors.length === 0 ? <p className="text-sm text-stone-500">No donor list sent.</p> : (
-        <ul className="mt-1 divide-y divide-stone-100 text-sm dark:divide-zinc-800" data-testid="proof-donors">
+        <ul className="mt-1 divide-y divide-stone-100 text-xs dark:divide-zinc-800" data-testid="proof-donors">
           {donors.map((x, i) => (
             <li key={x.offerId ?? i} className="py-2">
               <span className="font-semibold ck-user-text">{x.donorName}</span> · {x.quantity ?? "—"} {unit} · received {formatISTDate(x.receivedAt) || "—"}

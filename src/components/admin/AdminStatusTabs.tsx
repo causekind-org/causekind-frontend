@@ -23,11 +23,11 @@ export function AdminStatusTabs({ options, selected, onSelect, label, disabled }
   }
   return (
     <div role="tablist" aria-label={label}
-      className="mb-4 flex w-fit max-w-full flex-wrap gap-1 rounded-[22px] border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+      className="mb-3 flex w-fit max-w-full flex-wrap gap-0.5 rounded-xl border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
       {options.map((o, i) => (
         <button key={i} ref={(el) => { refs.current[i] = el; }} type="button" role="tab"
           aria-selected={i === selected} tabIndex={i === selected ? 0 : -1} disabled={disabled}
-          className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-colors duration-150 disabled:opacity-50 ${
+          className={`h-7 shrink-0 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors duration-150 disabled:opacity-50 ${
             i === selected ? "bg-[#1c1917] text-white" : "text-[#44403c] hover:bg-white/70"}`}
           onClick={() => onSelect(i)} onKeyDown={(e) => key(e, i)}>{o.label}</button>
       ))}

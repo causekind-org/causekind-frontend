@@ -18,8 +18,8 @@ import { AdminReviewTable, TwoLine, labelWithCount, useServerTabCounts } from "@
 import { readUrlParam, statusIndexFromUrl, writeUrlParams } from "@/components/admin/adminUrlState";
 import { NgoPanCheckBox } from "./NgoPanCheckBox";
 
-const field = "w-full rounded-2xl border border-stone-300 bg-white p-3 text-sm focus:border-[#c45520] focus:outline-none focus:ring-2 focus:ring-[#c45520]/20 dark:border-zinc-700 dark:bg-zinc-900";
-const button = "inline-flex h-10 items-center rounded-full border border-white/80 bg-white/85 px-4 text-[13px] font-semibold transition-colors duration-150 hover:bg-white disabled:opacity-50 dark:border-zinc-700";
+const field = "w-full rounded-lg border border-stone-300 bg-white p-2 text-xs focus:border-[#c45520] focus:outline-none focus:ring-2 focus:ring-[#c45520]/20 dark:border-zinc-700 dark:bg-zinc-900";
+const button = "inline-flex h-8 items-center rounded-lg border border-white/80 bg-white/85 px-3 text-xs font-semibold transition-colors duration-150 hover:bg-white disabled:opacity-50 dark:border-zinc-700";
 const label = (value: string) => value.replaceAll("_", " ").toLowerCase();
 const message = (error: unknown) => error instanceof Error ? error.message : "Could not load NGO applications. Please retry.";
 
@@ -313,7 +313,7 @@ export function NgoReviewPanel({
       <AdminSearchBox value={query} onChange={changeQuery} label="Search applications"
         placeholder="Search organization, reference ID, email, phone, PAN, registration no. or representative" />
       {error && (
-        <div role="alert" className="rounded-2xl border border-red-300 bg-red-50/95 p-4 text-sm text-red-800">
+        <div role="alert" className="rounded-2xl border border-red-300 bg-red-50/95 p-4 text-xs text-red-800">
           <p>{error}</p>
           {errorItems.length > 0 && (
             <ul className="mt-2 list-disc pl-5 space-y-0.5">
@@ -322,7 +322,7 @@ export function NgoReviewPanel({
           )}
         </div>
       )}
-      {notice && <p role="status" className="rounded-2xl border border-emerald-300 bg-emerald-50/95 p-4 text-sm text-emerald-900">{notice}</p>}
+      {notice && <p role="status" className="rounded-2xl border border-emerald-300 bg-emerald-50/95 p-4 text-xs text-emerald-900">{notice}</p>}
       <div>
         {!selectedId && <section aria-label="Current applications" className="space-y-3">
           {loading ? <p role="status">Loading applications…</p> : !error && applications.length === 0
@@ -344,28 +344,28 @@ export function NgoReviewPanel({
           </div>
         </section>}
         {selectedId && <section aria-label="Application details" role="region"
-          className="fixed inset-0 z-40 overflow-y-auto bg-white dark:bg-zinc-900 lg:static lg:z-auto lg:max-h-[calc(100vh-2rem)] lg:rounded-[22px] lg:border lg:border-white/80 lg:shadow-[0_16px_34px_-28px_rgba(16,30,24,0.45)]">
-          <div className="sticky top-0 z-10 flex items-start gap-3 border-b border-stone-200 bg-white px-5 py-3 dark:border-zinc-700 dark:bg-zinc-900 sm:px-7">
-            <button type="button" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold" onClick={() => close()}>
+          className="fixed inset-0 z-40 overflow-y-auto bg-white dark:bg-zinc-900 lg:static lg:z-auto lg:max-h-[calc(100vh-2rem)] lg:rounded-xl lg:border lg:border-white/80 lg:shadow-[0_16px_34px_-28px_rgba(16,30,24,0.45)]">
+          <div className="sticky top-0 z-10 flex items-start gap-3 border-b border-stone-200 bg-white px-4 py-1.5 dark:border-zinc-700 dark:bg-zinc-900 sm:px-5">
+            <button type="button" className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold" onClick={() => close()}>
               <ArrowLeft className="h-4 w-4" aria-hidden /> Back to list
             </button>
             <div className="hidden min-w-0 flex-1 lg:block">
-              {detail && <><p className="truncate font-bold">{detail.application.organizationName}</p>
+              {detail && <><p className="truncate text-sm font-bold">{detail.application.organizationName}</p>
                 <p className="text-xs capitalize text-stone-500">{label(detail.application.status)}</p></>}
             </div>
             <button type="button" aria-label="Close application" className="ml-auto rounded-md p-2 hover:bg-stone-100 dark:hover:bg-zinc-800" onClick={() => close()}>
               <X className="h-4 w-4" aria-hidden />
             </button>
           </div>
-          <div className="p-5 sm:p-7">
-          {opening ? <p role="status">Loading application…</p> : !detail ? <p className="text-sm text-stone-500">Select an application to review its details.</p> : <>
-            <h2 className="text-2xl font-bold ck-user-text">{detail.application.organizationName}</h2>
-            <p className="mt-1 text-sm capitalize">{label(detail.application.status)}{!detail.current && (supersededBy(detail)
+          <div className="p-4 sm:p-5">
+          {opening ? <p role="status">Loading application…</p> : !detail ? <p className="text-xs text-stone-500">Select an application to review its details.</p> : <>
+            <h2 className="text-lg font-bold ck-user-text">{detail.application.organizationName}</h2>
+            <p className="mt-1 text-xs capitalize">{label(detail.application.status)}{!detail.current && (supersededBy(detail)
                 ? <span data-testid="superseded-by"> · Superseded by <span className="break-all font-mono normal-case">{supersededBy(detail)}</span></span>
                 : " · Historical submission")}
               {detail.application.status === "UNDER_REVIEW" && (isResubmitted(detail.application) || !!detail.resubmitted) && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold normal-case text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">Resubmitted</span>}
             </p>
-            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+            <dl className="mt-3 grid gap-x-6 gap-y-2.5 text-xs sm:grid-cols-2 xl:grid-cols-3">
               {Object.entries({
                 "Legal structure": detail.application.legalStructure,
                 ...(detail.application.panNumber ? { "PAN": detail.application.panNumber } : {}),
@@ -375,9 +375,9 @@ export function NgoReviewPanel({
                 "Organization phone": detail.application.organizationPhone || detail.application.mobileNumber,
                 "Phone": detail.application.mobileNumber, "Official email (account)": detail.application.officialEmail,
                 "Account email verified": detail.application.verifiedAt ? serverDate(detail.application.verifiedAt).toLocaleString() : "Pending",
-              }).map(([name, value]) => <div key={name}><dt className="text-stone-500 ck-user-text">{name}</dt><dd className="mt-1 break-words">{value || "Not provided"}</dd></div>)}
+              }).map(([name, value]) => <div key={name}><dt className="text-stone-500 ck-user-text">{name}</dt><dd className="mt-0.5 break-words">{value || "Not provided"}</dd></div>)}
             </dl>
-            <section aria-label="About us" className="mt-5 text-sm">
+            <section aria-label="About us" className="mt-3 text-xs">
               <h3 className="text-stone-500">About us</h3>
               <p data-testid="admin-about-us" className="ck-user-text mt-1 whitespace-pre-line break-words [overflow-wrap:anywhere]">
                 {(detail.application as { aboutUs?: string | null }).aboutUs || "Not provided"}
@@ -387,7 +387,7 @@ export function NgoReviewPanel({
               <p className="mt-3 text-xs text-stone-500">Submitted with the earlier application form (one representative, no PAN number).</p>
             )}
             <NgoPanCheckBox panCheck={detail.panCheck} showSources={false} />
-            <section aria-label="Past activity" data-testid="admin-review-past-activity" className="mt-6">
+            <section aria-label="Past activity" data-testid="admin-review-past-activity" className="mt-4">
               <h3 className="font-bold">Past activity</h3>
               {(detail.pastActivities ?? []).length === 0 ? (
                 <p className="mt-1 text-xs text-stone-500">No past activity added.</p>
@@ -398,12 +398,12 @@ export function NgoReviewPanel({
               )}
             </section>
             {detail.wizardV2 && (detail.representatives?.length ?? 0) > 0 && (
-              <section aria-label="Authorized representatives" className="mt-6">
+              <section aria-label="Authorized representatives" className="mt-4">
                 <h3 className="font-bold">Authorized representatives</h3>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                   {detail.representatives!.map(r => {
                     const idProof = detail.files.find(f => f.field === r.idProofField);
-                    return <li key={r.position} data-testid="representative" className="rounded-lg border border-stone-200 p-3 text-sm dark:border-zinc-700">
+                    return <li key={r.position} data-testid="representative" className="rounded-lg border border-stone-200 p-3 text-xs dark:border-zinc-700">
                       <p className="ck-user-text font-semibold">{r.position + 1}. {r.fullName}</p>
                       <p className="text-stone-600 dark:text-stone-300 ck-user-text">{r.designation}</p>
                       <p className="mt-1 font-mono text-xs">{r.mobileNumber}</p>
@@ -424,7 +424,7 @@ export function NgoReviewPanel({
               </section>
             )}
             {detail.corrections && detail.corrections.items.length > 0 && (
-              <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-100">
+              <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-100">
                 <h3 className="font-bold">Corrections requested</h3>
                 {detail.corrections.summary && <p className="mt-1 whitespace-pre-wrap ck-user-text">{detail.corrections.summary}</p>}
                 <ul className="mt-2 list-disc space-y-0.5 pl-5">
@@ -435,7 +435,7 @@ export function NgoReviewPanel({
             <ResubmissionSection detail={detail} />
             <h3 className="mt-7 font-bold">Evidence</h3>
             <p className="mt-1 text-xs text-stone-500">Files are private. Previews use secure links that expire after five minutes and renew automatically.</p>
-            {detail.files.length === 0 && <p className="mt-3 text-sm">No uploaded evidence found.</p>}
+            {detail.files.length === 0 && <p className="mt-3 text-xs">No uploaded evidence found.</p>}
             {GROUP_ORDER.filter(group => detail.files.some(f => fileGroup(f, detail) === group)).map(group => <div key={group}>
             <h4 className="mt-4 text-xs font-bold uppercase tracking-wide text-stone-500">{group}</h4>
             <ul className="mt-2 grid gap-3 sm:grid-cols-2">{detail.files.filter(f => fileGroup(f, detail) === group).map(file => {
@@ -446,7 +446,7 @@ export function NgoReviewPanel({
                 : null;
               const link = links[key];
               const name = file.name || label(file.type);
-              return <li key={key} data-testid="evidence-item" className="rounded-lg border border-stone-200 p-3 text-sm dark:border-zinc-700">
+              return <li key={key} data-testid="evidence-item" className="rounded-lg border border-stone-200 p-3 text-xs dark:border-zinc-700">
                 {isImage(file) ? (
                   link && !linkErrors[key] ? (
                     <button type="button" className="block w-full overflow-hidden rounded-md bg-stone-100 dark:bg-zinc-800"
@@ -477,24 +477,24 @@ export function NgoReviewPanel({
                 </div>
               </li>;
             })}</ul></div>)}
-            <div className="mt-6 rounded-2xl border border-[#b9d9e0] bg-[#eef6f8] p-4 text-sm">
+            <div className="mt-4 rounded-xl border border-[#b9d9e0] bg-[#eef6f8] p-4 text-xs">
               <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#1f5f6d]">AI screening · advisory, not a staff decision</h3>
               <p>{detail.application.aiScreeningVerdict || "No screening result yet"}</p>
               <p className="mt-2 whitespace-pre-wrap">{detail.application.aiScreeningNotes || "Review the submitted evidence directly."}</p>
             </div>
-            {detail.current && detail.application.status === "UNDER_REVIEW" && <form onSubmit={saveDecision} className="mt-6 space-y-4 rounded-2xl border border-white/80 bg-[#f5f0ea] p-4 sm:p-5">
+            {detail.current && detail.application.status === "UNDER_REVIEW" && <form onSubmit={saveDecision} className="mt-4 space-y-3 rounded-xl border border-white/80 bg-[#f5f0ea] p-4 sm:p-5">
               <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#57534e]">Your decision</h3>
-              <label className="block text-sm">Decision<select className={field} value={decision} disabled={busy} onChange={e => setDecision(e.target.value as typeof decision)}>
+              <label className="block text-xs">Decision<select className={field} value={decision} disabled={busy} onChange={e => setDecision(e.target.value as typeof decision)}>
                 <option value="" disabled>Choose a decision…</option><option value="NEEDS_INFORMATION">Request corrections</option><option value="APPROVED">Approve organization</option><option value="REJECTED">Reject application</option>
               </select></label>
               {decision === "NEEDS_INFORMATION" && (
                 <fieldset className="space-y-2" aria-label="Items that need changes">
-                  <legend className="text-sm font-semibold">What needs changes? <span className="font-normal text-stone-500">Pick each item and say what is wrong.</span></legend>
+                  <legend className="text-xs font-semibold">What needs changes? <span className="font-normal text-stone-500">Pick each item and say what is wrong.</span></legend>
                   <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200 dark:divide-zinc-700 dark:border-zinc-700">
                     {checklist.map(item => {
                       const on = item.key in flagged;
                       return <li key={item.key} className="p-3">
-                        <label className="flex items-start gap-3 text-sm">
+                        <label className="flex items-start gap-3 text-xs">
                           <input type="checkbox" className="mt-0.5 h-4 w-4" checked={on} disabled={busy}
                             onChange={e => toggleFlag(item.key, e.target.checked)} />
                           <span className="min-w-0">
@@ -512,17 +512,17 @@ export function NgoReviewPanel({
                   </ul>
                 </fieldset>
               )}
-              <label className="block text-sm">{decision === "NEEDS_INFORMATION" ? "Message to the applicant (optional)" : "Explanation for the applicant"}{decision === "REJECTED" && " (required)"}
+              <label className="block text-xs">{decision === "NEEDS_INFORMATION" ? "Message to the applicant (optional)" : "Explanation for the applicant"}{decision === "REJECTED" && " (required)"}
                 <textarea className={field} rows={decision === "NEEDS_INFORMATION" ? 2 : 4} maxLength={2000} required={decision === "REJECTED"} disabled={busy} value={reason} onChange={e => setReason(e.target.value)} />
               </label>
               <p className="text-xs text-stone-500">Approving lets this NGO post requests and start drives. Every decision updates the applicant’s status.</p>
               <button className={`${button} !border-[#1c1917] !bg-[#1c1917] text-white hover:!bg-[#b04a15]`}
                 disabled={busy || !decision || (decision === "NEEDS_INFORMATION" && !correctionsReady)}>{busy ? "Saving decision…" : "Save decision"}</button>
             </form>}
-            {detail.decisions.length > 0 && <div className="mt-6"><h3 className="font-bold">Decision history</h3><ul className="mt-2 space-y-3 text-sm">
+            {detail.decisions.length > 0 && <div className="mt-4"><h3 className="font-bold">Decision history</h3><ul className="mt-2 space-y-3 text-xs">
               {detail.decisions.map(entry => <li key={entry.id}><p>{label(entry.fromStatus)} → {label(entry.toStatus)} · {entry.changedByEmail}</p><p className="whitespace-pre-wrap ck-user-text">{entry.note}</p><p className="text-xs text-stone-500">{serverDate(entry.changedAt).toLocaleString()}</p></li>)}
             </ul></div>}
-            {detail.submissions.length > 1 && <div className="mt-6"><h3 className="font-bold">Submission history</h3><ul className="mt-2 space-y-2 text-sm">
+            {detail.submissions.length > 1 && <div className="mt-4"><h3 className="font-bold">Submission history</h3><ul className="mt-2 space-y-2 text-xs">
               {detail.submissions.map(app => <li key={app.applicationId}><button className="break-all text-left underline" disabled={busy} onClick={() => void open(app.applicationId)}>{app.applicationId} · {label(app.status)}</button></li>)}
             </ul></div>}
           </>}
@@ -535,7 +535,7 @@ export function NgoReviewPanel({
           <div className="relative max-h-full max-w-5xl" onClick={e => e.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
             <img src={enlarged.url} alt={enlarged.name} className="max-h-[85vh] max-w-full rounded-lg object-contain" />
-            <button type="button" className="absolute right-2 top-2 rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-stone-900"
+            <button type="button" className="absolute right-2 top-2 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-stone-900"
               onClick={() => setEnlarged(null)}>Close</button>
           </div>
         </div>
@@ -557,7 +557,7 @@ function ResubmissionSection({ detail }: { detail: NgoReviewDetail }) {
         previousValues: null, newValues: null } : undefined);
   if (rounds.length === 0 && !last) return null;
   return (
-    <section aria-label="Resubmitted changes" data-testid="resubmission-section" className="mt-6 rounded-lg border border-sky-200 bg-sky-50/60 p-4 text-sm dark:border-sky-900/50 dark:bg-sky-950/20">
+    <section aria-label="Resubmitted changes" data-testid="resubmission-section" className="mt-4 rounded-lg border border-sky-200 bg-sky-50/60 p-4 text-xs dark:border-sky-900/50 dark:bg-sky-950/20">
       {last && (last.flaggedItems?.length ?? 0) > 0 && <>
         <h3 className="font-bold">Previously flagged items</h3>
         <ul className="mt-2 space-y-2">
