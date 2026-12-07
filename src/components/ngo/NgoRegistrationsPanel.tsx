@@ -88,6 +88,8 @@ export function NgoRegistrationsPanel({
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [city, setCity] = useState("");
+  const [since, setSince] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -101,6 +103,15 @@ export function NgoRegistrationsPanel({
   }, [scope, stage, query, reloadKey]);
 
   const total = data ? Object.values(data.counts).reduce((a, b) => a + b, 0) : 0;
+  const cities = data ? Array.from(new Set(data.rows.map((r) => r.city).filter((c): c is string => !!c))).sort() : [];
+  const rows = (data?.rows ?? []).filter((r) => {
+    if (city && r.city !== city) return false;
+    if (since) {
+      const t = r.lastActivityAt ? serverDate(r.lastActivityAt).getTime() : NaN;
+      if (Number.isNaN(t) || Date.now() - t > Number(since) * 86_400_000) return false;
+    }
+    return true;
+  });
   const th = `px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider ${t.dim}`;
 
   return (
@@ -123,57 +134,69 @@ export function NgoRegistrationsPanel({
         ))}
       </div>
 
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
+      <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
         <div className="relative flex-1">
           <Search className={`absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 ${t.dim}`} aria-hidden="true" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, phone, city…"
             aria-label="Search NGO registrations"
             className={`w-full rounded-lg border py-1.5 pl-8 pr-3 text-sm ${t.input}`} />
         </div>
+        <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="City"
+          className={`rounded-lg border px-2 text-sm ${t.input}`}>
+          <option value="">City: All</option>
+          {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select value={since} onChange={(e) => setSince(e.target.value)} aria-label="Last activity"
+          className={`rounded-lg border px-2 text-sm ${t.input}`}>
+          <option value="">Active: Any time</option>
+          <option value="1">Last 24 hours</option>
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+        </select>
         <button type="submit" className={`rounded-lg border px-3 text-sm font-semibold ${t.btn}`}>Search</button>
         <button type="button" onClick={() => setReloadKey((k) => k + 1)} aria-label="Refresh"
           className={`rounded-lg border px-2.5 ${t.btn}`}><RefreshCw className="size-3.5" /></button>
       </form>
 
-      <div className={`overflow-x-auto rounded-xl border ${t.card}`}>
+      <div className={`max-h-[calc(100dvh-16rem)] overflow-y-auto overflow-x-hidden rounded-xl border ${t.card}`}>
         {loading ? (
           <div className="flex justify-center p-8"><Loader2 className={`size-5 animate-spin ${t.dim}`} /></div>
         ) : failed ? (
           <p className={`p-6 text-sm ${t.muted}`}>Couldn&apos;t load NGO registrations. <button type="button" className="underline" onClick={() => setReloadKey((k) => k + 1)}>Try again</button></p>
-        ) : !data || data.rows.length === 0 ? (
+        ) : rows.length === 0 ? (
           <p className={`p-6 text-sm ${t.muted}`}>No NGO accounts here.</p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-xs">
             <thead className={t.tableHead}>
               <tr>
                 <th className={th}>NGO</th>
                 <th className={th}>Contact</th>
-                <th className={th}>Progress</th>
+                <th className={`${th} w-48`}>Progress</th>
                 <th className={th}>Application</th>
                 <th className={th}>Signed up</th>
                 <th className={th}>Last activity</th>
               </tr>
             </thead>
             <tbody className={t.divide}>
-              {data.rows.map((r) => (
+              {rows.map((r) => (
                 <tr key={r.userId}
                   className={`${onOpenUser ? `cursor-pointer ${t.rowHover}` : ""}`}
                   onClick={onOpenUser ? () => onOpenUser(r.userId) : undefined}>
-                  <td className="px-3 py-2">
-                    <div className={`font-semibold ${t.text}`}>{r.organizationName ?? r.fullName ?? "—"}</div>
+                  <td className="truncate px-3 py-2">
+                    <div className={`truncate font-semibold ${t.text}`}>{r.organizationName ?? r.fullName ?? "—"}</div>
                     <div className={`text-[11px] ${t.dim}`}>#{r.userId}{r.city ? ` · ${r.city}` : ""}{r.active === false ? " · inactive" : ""}</div>
                   </td>
                   <td className="px-3 py-2">
-                    <div className={`text-xs ${t.text}`}>{r.email ?? "—"}</div>
+                    <div className={`truncate ${t.text}`} title={r.email ?? undefined}>{r.email ?? "—"}</div>
                     <div className={`text-[11px] ${t.dim}`}>{r.phone ?? ""}</div>
                   </td>
                   <td className="px-3 py-2"><NgoProgressBadge row={r} isDark={isDark} /></td>
-                  <td className={`px-3 py-2 text-xs ${t.muted}`}>
+                  <td className={`truncate px-3 py-2 ${t.muted}`}>
                     {r.applicationId ?? "—"}
                     {r.submittedAt && <div className={`text-[11px] ${t.dim}`}>sent {when(r.submittedAt)}</div>}
                   </td>
-                  <td className={`px-3 py-2 text-xs ${t.muted}`}>{when(r.signedUpAt)}</td>
-                  <td className={`px-3 py-2 text-xs ${t.muted}`}>{when(r.lastActivityAt)}</td>
+                  <td className={`truncate px-3 py-2 ${t.muted}`}>{when(r.signedUpAt)}</td>
+                  <td className={`truncate px-3 py-2 ${t.muted}`}>{when(r.lastActivityAt)}</td>
                 </tr>
               ))}
             </tbody>

@@ -218,11 +218,18 @@ export type TableFilter = {
   key: string;
   label: string;
   options: { value: string; label: string; match: (row: SuperAdminRow) => boolean }[];
+  /**
+   * Optional: build the options from the loaded rows — one per distinct value this
+   * returns (e.g. every city or NGO name present). `options` may then be [].
+   */
+  fromRows?: (row: SuperAdminRow) => string | null | undefined;
 };
 
 export function EntityTable({
-  entity, title, columns, canCreate = false, createColumns, isDark = true, onView, onRowClick, enrich, filters, compact = false, hideTitle = false,
+  entity, title, columns, canCreate = false, createColumns, isDark = true, onView, onRowClick, enrich, filters: filterSpecs, compact = false, hideTitle = false, fit = false,
 }: {
+  /** Fit the table to the page width: no horizontal scroll; long cells are cut with "…" (full text on hover). */
+  fit?: boolean;
   entity: SuperAdminEntity;
   title: string;
   columns: Column[];
@@ -256,6 +263,13 @@ export function EntityTable({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
+  const filters = filterSpecs?.map((f): TableFilter => {
+    const pick = f.fromRows;
+    if (!pick) return f;
+    const values = Array.from(new Set(allRows.map(r => pick(r)).filter((v): v is string => !!v && v.trim() !== "")))
+      .sort((a, b) => a.localeCompare(b));
+    return { ...f, options: values.map(v => ({ value: v, label: v, match: (r: SuperAdminRow) => pick(r) === v })) };
+  });
   const activeFilters = (filters ?? []).filter(f => filterValues[f.key]);
   const rows = activeFilters.length === 0 ? allRows : allRows.filter(r =>
     activeFilters.every(f => {
@@ -516,8 +530,8 @@ export function EntityTable({
       <div className={`rounded-xl sm:rounded-2xl border overflow-hidden ${t.table}`}>
         {/* Own scroll box sized to the screen, so the scrollbars stay in view
             instead of the admin scrolling the whole page to the last row. */}
-        <div className="overflow-auto max-h-[calc(100dvh-16rem)] min-h-[14rem]">
-          <table className={`w-full ${compact ? "text-xs" : "text-sm"}`}>
+        <div className={`${fit ? "overflow-y-auto overflow-x-hidden" : "overflow-auto"} max-h-[calc(100dvh-16rem)] min-h-[14rem]`}>
+          <table className={`w-full ${fit ? "table-fixed" : ""} ${compact ? "text-xs" : "text-sm"}`}>
             <thead className={`sticky top-0 z-10 ${t.thead}`}>
               <tr>
                 <th className={`${chk} w-8`}>
@@ -530,18 +544,20 @@ export function EntityTable({
                     className="w-4 h-4 cursor-pointer accent-[#b04a15]"
                   />
                 </th>
+                {!fit && (
                 <th className={`${pad} text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
                   #
                 </th>
-                <th className={`${pad} text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
+                )}
+                <th className={`${pad} ${fit ? "w-24" : ""} text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
                   Code
                 </th>
                 {tableCols.map(c => (
-                  <th key={c.key} className={`${pad} text-left font-bold text-2xs uppercase tracking-wider whitespace-nowrap ${t.theadTh}`}>
+                  <th key={c.key} className={`${pad} text-left font-bold text-2xs uppercase tracking-wider ${fit ? "truncate" : "whitespace-nowrap"} ${t.theadTh}`}>
                     {c.label}
                   </th>
                 ))}
-                <th className={`${pad} text-right font-bold text-2xs uppercase tracking-wider ${t.theadTh}`}>
+                <th className={`${pad} ${fit ? "w-40" : ""} text-right font-bold text-2xs uppercase tracking-wider ${t.theadTh}`}>
                   Actions
                 </th>
               </tr>
@@ -591,10 +607,11 @@ export function EntityTable({
                         className="w-4 h-4 cursor-pointer accent-[#b04a15] disabled:cursor-not-allowed disabled:opacity-30"
                       />
                     </td>
-                    <td className={`${pad} whitespace-nowrap tabular-nums ${t.cellId}`}>{i + 1}</td>
+                    {!fit && <td className={`${pad} whitespace-nowrap tabular-nums ${t.cellId}`}>{i + 1}</td>}
                     <td className={`${pad} whitespace-nowrap font-mono text-xs ${t.cellId}`}>{rowCode(entity, row.id)}</td>
                     {tableCols.map(c => (
-                      <td key={c.key} className={`${pad} whitespace-nowrap ${t.cell}`}>
+                      <td key={c.key} className={`${pad} ${fit ? "truncate" : "whitespace-nowrap"} ${t.cell}`}
+                        title={fit && !c.render && row[c.key] != null ? String(row[c.key]) : undefined}>
                         {c.render
                           ? c.render(row)
                           : c.type === "boolean"
