@@ -103,14 +103,14 @@ export function NgoProfileChangesPanel({ onChange }: { onChange?: () => void } =
   const reviewing = reviewId ? (items ?? []).find(x => String(x.request.id) === reviewId) : undefined;
 
   return (
-    <section aria-label="NGO profile changes" className="rounded-xl border border-stone-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">
+    <section aria-label="NGO profile changes" className="rounded-xl border border-stone-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
       <h2 className="text-lg font-bold">Profile changes</h2>
       <div className="mt-3"><AdminStatusTabs label="Profile change status" options={tabOptions(CHANGE_TABS, items ?? [], changeStatus)} selected={statusIndex} onSelect={i => { setReviewId(null); setStatusIndex(i); }} /></div>
       <div className="mt-3"><AdminSearchBox value={query} onChange={setQuery} label="Search profile changes" placeholder="Search NGO name or value" /></div>
       {error && <p role="alert" className="mt-3 text-xs font-semibold text-red-600">{error}</p>}
       {reviewing && <div className="mt-3"><BackToList onBack={() => setReviewId(null)} /></div>}
-      {items == null ? <p className="mt-4 text-sm text-stone-500">Loading…</p>
-        : !reviewing && shownChanges(items).length === 0 ? (query && items.some(x => tab.matches(changeStatus(x))) ? <NoSearchResults query={query} onClear={() => setQuery("")} /> : <p className="mt-4 text-sm text-stone-500">Nothing here.</p>)
+      {items == null ? <p className="mt-4 text-xs text-stone-500">Loading…</p>
+        : !reviewing && shownChanges(items).length === 0 ? (query && items.some(x => tab.matches(changeStatus(x))) ? <NoSearchResults query={query} onClear={() => setQuery("")} /> : <p className="mt-4 text-xs text-stone-500">Nothing here.</p>)
         : !reviewing ? (
           <div className="mt-4">
             <AdminReviewTable label="Profile changes" rows={shownChanges(items)} name={x => `${x.organizationName ?? "NGO"} ${fieldName(x.request.field)}`} rowTestId="admin-profile-change-row" rowKey={x => x.request.id}
@@ -124,9 +124,9 @@ export function NgoProfileChangesPanel({ onChange }: { onChange?: () => void } =
         ) : (
           <ul className="mt-4 space-y-3">
             {[reviewing].map(({ request: r, organizationName, slug, idProofUrls, decidedBy }) => (
-              <li key={r.id} data-testid="admin-profile-change" className="overflow-hidden rounded-2xl border border-stone-200 dark:border-zinc-700">
+              <li key={r.id} data-testid="admin-profile-change" className="overflow-hidden rounded-xl border border-stone-200 dark:border-zinc-700">
                 {/* Who and what */}
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 bg-stone-50 px-5 py-4 dark:border-zinc-700 dark:bg-zinc-800/60">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 bg-stone-50 px-4 py-2.5 dark:border-zinc-700 dark:bg-zinc-800/60">
                   <div className="min-w-0">
                     <p className="text-base font-bold ck-user-text">{organizationName}</p>
                     <p className="mt-1 inline-flex rounded-full bg-[#1c1917]/10 px-2.5 py-0.5 text-xs font-bold text-[#1c1917] dark:bg-white/10 dark:text-stone-100">
@@ -138,7 +138,7 @@ export function NgoProfileChangesPanel({ onChange }: { onChange?: () => void } =
                 </div>
 
                 {/* Before / after */}
-                <dl className="grid gap-4 p-5 text-sm sm:grid-cols-2">
+                <dl className="grid gap-4 p-4 text-xs sm:grid-cols-2">
                   <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
                     <dt className="mb-2 text-xs font-bold uppercase tracking-wide text-stone-500">Current</dt>
                     <dd className="ck-user-text break-words"><ShowValue field={r.field} value={r.oldValue} idProofUrls={idProofUrls} /></dd>
@@ -148,21 +148,21 @@ export function NgoProfileChangesPanel({ onChange }: { onChange?: () => void } =
                     <dd className="ck-user-text break-words"><ShowValue field={r.field} value={r.newValue} idProofUrls={idProofUrls} /></dd>
                   </div>
                 </dl>
-                {r.reason && <p className="mx-5 -mt-1 mb-4 rounded-lg bg-stone-50 px-3 py-2 text-sm text-stone-700 dark:bg-zinc-800 dark:text-stone-200"><span className="font-semibold">NGO&apos;s reason:</span> {r.reason}</p>}
+                {r.reason && <p className="mx-5 -mt-1 mb-4 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-700 dark:bg-zinc-800 dark:text-stone-200"><span className="font-semibold">NGO&apos;s reason:</span> {r.reason}</p>}
                 <div className="px-5"><DecisionLine status={r.status} by={decidedBy} at={r.decidedAt} reason={r.adminReason} /></div>
 
                 {/* Decision */}
                 {r.status === "PENDING" && (
-                  <div className="mt-2 space-y-3 border-t border-stone-200 bg-stone-50/60 px-5 py-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+                  <div className="mt-2 space-y-3 border-t border-stone-200 bg-stone-50/60 px-4 py-2.5 dark:border-zinc-700 dark:bg-zinc-800/40">
                     <p className="text-xs text-stone-600 dark:text-stone-300">Approving updates the NGO&apos;s verified profile straight away. To reject, write a reason the NGO will see.</p>
                     <textarea aria-label="Reason" placeholder="Reason (needed to reject)" rows={2} value={reasons[r.id] ?? ""}
                       onChange={(e) => setReasons((p) => ({ ...p, [r.id]: e.target.value }))}
-                      className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
+                      className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900" />
                     <div className="flex flex-wrap justify-end gap-2">
                       <button type="button" disabled={busy === r.id} onClick={() => void decide(r.id, false)}
-                        className="min-h-[40px] rounded-lg border border-red-300 bg-white px-4 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:bg-zinc-900">Reject</button>
+                        className="min-h-[40px] rounded-lg border border-red-300 bg-white px-4 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50 dark:bg-zinc-900">Reject</button>
                       <button type="button" disabled={busy === r.id} onClick={() => void decide(r.id, true)}
-                        className="min-h-[40px] rounded-lg bg-emerald-700 px-5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">Approve</button>
+                        className="min-h-[40px] rounded-lg bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50">Approve</button>
                     </div>
                   </div>
                 )}

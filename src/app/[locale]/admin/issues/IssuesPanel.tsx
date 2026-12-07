@@ -188,19 +188,19 @@ export function IssuesPanel({ issueKey, onOpenCount }: {
         <span className="sr-only">Search issues</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" aria-hidden />
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by item, person, email, case number or #id"
-          className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-sm text-stone-900 focus:border-[#b04a15] focus:outline-none" />
+          className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-xs text-stone-900 focus:border-[#b04a15] focus:outline-none" />
       </label>
 
       {loading && !data && (
         <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-stone-300" aria-label="Loading issues" /></div>
       )}
       {error && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
           {error} <button onClick={() => void load()} className="ms-2 font-bold underline">Try again</button>
         </div>
       )}
       {data && data.items.length === 0 && !error && (
-        <p className="py-14 text-center text-sm text-stone-500">
+        <p className="py-14 text-center text-xs text-stone-500">
           {status === "open" ? "No open issues. Everything reported has been dealt with." : "No issues match these filters."}
         </p>
       )}
@@ -234,7 +234,7 @@ function IssueCard({ s, onOpen }: { s: AdminIssueSummary; onOpen: () => void }) 
   const urgent = s.casePriority === "HIGH" || s.casePriority === "URGENT";
   return (
     <button onClick={onOpen} aria-label={`Open issue: ${s.title ?? s.key}`}
-      className="w-full space-y-2.5 rounded-3xl border border-stone-200 bg-white p-5 text-left shadow-sm transition-colors hover:border-[#b04a15]/50">
+      className="w-full space-y-2.5 rounded-3xl border border-stone-200 bg-white p-4 text-left shadow-sm transition-colors hover:border-[#b04a15]/50">
       <div className="flex flex-wrap items-center gap-1.5">
         <SourceBadge source={s.source} />
         <StatusPill s={s} />
@@ -245,7 +245,7 @@ function IssueCard({ s, onOpen }: { s: AdminIssueSummary; onOpen: () => void }) 
         {s.caseNumber && <span className="ms-auto font-mono text-2xs text-stone-500">{s.caseNumber}</span>}
       </div>
       <p className="text-[15px] font-bold text-stone-900">{labelledTitle(s.source, s.title)}</p>
-      {s.description && <p className="line-clamp-2 text-sm text-stone-600">{s.description}</p>}
+      {s.description && <p className="line-clamp-2 text-xs text-stone-600">{s.description}</p>}
       <p className="text-xs text-stone-500">
         Reported by {personText(s.reportedBy)}{s.against ? <> · about {personText(s.against)}</> : null}
         {" · "}{when(s.createdAt)}
@@ -260,7 +260,7 @@ function IssueCard({ s, onOpen }: { s: AdminIssueSummary; onOpen: () => void }) 
 function Card({ title, icon, children }: { title: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
-      <h3 className="mb-3 flex items-center gap-2 text-sm font-black text-stone-900">{icon}{title}</h3>
+      <h3 className="mb-3 flex items-center gap-2 text-xs font-black text-stone-900">{icon}{title}</h3>
       {children}
     </section>
   );
@@ -272,7 +272,7 @@ function FactGrid({ facts }: { facts: { label: string; value: ReactNode }[] }) {
       {facts.map((f, i) => (
         <div key={`${f.label}-${i}`} className="min-w-0">
           <dt className="text-2xs font-bold uppercase tracking-wide text-stone-500">{f.label}</dt>
-          <dd className="mt-0.5 break-words text-sm text-stone-900">{f.value}</dd>
+          <dd className="mt-0.5 break-words text-xs text-stone-900">{f.value}</dd>
         </div>
       ))}
     </dl>
@@ -316,11 +316,11 @@ function IssueDetailView({ issueKey, nonce, onBack }: { issueKey: string; nonce:
   }, [issueKey, nonce, decided]);
 
   const back = (
-    <button onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-bold text-[#b04a15]">
+    <button onClick={onBack} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#b04a15]">
       <ArrowLeft className="h-4 w-4" aria-hidden /> All issues
     </button>
   );
-  if (error) return <div className="space-y-4">{back}<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error} <button onClick={() => setDecided(x => x + 1)} className="ms-2 font-bold underline">Try again</button></div></div>;
+  if (error) return <div className="space-y-4">{back}<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">{error} <button onClick={() => setDecided(x => x + 1)} className="ms-2 font-bold underline">Try again</button></div></div>;
   if (!d || d.summary.key !== issueKey) return <div className="space-y-4">{back}<div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-stone-300" aria-label="Loading issue" /></div></div>;
 
   const s = d.summary;
@@ -341,7 +341,7 @@ function IssueDetailView({ issueKey, nonce, onBack }: { issueKey: string; nonce:
                 </Card>
               )}
               <details className="group rounded-3xl border border-stone-200 bg-white shadow-sm">
-                <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-sm font-black uppercase tracking-wide text-stone-500 sm:px-6">
+                <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-xs font-black uppercase tracking-wide text-stone-500 sm:px-6">
                   More details: transaction, evidence, support case, full history
                   <span className="text-xs font-bold normal-case tracking-normal text-[#b04a15] group-open:hidden">Show</span>
                   <span className="hidden text-xs font-bold normal-case tracking-normal text-[#b04a15] group-open:inline">Hide</span>
@@ -380,7 +380,7 @@ function IssueDetailView({ issueKey, nonce, onBack }: { issueKey: string; nonce:
       </header>
 
       <Card title="What was reported" icon={<AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden />}>
-        <p className="mb-4 whitespace-pre-line rounded-xl bg-stone-50 p-3 text-sm leading-relaxed text-stone-800">{s.description ?? "No description given."}</p>
+        <p className="mb-4 whitespace-pre-line rounded-xl bg-stone-50 p-3 text-xs leading-relaxed text-stone-800">{s.description ?? "No description given."}</p>
         {(d.requestedQuantity != null || d.sentQuantity != null || d.receivedQuantity != null || d.missingQuantity != null) && (
           <dl className="mb-4 grid grid-cols-2 gap-2 rounded-xl bg-stone-50 p-3 text-xs sm:grid-cols-4">
             <div><dt className="text-2xs font-bold uppercase tracking-wide text-stone-500">Requested</dt><dd className="text-base font-bold text-stone-900">{d.requestedQuantity ?? "—"}</dd></div>
@@ -410,13 +410,13 @@ function IssueDetailView({ issueKey, nonce, onBack }: { issueKey: string; nonce:
         {d.response && (
           <div className="mt-4 rounded-xl border border-stone-200 p-3">
             <p className="flex items-center gap-1.5 text-xs font-bold text-stone-600"><MessageSquare className="h-3.5 w-3.5" aria-hidden /> Response from the other participant · {when(d.respondedAt)}</p>
-            <p className="mt-1 whitespace-pre-line text-sm text-stone-800">{d.response}</p>
+            <p className="mt-1 whitespace-pre-line text-xs text-stone-800">{d.response}</p>
           </div>
         )}
         {d.resolution && (
           <div className="mt-4 rounded-xl border border-green-200 bg-green-50 p-3">
             <p className="text-xs font-bold text-green-800">Resolution</p>
-            <p className="mt-1 whitespace-pre-line text-sm text-green-900">{d.resolution}</p>
+            <p className="mt-1 whitespace-pre-line text-xs text-green-900">{d.resolution}</p>
           </div>
         )}
       </Card>
@@ -425,7 +425,7 @@ function IssueDetailView({ issueKey, nonce, onBack }: { issueKey: string; nonce:
         // Only purchase and offer-handover problems have an admin decision endpoint
         // (AdminPurchaseController.resolve-issue). Everything else is settled by a
         // super admin, so say so instead of leaving the admin looking for a button.
-        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-xs text-sky-900">
           <p className="font-bold">Who decides this</p>
           <p className="mt-1">This kind of issue is settled by a super admin in Disputes and Support cases. You can follow it here, and it will move to Resolved once they act.</p>
         </div>
@@ -499,7 +499,7 @@ function IssueRecord({ d }: { d: AdminIssueDetail }) {
                   {when(t.at)} · {KIND_LABEL[t.kind]}{t.actor ? ` · ${t.actor}` : ""}
                   {t.internal && <span className="ms-1.5 rounded bg-stone-200 px-1 py-px normal-case tracking-normal text-stone-700">Internal</span>}
                 </p>
-                <p className="mt-0.5 whitespace-pre-line text-sm text-stone-800">{t.text}</p>
+                <p className="mt-0.5 whitespace-pre-line text-xs text-stone-800">{t.text}</p>
               </li>
             ))}
           </ol>

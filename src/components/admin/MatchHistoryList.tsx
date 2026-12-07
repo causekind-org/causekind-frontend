@@ -35,14 +35,14 @@ export function MatchHistoryList({ view }: { view: MatchView }) {
     return () => { live = false; };
   }, [view, v]);
 
-  if (error) return <p className="py-16 text-center text-sm text-red-600">{error}</p>;
+  if (error) return <p className="py-16 text-center text-xs text-red-600">{error}</p>;
   if (!rows) return <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-stone-300" /></div>;
-  if (rows.length === 0) return <p className="py-16 text-center text-sm text-stone-400">{v.empty}</p>;
+  if (rows.length === 0) return <p className="py-16 text-center text-xs text-stone-400">{v.empty}</p>;
 
   return (
     <ul className="space-y-3">
       {rows.map((m) => (
-        <li key={m.id} className="rounded-2xl border border-stone-200 bg-white px-5 py-4">
+        <li key={m.id} className="rounded-2xl border border-stone-200 bg-white px-4 py-4">
           <div className="flex items-start justify-between gap-3">
             <p className="font-bold text-stone-900 min-w-0 truncate">
               {m.requestTitle ?? m.listingTitle ?? `Match #${m.id}`}

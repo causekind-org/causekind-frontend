@@ -791,6 +791,7 @@ export default function AdminDashboardPage() {
 
   return (
     <StaffShell
+      compact
       consoleLabel="Admin"
       email={user.email ?? ""}
       onSignOut={() => { logout(); router.push("/login"); }}
@@ -850,7 +851,7 @@ export default function AdminDashboardPage() {
             ) : (
               <>
                 {tab === "campaigns" && (
-                  <div className="mb-5 space-y-3">
+                  <div className="mb-3 space-y-2">
                     <AdminStatusTabs label="Campaign status" selected={campaignView} onSelect={setCampaignView}
                       options={[{ label: `Pending (${campaigns.length})` }, { label: "Approved" }, { label: "Rejected" }]} />
                     <p className="text-xs text-stone-500">
@@ -1001,7 +1002,7 @@ export default function AdminDashboardPage() {
               {allMatchesLoading ? (
                 <div className="flex justify-center py-20"><Loader2 className="size-8 animate-spin text-stone-400" /></div>
               ) : allMatchesError ? (
-                <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+                <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
                   <p className="text-sm font-semibold text-red-700">Couldn&apos;t load match history.</p>
                   <button onClick={() => loadAllMatches(matchHistoryStatus)} className="mt-3 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white">Retry</button>
                 </div>
@@ -1034,7 +1035,7 @@ export default function AdminDashboardPage() {
                   { label: "High Fraud Risk", value: assessments.filter(a => a.fraudRisk === "HIGH").length, color: "rose", apply: () => { setAiRecFilter("ALL"); setAiFraudFilter("HIGH"); } },
                 ].map(({ label, value, color, apply }) => (
                   // The cards were dead numbers; clicking one now applies the matching filter.
-                  <button key={label} type="button" onClick={apply} className="text-left rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b04a15]/40">
+                  <button key={label} type="button" onClick={apply} className="text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b04a15]/40">
                     <AiStatCard label={label} value={value} color={color} />
                   </button>
                 ))}
@@ -1048,7 +1049,7 @@ export default function AdminDashboardPage() {
                     placeholder="Search listing, notes, labels…"
                     value={aiSearch}
                     onChange={e => setAiSearch(e.target.value)}
-                    className="pl-8 pr-3 h-8 w-56 text-sm border border-stone-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#b04a15]/30 focus:border-[#b04a15]/50"
+                    className="pl-8 pr-3 h-8 w-56 text-xs border border-stone-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#b04a15]/30 focus:border-[#b04a15]/50"
                   />
                 </div>
                 <div className="flex flex-wrap gap-1">
@@ -1083,7 +1084,7 @@ export default function AdminDashboardPage() {
               {assessmentsLoading ? (
                 <div className="flex justify-center py-20"><Loader2 className="size-8 animate-spin text-stone-400" /></div>
               ) : assessmentsError ? (
-                <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+                <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
                   <p className="text-sm font-semibold text-red-700">Couldn&apos;t load AI screening logs.</p>
                   <button onClick={loadAiLogs} className="mt-3 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white">Retry</button>
                 </div>
@@ -1127,7 +1128,7 @@ export default function AdminDashboardPage() {
             republishes something that was blocked for a stated safety reason. */}
         {reinstateTarget && (
           <div className="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="reinstate-title">
-            <div className="w-full max-w-sm rounded-2xl bg-white p-4 shadow-2xl dark:bg-zinc-900">
+            <div className="w-full max-w-sm rounded-xl bg-white p-4 shadow-2xl dark:bg-zinc-900">
               <h2 id="reinstate-title" className="text-sm font-black text-stone-900 dark:text-stone-100">
                 Put this back live?
               </h2>
@@ -1170,7 +1171,7 @@ function MatchHistoryCard({ match: m, expanded, onToggle, history, historyLoadin
   historyLoading: boolean;
 }) {
   return (
-    <div className="bg-white rounded-xl sm:rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-xl sm:rounded-xl border border-stone-200 shadow-sm overflow-hidden">
       <div className="flex items-start justify-between gap-3 p-3 sm:p-4 cursor-pointer hover:bg-stone-50 transition" onClick={onToggle}>
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -1196,7 +1197,7 @@ function MatchHistoryCard({ match: m, expanded, onToggle, history, historyLoadin
       </div>
 
       {expanded && (
-        <div className="border-t p-3 sm:p-4 space-y-3 sm:space-y-4 bg-stone-50">
+        <div className="border-t p-3 sm:p-4 space-y-3 sm:space-y-3 bg-stone-50">
           {/* Contacts */}
           <div className="grid grid-cols-2 gap-3">
             {[
@@ -1239,7 +1240,7 @@ function MatchHistoryCard({ match: m, expanded, onToggle, history, historyLoadin
           <div>
             <p className="text-xs font-bold mb-2 flex items-center gap-1"><Clock className="w-3 h-3" /> Status History</p>
             {historyLoading ? (
-              <div className="flex justify-center py-3 sm:py-4"><Loader2 className="w-4 h-4 animate-spin text-stone-400" /></div>
+              <div className="flex justify-center py-2 sm:py-4"><Loader2 className="w-4 h-4 animate-spin text-stone-400" /></div>
             ) : !history || history.length === 0 ? (
               <p className="text-xs text-stone-400">No history recorded yet.</p>
             ) : (
@@ -1469,7 +1470,7 @@ function ApprovalCard({
 
   return (
     <div
-      className={`group bg-white rounded-xl sm:rounded-2xl border border-stone-200 shadow-sm hover:shadow-md hover:-translate-y-px transition-all overflow-hidden ${
+      className={`group bg-white rounded-xl sm:rounded-xl border border-stone-200 shadow-sm hover:shadow-md hover:-translate-y-px transition-all overflow-hidden ${
         clickable ? "cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b04a15]/40 focus-visible:ring-offset-2" : ""
       }`}
       role={clickable ? "button" : undefined}
@@ -1483,7 +1484,7 @@ function ApprovalCard({
       } : undefined}
     >
       <div className="flex">
-        <div className="flex-1 min-w-0 p-3.5 sm:p-5 space-y-3">
+        <div className="flex-1 min-w-0 p-3 sm:p-4 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-bold text-stone-900 leading-snug">{title}</p>
@@ -1509,15 +1510,15 @@ function ApprovalCard({
                   if (e.key === "Enter") onConfirmReject();
                 }}
                 placeholder="Reason for rejection..."
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-red-300 transition-all"
+                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-red-300 transition-all"
               />
               <div className="flex gap-2">
                 <button onClick={onConfirmReject} disabled={processing === id}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-red-600 text-white text-sm font-bold rounded-xl hover:bg-red-700 disabled:opacity-50 transition-colors shadow-sm">
+                  className="flex items-center gap-1.5 px-4 py-2 bg-red-600 text-white text-xs font-bold rounded-xl hover:bg-red-700 disabled:opacity-50 transition-colors shadow-sm">
                   {processing === id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><X className="w-4 h-4" /> Confirm Reject</>}
                 </button>
                 <button onClick={onCancelReject}
-                  className="px-4 py-2 text-sm font-semibold text-stone-500 hover:text-stone-800 border border-stone-200 rounded-xl hover:bg-stone-50 transition-colors">
+                  className="px-4 py-2 text-xs font-semibold text-stone-500 hover:text-stone-800 border border-stone-200 rounded-xl hover:bg-stone-50 transition-colors">
                   Cancel
                 </button>
               </div>
@@ -1525,12 +1526,12 @@ function ApprovalCard({
           ) : (
             <div className="flex gap-2 pt-1" onClick={event => event.stopPropagation()}>
               <button onClick={onApprove} disabled={processing !== null}
-                className="flex items-center gap-1.5 px-3.5 sm:px-5 py-2 text-sm font-bold rounded-xl hover:brightness-110 disabled:opacity-50 transition-all shadow-sm text-white"
+                className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-bold rounded-xl hover:brightness-110 disabled:opacity-50 transition-all shadow-sm text-white"
                 style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}>
                 {processing === id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4" /> Approve</>}
               </button>
               <button onClick={onOpenReject} disabled={processing !== null}
-                className="flex items-center gap-1.5 px-3.5 sm:px-5 py-2 bg-red-50 text-red-700 border border-red-200 text-sm font-bold rounded-xl hover:bg-red-100 disabled:opacity-50 transition-colors">
+                className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-red-50 text-red-700 border border-red-200 text-xs font-bold rounded-xl hover:bg-red-100 disabled:opacity-50 transition-colors">
                 <X className="w-4 h-4" /> Reject
               </button>
             </div>
@@ -1576,7 +1577,7 @@ function ListingApprovalCard({
 
   return (
     <div
-      className={`group bg-white rounded-xl sm:rounded-2xl border border-stone-200 shadow-sm hover:shadow-md hover:-translate-y-px transition-all overflow-hidden ${
+      className={`group bg-white rounded-xl sm:rounded-xl border border-stone-200 shadow-sm hover:shadow-md hover:-translate-y-px transition-all overflow-hidden ${
         clickable ? "cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b04a15]/40 focus-visible:ring-offset-2" : ""
       }`}
       role={clickable ? "button" : undefined}
@@ -1590,7 +1591,7 @@ function ListingApprovalCard({
       } : undefined}
     >
       <div className="flex">
-        <div className="flex-1 min-w-0 p-3.5 sm:p-5 space-y-3">
+        <div className="flex-1 min-w-0 p-3 sm:p-4 space-y-3">
 
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -1619,7 +1620,7 @@ function ListingApprovalCard({
             <p className="text-3xs font-semibold uppercase tracking-wide text-stone-400 mb-1.5">Submitted by</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#b04a15]/10 text-sm font-black text-[#b04a15]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#b04a15]/10 text-xs font-black text-[#b04a15]">
                   {l.donorName?.charAt(0)?.toUpperCase() ?? "?"}
                 </span>
                 <span className="min-w-0">
@@ -1678,15 +1679,15 @@ function ListingApprovalCard({
                   if (e.key === "Enter") onConfirmReject();
                 }}
                 placeholder="Reason for rejection..."
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-red-300 transition-all"
+                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-red-300 transition-all"
               />
               <div className="flex gap-2">
                 <button onClick={onConfirmReject} disabled={processing === l.id}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-red-600 text-white text-sm font-bold rounded-xl hover:bg-red-700 disabled:opacity-50 transition-colors shadow-sm">
+                  className="flex items-center gap-1.5 px-4 py-2 bg-red-600 text-white text-xs font-bold rounded-xl hover:bg-red-700 disabled:opacity-50 transition-colors shadow-sm">
                   {processing === l.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><X className="w-4 h-4" /> Confirm Reject</>}
                 </button>
                 <button onClick={onCancelReject}
-                  className="px-4 py-2 text-sm font-semibold text-stone-500 hover:text-stone-800 border border-stone-200 rounded-xl hover:bg-stone-50 transition-colors">
+                  className="px-4 py-2 text-xs font-semibold text-stone-500 hover:text-stone-800 border border-stone-200 rounded-xl hover:bg-stone-50 transition-colors">
                   Cancel
                 </button>
               </div>
@@ -1697,15 +1698,15 @@ function ListingApprovalCard({
                 autoFocus value={needsInfoNote} onChange={e => setNeedsInfoNote(e.target.value)}
                 onKeyDown={e => e.stopPropagation()}
                 placeholder="e.g. Please upload clearer photos of the defect area"
-                className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-200 focus:border-amber-300 transition-all"
+                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 focus:outline-none focus:ring-2 focus:ring-amber-200 focus:border-amber-300 transition-all"
               />
               <div className="flex gap-2">
                 <button onClick={onConfirmNeedsInfo} disabled={processing === l.id}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-500 text-white text-sm font-bold rounded-xl hover:bg-amber-600 disabled:opacity-50 transition-colors shadow-sm">
+                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-500 text-white text-xs font-bold rounded-xl hover:bg-amber-600 disabled:opacity-50 transition-colors shadow-sm">
                   {processing === l.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><MessageSquare className="w-4 h-4" /> Send to Donor</>}
                 </button>
                 <button onClick={onCancelNeedsInfo}
-                  className="px-4 py-2 text-sm font-semibold text-stone-500 hover:text-stone-800 border border-stone-200 rounded-xl hover:bg-stone-50 transition-colors">
+                  className="px-4 py-2 text-xs font-semibold text-stone-500 hover:text-stone-800 border border-stone-200 rounded-xl hover:bg-stone-50 transition-colors">
                   Cancel
                 </button>
               </div>
@@ -1713,16 +1714,16 @@ function ListingApprovalCard({
           ) : (
             <div className="flex flex-wrap gap-2 pt-1" onClick={event => event.stopPropagation()}>
               <button onClick={onApprove} disabled={processing !== null}
-                className="flex items-center gap-1.5 px-3.5 sm:px-5 py-2 text-sm font-bold rounded-xl hover:brightness-110 disabled:opacity-50 transition-all shadow-sm text-white"
+                className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-bold rounded-xl hover:brightness-110 disabled:opacity-50 transition-all shadow-sm text-white"
                 style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}>
                 {processing === l.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4" /> Approve</>}
               </button>
               <button onClick={onOpenNeedsInfo} disabled={processing !== null}
-                className="flex items-center gap-1.5 px-3.5 sm:px-5 py-2 bg-amber-50 text-amber-700 border border-amber-200 text-sm font-bold rounded-xl hover:bg-amber-100 disabled:opacity-50 transition-colors">
+                className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold rounded-xl hover:bg-amber-100 disabled:opacity-50 transition-colors">
                 <MessageSquare className="w-4 h-4" /> Needs Info
               </button>
               <button onClick={onOpenReject} disabled={processing !== null}
-                className="flex items-center gap-1.5 px-3.5 sm:px-5 py-2 bg-red-50 text-red-700 border border-red-200 text-sm font-bold rounded-xl hover:bg-red-100 disabled:opacity-50 transition-colors">
+                className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-red-50 text-red-700 border border-red-200 text-xs font-bold rounded-xl hover:bg-red-100 disabled:opacity-50 transition-colors">
                 <X className="w-4 h-4" /> Reject
               </button>
             </div>
@@ -2256,7 +2257,7 @@ function RejectedRow({ id, title, subtitle, reason, kind, onReinstate }: {
   return (
     <div className="flex items-start justify-between gap-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold text-stone-900 dark:text-stone-100">{title}</p>
+        <p className="truncate text-xs font-bold text-stone-900 dark:text-stone-100">{title}</p>
         <p className="mt-0.5 truncate text-2xs text-stone-400">{subtitle}</p>
         {reason && (
           <p className="mt-1.5 rounded-lg bg-red-50 p-2 text-2xs font-semibold leading-relaxed text-red-700 dark:bg-red-950/20 dark:text-red-400">
@@ -2310,7 +2311,7 @@ function RejectedReviewSection({
   if (listings.length === 0 && requests.length === 0) return null;
 
   return (
-    <section className="mb-5 space-y-4 rounded-2xl border border-amber-300 bg-amber-50/50 p-3 dark:border-amber-900 dark:bg-amber-950/10">
+    <section className="mb-5 space-y-3 rounded-xl border border-amber-300 bg-amber-50/50 p-3 dark:border-amber-900 dark:bg-amber-950/10">
       <div>
         <h3 className="text-sm font-black text-stone-900 dark:text-stone-100">Rejected — review</h3>
         <p className="text-2xs text-stone-500 dark:text-stone-400">
@@ -2353,7 +2354,7 @@ function RejectedReviewSection({
 function AllClearState({ label }: { label: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 text-center">
-      <div className="w-12 sm:w-16 h-12 sm:h-16 rounded-xl sm:rounded-2xl flex items-center justify-center mb-4 shadow-sm"
+      <div className="w-12 sm:w-16 h-12 sm:h-16 rounded-xl sm:rounded-xl flex items-center justify-center mb-4 shadow-sm"
         style={{ background: "linear-gradient(135deg, #d1fae5, #a7f3d0)" }}>
         <Check className="w-8 h-8 text-emerald-600" />
       </div>
