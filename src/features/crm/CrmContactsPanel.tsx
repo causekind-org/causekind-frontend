@@ -24,7 +24,7 @@ const OUTCOME_LABELS: Record<string, string> = {
   SWITCHED_OFF: "Switched off", WRONG_NUMBER: "Wrong number", CALLBACK: "Callback",
 };
 
-const selectClass = "h-8 rounded-md border bg-background px-2 text-sm";
+const selectClass = "h-7 rounded-md border bg-background px-2 text-xs";
 
 function formatIst(value: string) {
   return new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
@@ -171,7 +171,7 @@ export function CrmContactsPanel({ canManage }: { canManage: boolean }) {
         <div className="flex justify-center py-16"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>
       )}
       {data && data.items.length === 0 && !loading && (
-        <p className="py-10 text-center text-sm text-muted-foreground">No contacts match these filters.</p>
+        <p className="py-10 text-center text-xs text-muted-foreground">No contacts match these filters.</p>
       )}
 
       {data && data.items.length > 0 && (
