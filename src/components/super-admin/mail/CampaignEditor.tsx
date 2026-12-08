@@ -21,7 +21,7 @@ import {
   type McVariableCheck,
 } from "@/lib/api";
 import { Loader2, Send, X } from "lucide-react";
-import { SEGMENT_LABEL, type Draft, audienceKey, errText, audienceColumns } from "./shared";
+import { SEGMENT_LABEL, MAX_SENDERS, type Draft, audienceKey, errText, audienceColumns } from "./shared";
 import { RichEmailEditor, type RichEmailEditorHandle } from "./RichEmailEditor";
 import { CampaignAttachments } from "./CampaignAttachments";
 import { PlanBuilder } from "./PlanBuilder";
@@ -51,7 +51,15 @@ export function CampaignEditor({ isDark, draft, segments, variables, templates, 
   const [files, setFiles] = useState<McAttachment[]>([]);
   const [senders, setSenders] = useState<{ setup: McMailIdSetup; identities: McMailId[] } | null>(null);
   useEffect(() => { mcMailIds().then(setSenders).catch(() => setSenders(null)); }, []);
-  const fromLine = (() => { const i = senders?.identities.find((x) => x.id === d.identityId); return i ? `${i.displayName} <${i.address}>` : "CauseKind newsletter"; })();
+  const selectedSenders = d.identityId != null ? [d.identityId, ...d.extraIdentityIds] : [];
+  const toggleSender = (id: number) => {
+    const next = selectedSenders.includes(id) ? selectedSenders.filter((x) => x !== id)
+      : selectedSenders.length < MAX_SENDERS ? [...selectedSenders, id] : selectedSenders;
+    set({ identityId: next[0] ?? null, extraIdentityIds: next.slice(1) });
+  };
+  const fromLine = selectedSenders.length
+    ? selectedSenders.map((id) => { const i = senders?.identities.find((x) => x.id === id); return i ? `${i.displayName} <${i.address}>` : "a Mail ID"; }).join(", ")
+    : "CauseKind newsletter";
   const trackLine = d.tracking ? "opens and clicks tracked" : "personal mode, opens and clicks not tracked";
   const filesLine = files.length ? `${files.length} attachment(s): ${files.map((f) => f.fileName).join(", ")}` : "No attachments";
 
@@ -89,7 +97,7 @@ export function CampaignEditor({ isDark, draft, segments, variables, templates, 
     if (!d.windowStart !== !d.windowEnd) { setError("Set both the start and the end of the sending window, or leave both empty."); return null; }
     const body = { name: d.name, subject: d.subject, preheader: d.preheader, html: d.html, text: d.text, segments: d.segments, dailyLimit: perDay,
       gapMinSec: gapMin, gapMaxSec: gapMax, windowStart: d.windowStart || null, windowEnd: d.windowEnd || null,
-      identityId: d.identityId, tracking: d.tracking };
+      identityId: d.identityId, extraIdentityIds: d.extraIdentityIds, tracking: d.tracking };
     const saved = d.id == null ? await mcCreateCampaign(body) : await mcUpdateCampaign(d.id, body);
     setD((p) => ({ ...p, id: saved.id }));
     return saved.id;
@@ -211,15 +219,30 @@ This can be paused but not undone.`)) return;
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className={label} htmlFor="mc-from">Send from</label>
-            <select id="mc-from" className={field} value={d.identityId ?? ""}
-              onChange={(e) => set({ identityId: e.target.value ? Number(e.target.value) : null })}>
-              <option value="">CauseKind newsletter (default)</option>
-              {senders?.identities.filter((i) => i.status === "ACTIVE" || i.id === d.identityId).map((i) => (
-                <option key={i.id} value={i.id} disabled={i.status !== "ACTIVE"}>{i.displayName} &lt;{i.address}&gt;{i.status !== "ACTIVE" ? " (suspended)" : ""}</option>
-              ))}
-            </select>
-            <p className={`mt-1 text-xs ${t.dim}`}>Replies go to this address. Only Mail IDs set up under Mail IDs can be chosen.</p>
+            <span className={label} id="mc-from-label">Send from</span>
+            <div role="group" aria-labelledby="mc-from-label" className="space-y-1.5">
+              <label className={`flex items-start gap-2 text-xs ${t.text}`}>
+                <input type="checkbox" className="mt-0.5" checked={selectedSenders.length === 0}
+                  onChange={() => set({ identityId: null, extraIdentityIds: [] })} />
+                <span>CauseKind newsletter (default)</span>
+              </label>
+              {senders?.identities.filter((i) => i.status === "ACTIVE" || selectedSenders.includes(i.id)).map((i) => {
+                const on = selectedSenders.includes(i.id);
+                const full = !on && selectedSenders.length >= MAX_SENDERS;
+                return (
+                  <label key={i.id} className={`flex items-start gap-2 text-xs ${t.text}`}>
+                    <input type="checkbox" className="mt-0.5" checked={on} disabled={full || (i.status !== "ACTIVE" && !on)}
+                      onChange={() => toggleSender(i.id)} />
+                    <span>{i.displayName} &lt;{i.address}&gt;{i.status !== "ACTIVE" ? " (suspended)" : ""}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <p className={`mt-1 text-xs ${t.dim}`}>
+              {selectedSenders.length > 1
+                ? `Mails go out from these ${selectedSenders.length} Mail IDs in turn, each within its own daily limit. Replies go to the address each mail was sent from.`
+                : `Replies go to this address. Tick up to ${MAX_SENDERS} Mail IDs to send from all of them in turn. Only Mail IDs set up under Mail IDs can be chosen.`}
+            </p>
           </div>
           <div>
             <span className={label}>Tracking</span>
