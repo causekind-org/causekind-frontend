@@ -478,7 +478,7 @@ export function EntityTable({
               aria-label={f.label}
               value={filterValues[f.key] ?? ""}
               onChange={e => { setFilterValues(v => ({ ...v, [f.key]: e.target.value })); setSelected(new Set()); }}
-              className={`${ctl} pl-3 pr-8 rounded-lg border focus:outline-none transition-colors cursor-pointer ${t.search}`}
+              className={`${ctl} ${fit ? "max-w-[11rem]" : ""} pl-3 pr-8 rounded-lg border focus:outline-none transition-colors cursor-pointer ${t.search}`}
             >
               <option value="">{f.label}: All</option>
               {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -553,7 +553,7 @@ export function EntityTable({
                   Code
                 </th>
                 {tableCols.map(c => (
-                  <th key={c.key} className={`${pad} text-left font-bold text-2xs uppercase tracking-wider ${fit ? "truncate" : "whitespace-nowrap"} ${t.theadTh}`}>
+                  <th key={c.key} className={`${pad} text-left align-bottom font-bold text-2xs uppercase tracking-wider ${fit ? "break-words" : "whitespace-nowrap"} ${t.theadTh}`}>
                     {c.label}
                   </th>
                 ))}
@@ -610,8 +610,7 @@ export function EntityTable({
                     {!fit && <td className={`${pad} whitespace-nowrap tabular-nums ${t.cellId}`}>{i + 1}</td>}
                     <td className={`${pad} whitespace-nowrap font-mono text-xs ${t.cellId}`}>{rowCode(entity, row.id)}</td>
                     {tableCols.map(c => (
-                      <td key={c.key} className={`${pad} ${fit ? "truncate" : "whitespace-nowrap"} ${t.cell}`}
-                        title={fit && !c.render && row[c.key] != null ? String(row[c.key]) : undefined}>
+                      <td key={c.key} className={`${pad} ${fit ? "break-words align-top" : "whitespace-nowrap"} ${t.cell}`}>
                         {c.render
                           ? c.render(row)
                           : c.type === "boolean"
