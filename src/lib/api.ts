@@ -8859,11 +8859,24 @@ export function getNgoDetail(scope: "admin" | "super-admin", userId: number) {
   return request<NgoDetail>(`/api/v1/${scope}/ngo-registrations/${userId}/detail`);
 }
 
-// ── CRM → WhatsApp "Talk to a human" requests ──
+// ── CRM → WhatsApp "Talk to a human" requests (with their call log, V160) ──
 
+export const WA_CALL_OUTCOMES: { value: string; label: string }[] = [
+  { value: "CONNECTED", label: "Connected" },
+  { value: "NOT_PICKED_UP", label: "Not picked up" },
+  { value: "BUSY", label: "Busy" },
+  { value: "SWITCHED_OFF", label: "Switched off" },
+  { value: "WRONG_NUMBER", label: "Wrong number" },
+  { value: "CALLBACK", label: "Call back later" },
+];
+
+export type WhatsAppSupportCall = {
+  id: number; outcome: string; query: string | null; resolution: string | null; actorEmail: string; at: string;
+};
 export type WhatsAppCrmRequest = {
-  id: number; maskedPhone: string; name: string | null; email: string | null; city: string | null;
+  id: number; phone: string; name: string | null; email: string | null; city: string | null;
   lastMessage: string | null; status: "OPEN" | "CLOSED"; createdAt: string; closedAt: string | null; closedBy: string | null;
+  calls: WhatsAppSupportCall[];
 };
 export type WhatsAppCrmPage = { content: WhatsAppCrmRequest[]; page: number; totalPages: number; totalElements: number };
 
@@ -8871,10 +8884,15 @@ export function crmWhatsAppRequests(status: "OPEN" | "CLOSED" | "ALL", page: num
   return request<WhatsAppCrmPage>(`/api/v1/admin/crm/whatsapp/requests?status=${status}&page=${page}`);
 }
 
-export function crmWhatsAppRevealPhone(id: number) {
-  return request<{ phone: string }>(`/api/v1/admin/crm/whatsapp/requests/${id}/reveal-phone`, { method: "POST" });
+export function crmWhatsAppLogCall(id: number, body: { outcome: string; query: string; resolution: string; markDone: boolean }) {
+  return request<WhatsAppCrmRequest>(`/api/v1/admin/crm/whatsapp/requests/${id}/calls`, { method: "POST", body: JSON.stringify(body) });
 }
 
 export function crmWhatsAppClose(id: number) {
-  return request<WhatsAppCrmRequest>(`/api/v1/admin/crm/whatsapp/requests/${id}/close`, { method: "POST" });
+  return request<void>(`/api/v1/admin/crm/whatsapp/requests/${id}/close`, { method: "POST" });
+}
+
+/** WhatsApp admin: the same requests and calls as a read-only report (phones masked). */
+export function waSupportReport(status: "OPEN" | "CLOSED" | "ALL", page: number) {
+  return request<WhatsAppCrmPage>(`/api/v1/admin/whatsapp/support-report?status=${status}&page=${page}`);
 }
