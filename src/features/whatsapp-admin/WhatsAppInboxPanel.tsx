@@ -218,7 +218,10 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                         <img src={m.photoUrl} alt="Photo sent on WhatsApp" className="mb-1 max-h-64 max-w-[16rem] rounded-lg object-cover" />
                       </a>
                     ) : null}
-                    {m.photoUrl && m.body === "[Photo]" ? null : (m.body || `[${m.type}]`)}
+                    {m.videoUrl ? (
+                      <video src={m.videoUrl} controls preload="metadata" className="mb-1 max-h-72 max-w-[18rem] rounded-lg" />
+                    ) : null}
+                    {(m.photoUrl && m.body === "[Photo]") || (m.videoUrl && m.body === "[video]") ? null : (m.body || `[${m.type}]`)}
                     <time>{waWhen(m.at)}</time>
                   </div>
                 </div>

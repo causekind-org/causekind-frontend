@@ -8644,7 +8644,9 @@ export type WhatsAppConversationRow = {
   phone: string; phoneMasked: string; name: string | null; lastMessage: string | null; lastDirection: "IN" | "OUT";
   lastAt: string; waiting: boolean; windowOpen: boolean; openSupport: boolean; archived: boolean; takenOverBy: string | null;
 };
-export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string; photoUrl?: string | null };
+export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string; photoUrl?: string | null;
+  /** A video sent on WhatsApp: short-lived signed link for the Inbox player. */
+  videoUrl?: string | null };
 export type WhatsAppThread = {
   phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
   accountId: number | null; accountRole: string | null; messages: WhatsAppChatLine[];
@@ -8906,6 +8908,20 @@ export function crmWhatsAppClose(id: number) {
 }
 
 /** WhatsApp admin: the same requests and calls as a read-only report (phones masked). */
+export type WhatsAppRegistrationRow = {
+  type: "DONOR" | "DONEE"; name: string | null; phone: string | null; email: string | null; city: string | null;
+  userId: number | null; status: string; statusLabel: string; currentStep: string | null;
+  registeredAt: string | null; lastActiveAt: string | null;
+};
+export type WhatsAppRegistrationPage = {
+  content: WhatsAppRegistrationRow[]; page: number; totalPages: number; totalElements: number; counts: Record<string, number>;
+};
+export function waRegistrations(type: "ALL" | "DONOR" | "DONEE", status: string, q: string, page: number) {
+  const p = new URLSearchParams({ type, status, page: String(page) });
+  if (q.trim()) p.set("q", q.trim());
+  return request<WhatsAppRegistrationPage>(`/api/v1/admin/whatsapp/registrations?${p.toString()}`);
+}
+
 export function waSupportReport(status: "OPEN" | "CLOSED" | "ALL", page: number) {
   return request<WhatsAppCrmPage>(`/api/v1/admin/whatsapp/support-report?status=${status}&page=${page}`);
 }

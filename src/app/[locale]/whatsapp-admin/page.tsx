@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Box, FileText, Handshake, Flag, Headphones, Inbox, LayoutDashboard, ListChecks, RefreshCw, ScrollText } from "lucide-react";
+import { Box, FileText, Handshake, Flag, Headphones, Inbox, LayoutDashboard, UserPlus, ListChecks, RefreshCw, ScrollText } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { waOverview, type WhatsAppOverview } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -15,11 +15,13 @@ import { WhatsAppConsentPanel } from "@/features/whatsapp-admin/WhatsAppConsentP
 import { WhatsAppReportsPanel } from "@/features/whatsapp-admin/WhatsAppReportsPanel";
 import { WhatsAppMatchingPanel } from "@/features/whatsapp-admin/WhatsAppMatchingPanel";
 import { WhatsAppSupportReportPanel } from "@/features/whatsapp-admin/WhatsAppSupportReportPanel";
+import { WhatsAppRegistrationsPanel } from "@/features/whatsapp-admin/WhatsAppRegistrationsPanel";
 
 const PAGES: Record<WhatsAppAdminView, { label: string; title: string; description: string; icon: WhatsAppRailItem<WhatsAppAdminView>["icon"] }> = {
   inbox: { label: "Inbox", title: "Inbox", description: "Chats with the CauseKind number.", icon: Inbox },
   items: { label: "Items", title: "Item donations", description: "Items offered on WhatsApp, waiting for the team.", icon: Box },
   matching: { label: "Matching", title: "Matching", description: "Give items in the CauseKind inventory to donee requests, then ship them.", icon: Handshake },
+  registrations: { label: "Registrations", title: "Registrations", description: "Donors and donees who registered on WhatsApp, and the step each one has reached.", icon: UserPlus },
   human: { label: "Human help", title: "Talk to a human", description: "Who asked for a person, their query, and what the team did on the call.", icon: Headphones },
   messages: { label: "Messages", title: "Message history", description: "Every message we sent, with delivery status.", icon: ScrollText },
   templates: { label: "Templates", title: "Template library", description: "Our 12 Meta-approved templates and how they are doing.", icon: FileText },
@@ -27,7 +29,7 @@ const PAGES: Record<WhatsAppAdminView, { label: string; title: string; descripti
   reports: { label: "Reported", title: "Reported numbers", description: "Numbers the team reported from the Inbox, with the reason.", icon: Flag },
   overview: { label: "Reports", title: "Overview", description: "Today's numbers and whether WhatsApp is set up.", icon: LayoutDashboard },
 };
-const ORDER: WhatsAppAdminView[] = ["inbox", "items", "matching", "human", "messages", "templates", "consent", "reports", "overview"];
+const ORDER: WhatsAppAdminView[] = ["inbox", "items", "matching", "registrations", "human", "messages", "templates", "consent", "reports", "overview"];
 
 /** WhatsApp admin at /whatsapp-admin (the layout checks sign-in and the WHATSAPP permission). */
 export default function WhatsAppAdminPage() {
@@ -60,6 +62,7 @@ export default function WhatsAppAdminPage() {
           {view === "items" && <WhatsAppItemDonationsPanel />}
           {view === "matching" && <WhatsAppMatchingPanel />}
           {view === "human" && <WhatsAppSupportReportPanel />}
+          {view === "registrations" && <WhatsAppRegistrationsPanel />}
           {view === "messages" && <WhatsAppMessageLogPanel isSuperAdmin={isSuperAdmin} />}
           {view === "templates" && <WhatsAppTemplatesPanel isSuperAdmin={isSuperAdmin} />}
           {view === "consent" && <WhatsAppConsentPanel />}
