@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, RefreshCw, Search } from "lucide-react";
-import { getNgoDirectory, type NgoDirectoryRow, type NgoRegistrationStage } from "@/lib/api";
+import { getNgoDirectory, type NgoDirectoryRow, type NgoDriveDraftProgress, type NgoRegistrationStage } from "@/lib/api";
 import { saTheme } from "@/components/super-admin/saTheme";
 import { serverDate } from "@/lib/serverTime";
 import { NgoProgressBadge } from "@/components/ngo/NgoRegistrationsPanel";
@@ -26,9 +26,32 @@ const STAGES: { key: NgoRegistrationStage; label: string }[] = [
 
 const nice = (v: string) => v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ");
 
+/** Date only, for list columns. */
+export function day(v: unknown) {
+  if (!v) return "—";
+  return serverDate(String(v)).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
+}
+
 export function when(v: unknown) {
   if (!v) return "—";
   return serverDate(String(v)).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+/** Drive being created: "Drive step 3/4 – …" with a 4-segment bar. */
+export function DriveDraftBadge({ draft, isDark = true }: { draft: NgoDriveDraftProgress; isDark?: boolean }) {
+  const filled = draft.step ?? 0;
+  return (
+    <div className="flex flex-col gap-1" title={draft.title ? `Drive: ${draft.title}` : undefined}>
+      <span className={`inline-flex w-fit rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${isDark ? "border-violet-500/30 bg-violet-500/15 text-violet-300" : "border-violet-200 bg-violet-50 text-violet-700"}`}>
+        {draft.step ? `Draft ${draft.step}/${draft.steps}` : "Draft started"}
+      </span>
+      <div className="flex gap-0.5" aria-label={`${filled} of ${draft.steps} drive steps`}>
+        {Array.from({ length: draft.steps }, (_, i) => (
+          <span key={i} className={`h-1 w-3 rounded-full ${i < filled ? "bg-violet-400" : (isDark ? "bg-white/10" : "bg-stone-200")}`} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function NgoDirectoryPanel({
@@ -53,6 +76,7 @@ export function NgoDirectoryPanel({
   const [docs, setDocs] = useState("");
   const [account, setAccount] = useState("");
   const [since, setSince] = useState("");
+  const [pending, setPending] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -78,6 +102,9 @@ export function NgoDirectoryPanel({
     if (docs === "complete" && !(r.documentsRequired != null && r.documentsUploaded === r.documentsRequired)) return false;
     if (docs === "missing" && !(r.documentsRequired != null && (r.documentsUploaded ?? 0) < r.documentsRequired)) return false;
     if (docs === "none" && r.documentsRequired != null) return false;
+    if (pending === "yes" && !(r.pendingTotal > 0)) return false;
+    if (pending === "no" && r.pendingTotal > 0) return false;
+    if (pending === "draft" && !r.driveDraft) return false;
     if (account === "active" && r.active === false) return false;
     if (account === "inactive" && r.active !== false) return false;
     if (since) {
@@ -85,7 +112,7 @@ export function NgoDirectoryPanel({
       if (Number.isNaN(ts) || Date.now() - ts > Number(since) * 86_400_000) return false;
     }
     const needle = q.trim().toLowerCase();
-    if (needle && ![r.organizationName, r.fullName, r.email, r.phone, r.city, r.applicationId]
+    if (needle && ![r.organizationName, r.fullName, r.email, r.phone, r.city, r.applicationId, ...(r.driveTitles ?? []), r.driveDraft?.title]
       .some((v) => v && String(v).toLowerCase().includes(needle))) return false;
     return true;
   });
@@ -129,7 +156,7 @@ export function NgoDirectoryPanel({
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[12rem] flex-1">
           <Search className={`absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 ${t.dim}`} aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search NGO, email, phone, application…"
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search NGO, email, phone, application, drive…"
             aria-label="Search NGOs" className={`h-8 w-full rounded-lg border pl-8 pr-3 text-xs ${t.input}`} />
         </div>
         <select aria-label="City" value={city} onChange={(e) => setCity(e.target.value)} className={sel}>
@@ -145,6 +172,12 @@ export function NgoDirectoryPanel({
           <option value="complete">All required uploaded</option>
           <option value="missing">Some missing</option>
           <option value="none">Not submitted yet</option>
+        </select>
+        <select aria-label="Pending items" value={pending} onChange={(e) => setPending(e.target.value)} className={sel}>
+          <option value="">Pending: All</option>
+          <option value="yes">Has pending items</option>
+          <option value="no">Nothing pending</option>
+          <option value="draft">Creating a drive</option>
         </select>
         <select aria-label="Account" value={account} onChange={(e) => setAccount(e.target.value)} className={sel}>
           <option value="">Account: All</option>
@@ -175,9 +208,10 @@ export function NgoDirectoryPanel({
                 <th className={`${th} w-24`}>City</th>
                 <th className={`${th} w-48`}>Progress</th>
                 <th className={`${th} w-24`}>Documents</th>
-                <th className={`${th} w-20`}>Drives</th>
-                <th className={`${th} w-28`}>Signed up</th>
-                <th className={`${th} w-28`}>Last activity</th>
+                <th className={`${th} w-24`}>Drives</th>
+                <th className={`${th} w-16`}>Pending</th>
+                <th className={`${th} w-24`}>Signed up</th>
+                <th className={`${th} w-24`}>Last activity</th>
               </tr>
             </thead>
             <tbody className={t.divide}>
@@ -186,11 +220,11 @@ export function NgoDirectoryPanel({
                 return (
                   <tr key={r.userId} className={`cursor-pointer ${t.rowHover}`} onClick={() => setOpen(r.userId)}>
                     <td className="px-3 py-2">
-                      <div className={`truncate font-semibold ${t.text}`} title={r.organizationName ?? undefined}>{r.organizationName ?? r.fullName ?? "—"}</div>
+                      <div className={`break-words font-semibold ${t.text}`}>{r.organizationName ?? r.fullName ?? "—"}</div>
                       <div className={`truncate text-[11px] ${t.dim}`}>{r.legalStructure ? nice(r.legalStructure) : "Type not given"}{r.active === false ? " · inactive" : ""}</div>
                     </td>
                     <td className="px-3 py-2">
-                      <div className={`truncate ${t.text}`} title={r.email ?? undefined}>{r.email ?? "—"}</div>
+                      <div className={`break-all ${t.text}`}>{r.email ?? "—"}</div>
                       <div className={`truncate text-[11px] ${t.dim}`}>{r.phone ?? ""}</div>
                     </td>
                     <td className={`truncate px-3 py-2 ${t.muted}`}>{r.city ?? "—"}</td>
@@ -203,9 +237,18 @@ export function NgoDirectoryPanel({
                             {r.documentsUploaded}/{r.documentsRequired}
                           </span>}
                     </td>
-                    <td className={`px-3 py-2 ${t.muted}`}>{r.drivesTotal ? `${r.drivesLive} live / ${r.drivesTotal}` : "—"}</td>
-                    <td className={`truncate px-3 py-2 ${t.muted}`}>{when(r.signedUpAt)}</td>
-                    <td className={`truncate px-3 py-2 ${t.muted}`}>{when(r.lastActivityAt)}</td>
+                    <td className={`px-3 py-2 ${t.muted}`}>
+                      <div>{r.drivesTotal ? `${r.drivesLive} live / ${r.drivesTotal}` : "—"}</div>
+                      {r.driveDraft && <div className="mt-1"><DriveDraftBadge draft={r.driveDraft} isDark={isDark} /></div>}
+                    </td>
+                    <td className="px-3 py-2">
+                      {r.pendingTotal > 0
+                        ? <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white"
+                            title={`${r.pendingDrives} drive(s) to review · ${r.pendingActivities} activity · ${r.pendingProfileChanges} profile change(s)`}>{r.pendingTotal}</span>
+                        : <span className={t.dim}>—</span>}
+                    </td>
+                    <td className={`px-3 py-2 ${t.muted}`} title={when(r.signedUpAt)}>{day(r.signedUpAt)}</td>
+                    <td className={`px-3 py-2 ${t.muted}`} title={when(r.lastActivityAt)}>{day(r.lastActivityAt)}</td>
                   </tr>
                 );
               })}

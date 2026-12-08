@@ -8677,6 +8677,18 @@ export type NgoDirectoryRow = NgoRegistrationRow & {
   documentsMissing: string[];
   drivesLive: number;
   drivesTotal: number;
+  driveTitles: string[];
+  pendingActivities: number;
+  pendingProfileChanges: number;
+  pendingDrives: number;
+  pendingTotal: number;
+  driveDraft: NgoDriveDraftProgress | null;
+};
+
+/** The drive the NGO is creating right now (wizard step of 4, from the saved draft). */
+export type NgoDriveDraftProgress = {
+  step: number | null; steps: number; stepKey: string | null;
+  progress: string; title: string | null; updatedAt: string | null;
 };
 
 type Row = Record<string, unknown>;
@@ -8693,6 +8705,7 @@ export type NgoDetail = {
   driveOffers: Row[];
   activities: Row[];
   profileChanges: Row[];
+  driveDraft: NgoDriveDraftProgress | null;
 };
 
 export function getNgoDirectory(scope: "admin" | "super-admin") {

@@ -694,6 +694,7 @@ const [altContact, setAltContact] = useState("");
     try {
       const saveObj = {
         savedAt: Date.now(),
+        step, // lets admins see which drive-wizard step the NGO is on
         categoryDetails: { sizesNeeded, clothesFor, lengthCm, breadthCm, heightCm, weightKg, material, needsAssembly },
         changemakerPhotoPreviewUrl: changemakerPreviewUrl,
         title, tagline, category, itemName, quantity, unit, urgency, condition, mustBeWorking, requireClean, details,
@@ -726,7 +727,7 @@ const [altContact, setAltContact] = useState("");
     neededBy, availableDays, availableFrom, availableTo, handoverMode,
     changemakerName, changemakerRole, changemakerPhotoUrl, changemakerPhotoKey, changemakerWhy,
     contactName, contactPhone, contactEmail, extraContacts, altContact, pastWorkUrl,
-    declAccurate, declUsedOnly, declProof, declFaces, declNotDuplicate, declFalseInfo, declContact, DRAFT_KEY
+    declAccurate, declUsedOnly, declProof, declFaces, declNotDuplicate, declFalseInfo, declContact, DRAFT_KEY, step
   ]);
 
   useEffect(() => {
