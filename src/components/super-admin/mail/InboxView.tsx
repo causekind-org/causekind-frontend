@@ -17,6 +17,7 @@ import {
 import { ComposeWindow } from "./ComposeWindow";
 import { Archive, ArchiveRestore, ArrowLeft, Forward, Keyboard, Loader2, Mail, MailOpen, Paperclip, PencilLine, RefreshCw, Reply, ReplyAll, RotateCcw, Star, Trash2 } from "lucide-react";
 import { errText } from "./shared";
+import { Dropdown } from "@/components/ui/glide-select";
 
 type Folder = McFolder | "DRAFTS";
 const FOLDERS: { v: Folder; l: string }[] = [
@@ -166,11 +167,11 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={mailbox ?? ""}
+        <Dropdown aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={mailbox ?? ""}
           onChange={(e) => { setMailbox(e.target.value ? Number(e.target.value) : null); setOpen(null); }}>
           <option value="">All Mail IDs{boxes ? ` (${boxes.reduce((s, b) => s + b.unread, 0)} unread)` : ""}</option>
           {boxes?.map((b) => <option key={b.id} value={b.id}>{b.address}{b.unread ? ` (${b.unread})` : ""}{b.receiveReady ? "" : " · not receiving yet"}</option>)}
-        </select>
+        </Dropdown>
         <div role="tablist" aria-label="Folder" className="flex flex-wrap gap-1">
           {FOLDERS.map((f) => (
             <button key={f.v} type="button" role="tab" aria-selected={folder === f.v} onClick={() => { setFolder(f.v); setOpen(null); }}

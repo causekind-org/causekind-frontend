@@ -6,6 +6,7 @@ import {
   ApiError, sahasAdmin, type NgoDriveOfferResponse, type SahasAdminDetail, type SahasAdminLine, type SahasAdminRow,
   type SahasDonationRow, type SahasLineInput, type SahasOutcome, type SahasUpdate, type SahasUpsert,
 } from "@/lib/api";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * Admin screens for Sahas campaigns (Phase D2, 2026-11-03; design boards HF · Admin list,
@@ -355,9 +356,9 @@ function Items({ d, onChanged, onError }: { d: SahasAdminDetail; onChanged: () =
             {inp("unit", "Unit (e.g. piece)")}
             {inp("itemCondition", "Condition (e.g. New only)")}
             <label className="flex flex-col gap-1 text-xs font-semibold">Handover
-              <select className={`${field} font-normal`} value={draft.handoverMode} onChange={(e) => setDraft((x) => ({ ...x, handoverMode: e.target.value as SahasLineInput["handoverMode"] }))}>
+              <Dropdown className={`${field} font-normal`} value={draft.handoverMode} onChange={(e) => setDraft((x) => ({ ...x, handoverMode: e.target.value as SahasLineInput["handoverMode"] }))}>
                 <option value="BOTH">Drop-off and pickup</option><option value="DROP_OFF">Drop-off only</option><option value="PICKUP">Pickup only</option>
-              </select>
+              </Dropdown>
             </label>
             {inp("availableDays", "Hours (e.g. Mon–Sat 10–6)")}
           </div>

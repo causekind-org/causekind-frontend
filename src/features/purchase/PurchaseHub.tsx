@@ -26,6 +26,7 @@ import {
 import { DeliveryActionsPanel, PurchaseChatPanel, type DeliveryChange } from "./PurchaseDeliveryUpdates";
 import { DamageGallery, DamageReportForm, MoreDamageEvidence, type DamageReportData } from "./DamageReport";
 import { LateArrivalForm, NothingArrivedFlow, type NotReceivedMode } from "./NothingArrived";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const input = "w-full min-h-12 rounded-xl border border-[#C9D0DB] bg-white px-3.5 py-2 text-base text-stone-900 focus:border-[var(--ck-role-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--ck-role-accent)] dark:border-zinc-700 dark:bg-zinc-950 dark:text-stone-100 sm:text-[15px]";
 const primary = "inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-[var(--ck-role-accent)] px-7 py-2 text-[16px] font-extrabold text-white hover:bg-[var(--ck-role-hover)] disabled:opacity-60";
@@ -1401,11 +1402,11 @@ function LateProblemPanel({ received, busy, onReport }: {
     <Panel title="Tell our team about a problem" icon={<AlertTriangle className="size-5 text-amber-600" aria-hidden />}>
       <div className="space-y-3">
         <Field label="What's wrong?">
-          <select className={input} value={type} onChange={e => setType(e.target.value as PurchaseIssueType)}>
+          <Dropdown className={input} value={type} onChange={e => setType(e.target.value as PurchaseIssueType)}>
             <option value="ITEM_DAMAGED">Damaged</option>
             <option value="WRONG_ITEM">Wrong product or model</option>
             <option value="OTHER">Something else</option>
-          </select>
+          </Dropdown>
         </Field>
         <Field label="How many items are affected? (optional)">
           <input className={input} inputMode="numeric" value={count} onChange={e => setCount(e.target.value)} />
@@ -1685,9 +1686,9 @@ function IssuePanel({ busy, onSubmit }: { busy: string | null; onSubmit: (d: { t
     <Panel title="Report a problem" icon={<AlertTriangle className="size-4 text-amber-600" aria-hidden />}>
       <div className="space-y-3">
         <Field label="What went wrong?">
-          <select className={input} value={type} onChange={e => setType(e.target.value as PurchaseIssueType)}>
+          <Dropdown className={input} value={type} onChange={e => setType(e.target.value as PurchaseIssueType)}>
             {ISSUES.map(i => <option key={i.value} value={i.value}>{i.label}</option>)}
-          </select>
+          </Dropdown>
         </Field>
         <Field label="Details" hint="At least 10 characters. Don't include card or payment details.">
           <textarea rows={3} className={input} value={text} maxLength={2000} onChange={e => setText(e.target.value)} />

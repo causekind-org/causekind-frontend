@@ -13,6 +13,7 @@ import {
 } from "@/lib/api";
 import { Loader2, RefreshCw } from "lucide-react";
 import { STATUS_STYLE, errText } from "./shared";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const pct = (n: number | null, d: number) => (n == null ? "n/a" : d ? `${Math.round((n / d) * 100)}%` : "—");
 const num = (n: number | null | undefined) => (n == null ? "n/a" : n.toLocaleString("en-IN"));
@@ -147,10 +148,10 @@ export function ReportsView({ isDark, onOpenCampaign }: { isDark: boolean; onOpe
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Status" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={status} onChange={(e) => setStatus(e.target.value)}>
+        <Dropdown aria-label="Status" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           {["SCHEDULED", "SENDING", "PAUSED", "SENT", "FAILED", "CANCELLED"].map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        </Dropdown>
         <button type="button" aria-label="Refresh" onClick={load} className={`min-h-9 rounded-lg border px-2.5 ${t.btn}`}><RefreshCw className="h-3.5 w-3.5" /></button>
         <span className={`text-xs ${t.muted}`}>{rows.length} campaigns{tracked === false ? " · delivery/open tracking not set up" : ""}</span>
       </div>
@@ -226,10 +227,10 @@ export function ActivityView({ isDark }: { isDark: boolean }) {
               className={`min-h-8 rounded-full border px-3 text-xs font-bold ${type === v ? t.chipActive : t.chipInactive}`}>{l}</button>
           ))}
         </div>
-        <select aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={mailbox ?? ""} onChange={(e) => setMailbox(e.target.value ? Number(e.target.value) : null)}>
+        <Dropdown aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={mailbox ?? ""} onChange={(e) => setMailbox(e.target.value ? Number(e.target.value) : null)}>
           <option value="">All senders</option>
           {boxes.map((b) => <option key={b.id} value={b.id}>{b.address}</option>)}
-        </select>
+        </Dropdown>
         <input type="search" aria-label="Search activity" placeholder="Subject, address or campaign" value={q} onChange={(e) => setQ(e.target.value)}
           className={`w-full max-w-xs rounded-xl border px-3 py-2 text-xs ${t.input}`} />
       </div>
@@ -319,13 +320,13 @@ export function SystemView({ isDark }: { isDark: boolean }) {
       <div className={`rounded-2xl border p-4 ${t.card}`}>
         <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
           <p className={`mr-auto text-xs font-bold ${t.heading}`}>Email log</p>
-          <select aria-label="Category" className={`rounded-lg border px-2 py-1.5 ${t.input}`} value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value, page: 0 })}>
+          <Dropdown aria-label="Category" className={`rounded-lg border px-2 py-1.5 ${t.input}`} value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value, page: 0 })}>
             <option value="">All types</option>
             {["OTP_SECURITY", "ACCOUNT", "DONATION", "HANDOVER", "FUNDRAISING", "NGO", "SUPPORT", "OTHER"].map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select aria-label="Status" className={`rounded-lg border px-2 py-1.5 ${t.input}`} value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value, page: 0 })}>
+          </Dropdown>
+          <Dropdown aria-label="Status" className={`rounded-lg border px-2 py-1.5 ${t.input}`} value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value, page: 0 })}>
             <option value="">Any status</option><option value="SENT">Sent</option><option value="FAILED">Failed</option><option value="SKIPPED">Skipped</option>
-          </select>
+          </Dropdown>
           <input type="search" aria-label="Search log" placeholder="Recipient, subject or type" value={filter.q} onChange={(e) => setFilter({ ...filter, q: e.target.value, page: 0 })} className={`rounded-lg border px-2 py-1.5 ${t.input}`} />
         </div>
         {log == null ? <Loader2 className={`h-4 w-4 animate-spin ${t.muted}`} /> : log.length === 0 ? <p className={`text-xs ${t.muted}`}>No system emails match.</p> : (

@@ -17,6 +17,7 @@ import {
   Loader2, PackageOpen, RotateCcw, ShieldAlert, TriangleAlert,
   UserCheck, Users, type LucideIcon,
 } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * Staff cancellation: what would happen, then confirmation, then the act.
@@ -216,7 +217,7 @@ export function CancellationSection({
           {/* ── Reason ────────────────────────────────────────────────────── */}
           <div className="space-y-2">
             <h3 className={`text-xs font-black uppercase tracking-wider ${t.dim}`}>Reason</h3>
-            <select
+            <Dropdown
               value={reason}
               onChange={(e) => setReason(e.target.value as SaCancellationReason)}
               className={`w-full rounded-lg border px-3 py-2 text-sm ${t.input}`}
@@ -224,7 +225,7 @@ export function CancellationSection({
               {SA_CANCELLATION_REASONS.map((r) => (
                 <option key={r.value} value={r.value}>{r.label}</option>
               ))}
-            </select>
+            </Dropdown>
 
             <textarea
               value={details}

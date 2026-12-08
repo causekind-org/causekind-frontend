@@ -17,6 +17,7 @@ import { AdminStatusTabs } from "@/components/admin/AdminStatusTabs";
 import { AdminReviewTable, TwoLine, labelWithCount, useServerTabCounts } from "@/components/admin/AdminReviewTable";
 import { readUrlParam, statusIndexFromUrl, writeUrlParams } from "@/components/admin/adminUrlState";
 import { NgoPanCheckBox } from "./NgoPanCheckBox";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const field = "w-full rounded-lg border border-stone-300 bg-white p-2 text-xs focus:border-[#c45520] focus:outline-none focus:ring-2 focus:ring-[#c45520]/20 dark:border-zinc-700 dark:bg-zinc-900";
 const button = "inline-flex h-8 items-center rounded-lg border border-white/80 bg-white/85 px-3 text-xs font-semibold transition-colors duration-150 hover:bg-white disabled:opacity-50 dark:border-zinc-700";
@@ -484,9 +485,9 @@ export function NgoReviewPanel({
             </div>
             {detail.current && detail.application.status === "UNDER_REVIEW" && <form onSubmit={saveDecision} className="mt-4 space-y-3 rounded-xl border border-white/80 bg-[#f5f0ea] p-4 sm:p-5">
               <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#57534e]">Your decision</h3>
-              <label className="block text-xs">Decision<select className={field} value={decision} disabled={busy} onChange={e => setDecision(e.target.value as typeof decision)}>
+              <label className="block text-xs">Decision<Dropdown className={field} value={decision} disabled={busy} onChange={e => setDecision(e.target.value as typeof decision)}>
                 <option value="" disabled>Choose a decision…</option><option value="NEEDS_INFORMATION">Request corrections</option><option value="APPROVED">Approve organization</option><option value="REJECTED">Reject application</option>
-              </select></label>
+              </Dropdown></label>
               {decision === "NEEDS_INFORMATION" && (
                 <fieldset className="space-y-2" aria-label="Items that need changes">
                   <legend className="text-xs font-semibold">What needs changes? <span className="font-normal text-stone-500">Pick each item and say what is wrong.</span></legend>

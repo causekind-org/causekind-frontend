@@ -1,6 +1,12 @@
 /* App utilities only: design references, scratch pages and QA artifacts are not shipped. */
 @import "tailwindcss" source(".");
 @import "tw-animate-css";
+@import "./styles/glide-select.css" layer(components);
+@import "./styles/jelly-radio.css" layer(components);
+@import "./styles/slide-commit.css" layer(components);
+@import "./styles/swipe-toast.css" layer(components);
+@import "./styles/text-loop.css" layer(components);
+@import "./styles/rotating-text.css" layer(components);
 
 @custom-variant dark (&:is(.dark *));
 

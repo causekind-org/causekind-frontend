@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const OUTCOMES: { value: CrmCallOutcome; label: string }[] = [
   { value: "CONNECTED", label: "Connected" },
@@ -128,26 +129,26 @@ export function CrmLogCallForm({ userId, role, onChanged }: {
         <h2 className="text-base font-semibold">Log a call</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-sm">Outcome
-            <select aria-label="Call outcome" className={`${selectClass} w-full`} value={outcome}
+            <Dropdown aria-label="Call outcome" className={`${selectClass} w-full`} value={outcome}
               onChange={(e) => setOutcome(e.target.value as CrmCallOutcome)}>
               <option value="" disabled>Choose</option>
               {OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            </Dropdown>
           </label>
           <label className="space-y-1 text-sm">Purpose
-            <select aria-label="Purpose of the call" className={`${selectClass} w-full`} value={purpose}
+            <Dropdown aria-label="Purpose of the call" className={`${selectClass} w-full`} value={purpose}
               onChange={(e) => setPurpose(e.target.value as CrmCallPurpose)}>
               <option value="SUPPORT">Support</option>
               <option value="ONBOARDING">Onboarding</option>
               {role === "DONOR" && <option value="FUNDRAISING">Fundraising</option>}
-            </select>
+            </Dropdown>
           </label>
           <label className="space-y-1 text-sm">Called by
-            <select aria-label="Called by" className={`${selectClass} w-full`} value={callerId}
+            <Dropdown aria-label="Called by" className={`${selectClass} w-full`} value={callerId}
               onChange={(e) => setCallerId(e.target.value)}>
               <option value="" disabled>Choose</option>
               {callers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </Dropdown>
           </label>
           <label className="space-y-1 text-sm">Follow up (IST, optional)
             <input type="datetime-local" className={`${selectClass} w-full`} value={followUpAt}

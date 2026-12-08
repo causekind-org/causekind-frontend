@@ -10,7 +10,7 @@ export function copyErrorId(id: string): Promise<void> {
 
 /** A failed action has no error screen of its own: a toast with the id and a Copy button (once per id). */
 export function toastErrorId(id: string): void {
-  void import("sonner").then(({ toast }) =>
+  void import("@/lib/toast").then(({ toast }) =>
     toast.error(`Error ID: ${id}`, { id, action: { label: "Copy", onClick: () => void copyErrorId(id) } }),
   );
 }

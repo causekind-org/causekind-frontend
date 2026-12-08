@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { saTheme } from "@/components/super-admin/saTheme";
 import { Copy, Download, Eye, Loader2, ScrollText, ShieldAlert } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * Phase 7: reading a private detail in full, and the trail of having done so.
@@ -130,7 +131,7 @@ export function GovernancePanel({ isDark }: { isDark: boolean }) {
             placeholder="User id"
             className={`w-32 rounded-lg border px-3 py-1.5 text-xs ${t.input}`}
           />
-          <select
+          <Dropdown
             value={field}
             aria-label="Field"
             onChange={(e) => setField(e.target.value as SaRevealField)}
@@ -139,7 +140,7 @@ export function GovernancePanel({ isDark }: { isDark: boolean }) {
             {FIELDS.map((f) => (
               <option key={f.value} value={f.value}>{f.label}</option>
             ))}
-          </select>
+          </Dropdown>
         </div>
 
         <textarea

@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Phone } from "lucide-react";
 import { CrmContactBlade } from "./CrmContactBlade";
 import { CrmWorkSummary } from "./CrmWorkSummary";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const ROLE_FILTERS: { label: string; value: CrmRole | null }[] = [
   { label: "All", value: null },
@@ -211,7 +212,7 @@ export function CrmContactsPanel({ canManage }: { canManage: boolean }) {
                     ) : <span className="text-xs text-muted-foreground">Not called</span>}
                   </td>
                   <td className="px-3 py-2.5">
-                    <select aria-label={`Assigned caller for ${c.fullName}`} className={selectClass}
+                    <Dropdown aria-label={`Assigned caller for ${c.fullName}`} className={selectClass}
                       value={c.assignedCallerId ?? ""} disabled={busyId === c.userId}
                       onChange={(e) => assign(c.userId, e.target.value ? Number(e.target.value) : null)}>
                       <option value="">Unassigned</option>
@@ -219,7 +220,7 @@ export function CrmContactsPanel({ canManage }: { canManage: boolean }) {
                         <option value={c.assignedCallerId}>{c.assignedCallerName ?? "Removed name"}</option>
                       )}
                       {callers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                    </select>
+                    </Dropdown>
                   </td>
                   <td className="px-3 py-2.5 text-right">
                     <Button size="sm" variant={c.doNotCall ? "outline" : "default"} onClick={() => open(c.userId)}>

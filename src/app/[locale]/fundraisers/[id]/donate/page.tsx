@@ -1,4 +1,5 @@
 "use client";
+import { SlideCommit } from "@/components/ui/slide-commit";
 import { useTranslations } from "next-intl";
 
 import { useEffect, useState } from "react";
@@ -159,15 +160,15 @@ export default function DonatePage() {
   const tax: Tax | null = taxProblems.length === 0
     ? { panNumber: panClean, address: address.trim(), mobileNumber: phoneClean, wants80g: ticked80G } : null;
 
-  async function pay(fresh = false) {
+  async function pay(fresh = false): Promise<boolean> {
     setBusy(true); setError(null); setPrior(null);
     try {
       const ok = await loadRazorpay();
       const Rzp = rzpCtor();
-      if (!ok || !Rzp) { setError(ERR_OPEN); setBusy(false); return; }
+      if (!ok || !Rzp) { setError(ERR_OPEN); setBusy(false); return false; }
       const result = await checkoutReusingDonation(Number(id), value, supportValue, anonymous, fresh, tax, guest);
-      if ("redirect" in result) { router.push(`/fundraisers/donations/${result.redirect}`); return; }
-      if ("prior" in result) { setPrior(result.prior); setBusy(false); return; }
+      if ("redirect" in result) { router.push(`/fundraisers/donations/${result.redirect}`); return true; }
+      if ("prior" in result) { setPrior(result.prior); setBusy(false); return false; }
       const order = result.order;
       const rzp = new Rzp({
         key: order.razorpayKeyId, amount: order.amountInPaise, currency: order.currency,
@@ -179,9 +180,11 @@ export default function DonatePage() {
         modal: { ondismiss: () => router.push(`/fundraisers/donations/${order.donationId}?left=1`) },
       });
       rzp.open();
+      return true;
     } catch (e) {
       setError(e instanceof ApiError ? e.message : ERR_START);
       setBusy(false);
+      return false;
     }
   }
 
@@ -358,7 +361,15 @@ export default function DonatePage() {
               )}
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
                 <button type="button" className={`${s.btn} ${s.bs}`} onClick={() => setStep(1)}><UiText>Back</UiText></button>
-                <button type="button" className={`${s.btn} ${s.bp}`} onClick={() => void pay()} disabled={busy || prior !== null}>{busy ? ui("Opening checkout…") : t("payAmount", { amount: formatINR(value + supportValue) })}</button>
+                <SlideCommit
+                  label={t("payAmount", { amount: formatINR(value + supportValue) })}
+                  doneLabel={ui("Opening checkout…")}
+                  errorLabel={ui("Could not start payment")}
+                  onConfirm={() => pay().then((ok) => { if (!ok) throw new Error("not started"); })}
+                  trackColor="#f3e7dc" handleColor="#b04a15" successColor="#1E6B4F"
+                  width={300} height={52} holdMs={0}
+                  disabled={prior !== null}
+                />
               </div>
             </>
           )}

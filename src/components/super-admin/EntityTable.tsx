@@ -11,6 +11,7 @@ import {
 import { rowCode } from "@/lib/row-code";
 import { useAuth } from "@/hooks/useAuth";
 import { Search, Pencil, Trash2, X, Plus, Loader2, AlertTriangle, RefreshCw, Eye } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 export type ColumnType = "text" | "number" | "textarea" | "boolean" | "select";
 
@@ -76,14 +77,14 @@ function RowForm({
                   {form[c.key] ? "Active / True" : "Inactive / False"}
                 </button>
               ) : c.type === "select" ? (
-                <select
+                <Dropdown
                   value={String(form[c.key] ?? "")}
                   onChange={e => set(c.key, e.target.value)}
                   className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-[#f0b97a]/50"
                 >
                   <option value="" className="bg-[#0e1320]">—</option>
                   {c.options?.map(o => <option key={o} value={o} className="bg-[#0e1320]">{o}</option>)}
-                </select>
+                </Dropdown>
               ) : c.type === "textarea" ? (
                 <textarea
                   rows={3}
@@ -459,7 +460,7 @@ export function EntityTable({
         </div>
         <div className="flex flex-wrap items-center gap-2 ml-auto">
           {filters?.map(f => (
-            <select
+            <Dropdown
               key={f.key}
               aria-label={f.label}
               value={filterValues[f.key] ?? ""}
@@ -468,7 +469,7 @@ export function EntityTable({
             >
               <option value="">{f.label}: All</option>
               {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            </Dropdown>
           ))}
           {activeFilters.length > 0 && (
             <button type="button" onClick={() => setFilterValues({})} className={`text-xs font-semibold underline ${t.subtitle}`}>

@@ -1,0 +1,19 @@
+/* RotatingText (React Bits "Rotating Text") — see components/ui/rotating-text.tsx. */
+.text-rotate { display: flex; flex-wrap: wrap; white-space: pre-wrap; position: relative; }
+.text-rotate-sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.text-rotate-word { display: inline-flex; }
+.text-rotate-lines { display: flex; flex-direction: column; width: 100%; }
+.text-rotate-element { display: inline-block; }
+.text-rotate-space { white-space: pre; }
+.text-rotate-highlight {
+  box-sizing: content-box; flex-wrap: nowrap; justify-content: center; overflow: hidden;
+  padding: 0.1em 0.28em; border-radius: 0.16em;
+}
+.text-rotate-highlight-content { display: flex; flex-shrink: 0; white-space: pre; }
+/* Home hero: old and new word overlap in one cell (sync mode), so nothing
+   slides sideways and the box never goes empty between words. */
+.ck-hero-rotate { display: grid !important; }
+.ck-hero-rotate > .text-rotate { grid-area: 1 / 1; flex-wrap: nowrap; }

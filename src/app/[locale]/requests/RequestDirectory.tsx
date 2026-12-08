@@ -4,13 +4,14 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  AlertTriangle, ArrowRight, ArrowUpRight, Building2, ChevronLeft, ChevronRight,
+  AlertTriangle, ArrowRight, ArrowUpRight, Building2, ChevronDown, ChevronLeft, ChevronRight,
   LayoutGrid, Loader2, LocateFixed, MapPin, Package, RefreshCw, Search, SearchX,
   SlidersHorizontal, UserRound, X,
 } from "lucide-react";
 import type { ItemRequest } from "@/lib/api";
 import { ALL_REQUEST_CATEGORIES, CATEGORY_VISUALS } from "@/lib/categoryVisuals";
 import { AUDIENCE_OPTIONS, type AudienceUrlType } from "@/lib/requestAudience";
+import { JellyRadio } from "@/components/ui/jelly-radio";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { LiveNeedCard, LiveNeedCardSkeleton } from "@/components/home/LiveNeedCard";
 import { loginUrlFor } from "@/lib/safeRedirect";
@@ -21,6 +22,7 @@ import { UiText, useUiText } from "@/components/UiText";
 import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { useTranslations } from "next-intl";
 import { CategoryName } from "@/components/CategoryName";
+import { Dropdown, GlideSelect } from "@/components/ui/glide-select";
 /**
  * The signed-in Category Directory: category rail (desktop) / chip row (phone)
  * beside a card grid, under the page's existing hero.
@@ -87,7 +89,6 @@ const URGENCIES = [
 export function RequestDirectory(props: Props) {
   const rt = useTranslations("requestsArea");
   const ui = useUiText();
-  const [filtersOpen, setFiltersOpen] = useState(false);
   // Phone/tablet: every filter control sits behind one "Filters" button (design idea 2).
   const [sheetOpen, setSheetOpen] = useState(false);
   const {
@@ -118,12 +119,6 @@ export function RequestDirectory(props: Props) {
         : "border-stone-200 bg-white text-stone-700 hover:border-stone-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-200"
     }`;
   // Phone: segmented-control segment. sm+: falls back to the regular pill look.
-  const seg = (on: boolean) =>
-    `inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] sm:min-h-11 sm:shrink-0 sm:border sm:px-3 ${
-      on
-        ? "bg-[var(--ck-role-accent)] text-white shadow-sm sm:border-[var(--ck-role-accent)]"
-        : "text-stone-600 hover:text-stone-900 dark:text-stone-300 sm:border-stone-200 sm:bg-white sm:text-stone-700 dark:sm:border-zinc-700 dark:sm:bg-zinc-900"
-    }`;
   // Phone/tablet category chips: lighter rounded pills.
   const chip = (on: boolean) =>
     `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] ${
@@ -198,34 +193,61 @@ export function RequestDirectory(props: Props) {
         )}
 
         <div id="request-directory-sheet" className="hidden lg:contents">
-        <div role="group" aria-label={ui("Who posted the request")} className="grid grid-cols-3 gap-1 rounded-xl bg-stone-200/60 p-1 dark:bg-zinc-800 sm:flex sm:gap-2 sm:bg-transparent sm:p-0 dark:sm:bg-transparent">
-          {AUDIENCE_OPTIONS.map(o => {
+        {/* React Bits Jelly Radio (owner, 2026-12-08): the chosen audience swells and nudges its neighbours. */}
+        <JellyRadio
+          ariaLabel={ui("Who posted the request")}
+          className="-mx-3 -my-1 max-w-full"
+          size="lg"
+          radius={12}
+          gap={8}
+          swell={0.08}
+          barge={4}
+          shrink={0.03}
+          value={audience}
+          onChange={(v) => setAudience(v as AudienceUrlType)}
+          items={AUDIENCE_OPTIONS.map((o) => {
             const Icon = tabIcon[o.urlType];
             const on = audience === o.urlType;
-            return (
-              <button key={o.value} id={`directory-audience-${o.value}`} type="button" aria-pressed={on} title={o.description} onClick={() => setAudience(o.urlType)} className={seg(on)}>
-                <Icon className="size-4" aria-hidden />
-                {o.label}
-                <span className="sr-only">: {o.description}, </span>
-                <span className={`tabular-nums ${on ? "text-white/80" : "text-stone-600"}`}>{tabCount[o.urlType]}</span>
-              </button>
-            );
+            return {
+              value: o.urlType,
+              title: o.description,
+              icon: <Icon className="size-4" aria-hidden />,
+              label: (
+                <>
+                  {o.label}
+                  <span className="sr-only">: {o.description}, </span>
+                  <span className={`tabular-nums ${on ? "text-white/80" : "text-stone-500"}`}>{tabCount[o.urlType]}</span>
+                </>
+              ),
+            };
           })}
-        </div>
+        />
 
         <div className="flex items-center gap-2 sm:flex-wrap">
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(o => !o)}
-            aria-expanded={filtersOpen}
-            aria-controls="request-directory-filters"
-            className={pill(false)}
-          >
-            <SlidersHorizontal className="size-4" aria-hidden />
-            <UiText>Urgency</UiText>{urgencies.length ? ` (${urgencies.length})` : ""}
-          </button>
+          {/* Urgency as a multi-select GlideSelect dropdown (owner, 2026-12-08). */}
+          <GlideSelect
+            multiple
+            options={URGENCIES.map((u) => ({ value: u.value, label: u.label }))}
+            values={urgencies}
+            onValuesChange={(next) => {
+              urgencies.filter((u) => !next.includes(u)).forEach(toggleUrgency);
+              next.filter((u) => !urgencies.includes(u)).forEach(toggleUrgency);
+            }}
+            ariaLabel={ui("Filter by urgency")}
+            showTags={false}
+            menuWidth={180}
+            className="!inline-block"
+            triggerClassName={pill(urgencies.length > 0)}
+            triggerContent={
+              <>
+                <SlidersHorizontal className="size-4" aria-hidden />
+                <UiText>Urgency</UiText>{urgencies.length ? ` (${urgencies.length})` : ""}
+                <ChevronDown className="glide-select__chevron size-4 opacity-60" aria-hidden />
+              </>
+            }
+          />
           <label htmlFor="request-directory-sort" className="sr-only"><UiText>Sort requests</UiText></label>
-          <select
+          <Dropdown
             id="request-directory-sort"
             value={sort}
             onChange={e => setSort(e.target.value as DirectorySort)}
@@ -235,7 +257,7 @@ export function RequestDirectory(props: Props) {
             {location === "on" && <option value="nearest"><UiText>Nearest first</UiText></option>}
             <option value="urgent"><UiText>Most urgent</UiText></option>
             <option value="qty"><UiText>Highest quantity</UiText></option>
-          </select>
+          </Dropdown>
           {location !== "on" && (
             <button
               type="button"
@@ -332,16 +354,6 @@ export function RequestDirectory(props: Props) {
           <UiText>Location isn&apos;t available, so nearest-first sorting is off. You can keep browsing every request.</UiText>
         </p>
       )}
-
-      <div id="request-directory-filters" hidden={!filtersOpen} className="mt-2.5">
-        <div role="group" aria-label={ui("Filter by urgency")} className="flex flex-wrap gap-2">
-          {URGENCIES.map(u => (
-            <button key={u.value} type="button" aria-pressed={urgencies.includes(u.value)} onClick={() => toggleUrgency(u.value)} className={pill(urgencies.includes(u.value))}>
-              {u.label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* ── Category navigation + results ── */}
       <div className="mt-3 grid items-start gap-4 sm:mt-4 lg:mt-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">

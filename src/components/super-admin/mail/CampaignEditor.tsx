@@ -25,6 +25,7 @@ import { SEGMENT_LABEL, type Draft, audienceKey, errText, audienceColumns } from
 import { RichEmailEditor, type RichEmailEditorHandle } from "./RichEmailEditor";
 import { CampaignAttachments } from "./CampaignAttachments";
 import { PlanBuilder } from "./PlanBuilder";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /** Mail Center: campaign composer. */
 
@@ -157,14 +158,14 @@ This can be paused but not undone.`)) return;
         {templates.length > 0 && (
           <div>
             <label className={label} htmlFor="mc-template">Start from a template</label>
-            <select id="mc-template" className={field} defaultValue=""
+            <Dropdown id="mc-template" className={field} defaultValue=""
               onChange={(e) => {
                 const tp = templates.find((x) => String(x.id) === e.target.value);
                 if (tp) set({ subject: tp.subject, preheader: tp.preheader ?? "", html: tp.html, text: tp.text ?? "", name: d.name || tp.name });
               }}>
               <option value="">— choose —</option>
               {templates.map((tp) => <option key={tp.id} value={tp.id}>{tp.name}</option>)}
-            </select>
+            </Dropdown>
           </div>
         )}
 
@@ -206,13 +207,13 @@ This can be paused but not undone.`)) return;
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className={label} htmlFor="mc-from">Send from</label>
-            <select id="mc-from" className={field} value={d.identityId ?? ""}
+            <Dropdown id="mc-from" className={field} value={d.identityId ?? ""}
               onChange={(e) => set({ identityId: e.target.value ? Number(e.target.value) : null })}>
               <option value="">CauseKind newsletter (default)</option>
               {senders?.identities.filter((i) => i.status === "ACTIVE" || i.id === d.identityId).map((i) => (
                 <option key={i.id} value={i.id} disabled={i.status !== "ACTIVE"}>{i.displayName} &lt;{i.address}&gt;{i.status !== "ACTIVE" ? " (suspended)" : ""}</option>
               ))}
-            </select>
+            </Dropdown>
             <p className={`mt-1 text-xs ${t.dim}`}>Replies go to this address. Only Mail IDs set up under Mail IDs can be chosen.</p>
           </div>
           <div>

@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Loader2, Search, CalendarDays, X } from "lucide-react";
 import type { DateRange } from "react-day-picker";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const ROLES = ["DONOR", "DONEE", "REPRESENTATIVE", "NGO_PARTNER", "ADMIN", "SUPER_ADMIN"];
 
@@ -128,16 +129,16 @@ export function UserDirectoryPanel({
           Search
         </button>
 
-        <select
+        <Dropdown
           value={filters.role ?? ""}
           onChange={(e) => setFilter({ role: e.target.value || undefined })}
           className={control}
         >
           <option value="">All roles</option>
           {ROLES.map((r) => <option key={r} value={r}>{r === "NGO_PARTNER" ? "NGO" : r}</option>)}
-        </select>
+        </Dropdown>
 
-        <select
+        <Dropdown
           value={filters.suspended === undefined ? "" : String(filters.suspended)}
           onChange={(e) =>
             setFilter({ suspended: e.target.value === "" ? undefined : e.target.value === "true" })
@@ -147,7 +148,7 @@ export function UserDirectoryPanel({
           <option value="">Any status</option>
           <option value="true">Suspended</option>
           <option value="false">Not suspended</option>
-        </select>
+        </Dropdown>
 
         <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
           <PopoverTrigger asChild>

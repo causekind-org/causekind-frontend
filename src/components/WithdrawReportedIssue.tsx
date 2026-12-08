@@ -6,6 +6,7 @@ import { toast } from "@/lib/toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter } from "@/components/ui/dialog";
 import { useTranslations } from "next-intl";
 import { UiText, useUiText } from "@/components/UiText";
+import { Dropdown } from "@/components/ui/glide-select";
 
 // Translation: interface copy, the fixed reason options (values unchanged) and
 // messages. The reported issue's description and typed details are user content
@@ -56,7 +57,7 @@ export function WithdrawReportedIssue({ offerId, onChanged }: { offerId: number;
           <DialogHeader><DialogTitle><UiText>Withdraw this issue?</UiText></DialogTitle><DialogDescription><UiText>Our team will stop reviewing this report. It stays in the history as withdrawn by you. Other open reports will still be reviewed.</UiText></DialogDescription></DialogHeader>
           <DialogBody className="space-y-4">
             <p className="break-words rounded-lg bg-stone-100 p-3 text-sm dark:bg-zinc-800">{selected?.description}</p>
-            <label className="block space-y-2 text-sm"><span><UiText>Reason (optional)</UiText></span><select disabled={busy} value={reason} onChange={e => setReason(e.target.value)} className="min-h-11 w-full rounded-lg border bg-white px-3 text-base dark:bg-zinc-900"><option value="">{ui("Choose a reason")}</option><option value="REPORTED_BY_MISTAKE">{ui("Reported by mistake")}</option><option value="PROBLEM_RESOLVED">{ui("Problem resolved")}</option><option value="OTHER">{ui("Other", "reason")}</option></select></label>
+            <label className="block space-y-2 text-sm"><span><UiText>Reason (optional)</UiText></span><Dropdown disabled={busy} value={reason} onChange={e => setReason(e.target.value)} className="min-h-11 w-full rounded-lg border bg-white px-3 text-base dark:bg-zinc-900"><option value="">{ui("Choose a reason")}</option><option value="REPORTED_BY_MISTAKE">{ui("Reported by mistake")}</option><option value="PROBLEM_RESOLVED">{ui("Problem resolved")}</option><option value="OTHER">{ui("Other", "reason")}</option></Dropdown></label>
             <label className="block space-y-2 text-sm"><span><UiText>Additional details (optional)</UiText></span><textarea disabled={busy} value={details} onChange={e => setDetails(e.target.value)} maxLength={1000} rows={3} className="w-full rounded-lg border bg-white p-3 text-base dark:bg-zinc-900" /></label>
             <p className="text-xs text-stone-500"><UiText>Withdrawing a report does not confirm that the donation is complete.</UiText></p>
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

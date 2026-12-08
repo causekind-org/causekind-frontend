@@ -14,6 +14,7 @@ import { toast } from "@/lib/toast";
 import { DamageGallery } from "@/features/purchase/DamageReport";
 import { serverDate } from "@/lib/serverTime";
 import { PartialDeliveryResolver } from "@/features/purchase/PartialDeliveryResolver";
+import { Dropdown } from "@/components/ui/glide-select";
 
 export const ISSUE_STATUS_LABEL: Record<IssueStatus, string> = {
   OPEN: "Open",
@@ -370,10 +371,10 @@ function ReturnPickupControl({ offerId, damage, onChanged }: { offerId: number; 
       {damage.returnPickupNote && <p className="mt-1 text-sm text-stone-600">{damage.returnPickupNote}</p>}
       {open && (
         <div className="mt-3 space-y-2">
-          <select value={status} onChange={e => setStatus(e.target.value as ReturnPickupStatus)} aria-label="Pickup status"
+          <Dropdown value={status} onChange={e => setStatus(e.target.value as ReturnPickupStatus)} aria-label="Pickup status"
             className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm">
             {(Object.keys(PICKUP_LABEL) as ReturnPickupStatus[]).map(k => <option key={k} value={k}>{PICKUP_LABEL[k]}</option>)}
-          </select>
+          </Dropdown>
           <textarea rows={2} value={note} onChange={e => setNote(e.target.value)} maxLength={2000} aria-label="Pickup note"
             placeholder={status === "SCHEDULED" ? "What the donee is told: when and how the seller collects the items." : "Admin note for the timeline."}
             className="block w-full rounded-xl border border-stone-300 p-2.5 text-sm" />

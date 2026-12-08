@@ -24,6 +24,7 @@ import {
   MapPin, Package,
 } from "lucide-react";
 import { CategoryName } from "@/components/CategoryName";
+import { Dropdown } from "@/components/ui/glide-select";
 
 function formatLocalDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -380,15 +381,15 @@ export function VerificationQueuePanel() {
               Clear
             </button>
           )}
-          <select aria-label="Sort by listed date" value={listedOrder} onChange={(e) => setListedOrder(e.target.value as "newest" | "oldest")}
+          <Dropdown aria-label="Sort by listed date" value={listedOrder} onChange={(e) => setListedOrder(e.target.value as "newest" | "oldest")}
             className={CONTROL}>
             <option value="newest">Latest → Earliest</option>
             <option value="oldest">Earliest → Latest</option>
-          </select>
-          <select aria-label="Verification tier" value={tierFilter} onChange={(e) => setTierFilter(e.target.value)}
+          </Dropdown>
+          <Dropdown aria-label="Verification tier" value={tierFilter} onChange={(e) => setTierFilter(e.target.value)}
             className={CONTROL}>
             {TIERS.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-          </select>
+          </Dropdown>
         </div>
       </div>
 

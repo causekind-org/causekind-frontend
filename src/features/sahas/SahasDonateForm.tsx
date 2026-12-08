@@ -1,5 +1,6 @@
 "use client";
 
+import { SlideCommit, type SlideCommitProps } from "@/components/ui/slide-commit";
 import { useEffect, useRef, useState } from "react";
 import { captureUtm, trackDonationSuccess, trackInitiateCheckout, trackSahasDonateStep } from "@/features/scan-donation/tracking";
 import { useLocale } from "next-intl";
@@ -142,10 +143,10 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
     }).catch(() => { if (tries < 20) poll.current = setTimeout(() => watch(id, token, tries + 1), 3000); });
   };
 
-  const pay = async () => {
+  const pay = async (): Promise<boolean> => {
     setBusy(true); setError(null);
     try {
-      if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); return; }
+      if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); setBusy(false); return false; }
       const start = await sahasCampaigns.donate(data.campaignId, {
         amount: value, fullName: name.trim(), email: email.trim(), mobileNumber: cleanPhone, tipAmount: tipValue, anonymous,
         panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search),
@@ -160,9 +161,11 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
         handler: () => { setResult("pending"); watch(start.donationId, token); },
         modal: { ondismiss: () => setBusy(false) },
       }).open();
+      return true;
     } catch (e) {
       setError(e instanceof ApiError ? e.message : ui("Something went wrong. Nothing was charged."));
       setBusy(false);
+      return false;
     }
   };
 
@@ -275,10 +278,13 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
     {error && <p role="alert" className="m-0 text-sm text-red-700">{error}</p>}
     <div className="flex gap-2">
     {back}
-    <button type="button" disabled={busy || !valid || !detailsOk || !taxOk} onClick={() => void pay()}
-      className="min-h-[48px] flex-1 rounded-xl bg-gradient-to-r from-[#8e123c] via-[#a31a44] to-[#720d2d] hover:from-[#720d2d] hover:to-[#8e123c] text-[15px] font-bold text-white shadow-xs hover:shadow-md transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer">
-      {todo ?? `${ui("Pay")} ₹${total.toLocaleString("en-IN")}`}
-    </button>
+    <FitSlide
+      label={todo ?? `${ui("Slide to pay")} ₹${total.toLocaleString("en-IN")}`}
+      doneLabel={ui("Opening payment…")}
+      errorLabel={ui("Payment did not start")}
+      disabled={!valid || !detailsOk || !taxOk}
+      onConfirm={() => pay().then((ok) => { if (!ok) throw new Error("not started"); })}
+    />
     </div>
     <p className="m-0 text-center text-xs text-[#6B5A4E]">{ui("5% platform fee")}{valid ? ` (₹${fee.toLocaleString("en-IN")})` : ""} · <UiText>No refunds</UiText> · <UiText>Secured by Razorpay</UiText></p>
   </>;
@@ -344,6 +350,27 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
         </div>
         <div className="flex flex-col gap-2 border-t border-[#E3D6C8] px-4 pb-5 pt-3 lg:px-8 dark:border-zinc-800">{footer}</div>
       </div>
+    </div>
+  );
+}
+
+/** Slide-to-pay that fills the space beside Back (owner, 2026-12-08). SlideCommit needs a pixel width, so measure it. */
+function FitSlide(props: Omit<SlideCommitProps, "width">) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.floor(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={box} className="min-w-0 flex-1">
+      {w > 0 && (
+        <SlideCommit {...props} width={w} height={48} radius={12} holdMs={0}
+          trackColor="#f6e3ea" handleColor="#8e123c" successColor="#1E6B4F" />
+      )}
     </div>
   );
 }

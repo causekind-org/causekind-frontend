@@ -10,7 +10,6 @@ import { FEATURES } from "@/lib/features";
 import { MapPin, Phone, Mail } from "lucide-react";
 import { SOCIAL_LINKS, type SocialLink } from "@/config/social";
 import { useTranslations } from "next-intl";
-import { DonateNowButton } from "@/components/donate/DonateNowButton";
 
 /**
  * Footer Dark Theme Color Palette
@@ -189,8 +188,6 @@ export function Footer({ role }: FooterProps) {
   }
 
   const supportLinks = getSupportLinks(effectiveRole);
-  const normalizedRole = effectiveRole?.replace(/^ROLE_/, "");
-  const showDonate = !normalizedRole || normalizedRole === "DONOR";
 
   return (
     <footer
@@ -219,17 +216,7 @@ export function Footer({ role }: FooterProps) {
               {t("tagline")}
             </p>
 
-            {/* Donate button for Guest and Donor (hidden for Donee) */}
-            {showDonate && (
-              <div className="pt-0.5">
-                <DonateNowButton
-                  size="sm"
-                  label={t("donate")}
-                  showArrow={false}
-                  className="!bg-[#B4541A] hover:!bg-[#9A4616] !text-white dark:!text-white dark:!bg-[#B4541A] dark:hover:!bg-[#9A4616] rounded-full font-semibold !px-6 !py-2.5 !h-auto text-sm transition-all duration-200 focus:outline-none focus-visible:!ring-2 focus-visible:!ring-[#B4541A] focus-visible:!ring-offset-2 focus-visible:!ring-offset-[#120c04] shadow-xs w-fit inline-flex items-center gap-2 [&_.ck-donate-sheen]:hidden [&_.ck-donate-ring]:hidden [animation:none]!"
-                />
-              </div>
-            )}
+            {/* Footer Donate button removed (owner, 2026-12-08). */}
 
             {/* Social Icons: Single line flex on mobile (6 in a row), 3x2 grid on desktop */}
             <div

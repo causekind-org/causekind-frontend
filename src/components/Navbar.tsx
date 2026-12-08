@@ -30,7 +30,6 @@ import { useTilt } from "@/hooks/useTilt";
 // Only rendered inside the open In-Kind panel; it uses framer-motion, so it is
 // loaded on demand to keep that library out of the shared header bundle.
 const DonateMegaMenu = dynamic(() => import("@/components/DonateMegaMenu"), { ssr: false });
-import { DonateNowButton } from "@/components/donate/DonateNowButton";
 import { openDonateChoice } from "@/components/donate/donateChoiceEvents";
 import { DONATE_HREF } from "@/lib/donateScroll";
 import { isNgoRole } from "@/lib/isNgoRole";
@@ -1136,14 +1135,7 @@ export function SiteHeader() {
               <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-stone-700 dark:text-stone-300" />
             </button>
 
-            {/* Deliberately NOT behind FEATURES.money. That flag postpones
-                monetary campaigns and the old /donate page; /donate/money is
-                live and takes real payments, so gating its only always-visible
-                entry point on the same flag hid a shipped feature. The old
-                Donate3DButton pointed at /donate — the Coming Soon screen. */}
-            {!isNgoDashboard && (
-              <DonateNowButton size="sm" label={ui("Donate")} showArrow={false} className="whitespace-nowrap" />
-            )}
+            {/* Navbar Donate pill removed (owner, 2026-12-08). Donate stays in the ☰ menu and on pages. */}
 
             {/* The NGO status pill is only ever for a signed-in NGO account. */}
             {isNgo && !(ngoApplicationState === "APPROVED" && ngoApprovedPillExpired) && (

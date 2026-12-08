@@ -6,13 +6,14 @@ import { Sparkles } from "lucide-react";
 import { errorVariants, revealVariants } from "@/features/wizard-kit/wizardMotion";
 
 import { UiText, useUiText } from "@/components/UiText";
+import { Dropdown } from "@/components/ui/glide-select";
 /**
  * Label + control + hint/error, wired for accessibility.
  *
  * <p>The point of centralising this: `aria-invalid` and `aria-describedby` have
  * to reference real ids, and hand-rolling that per field is where it silently
  * stops being done. Children receive the ids through a render prop so the
- * control itself — a real `<input>`, `<select>` or `<textarea>` — carries them.
+ * control itself — a real `<input>`, `<Dropdown>` or `<textarea>` — carries them.
  */
 export function WizardField({
   label,
