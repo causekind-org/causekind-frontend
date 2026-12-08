@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Loader2, Search } from "lucide-react";
-import { waRegistrations, type WhatsAppRegistrationPage } from "@/lib/api";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { ChevronDown, ChevronUp, FileText, Images, Loader2, Search } from "lucide-react";
+import {
+  waRegistrationUploads, waRegistrations,
+  type WhatsAppRegistrationPage, type WhatsAppRegistrationRow, type WhatsAppUpload,
+} from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatIst } from "@/features/crm/CrmWhatsAppPanel";
 
 type Who = "ALL" | "DONOR" | "DONEE";
 
@@ -17,17 +19,92 @@ const TYPES: { label: string; value: Who }[] = [
 
 /** Status filters, in journey order. Must match WhatsAppRegistrationService on the backend. */
 const STATUSES: { value: string; label: string; type: "DONOR" | "DONEE" }[] = [
-  { value: "DETAILS_GIVEN", label: "Details given, no account", type: "DONOR" },
-  { value: "ACCOUNT_CREATED", label: "Account created", type: "DONOR" },
-  { value: "STARTED", label: "Started, form not filled", type: "DONEE" },
-  { value: "NEEDS_VIDEO", label: "Video pending", type: "DONEE" },
-  { value: "NEEDS_ID", label: "ID photo pending", type: "DONEE" },
-  { value: "NEEDS_ADDRESS", label: "Address proof pending", type: "DONEE" },
-  { value: "NEEDS_SELFIE", label: "Selfie pending", type: "DONEE" },
-  { value: "PROFILE_COMPLETE", label: "Profile complete", type: "DONEE" },
+  { value: "DETAILS_GIVEN", label: "Donor: details given, no account", type: "DONOR" },
+  { value: "ACCOUNT_CREATED", label: "Donor: account created", type: "DONOR" },
+  { value: "STARTED", label: "Donee: started, form not filled", type: "DONEE" },
+  { value: "NEEDS_VIDEO", label: "Donee: video pending", type: "DONEE" },
+  { value: "NEEDS_ID", label: "Donee: ID photo pending", type: "DONEE" },
+  { value: "NEEDS_ADDRESS", label: "Donee: address proof pending", type: "DONEE" },
+  { value: "NEEDS_SELFIE", label: "Donee: selfie pending", type: "DONEE" },
+  { value: "PROFILE_COMPLETE", label: "Donee: profile complete", type: "DONEE" },
 ];
 
 const DONE = new Set(["ACCOUNT_CREATED", "PROFILE_COMPLETE"]);
+const field = "h-9 rounded-md border bg-background px-2 text-sm";
+
+/** "8 Dec, 2:38 pm" in IST: short enough to stay on one line. */
+function shortIst(value: string | null) {
+  if (!value) return "—";
+  return new Date(value).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
+  });
+}
+
+function AiBadge({ u }: { u: WhatsAppUpload }) {
+  if (u.aiVerified === true) return <Badge className="bg-emerald-600">AI: OK{u.aiConfidence ? ` · ${u.aiConfidence}%` : ""}</Badge>;
+  if (u.aiVerified === false) return <Badge variant="destructive">AI: rejected</Badge>;
+  return <Badge variant="secondary">Team review</Badge>;
+}
+
+/** Every photo and video one person sent, grouped (documents, item photos, chat). */
+export function WhatsAppUploads({ phone, userId }: { phone: string | null; userId: number | null }) {
+  const [items, setItems] = useState<WhatsAppUpload[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    waRegistrationUploads(phone, userId)
+      .then((r) => { if (alive) setItems(r); })
+      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "Could not load the uploads."); });
+    return () => { alive = false; };
+  }, [phone, userId]);
+
+  if (error) return <p className="text-sm text-destructive">{error}</p>;
+  if (!items) return <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading uploads…</p>;
+  if (items.length === 0) return <p className="text-sm text-muted-foreground">No photos or videos from this person yet.</p>;
+
+  const groups = [...new Set(items.map((i) => i.group))];
+  return (
+    <div className="space-y-4">
+      {groups.map((g) => (
+        <div key={g}>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g}</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {items.filter((i) => i.group === g).map((u, idx) => (
+              <figure key={`${g}-${idx}`} className="overflow-hidden rounded-lg border bg-background">
+                <div className="flex h-40 items-center justify-center bg-muted/40">
+                  {!u.url ? (
+                    <span className="px-2 text-center text-xs text-muted-foreground">Hidden (flagged unsafe)</span>
+                  ) : u.kind === "video" ? (
+                    <video src={u.url} controls preload="metadata" className="h-full w-full object-contain" />
+                  ) : u.kind === "image" ? (
+                    <a href={u.url} target="_blank" rel="noopener noreferrer" className="h-full w-full">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link */}
+                      <img src={u.url} alt={u.label} className="h-full w-full object-cover" />
+                    </a>
+                  ) : (
+                    <a href={u.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm text-primary">
+                      <FileText className="size-4" /> Open file
+                    </a>
+                  )}
+                </div>
+                <figcaption className="space-y-1 p-2 text-xs">
+                  <div className="font-medium">{u.label}</div>
+                  <div className="text-muted-foreground">{shortIst(u.at)}</div>
+                  {g === "Donee documents" && <AiBadge u={u} />}
+                  {u.aiNote && g !== "Donee documents" && <div className="text-muted-foreground">{u.aiNote}</div>}
+                  {u.aiNote && g === "Donee documents" && u.aiVerified === false && (
+                    <div className="line-clamp-3 text-muted-foreground" title={u.aiNote}>{u.aiNote}</div>
+                  )}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** WhatsApp admin → Registrations: donors and donees who signed up on WhatsApp, filtered by type and step. */
 export function WhatsAppRegistrationsPanel() {
@@ -39,6 +116,7 @@ export function WhatsAppRegistrationsPanel() {
   const [data, setData] = useState<WhatsAppRegistrationPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -57,29 +135,26 @@ export function WhatsAppRegistrationsPanel() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        {TYPES.map((t) => (
-          <Button key={t.value} size="sm" variant={type === t.value ? "default" : "outline"}
-            onClick={() => { setType(t.value); setStatus("ALL"); setPage(0); }}>
-            {t.label}
-          </Button>
-        ))}
+        <div className="flex gap-1 rounded-lg border p-1">
+          {TYPES.map((t) => (
+            <Button key={t.value} size="sm" variant={type === t.value ? "default" : "ghost"}
+              onClick={() => { setType(t.value); setStatus("ALL"); setPage(0); }}>
+              {t.label}
+            </Button>
+          ))}
+        </div>
+        <select aria-label="Filter by step" className={`${field} min-w-64`} value={status}
+          onChange={(e) => { setStatus(e.target.value); setPage(0); }}>
+          <option value="ALL">Any step</option>
+          {statuses.map((s) => (
+            <option key={s.value} value={s.value}>{s.label} ({counts[s.value] ?? 0})</option>
+          ))}
+        </select>
         <form className="ml-auto flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); setQuery(q); setPage(0); }}>
           <input aria-label="Search registrations" value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder="Name, phone, email or city" className="w-56 rounded-md border bg-background px-2 py-1.5 text-sm" />
-          <Button size="sm" variant="outline" type="submit"><Search className="size-3.5" /></Button>
+            placeholder="Name, phone, email or city" className={`${field} w-60`} />
+          <Button size="sm" variant="outline" type="submit" className="h-9" aria-label="Search"><Search className="size-4" /></Button>
         </form>
-      </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        <Button size="sm" variant={status === "ALL" ? "secondary" : "ghost"} onClick={() => { setStatus("ALL"); setPage(0); }}>
-          Any step
-        </Button>
-        {statuses.map((s) => (
-          <Button key={s.value} size="sm" variant={status === s.value ? "secondary" : "ghost"}
-            onClick={() => { setStatus(s.value); setPage(0); }}>
-            {s.label}{counts[s.value] ? ` (${counts[s.value]})` : ""}
-          </Button>
-        ))}
       </div>
 
       {loading && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading…</p>}
@@ -88,36 +163,56 @@ export function WhatsAppRegistrationsPanel() {
 
       {!loading && !error && data && data.content.length > 0 && (
         <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[860px] table-fixed text-sm">
+            <colgroup>
+              <col className="w-[34%]" /><col className="w-[9%]" /><col className="w-[19%]" />
+              <col className="w-[12%]" /><col className="w-[12%]" /><col className="w-[14%]" />
+            </colgroup>
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
               <tr>
-                <th className="px-3 py-2">Person</th>
-                <th className="px-3 py-2">Type</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">In the chat now</th>
-                <th className="px-3 py-2">Registered</th>
-                <th className="px-3 py-2">Last active</th>
+                <th className="px-3 py-2 font-medium">Person</th>
+                <th className="px-3 py-2 font-medium">Type</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 font-medium">Registered</th>
+                <th className="px-3 py-2 font-medium">Last active</th>
+                <th className="px-3 py-2 font-medium" />
               </tr>
             </thead>
             <tbody>
-              {data.content.map((r, i) => (
-                <tr key={`${r.type}-${r.userId ?? r.phone}-${i}`} className="border-t align-top">
-                  <td className="px-3 py-2">
-                    <div className="font-medium">{r.name ?? "Not given yet"}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {[r.phone ? `+${r.phone}` : null, r.email, r.city].filter(Boolean).join(" · ")}
-                    </div>
-                    {r.userId && <div className="text-xs text-muted-foreground">Account #{r.userId}</div>}
-                  </td>
-                  <td className="px-3 py-2"><Badge variant="outline">{r.type === "DONOR" ? "Donor" : "Donee"}</Badge></td>
-                  <td className="px-3 py-2">
-                    <Badge variant={DONE.has(r.status) ? "default" : "secondary"}>{r.statusLabel}</Badge>
-                  </td>
-                  <td className="px-3 py-2 text-xs">{r.currentStep ?? "—"}</td>
-                  <td className="px-3 py-2 text-xs">{r.registeredAt ? `${formatIst(r.registeredAt)} IST` : "—"}</td>
-                  <td className="px-3 py-2 text-xs">{r.lastActiveAt ? `${formatIst(r.lastActiveAt)} IST` : "—"}</td>
-                </tr>
-              ))}
+              {data.content.map((r, i) => {
+                const key = `${r.type}-${r.userId ?? r.phone}-${i}`;
+                const isOpen = open === key;
+                return (
+                  <Fragment key={key}>
+                    <tr className={`cursor-pointer border-t align-top hover:bg-muted/30 ${isOpen ? "bg-muted/30" : ""}`}
+                      onClick={() => setOpen(isOpen ? null : key)} title="Click to see photos and documents">
+                      <td className="px-3 py-2.5">
+                        <div className="truncate font-medium">{r.name ?? "Not given yet"}</div>
+                        <div className="truncate text-xs text-muted-foreground">{r.phone ? `+${r.phone}` : "—"}{r.city ? ` · ${r.city}` : ""}</div>
+                        {r.email && <div className="truncate text-xs text-muted-foreground" title={r.email}>{r.email}</div>}
+                        {r.userId && <div className="text-xs text-muted-foreground">Account #{r.userId}</div>}
+                      </td>
+                      <td className="px-3 py-2.5"><Badge variant="outline">{r.type === "DONOR" ? "Donor" : "Donee"}</Badge></td>
+                      <td className="px-3 py-2.5">
+                        <Badge variant={DONE.has(r.status) ? "default" : "secondary"} className="whitespace-normal text-left">{r.statusLabel}</Badge>
+                        {r.currentStep && <div className="mt-1 text-xs text-muted-foreground">Now: {r.currentStep}</div>}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-xs">{shortIst(r.registeredAt)}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-xs">{shortIst(r.lastActiveAt)}</td>
+                      <td className="px-3 py-2.5 text-right">
+                        <Button size="sm" variant={isOpen ? "default" : "outline"} onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : key); }}>
+                          <Images className="size-3.5" /> Uploads {isOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                        </Button>
+                      </td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="border-t bg-muted/20">
+                        <td colSpan={6} className="px-3 py-3"><WhatsAppUploads phone={r.phone} userId={r.userId} /></td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>

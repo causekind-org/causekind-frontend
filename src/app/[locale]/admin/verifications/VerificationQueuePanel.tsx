@@ -455,7 +455,7 @@ export function VerificationQueuePanel() {
                     </Stat>
                     <Stat label="Category"><CategoryName id={r.category} /> · Qty {r.quantity}</Stat>
                     <Stat label="Listed">
-                      <span title={serverDate(r.createdAt).toLocaleString()}>
+                      <span title={serverDate(r.createdAt).toLocaleString("en-GB")}>
                         {serverDate(r.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </Stat>

@@ -207,7 +207,7 @@ export function OperationsPanel({ isDark }: { isDark: boolean }) {
                   <p className={`font-mono text-xs ${t.text}`}>{c.configValue ?? "(null)"}</p>
                 </div>
                 <p className={`text-xs ${t.muted}`}>
-                  {c.updatedBy} · {serverDate(c.updatedAt).toLocaleString()}
+                  {c.updatedBy} · {serverDate(c.updatedAt).toLocaleString("en-GB")}
                 </p>
                 {c.reason && <p className={`mt-0.5 text-xs ${t.text}`}>{c.reason}</p>}
               </li>

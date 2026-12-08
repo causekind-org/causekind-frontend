@@ -332,7 +332,7 @@ export function CommunicationsPanel({
                     </p>
                     <p className={`truncate text-xs ${t.muted}`}>
                       user {m.targetUserId} · {m.sentByEmail} ·{" "}
-                      {serverDate(m.sentAt).toLocaleString()}
+                      {serverDate(m.sentAt).toLocaleString("en-GB")}
                       {m.template ? ` · ${m.template}` : ""}
                     </p>
                     {/* The failure is the thing worth keeping. Shown, not hidden

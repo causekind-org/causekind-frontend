@@ -239,7 +239,7 @@ export function GovernancePanel({ isDark }: { isDark: boolean }) {
                   {r.targetUserId != null ? `user ${r.targetUserId}` : `guest donation ${r.targetDonationId}`}
                 </p>
                 <p className={`text-xs ${t.muted}`}>
-                  {serverDate(r.revealedAt).toLocaleString()}
+                  {serverDate(r.revealedAt).toLocaleString("en-GB")}
                   {r.caseId ? ` · case ${r.caseId}` : ""}
                 </p>
                 {/* The stated reason is the point of the record. Shown in full,

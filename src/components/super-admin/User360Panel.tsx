@@ -308,13 +308,13 @@ function RestrictionBody({ r, t, meta }: { r: SaRestriction; t: SaTheme; meta: S
           )}
         </p>
         <span className={`text-[11px] ${t.dim}`}>
-          {r.expiresAt ? `until ${serverDate(r.expiresAt).toLocaleString()}` : "no end date"}
+          {r.expiresAt ? `until ${serverDate(r.expiresAt).toLocaleString("en-GB")}` : "no end date"}
         </span>
       </div>
       <p className={`mt-0.5 text-xs ${t.text}`}>{r.reason}</p>
       {r.internalNote && <p className={`mt-1 text-[11px] italic ${t.muted}`}>Internal: {r.internalNote}</p>}
       <p className={`mt-1 text-[11px] ${t.dim}`}>
-        by {r.createdBy} · {serverDate(r.createdAt).toLocaleString()}
+        by {r.createdBy} · {serverDate(r.createdAt).toLocaleString("en-GB")}
       </p>
     </>
   );
@@ -454,7 +454,7 @@ function IdentityHeader({ profile, t, isDark = true }: { profile: SaUserProfile;
           <h2 className={`text-lg font-bold ${t.heading}`}>{profile.fullName}</h2>
           <p className={`text-xs ${t.muted}`}>
             #{profile.id} · {profile.role ?? "—"} · {profile.city ?? "no city"}
-            {profile.registeredAt && ` · joined ${serverDate(profile.registeredAt).toLocaleDateString()}`}
+            {profile.registeredAt && ` · joined ${serverDate(profile.registeredAt).toLocaleDateString("en-GB")}`}
           </p>
           <p className={`mt-1 text-xs ${t.text}`}>
             {profile.email ?? "no email"} · {profile.phone ?? "no phone"}
@@ -491,9 +491,9 @@ function IdentityHeader({ profile, t, isDark = true }: { profile: SaUserProfile;
           <p className="font-semibold">{s.suspensionReason ?? "No reason recorded"}</p>
           <p className={`mt-1 ${t.muted}`}>
             By {s.suspendedByEmail ?? "unknown"}
-            {s.suspendedAt && ` on ${serverDate(s.suspendedAt).toLocaleString()}`}
+            {s.suspendedAt && ` on ${serverDate(s.suspendedAt).toLocaleString("en-GB")}`}
             {s.suspendedUntil
-              ? ` · until ${new Date(s.suspendedUntil).toLocaleString()}`
+              ? ` · until ${new Date(s.suspendedUntil).toLocaleString("en-GB")}`
               : " · no end date"}
           </p>
         </div>
@@ -514,7 +514,7 @@ function IdentityTab({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
         <Field label="Phone" value={profile.phone} t={t} />
         <Field
           label="Registered"
-          value={profile.registeredAt ? serverDate(profile.registeredAt).toLocaleString() : null}
+          value={profile.registeredAt ? serverDate(profile.registeredAt).toLocaleString("en-GB") : null}
           t={t}
         />
       </section>
@@ -528,7 +528,7 @@ function IdentityTab({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
         <Field label="Failed logins" value={String(s.failedLoginAttempts)} t={t} />
         <Field
           label="Lockout until"
-          value={s.lockoutUntil ? new Date(s.lockoutUntil).toLocaleString() : "—"}
+          value={s.lockoutUntil ? new Date(s.lockoutUntil).toLocaleString("en-GB") : "—"}
           t={t}
         />
         <Field label="Token version" value={String(s.tokenVersion)} t={t} />
@@ -741,7 +741,7 @@ function TimelineDays({ events, q, t }: { events: SaTimelineEvent[]; q: string; 
   if (list.length === 0) return <p className={`py-8 text-center text-sm ${t.muted}`}>No events match.</p>;
   const days: [string, SaTimelineEvent[]][] = [];
   list.forEach((e) => {
-    const d = new Date(e.at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    const d = new Date(e.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
     const last = days[days.length - 1];
     if (last && last[0] === d) last[1].push(e); else days.push([d, [e]]);
   });
@@ -871,7 +871,7 @@ function RecordsTab({ userId, t, isDark, isNgo = false }: { userId: number; t: S
                   </td>
                   <td className={`px-3 py-2 text-xs ${t.muted}`}>{r.detail ?? "—"}</td>
                   <td className={`whitespace-nowrap px-3 py-2 text-xs tabular-nums ${t.muted}`}>
-                    {r.at ? new Date(r.at).toLocaleDateString() : "—"}
+                    {r.at ? new Date(r.at).toLocaleDateString("en-GB") : "—"}
                   </td>
                 </tr>
               ))}

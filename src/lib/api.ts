@@ -8746,6 +8746,7 @@ export type WhatsAppStockItem = {
 export type WhatsAppOpenRequest = {
   id: number; title: string; category: string | null; quantity: number; remaining: number; urgency: string | null;
   city: string | null; doneeName: string | null; status: string; verified: boolean; createdAt: string | null;
+  doneeUserId: number | null; doneePhone: string | null; reason: string | null;
 };
 export type WhatsAppMatchType = "INVENTORY" | "DIRECT";
 export type WhatsAppMatch = {
@@ -8760,6 +8761,10 @@ export type WhatsAppMatch = {
 const WA_MATCH = `${WA}/matching`;
 export const waMatchStock = (type: WhatsAppMatchType) => request<WhatsAppStockItem[]>(`${WA_MATCH}/stock?type=${type}`);
 export const waMatchRequests = () => request<WhatsAppOpenRequest[]>(`${WA_MATCH}/requests`);
+export const waApproveRequest = (id: number) =>
+  request<void>(`${WA_MATCH}/requests/${id}/approve`, { method: "POST" });
+export const waRejectRequest = (id: number, reason: string) =>
+  request<void>(`${WA_MATCH}/requests/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) });
 export const waMatches = () => request<WhatsAppMatch[]>(`${WA_MATCH}/matches`);
 export const waAssignMatch = (body: { itemDonationId: number; requestId: number; quantity: number }) =>
   request<WhatsAppMatch>(`${WA_MATCH}/matches`, { method: "POST", body: JSON.stringify(body) });
@@ -8951,6 +8956,17 @@ export function waRegistrations(type: "ALL" | "DONOR" | "DONEE", status: string,
   const p = new URLSearchParams({ type, status, page: String(page) });
   if (q.trim()) p.set("q", q.trim());
   return request<WhatsAppRegistrationPage>(`/api/v1/admin/whatsapp/registrations?${p.toString()}`);
+}
+
+export type WhatsAppUpload = {
+  group: string; label: string; kind: "image" | "video" | "file"; url: string | null; at: string | null;
+  aiVerified: boolean | null; aiConfidence: number | null; aiNote: string | null;
+};
+export function waRegistrationUploads(phone: string | null, userId: number | null) {
+  const p = new URLSearchParams();
+  if (phone) p.set("phone", phone);
+  if (userId != null) p.set("userId", String(userId));
+  return request<WhatsAppUpload[]>(`/api/v1/admin/whatsapp/registrations/uploads?${p.toString()}`);
 }
 
 export function waSupportReport(status: "OPEN" | "CLOSED" | "ALL", page: number) {

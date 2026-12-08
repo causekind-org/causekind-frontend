@@ -1,14 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
-  waAssignMatch, waCancelMatch, waDropoffMatch, waMatchRequests, waMatches, waMatchStock, waShipMatch,
+  waApproveRequest, waRejectRequest, waAssignMatch, waCancelMatch, waDropoffMatch, waMatchRequests, waMatches, waMatchStock, waShipMatch,
   type WhatsAppMatch, type WhatsAppMatchType, type WhatsAppOpenRequest, type WhatsAppStockItem,
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type StatusTone } from "@/components/staff/primitives";
 import { WhatsAppSelect, WhatsAppTable, waWhen } from "./WhatsAppAdminBits";
+import { WhatsAppUploads } from "./WhatsAppRegistrationsPanel";
+
+/** Account phones may be stored as 10 digits; WhatsApp chats use 91XXXXXXXXXX. */
+function waPhone(p: string | null) {
+  if (!p) return null;
+  const d = p.replace(/\D/g, "");
+  return d.length === 10 ? `91${d}` : d;
+}
 
 const STATUS: Record<string, [string, StatusTone]> = {
   DONOR_PENDING: ["Waiting for donor: still has it?", "waiting"],
@@ -61,6 +69,8 @@ export function WhatsAppMatchingPanel() {
   const [courier, setCourier] = useState("");
   const [tracking, setTracking] = useState("");
   const [when, setWhen] = useState("");
+  const [checking, setChecking] = useState<number | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   const load = useCallback(() => {
     Promise.all([waMatchStock(type), waMatchRequests(), waMatches()])
@@ -137,7 +147,7 @@ export function WhatsAppMatchingPanel() {
         </span>
       </div>
 
-      <section className="grid gap-6 lg:grid-cols-2">
+      <section className="grid gap-6">
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">1. {type === "INVENTORY" ? "Item in CauseKind inventory" : "Donor offer (direct)"}</h2>
           <p className="text-sm text-[color:var(--st-text-2)]">
@@ -157,19 +167,53 @@ export function WhatsAppMatchingPanel() {
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">2. Donee request</h2>
           <p className="text-sm text-[color:var(--st-text-2)]">Requests sent on WhatsApp, longest waiting first.</p>
-          <WhatsAppTable head={["Request", "Needs", "Urgency", "Donee", "Waiting since"]} empty={requests.length === 0}>
+          <WhatsAppTable head={["Request", "Needs", "Urgency", "Donee", "Waiting since", "Check"]} empty={requests.length === 0}>
             {requests.map((r) => (
-              <tr key={r.id} className={`${pick} ${r.id === requestId ? picked : ""}`} onClick={() => setRequestId(r.id)}>
-                <td className="px-3 py-2.5">
-                  <span className="font-medium">#{r.id} {r.title}</span>
-                  <p className="text-[12px] text-slate-500">{r.category ?? ""}</p>
-                  {!r.verified && <StatusBadge label="Not verified yet" tone="waiting" />}
-                </td>
-                <td className="px-3 py-2.5">{r.remaining} of {r.quantity}</td>
-                <td className="px-3 py-2.5">{r.urgency ?? "—"}</td>
-                <td className="px-3 py-2.5 text-[13px]">{r.doneeName ?? "—"}{r.city && r.city !== "-" ? `, ${r.city}` : ""}</td>
-                <td className="px-3 py-2.5">{waWhen(r.createdAt)}</td>
-              </tr>
+              <Fragment key={r.id}>
+                <tr className={`${pick} ${r.id === requestId ? picked : ""}`} onClick={() => setRequestId(r.id)}>
+                  <td className="px-3 py-2.5">
+                    <span className="font-medium">#{r.id} {r.title}</span>
+                    <p className="text-[12px] text-slate-500">{r.category ?? ""}</p>
+                  </td>
+                  <td className="px-3 py-2.5 whitespace-nowrap">{r.remaining} of {r.quantity}</td>
+                  <td className="px-3 py-2.5">{r.urgency ?? "—"}</td>
+                  <td className="px-3 py-2.5 text-[13px]">{r.doneeName ?? "—"}{r.city && r.city !== "-" ? `, ${r.city}` : ""}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap">{waWhen(r.createdAt)}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap">
+                    {r.verified ? <StatusBadge label="Verified" tone="success" /> : (
+                      <Button size="sm" variant={checking === r.id ? "default" : "outline"}
+                        onClick={(e) => { e.stopPropagation(); setRejectReason(""); setChecking(checking === r.id ? null : r.id); }}>
+                        {checking === r.id ? "Close" : "Check & verify"}
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+                {checking === r.id && (
+                  <tr className="border-t bg-slate-50">
+                    <td colSpan={6} className="space-y-4 px-4 py-4">
+                      <div className="text-sm">
+                        <p className="font-semibold">Check {r.doneeName ?? "the donee"} before approving</p>
+                        <p className="text-[13px] text-slate-600">Look at the intro video, ID, address proof and selfie. Approve only if they match the person and the need is real.</p>
+                        {r.reason && <p className="mt-2 text-[13px]"><b>Why they need it:</b> {r.reason}</p>}
+                      </div>
+                      <WhatsAppUploads phone={waPhone(r.doneePhone)} userId={r.doneeUserId} />
+                      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                        <Button disabled={busy} onClick={() => run(() => waApproveRequest(r.id),
+                          "Request approved. You can assign an item now.", "Could not approve.").then(() => setChecking(null))}>
+                          Approve donee &amp; request
+                        </Button>
+                        <input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)}
+                          placeholder="Reason for rejecting (sent to the donee)" className="h-9 min-w-[260px] flex-1 rounded-md border px-2 text-sm" />
+                        <Button variant="destructive" disabled={busy || !rejectReason.trim()}
+                          onClick={() => run(() => waRejectRequest(r.id, rejectReason.trim()),
+                            "Request rejected. The donee was told on WhatsApp.", "Could not reject.").then(() => setChecking(null))}>
+                          Reject
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </WhatsAppTable>
         </div>
@@ -184,7 +228,7 @@ export function WhatsAppMatchingPanel() {
           <p className="mt-1 text-[12px] text-slate-500">
             {type === "DIRECT" ? "The donor is asked first. Each side has 48 hours to reply." : "The donee is asked about the courier charges."}
           </p>
-          {req && !req.verified && <p className="mt-1 text-[12px] text-amber-700">This donee is not verified yet. Check their documents first.</p>}
+          {req && !req.verified && <p className="mt-1 text-[12px] text-amber-700">This donee is not verified yet. Use Check &amp; verify on the request first.</p>}
         </div>
         <label className="text-sm">
           Quantity

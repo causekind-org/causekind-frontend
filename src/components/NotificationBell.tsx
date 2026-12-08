@@ -20,7 +20,7 @@ function timeAgo(ts: number): string {
   if (h < 24) return `${h}h ago`;
   const d = Math.floor(h / 24);
   if (d < 7) return `${d}d ago`;
-  return new Date(ts).toLocaleDateString();
+  return new Date(ts).toLocaleDateString("en-GB");
 }
 
 function NotifWrapper({ link, className, children }: { link?: string | null; className: string; children: React.ReactNode }) {

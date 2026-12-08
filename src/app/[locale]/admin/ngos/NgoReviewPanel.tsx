@@ -374,7 +374,7 @@ export function NgoReviewPanel({
                 "Representative": detail.application.representativeName, "Designation": detail.application.designation,
                 "Organization phone": detail.application.organizationPhone || detail.application.mobileNumber,
                 "Phone": detail.application.mobileNumber, "Official email (account)": detail.application.officialEmail,
-                "Account email verified": detail.application.verifiedAt ? serverDate(detail.application.verifiedAt).toLocaleString() : "Pending",
+                "Account email verified": detail.application.verifiedAt ? serverDate(detail.application.verifiedAt).toLocaleString("en-GB") : "Pending",
               }).map(([name, value]) => <div key={name}><dt className="text-stone-500 ck-user-text">{name}</dt><dd className="mt-0.5 break-words">{value || "Not provided"}</dd></div>)}
             </dl>
             <section aria-label="About us" className="mt-3 text-xs">
@@ -520,7 +520,7 @@ export function NgoReviewPanel({
                 disabled={busy || !decision || (decision === "NEEDS_INFORMATION" && !correctionsReady)}>{busy ? "Saving decision…" : "Save decision"}</button>
             </form>}
             {detail.decisions.length > 0 && <div className="mt-4"><h3 className="font-bold">Decision history</h3><ul className="mt-2 space-y-3 text-xs">
-              {detail.decisions.map(entry => <li key={entry.id}><p>{label(entry.fromStatus)} → {label(entry.toStatus)} · {entry.changedByEmail}</p><p className="whitespace-pre-wrap ck-user-text">{entry.note}</p><p className="text-xs text-stone-500">{serverDate(entry.changedAt).toLocaleString()}</p></li>)}
+              {detail.decisions.map(entry => <li key={entry.id}><p>{label(entry.fromStatus)} → {label(entry.toStatus)} · {entry.changedByEmail}</p><p className="whitespace-pre-wrap ck-user-text">{entry.note}</p><p className="text-xs text-stone-500">{serverDate(entry.changedAt).toLocaleString("en-GB")}</p></li>)}
             </ul></div>}
             {detail.submissions.length > 1 && <div className="mt-4"><h3 className="font-bold">Submission history</h3><ul className="mt-2 space-y-2 text-xs">
               {detail.submissions.map(app => <li key={app.applicationId}><button className="break-all text-left underline" disabled={busy} onClick={() => void open(app.applicationId)}>{app.applicationId} · {label(app.status)}</button></li>)}

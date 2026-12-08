@@ -230,7 +230,7 @@ export function UserDirectoryPanel({
                     </span>
                   </td>
                   <td className={`whitespace-nowrap px-3 py-2 text-xs tabular-nums ${t.muted}`}>
-                    {u.registeredAt ? serverDate(u.registeredAt).toLocaleDateString() : "—"}
+                    {u.registeredAt ? serverDate(u.registeredAt).toLocaleDateString("en-GB") : "—"}
                   </td>
                 </tr>
               ))}

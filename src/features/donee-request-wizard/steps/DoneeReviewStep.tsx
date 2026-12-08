@@ -60,7 +60,7 @@ export function DoneeReviewStep({
       {isEmergency && (
         <ReviewSection title={ui("Emergency Details")} onEdit={() => onEdit("need-details")}>
           <ReviewRow label={ui("Nature of emergency")} value={emergencyNature || "Not specified"} />
-          {incidentDate && <ReviewRow label={ui("Incident date")} value={new Date(incidentDate).toLocaleDateString()} />}
+          {incidentDate && <ReviewRow label={ui("Incident date")} value={new Date(incidentDate).toLocaleDateString("en-GB")} />}
         </ReviewSection>
       )}
 

@@ -1404,7 +1404,7 @@ function AiLogCard({ assessment: a, expanded, onToggle }: {
             <p className="text-xs text-red-700"><span className="font-semibold">Safety: </span>{a.safetyWarnings}</p>
           )}
 
-          <p className="text-3xs text-stone-400 pt-1">Assessed {serverDate(a.createdAt).toLocaleString()}</p>
+          <p className="text-3xs text-stone-400 pt-1">Assessed {serverDate(a.createdAt).toLocaleString("en-GB")}</p>
         </div>
       )}
     </div>

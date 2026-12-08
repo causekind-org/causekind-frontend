@@ -408,7 +408,7 @@ export function NgoDriveOffersPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reviewId]);
 
-  const when = (v?: string | null) => (v ? new Date(v).toLocaleString() : null);
+  const when = (v?: string | null) => (v ? new Date(v).toLocaleString("en-GB") : null);
   const empty = OFFER_FILTERS.find(f => f.value === status)?.empty;
   const shownOffers = offers.filter(o => matchesQuery(query, o.donorName, o.ngoName, o.driveTitle, o.id));
   const reviewing = reviewId ? offers.filter(o => String(o.id) === reviewId) : [];
@@ -428,14 +428,14 @@ export function NgoDriveOffersPanel() {
           columns={[
             { header: "Donor → drive", cell: o => <TwoLine main={`${o.donorName || "Donor"} → ${o.driveTitle}`} sub={o.ngoName} /> },
             { header: "Offering", cell: o => `${o.quantity ?? "?"} ${label(o.driveUnit)} of ${o.driveItemName ?? "items"}` },
-            { header: "Submitted", cell: o => (o.submittedAt ? serverDate(o.submittedAt).toLocaleString() : "—") },
+            { header: "Submitted", cell: o => (o.submittedAt ? serverDate(o.submittedAt).toLocaleString("en-GB") : "—") },
             { header: "State", cell: o => <span className="capitalize">{label(o.status)}</span> },
           ]} />
       )}
       {reviewing.map(o => (
         <article key={o.id} className={card}>
           <h2 className="text-lg font-bold">{o.donorName || "Donor"} → {o.driveTitle}</h2>
-          <p className="mt-1 text-xs text-stone-500 ck-user-text">{o.ngoName} · <span className="capitalize">{label(o.status)}</span>{o.submittedAt ? ` · submitted ${serverDate(o.submittedAt).toLocaleString()}` : ""}</p>
+          <p className="mt-1 text-xs text-stone-500 ck-user-text">{o.ngoName} · <span className="capitalize">{label(o.status)}</span>{o.submittedAt ? ` · submitted ${serverDate(o.submittedAt).toLocaleString("en-GB")}` : ""}</p>
           <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
             {([
               ["Offering", `${o.quantity ?? "?"} ${label(o.driveUnit)} of ${o.driveItemName ?? "items"}`],
