@@ -9,7 +9,7 @@ import {
 } from "@/lib/api";
 import { saTheme, type SaTheme } from "@/components/super-admin/saTheme";
 import { NgoProgressBadge } from "@/components/ngo/NgoRegistrationsPanel";
-import { when } from "@/components/ngo/NgoDirectoryPanel";
+import { DriveDraftBadge, when } from "@/components/ngo/NgoDirectoryPanel";
 import { correctionFieldLabel } from "@/features/ngo-registration/ngoRegistrationModel";
 
 /**
@@ -71,14 +71,15 @@ export function NgoDetailPage({
   // Review detail (documents, photos, representatives, history) — loaded once, when first needed.
   const needsReview = tab === "documents" || tab === "photos" || tab === "representatives" || tab === "application";
   const appId = data?.latestApplicationId ?? null;
+  // Not cancelled on re-render: setting "loading" re-runs this effect, and a cleanup that
+  // dropped the response left the tab spinning forever. A stale answer for another
+  // application is ignored by comparing ids instead.
   useEffect(() => {
     if (!needsReview || !appId || review || reviewState !== "idle") return;
-    let live = true;
     setReviewState("loading");
     adminGetNgoApplication(appId)
-      .then((r) => { if (live) { setReview(r); setReviewState("idle"); } })
-      .catch(() => { if (live) setReviewState("failed"); });
-    return () => { live = false; };
+      .then((r) => { if (r.application?.applicationId === appId) { setReview(r); setReviewState("idle"); } })
+      .catch(() => setReviewState("failed"));
   }, [needsReview, appId, review, reviewState]);
 
   function openFile(file: NgoReviewFile) {
@@ -150,7 +151,7 @@ export function NgoDetailPage({
     { key: "photos", label: "Photos" },
     { key: "representatives", label: "Representatives" },
     { key: "application", label: "Application", count: data.submissions.length },
-    { key: "drives", label: "Drives", count: data.drives.length },
+    { key: "drives", label: data.driveDraft ? "Drives (+ draft)" : "Drives", count: data.drives.length },
     { key: "offers", label: "Drive offers", count: data.driveOffers.length },
     { key: "activity", label: "Past activity", count: data.activities.length },
     { key: "changes", label: "Profile changes", count: data.profileChanges.length },
@@ -220,8 +221,17 @@ export function NgoDetailPage({
       {review && tab === "application" && (
         <Application data={data} review={review} t={t} superAdmin={superAdmin} onStatus={setApplicationStatus} />
       )}
-      {tab === "drives" && <MiniTable t={t} rows={data.drives} empty="No drives yet." cols={[
-        ["title", "Drive"], ["status", "Status", nice], ["quantityNeeded", "Needed"], ["quantityPledged", "Pledged"],
+      {tab === "drives" && data.driveDraft && (
+        <div className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 text-xs ${t.card}`}>
+          <DriveDraftBadge draft={data.driveDraft} isDark={isDark} />
+          <div className={t.text}>
+            <div className="font-semibold">Creating a drive{data.driveDraft.title ? `: ${data.driveDraft.title}` : ""}</div>
+            <div className={t.dim}>{data.driveDraft.progress} · last saved {when(data.driveDraft.updatedAt)}</div>
+          </div>
+        </div>
+      )}
+      {tab === "drives" && <MiniTable t={t} rows={data.drives.map((d) => ({ ...d, lifecycle: driveLifecycle(d) }))} empty="No drives yet." cols={[
+        ["title", "Drive"], ["lifecycle", "Progress"], ["quantityNeeded", "Needed"], ["quantityPledged", "Pledged"],
         ["quantityReceived", "Received"], ["city", "City"], ["createdAt", "Created", when]]} />}
       {tab === "offers" && <MiniTable t={t} rows={data.driveOffers} empty="No offers on this NGO's drives." cols={[
         ["driveTitle", "Drive"], ["donorName", "Donor"], ["status", "Status", nice], ["submittedAt", "Submitted", when]]} />}
@@ -475,6 +485,22 @@ function Application({ data, review, t, superAdmin, onStatus }: {
       )}
     </div>
   );
+}
+
+const LIFECYCLE: [string, string][] = [
+  ["submittedAt", "Submitted"], ["liveAt", "Live"], ["collectionCompletedAt", "Collection complete"],
+  ["proofSubmittedAt", "Proof submitted"], ["fulfilledAt", "Fulfilled"],
+];
+
+/** "Live · 2/5" from the drive's timestamps; cancelled / rejected / changes requested are named as such. */
+function driveLifecycle(d: Row): string {
+  const st = String(d.status ?? "");
+  if (["CANCELLED", "REJECTED", "CHANGES_REQUESTED"].includes(st)) return nice(st);
+  let reached = 0;
+  LIFECYCLE.forEach(([k], i) => { if (d[k]) reached = i + 1; });
+  if (st === "CLOSED" || d.closedAt) return `Closed · ${Math.max(reached, 1)}/5`;
+  if (st === "PENDING_REVIEW") return "Awaiting review · 1/5";
+  return reached ? `${LIFECYCLE[reached - 1][1]} · ${reached}/5` : nice(st || "Draft");
 }
 
 function MiniTable({ t, rows, cols, empty }: { t: SaTheme; rows: Row[]; empty: string; cols: [string, string, ((v: unknown) => string)?][] }) {
