@@ -24,8 +24,10 @@ export type Draft = {
   gapMin: string; gapMax: string; windowStart: string; windowEnd: string;
   /** Phase 3a: sender Mail ID (null = default) and tracking (false = personal mode). */
   identityId: number | null; tracking: boolean;
+  /** More Mail IDs that send in turn with the main one (identityId). */
+  extraIdentityIds: number[];
 };
-export const EMPTY: Draft = { id: null, name: "", subject: "", preheader: "", html: "<p>Hello {{first_name}},</p><p></p>", text: "", segments: [], dailyLimit: "", gapMin: "", gapMax: "", windowStart: "", windowEnd: "", identityId: null, tracking: true };
+export const EMPTY: Draft = { id: null, name: "", subject: "", preheader: "", html: "<p>Hello {{first_name}},</p><p></p>", text: "", segments: [], dailyLimit: "", gapMin: "", gapMax: "", windowStart: "", windowEnd: "", identityId: null, extraIdentityIds: [], tracking: true };
 export const audienceKey = (id: number) => `AUDIENCE:${id}`;
 
 export const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
@@ -41,3 +43,6 @@ export function audienceColumns(audiences: McAudience[], chosen: string[]): stri
   }
   return [...out];
 }
+
+/** Most Mail IDs one campaign can send from in turn. */
+export const MAX_SENDERS = 5;
