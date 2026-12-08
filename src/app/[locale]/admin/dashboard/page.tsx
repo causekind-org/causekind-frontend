@@ -1,5 +1,6 @@
 "use client";
 
+import { NgoDirectoryPanel } from "@/components/ngo/NgoDirectoryPanel";
 import { serverDate } from "@/lib/serverTime";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -57,7 +58,7 @@ import {
 import { DashboardSkeleton } from "@/components/skeletons";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
-type TabKey = "campaigns" | "requests" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas";
+type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas";
 
 /** Which AdminCapability (see backend AdminCapability enum) gates each tab —
  * used to hide tabs an admin has had revoked rather than just 403ing on click. */
@@ -66,6 +67,8 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   requests: "REQUEST_REVIEW",
   // Same capability the backend checks on /api/v1/admin/ngo-applications.
   "ngo-applications": "REQUEST_REVIEW",
+  // NGO sign-up progress; same capability the backend checks on /api/v1/admin/ngo-registrations.
+  "ngo-registrations": "REQUEST_REVIEW",
   // Same capabilities AdminCapabilityFilter maps for /admin/ngo-drives and /admin/ngo-drive-offers.
   "ngo-drives": "REQUEST_REVIEW",
   "drive-offers": "OFFER_REVIEW",
@@ -91,13 +94,14 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
 };
 /** ?tab= values that open an NGO tab (tab keys plus the longer names used in links). */
 const NGO_TAB_LINKS: Record<string, TabKey> = {
+  "ngo-registrations": "ngo-registrations", "registrations": "ngo-registrations",
   "ngo-drives": "ngo-drives",
   "drive-offers": "drive-offers", "ngo-drive-offers": "drive-offers",
   "drive-proofs": "drive-proofs", "ngo-proofs": "drive-proofs",
   "ngo-activities": "ngo-activities", "past-activity": "ngo-activities",
   "ngo-profile-changes": "ngo-profile-changes", "profile-changes": "ngo-profile-changes",
 };
-const NGO_TAB_KEYS: TabKey[] = ["ngo-applications", "ngo-drives", "drive-offers", "drive-proofs", "ngo-activities", "ngo-profile-changes"];
+const NGO_TAB_KEYS: TabKey[] = ["ngo-registrations", "ngo-applications", "ngo-drives", "drive-offers", "drive-proofs", "ngo-activities", "ngo-profile-changes"];
 
 type RejectType = "campaign" | "listing" | "match";
 type DetailSelection =
@@ -654,6 +658,7 @@ export default function AdminDashboardPage() {
 
   // Everything NGO-related lives in its own group; capabilities still apply per tab.
   const NGO_TABS = [
+    { key: "ngo-registrations" as TabKey, label: "Registrations", count: 0, icon: Building2, color: "#3b82c4" },
     { key: "ngo-applications" as TabKey, label: "NGO Applications", count: ngoAwaiting, icon: Building2, color: "#34a578" },
     { key: "ngo-drives" as TabKey, label: "NGO Drives", count: drivesPending, icon: ClipboardList, color: "#2f8f6a" },
     { key: "drive-offers" as TabKey, label: "Drive Offers", count: driveOffersPending, icon: Gift, color: "#e05f9b" },
@@ -682,6 +687,7 @@ export default function AdminDashboardPage() {
     : tab === "drive-proofs" ? "Distribution Proofs"
     : tab === "ngo-activities" ? "Past activity"
     : tab === "ngo-profile-changes" ? "Profile changes"
+    : tab === "ngo-registrations" ? "NGO Registrations"
     : tab === "match-history" ? "Match History"
     : tab === "handover-photos" ? "Handover Photo Log"
     : tab === "ai-logs" ? "AI Screening Logs"
@@ -706,6 +712,8 @@ export default function AdminDashboardPage() {
     ? "Donor offers to NGO drives and their handovers, from offer to completion"
     : tab === "ngo-profile-changes"
     ? "Changes NGOs request to their verified profile details, for review"
+    : tab === "ngo-registrations"
+    ? "Every NGO: sign-up progress, documents and drives — click one to open its page"
     : tab === "ngo-activities"
     ? "Past work NGOs share for their public page, with photos and consent checks"
     : tab === "drive-proofs"
@@ -829,6 +837,7 @@ export default function AdminDashboardPage() {
           {tab === "ngo-applications" && <NgoReviewPanel initialApplicationId={ngoDeepLink} onDecision={loadNgoCount} />}
           {tab === "ngo-activities" && <NgoActivityModerationPanel onChange={loadDriveCounts} onCount={setActivitiesPending} />}
           {tab === "ngo-profile-changes" && <NgoProfileChangesPanel onChange={loadDriveCounts} />}
+          {tab === "ngo-registrations" && <NgoDirectoryPanel scope="admin" isDark />}
 
           {/* ── NGO DRIVE QUEUES ── */}
           {tab === "ngo-drives" && <NgoDriveReviewPanel onChange={loadDriveCounts} />}

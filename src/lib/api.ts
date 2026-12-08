@@ -4174,7 +4174,8 @@ export function adminGetDonationStats() {
 // ── Super Admin — full DB control ───────────────────────────────────────────────
 
 export type SuperAdminEntity =
-  | "users" | "campaigns" | "donations" | "item-requests" | "item-listings" | "matches";
+  | "users" | "campaigns" | "donations" | "item-requests" | "item-listings" | "matches"
+  | "ngo-applications" | "ngo-profiles" | "ngo-drives" | "ngo-drive-offers" | "ngo-activities" | "ngo-profile-changes";
 
 export type SuperAdminRow = Record<string, unknown>;
 
@@ -4619,7 +4620,8 @@ export type SaUserProfile = {
   panPhotoOnFile?: boolean;
 };
 
-export type SaRecordType = "REQUEST" | "LISTING" | "OFFER" | "OFFER_RECEIVED" | "MATCH";
+export type SaRecordType = "REQUEST" | "LISTING" | "OFFER" | "OFFER_RECEIVED" | "MATCH"
+  | "NGO_DRIVE" | "NGO_ACTIVITY" | "NGO_PROFILE_CHANGE" | "NGO_DRIVE_OFFER";
 
 export type SaRecordSummary = {
   type: string;
@@ -4676,6 +4678,29 @@ export function superAdminDirectory(filters: SaDirectoryFilters = {}, page = 0, 
 
 export function superAdminUserProfile(id: number) {
   return request<SaUserProfile>(`/api/v1/super-admin/users/${id}/profile`);
+}
+
+/** One file a user has anywhere on the site (12-08). `url` is ready to open. */
+export type SaUserFile = {
+  group: string;
+  label: string;
+  kind: "image" | "video" | "pdf" | "file";
+  url: string;
+  thumbUrl: string | null;
+  at: string | null;
+  source: string | null;
+  sourceType: string | null;
+  sourceId: number | null;
+};
+
+export type SaDetailSection = { title: string; fields: { label: string; value: string }[] };
+
+export function superAdminUserFiles(id: number) {
+  return request<SaUserFile[]>(`/api/v1/super-admin/users/${id}/files`);
+}
+
+export function superAdminUserDetails(id: number) {
+  return request<SaDetailSection[]>(`/api/v1/super-admin/users/${id}/details`);
 }
 
 export function superAdminUserRecords(id: number, type: SaRecordType, page = 0, size = 25) {
@@ -8074,6 +8099,8 @@ export interface McCampaign {
   /** More Mail IDs that send in turn with the main one, comma-separated ids ("2,3"); null = just the main one. */
   extraIdentityIds?: string | null;
   tracking?: boolean | null;
+  /** true = sent as plain text only (no HTML part, no logo). */
+  plainText?: boolean | null;
   copiedFromId?: number | null;
 }
 
@@ -8105,6 +8132,8 @@ export interface McCampaignInput {
   extraIdentityIds?: number[];
   /** false = personal mode: no open/click tracking. */
   tracking?: boolean;
+  /** true = send as plain text only, so it reads like a personal mail. */
+  plainText?: boolean;
 }
 
 export interface McAudience {
@@ -8614,4 +8643,102 @@ export function superAdminAddSignupBlock(body: { pattern: string; reason?: strin
 
 export function superAdminRemoveSignupBlock(id: number) {
   return request<void>(`/api/v1/super-admin/signup-blocks/${id}`, { method: "DELETE" });
+}
+
+
+// ── NGO registration progress (admin + super admin) ──────────────────────────
+
+/** Where an NGO account is: signed up, on a wizard step, or its application status. */
+export type NgoRegistrationStage =
+  | "REGISTERED" | "IN_WIZARD" | "PENDING_VERIFICATION" | "UNDER_REVIEW"
+  | "NEEDS_INFORMATION" | "APPROVED" | "REJECTED";
+
+export type NgoRegistrationRow = {
+  id: number;
+  userId: number;
+  organizationName: string | null;
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+  city: string | null;
+  active: boolean | null;
+  stage: NgoRegistrationStage;
+  /** Ready-to-show text, e.g. "Step 3/6 – Representative" or "Under review". */
+  progress: string;
+  /** Wizard step 1–6 while in the wizard (or fixing a NEEDS_INFORMATION application). */
+  step: number | null;
+  stepKey: string | null;
+  applicationId: string | null;
+  applicationRowId: number | null;
+  signedUpAt: string | null;
+  submittedAt: string | null;
+  lastActivityAt: string | null;
+};
+
+export type NgoRegistrationList = {
+  rows: NgoRegistrationRow[];
+  counts: Record<NgoRegistrationStage, number>;
+  steps: Record<string, string>;
+};
+
+/** `scope` picks the console: "admin" (/api/v1/admin) or "super-admin". Same data. */
+export function getNgoRegistrations(scope: "admin" | "super-admin", stage?: string, q?: string) {
+  const qs = new URLSearchParams();
+  if (stage) qs.set("stage", stage);
+  if (q) qs.set("q", q);
+  const tail = qs.toString() ? `?${qs}` : "";
+  return request<NgoRegistrationList>(`/api/v1/${scope}/ngo-registrations${tail}`);
+}
+
+export function getNgoRegistration(scope: "admin" | "super-admin", userId: number) {
+  return request<NgoRegistrationRow>(`/api/v1/${scope}/ngo-registrations/${userId}`);
+}
+
+// ── All NGOs (admin + super admin) ──────────────────────────────────────────
+
+export type NgoDirectoryRow = NgoRegistrationRow & {
+  legalStructure: string | null;
+  /** Required wizard documents uploaded / required on the latest application (null before a submission). */
+  documentsUploaded: number | null;
+  documentsRequired: number | null;
+  documentsMissing: string[];
+  drivesLive: number;
+  drivesTotal: number;
+  driveTitles: string[];
+  pendingActivities: number;
+  pendingProfileChanges: number;
+  pendingDrives: number;
+  pendingTotal: number;
+  driveDraft: NgoDriveDraftProgress | null;
+};
+
+/** The drive the NGO is creating right now (wizard step of 4, from the saved draft). */
+export type NgoDriveDraftProgress = {
+  step: number | null; steps: number; stepKey: string | null;
+  progress: string; title: string | null; updatedAt: string | null;
+};
+
+type Row = Record<string, unknown>;
+export type NgoDetail = {
+  progress: NgoRegistrationRow;
+  account: Row | null;
+  profile: Row | null;
+  draft: Row | null;
+  submissions: Row[];
+  latestApplicationId: string | null;
+  documents: { uploaded: number | null; required: number | null; missing: string[] };
+  timeline: { label: string; at: string; applicationId: string | null }[];
+  drives: Row[];
+  driveOffers: Row[];
+  activities: Row[];
+  profileChanges: Row[];
+  driveDraft: NgoDriveDraftProgress | null;
+};
+
+export function getNgoDirectory(scope: "admin" | "super-admin") {
+  return request<NgoDirectoryRow[]>(`/api/v1/${scope}/ngo-registrations/directory`);
+}
+
+export function getNgoDetail(scope: "admin" | "super-admin", userId: number) {
+  return request<NgoDetail>(`/api/v1/${scope}/ngo-registrations/${userId}/detail`);
 }

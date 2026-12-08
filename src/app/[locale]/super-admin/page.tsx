@@ -38,8 +38,10 @@ import {
   Handshake, Terminal, LogOut, ShieldAlert, Loader2, Database, TrendingUp,
   AlertTriangle, KeyRound, History, Scale, ChevronRight,
   UserSearch, LifeBuoy, Send, SlidersHorizontal, Activity, Lock, Mail,
-  ArrowLeft as BackArrow,
+  ArrowLeft as BackArrow, Building2,
 } from "lucide-react";
+import { NgoDirectoryPanel } from "@/components/ngo/NgoDirectoryPanel";
+import { serverDate } from "@/lib/serverTime";
 
 // ── Theme tokens ──────────────────────────────────────────────────────────────
 type Th = {
@@ -347,6 +349,7 @@ const NAV = [
   { key: "crm-staff",     label: "CRM staff logins", icon: KeyRound, group: "Work", hint: "Logins for CRM call staff" },
   { key: "overview",      label: "Overview",    icon: LayoutDashboard, group: "Work", hint: "Platform counts at a glance — click a number to open it" },
   { key: "directory",     label: "Users",       icon: UserSearch, group: "Work", hint: "Find a user, see everything about them, or edit the user table" },
+  { key: "ngos",          label: "NGOs",        icon: Building2, group: "Work", hint: "Every NGO with its full page, plus all drives, drive offers, past activity and profile changes" },
   { key: "cases",         label: "Help requests", icon: LifeBuoy, group: "Work", hint: "People who asked us for help" },
   { key: "interventions", label: "Interventions", icon: SlidersHorizontal, group: "Work", hint: "Hold, resume or reassess a request, offer or match" },
   { key: "mail-center",   label: "Mail Center", icon: Mail, group: "People & access", hint: "Write, schedule and send email campaigns" },
@@ -526,6 +529,7 @@ function OverviewSection({ th, onOpen }: { th: Th; onOpen: (key: SectionKey) => 
         <MetricTile label="Requests" value={fmtCount(c["item-requests"] ?? 0)} icon={ClipboardList} tone="teal" hint="All time" compact onOpen={() => onOpen("item-requests")} />
         <MetricTile label="Listings" value={fmtCount(c["item-listings"] ?? 0)} icon={Package} tone="teal" hint="All time" compact onOpen={() => onOpen("item-listings")} />
         <MetricTile label="Matches" value={fmtCount(c["matches"] ?? 0)} icon={Handshake} tone="green" hint="All time" compact onOpen={() => onOpen("matches")} />
+        <MetricTile label="NGOs" value={fmtCount(data.roleBreakdown["NGO_PARTNER"] ?? 0)} icon={Building2} tone="teal" hint="Accounts · see progress" compact onOpen={() => onOpen("ngos")} />
         <MetricTile label="Campaigns" value={fmtCount(c["campaigns"] ?? 0)} icon={Megaphone} tone="amber" hint="All time" compact onOpen={() => onOpen("campaigns")} />
         <MetricTile label="Donations" value={fmtCount(c["donations"] ?? 0)} icon={CreditCard} tone="amber" hint="All time" compact onOpen={() => onOpen("donations")} />
       </div>
@@ -727,6 +731,7 @@ export default function SuperAdminPage() {
       case "item-listings": return <EntityTable entity="item-listings" title="Item Listings" columns={LISTING_COLS} filters={LISTING_FILTERS} compact isDark={isDark}
                               onRowClick={(row) => setViewingListing(row)} />;
       case "matches":       return <EntityTable entity="matches"       title="Matches"       columns={MATCH_COLS} filters={MATCH_FILTERS} compact isDark={isDark} />;
+      case "ngos": return <NgoDirectoryPanel scope="super-admin" isDark={isDark} onOpenUser={openUser} />;
       case "admin-permissions": return <AdminPermissionsPanel />;
       case "disputes":      return <DisputesPanel isDark={isDark} />;
       case "audit-log":     return <AuditLogPanel />;

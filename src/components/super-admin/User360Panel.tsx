@@ -30,8 +30,23 @@ import { toast } from "@/lib/toast";
 import { saTheme, type SaTheme } from "@/components/super-admin/saTheme";
 import { SaPagination } from "@/components/super-admin/SaPagination";
 import { ArrowLeft, Eye, Loader2, ShieldAlert, Lock } from "lucide-react";
+import { UserDetailSections, UserDocumentsTab } from "./User360Documents";
+import { getNgoRegistration, type NgoRegistrationRow } from "@/lib/api";
+import { NgoProgressBadge } from "@/components/ngo/NgoRegistrationsPanel";
 
-type Tab = "identity" | "timeline" | "records" | "restrictions";
+/** NGO sign-up progress under the name in the identity card. */
+function NgoProgressLine({ userId, isDark }: { userId: number; isDark: boolean }) {
+  const [row, setRow] = useState<NgoRegistrationRow | null>(null);
+  useEffect(() => {
+    let live = true;
+    getNgoRegistration("super-admin", userId).then((r) => { if (live) setRow(r); }).catch(() => {});
+    return () => { live = false; };
+  }, [userId]);
+  if (!row) return null;
+  return <div className="mt-2"><NgoProgressBadge row={row} isDark={isDark} /></div>;
+}
+
+type Tab = "identity" | "documents" | "timeline" | "records" | "restrictions";
 
 const RECORD_TABS: { key: SaRecordType; label: string }[] = [
   { key: "REQUEST", label: "Requests" },
@@ -39,6 +54,14 @@ const RECORD_TABS: { key: SaRecordType; label: string }[] = [
   { key: "OFFER", label: "Offers made" },
   { key: "OFFER_RECEIVED", label: "Offers received" },
   { key: "MATCH", label: "Matches" },
+  { key: "NGO_DRIVE_OFFER", label: "Drive offers made" },
+];
+
+/** Extra record types for NGO accounts (NGO_PARTNER). */
+const NGO_RECORD_TABS: { key: SaRecordType; label: string }[] = [
+  { key: "NGO_DRIVE", label: "NGO drives" },
+  { key: "NGO_ACTIVITY", label: "Past activity" },
+  { key: "NGO_PROFILE_CHANGE", label: "Profile changes" },
 ];
 
 /**
@@ -117,20 +140,20 @@ export function User360Panel({
   return (
     <div className="space-y-4">
       {backBtn}
-      <IdentityHeader profile={profile} t={t} />
+      <IdentityHeader profile={profile} t={t} isDark={isDark} />
 
       <div className={`flex flex-wrap gap-1 border-b ${t.cardFlat}`}>
-        <TabButton active={tab === "identity"} onClick={() => setTab("identity")} t={t}>Identity</TabButton>
+        <TabButton active={tab === "identity"} onClick={() => setTab("identity")} t={t}>Overview</TabButton>
+        <TabButton active={tab === "documents"} onClick={() => setTab("documents")} t={t}>Documents</TabButton>
         <TabButton active={tab === "timeline"} onClick={() => setTab("timeline")} t={t}>Timeline</TabButton>
         <TabButton active={tab === "records"} onClick={() => setTab("records")} t={t}>Records</TabButton>
         <TabButton active={tab === "restrictions"} onClick={() => setTab("restrictions")} t={t}>Restrictions</TabButton>
-        <LockedTab t={t}>Cases</LockedTab>
-        <LockedTab t={t}>Actions</LockedTab>
       </div>
 
       {tab === "identity" && <IdentityTab profile={profile} t={t} />}
+      {tab === "documents" && <UserDocumentsTab userId={userId} t={t} />}
       {tab === "timeline" && <TimelineTab userId={userId} t={t} isDark={isDark} />}
-      {tab === "records" && <RecordsTab userId={userId} t={t} isDark={isDark} />}
+      {tab === "records" && <RecordsTab userId={userId} t={t} isDark={isDark} isNgo={profile?.role === "NGO_PARTNER"} />}
       {tab === "restrictions" && <RestrictionsTab userId={userId} t={t} />}
     </div>
   );
@@ -421,7 +444,7 @@ function AddRestrictionForm({
 
 // ── Header ────────────────────────────────────────────────────────────────────
 
-function IdentityHeader({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
+function IdentityHeader({ profile, t, isDark = true }: { profile: SaUserProfile; t: SaTheme; isDark?: boolean }) {
   const s = profile.accountState;
   const pill = "rounded-full border px-2.5 py-0.5 text-[10px] font-bold";
   return (
@@ -431,7 +454,12 @@ function IdentityHeader({ profile, t }: { profile: SaUserProfile; t: SaTheme }) 
           <h2 className={`text-lg font-bold ${t.heading}`}>{profile.fullName}</h2>
           <p className={`text-xs ${t.muted}`}>
             #{profile.id} · {profile.role ?? "—"} · {profile.city ?? "no city"}
+            {profile.registeredAt && ` · joined ${serverDate(profile.registeredAt).toLocaleDateString()}`}
           </p>
+          <p className={`mt-1 text-xs ${t.text}`}>
+            {profile.email ?? "no email"} · {profile.phone ?? "no phone"}
+          </p>
+          {profile.role === "NGO_PARTNER" && <NgoProgressLine userId={profile.id} isDark={isDark} />}
         </div>
         <div className="flex flex-wrap gap-1.5">
           {s.suspended && (
@@ -447,6 +475,15 @@ function IdentityHeader({ profile, t }: { profile: SaUserProfile; t: SaTheme }) 
           )}
           {!s.suspended && s.active && <span className={`${pill} ${t.badgeOk}`}>Active</span>}
         </div>
+      </div>
+
+      <div className={`mt-3 grid grid-cols-3 gap-2 border-t pt-3 sm:grid-cols-5 ${t.cardFlat}`}>
+        {Object.entries(profile.counts).map(([key, value]) => (
+          <div key={key}>
+            <p className={`text-lg font-bold tabular-nums ${t.heading}`}>{value}</p>
+            <p className={`text-[11px] capitalize ${t.muted}`}>{key.replace(/([A-Z])/g, " $1").toLowerCase()}</p>
+          </div>
+        ))}
       </div>
 
       {s.suspended && (
@@ -497,19 +534,10 @@ function IdentityTab({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
         <Field label="Token version" value={String(s.tokenVersion)} t={t} />
       </section>
 
-      <section className={`rounded-xl border p-4 md:col-span-2 ${t.card}`}>
-        <h3 className={`mb-3 text-sm font-bold ${t.heading}`}>Activity</h3>
-        <div className="flex flex-wrap gap-5">
-          {Object.entries(profile.counts).map(([key, value]) => (
-            <div key={key} className="min-w-[90px]">
-              <p className={`text-xl font-bold tabular-nums ${t.heading}`}>{value}</p>
-              <p className={`text-xs capitalize ${t.muted}`}>
-                {key.replace(/([A-Z])/g, " $1").toLowerCase()}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div className="md:col-span-2">
+        <h3 className={`mb-2 mt-2 text-xs font-bold uppercase tracking-wider ${t.dim}`}>All stored details</h3>
+      </div>
+      <UserDetailSections userId={profile.id} t={t} />
     </div>
   );
 }
@@ -632,6 +660,7 @@ function TimelineTab({ userId, t, isDark }: { userId: number; t: SaTheme; isDark
   const [categories, setCategories] = useState<string[]>([]);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState("");
 
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
@@ -656,6 +685,12 @@ function TimelineTab({ userId, t, isDark }: { userId: number; t: SaTheme; isDark
     <div className="space-y-3">
       {/* Offered from availableCategories, which the backend computes before
           filtering — so narrowing can never empty the filter row itself. */}
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Search this page of events (title, detail, who)"
+        className={`w-full rounded-lg border px-3 py-2 text-xs ${t.input} ${t.placeholder}`}
+      />
       <div className="flex flex-wrap gap-1.5">
         {(data?.availableCategories ?? []).map((c) => (
           <button
@@ -689,14 +724,37 @@ function TimelineTab({ userId, t, isDark }: { userId: number; t: SaTheme; isDark
           Nothing on this timeline{categories.length > 0 ? " for the selected categories" : ""}.
         </p>
       ) : (
-        <ol className="space-y-2">
-          {data.events.items.map((e, i) => (
-            <TimelineRow key={`${e.at}-${e.type}-${i}`} event={e} t={t} />
-          ))}
-        </ol>
+        <TimelineDays events={data.events.items} q={q} t={t} />
       )}
 
       <SaPagination page={data?.events ?? null} onPageChange={setPage} label="events" isDark={isDark} />
+    </div>
+  );
+}
+
+/** Events grouped under a date heading, on a vertical line. */
+function TimelineDays({ events, q, t }: { events: SaTimelineEvent[]; q: string; t: SaTheme }) {
+  const needle = q.trim().toLowerCase();
+  const list = needle
+    ? events.filter((e) => `${e.title} ${e.detail ?? ""} ${e.actor ?? ""} ${e.category}`.toLowerCase().includes(needle))
+    : events;
+  if (list.length === 0) return <p className={`py-8 text-center text-sm ${t.muted}`}>No events match.</p>;
+  const days: [string, SaTimelineEvent[]][] = [];
+  list.forEach((e) => {
+    const d = new Date(e.at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    const last = days[days.length - 1];
+    if (last && last[0] === d) last[1].push(e); else days.push([d, [e]]);
+  });
+  return (
+    <div className="space-y-4">
+      {days.map(([day, evs]) => (
+        <div key={day}>
+          <p className={`mb-2 text-xs font-bold uppercase tracking-wider ${t.dim}`}>{day} · {evs.length}</p>
+          <ol className={`ml-2 space-y-2 border-l-2 pl-4 ${t.cardFlat}`}>
+            {evs.map((e, i) => <TimelineRow key={`${e.at}-${e.type}-${i}`} event={e} t={t} />)}
+          </ol>
+        </div>
+      ))}
     </div>
   );
 }
@@ -705,11 +763,12 @@ function TimelineRow({ event, t }: { event: SaTimelineEvent; t: SaTheme }) {
   // An admin action is the one category where "who" matters as much as "what".
   const isAdminAction = event.category === "ADMIN";
   return (
-    <li className={`rounded-xl border p-3 ${isAdminAction ? t.accentPanel : t.card}`}>
+    <li className={`relative rounded-xl border p-3 ${isAdminAction ? t.accentPanel : t.card}`}>
+      <span className="absolute -left-[23px] top-4 size-2.5 rounded-full border-2 border-current bg-white opacity-70" />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className={`text-sm font-semibold ${t.heading}`}>{event.title}</p>
         <time className={`text-[11px] tabular-nums ${t.dim}`}>
-          {new Date(event.at).toLocaleString()}
+          {new Date(event.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
         </time>
       </div>
       {event.detail && <p className={`mt-1 text-xs ${t.muted}`}>{event.detail}</p>}
@@ -732,8 +791,9 @@ function TimelineRow({ event, t }: { event: SaTimelineEvent; t: SaTheme }) {
 
 // ── Records tab ───────────────────────────────────────────────────────────────
 
-function RecordsTab({ userId, t, isDark }: { userId: number; t: SaTheme; isDark: boolean }) {
-  const [type, setType] = useState<SaRecordType>("REQUEST");
+function RecordsTab({ userId, t, isDark, isNgo = false }: { userId: number; t: SaTheme; isDark: boolean; isNgo?: boolean }) {
+  const tabs = isNgo ? [...NGO_RECORD_TABS, ...RECORD_TABS] : RECORD_TABS;
+  const [type, setType] = useState<SaRecordType>(isNgo ? "NGO_DRIVE" : "REQUEST");
   const [data, setData] = useState<SaPage<SaRecordSummary> | null>(null);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -757,7 +817,7 @@ function RecordsTab({ userId, t, isDark }: { userId: number; t: SaTheme; isDark:
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5">
-        {RECORD_TABS.map((rt) => (
+        {tabs.map((rt) => (
           <button
             key={rt.key}
             onClick={() => { setType(rt.key); setPage(0); }}
@@ -856,17 +916,5 @@ function TabButton({
     >
       {children}
     </button>
-  );
-}
-
-function LockedTab({ children, t }: { children: React.ReactNode; t: SaTheme }) {
-  return (
-    <span
-      className={`-mb-px flex cursor-not-allowed items-center gap-1 border-b-2 px-3 py-2 text-sm ${t.tabLocked}`}
-      title="Not built yet — arrives with a later phase of the console rebuild"
-    >
-      <Lock className="size-3" />
-      {children}
-    </span>
   );
 }

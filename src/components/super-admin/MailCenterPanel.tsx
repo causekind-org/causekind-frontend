@@ -83,7 +83,7 @@ export function MailCenterPanel({ isDark }: { isDark: boolean }) {
     segments: c.segments.split(",").filter(Boolean), dailyLimit: c.dailyLimit ? String(c.dailyLimit) : "",
     gapMin: c.gapMinSec != null ? String(c.gapMinSec) : "", gapMax: c.gapMaxSec != null ? String(c.gapMaxSec) : "",
     windowStart: c.windowStart ?? "", windowEnd: c.windowEnd ?? "",
-    identityId: c.identityId ?? null, tracking: c.tracking !== false,
+    identityId: c.identityId ?? null, tracking: c.tracking !== false, plainText: c.plainText === true,
     extraIdentityIds: (c.extraIdentityIds ?? "").split(",").map((x) => Number(x.trim())).filter((x) => Number.isInteger(x) && x > 0),
   });
   const applyUrl = useCallback((list: McCampaign[], search: string) => {
