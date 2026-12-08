@@ -8076,6 +8076,8 @@ export interface McCampaign {
   /** More Mail IDs that send in turn with the main one, comma-separated ids ("2,3"); null = just the main one. */
   extraIdentityIds?: string | null;
   tracking?: boolean | null;
+  /** true = sent as plain text only (no HTML part, no logo). */
+  plainText?: boolean | null;
   copiedFromId?: number | null;
 }
 
@@ -8107,6 +8109,8 @@ export interface McCampaignInput {
   extraIdentityIds?: number[];
   /** false = personal mode: no open/click tracking. */
   tracking?: boolean;
+  /** true = send as plain text only, so it reads like a personal mail. */
+  plainText?: boolean;
 }
 
 export interface McAudience {
