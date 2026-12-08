@@ -4680,6 +4680,29 @@ export function superAdminUserProfile(id: number) {
   return request<SaUserProfile>(`/api/v1/super-admin/users/${id}/profile`);
 }
 
+/** One file a user has anywhere on the site (12-08). `url` is ready to open. */
+export type SaUserFile = {
+  group: string;
+  label: string;
+  kind: "image" | "video" | "pdf" | "file";
+  url: string;
+  thumbUrl: string | null;
+  at: string | null;
+  source: string | null;
+  sourceType: string | null;
+  sourceId: number | null;
+};
+
+export type SaDetailSection = { title: string; fields: { label: string; value: string }[] };
+
+export function superAdminUserFiles(id: number) {
+  return request<SaUserFile[]>(`/api/v1/super-admin/users/${id}/files`);
+}
+
+export function superAdminUserDetails(id: number) {
+  return request<SaDetailSection[]>(`/api/v1/super-admin/users/${id}/details`);
+}
+
 export function superAdminUserRecords(id: number, type: SaRecordType, page = 0, size = 25) {
   const params = new URLSearchParams({ type, page: String(page), size: String(size) });
   return request<SaPage<SaRecordSummary>>(`/api/v1/super-admin/users/${id}/records?${params.toString()}`);
