@@ -2,19 +2,21 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Users } from "lucide-react";
+import { CalendarClock, MessageCircle, Users } from "lucide-react";
 import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
 import { PageHeader } from "@/components/staff/primitives";
 import { useAuth } from "@/hooks/useAuth";
 import { adminGetMyPermissions } from "@/lib/api";
 import { CrmContactsPanel } from "@/features/crm/CrmContactsPanel";
 import { CrmWorkSummary } from "@/features/crm/CrmWorkSummary";
+import { CrmWhatsAppPanel } from "@/features/crm/CrmWhatsAppPanel";
 
-type View = "contacts" | "followups";
+type View = "contacts" | "followups" | "whatsapp";
 
 const MENU: { id: View; label: string; icon: typeof Users }[] = [
   { id: "contacts", label: "Contacts", icon: Users },
   { id: "followups", label: "Follow-ups and report", icon: CalendarClock },
+  { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
 ];
 
 /** The staff CRM portal. Uses the same StaffShell frame and theme as Admin / Super Admin (2026-11-20). */
@@ -53,8 +55,11 @@ export default function CrmPortalPage() {
     >
       <div className="w-full max-w-6xl">
         <PageHeader title={current.label}
-          description={view === "contacts" ? "Donors and donees to call, with their call history and notes." : "Follow-ups that are due, and the calling report."} />
+          description={view === "contacts" ? "Donors and donees to call, with their call history and notes."
+            : view === "whatsapp" ? "People who tapped “Talk to a human” on WhatsApp. Call them, ask what they need, then mark it done."
+            : "Follow-ups that are due, and the calling report."} />
         {view === "contacts" && <CrmContactsPanel canManage={manager} />}
+        {view === "whatsapp" && <CrmWhatsAppPanel />}
         {view === "followups" && <CrmWorkSummary canManage={manager} refreshKey={0} onChanged={() => {}} />}
       </div>
     </StaffShell>

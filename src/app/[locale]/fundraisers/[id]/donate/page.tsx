@@ -51,7 +51,7 @@ type CheckoutResult =
  * paid or still confirming → its result page; failed → an explicit "Start a new payment"; status unknown or
  * unreadable → explained, and a new payment needs an explicit click. {@code fresh} is that explicit click.
  */
-/** PAN and address come from every donor; the 80G receipt only when ticked (no PAN photo since 2026-11-17). */
+/** Phone from every donor; PAN and address only with the 80G receipt, automatic from ₹2,000 (owner, 2026-12-08). */
 type Tax = { panNumber: string; address: string; mobileNumber: string; wants80g: boolean };
 /** Someone donating without an account (2026-11-04); null for a signed-in donor. */
 type Guest = { fullName: string; email: string; mobileNumber: string };
@@ -81,7 +81,7 @@ async function checkoutReusingDonation(campaignId: number, amount: number, suppo
       }
     }
   }
-  const taxDetails = tax ? { panNumber: tax.panNumber, address: tax.address, mobileNumber: tax.mobileNumber, wants80g: tax.wants80g } : undefined;
+  const taxDetails = tax ? { panNumber: tax.panNumber || undefined, address: tax.address || undefined, mobileNumber: tax.mobileNumber, wants80g: tax.wants80g } : undefined;
   const started = guest
     ? await fundraisers.donateAsGuest(campaignId, amount, anonymous, guest, taxDetails, support)
     : await fundraisers.donate(campaignId, amount, anonymous, taxDetails, support);
@@ -147,17 +147,17 @@ export default function DonatePage() {
   const guest: Guest | null = user ? null : { fullName: donorName, email: donorEmail, mobileNumber: guestPhone.trim() };
   const nameInvalid = !user && !donorName;
   const emailInvalid = !user && !EMAIL_RE.test(donorEmail);
-  // ₹2,000 or more: the 80G receipt is automatic (PAN and address are always asked here).
+  // ₹2,000 or more: the 80G receipt is automatic, so PAN and address become required.
   const auto80g = isAuto80g(value);
   const ticked80G = offer80G && (want80G || auto80g);
   const phoneClean = guestPhone.replace(/[\s-]/g, "");
   const taxProblems = [
     ...(!/^\+?[0-9]{7,15}$/.test(phoneClean) ? [ui("Enter your phone number")] : []),
-    ...(!PAN_RE.test(panClean) ? [ui("Enter a valid PAN, like ABCDE1234F")] : []),
-    ...(!address.trim() ? [ui("Enter your address")] : []),
+    ...(ticked80G && !PAN_RE.test(panClean) ? [ui("Enter a valid PAN, like ABCDE1234F")] : []),
+    ...(ticked80G && !address.trim() ? [ui("Enter your address")] : []),
   ];
   const tax: Tax | null = taxProblems.length === 0
-    ? { panNumber: panClean, address: address.trim(), mobileNumber: phoneClean, wants80g: ticked80G } : null;
+    ? { panNumber: ticked80G ? panClean : "", address: ticked80G ? address.trim() : "", mobileNumber: phoneClean, wants80g: ticked80G } : null;
 
   async function pay(fresh = false) {
     setBusy(true); setError(null); setPrior(null);
@@ -259,18 +259,10 @@ export default function DonatePage() {
                 </>
               )}
               <p className={`${s.small} ${s.muted}`}><UiText>We&apos;ll send your donation certificate here.</UiText></p>
-              <section className={s.card} aria-labelledby="dd" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
-                <h2 id="dd" style={{ fontSize: 17, fontWeight: 700 }}><UiText>PAN and address</UiText></h2>
-                <p className={s.small}><UiText>We need these for every donation. Everyone gets a donation certificate.</UiText></p>
-                <div><label className={s.lbl} htmlFor="pan"><UiText>PAN</UiText></label>
-                  <input id="pan" className={s.in} value={pan} maxLength={10} autoComplete="off" onChange={(e) => setPan(e.target.value.toUpperCase())} style={{ textTransform: "uppercase" }} /></div>
-                <div><label className={s.lbl} htmlFor="addr"><UiText>Your address</UiText></label>
-                  <textarea id="addr" className={s.in} rows={3} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} style={{ resize: "vertical" }} /></div>
-              </section>
               {offer80G && (
                 <section className={s.card} aria-labelledby="t80" style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
                   <h2 id="t80" style={{ fontSize: 17, fontWeight: 700 }}><UiText>80G tax receipt</UiText> <span className={s.muted} style={{ fontWeight: 500 }}><UiText>(optional)</UiText></span></h2>
-                  <p className={s.small}><strong><UiText>Tick the box below to get an 80G tax receipt. It uses the PAN and address you entered above.</UiText></strong> <UiText>Without it, you still get a donation certificate.</UiText></p>
+                  <p className={s.small}><strong><UiText>Tick the box below to get an 80G tax receipt, then enter your PAN and address.</UiText></strong> <UiText>Without it, you still get a donation certificate.</UiText></p>
                   {/* 80G rules shown where the PAN is given (owner, 2026-10-31). Factual only — no deduction promises. */}
                   <div style={{ padding: "12px 14px", borderRadius: 10, background: "#fdf6f1", border: "1px solid #ecd9cb" }}>
                     <p className={s.small} style={{ fontWeight: 700, marginBottom: 6 }}><UiText>How the 80G receipt works</UiText></p>
@@ -289,6 +281,10 @@ export default function DonatePage() {
                   {auto80g && <p className={s.small}><UiText>{AUTO_80G_NOTE}</UiText></p>}
                   {(want80G || auto80g) && (
                     <>
+                      <div><label className={s.lbl} htmlFor="pan"><UiText>PAN</UiText></label>
+                        <input id="pan" className={s.in} value={pan} maxLength={10} autoComplete="off" onChange={(e) => setPan(e.target.value.toUpperCase())} style={{ textTransform: "uppercase" }} /></div>
+                      <div><label className={s.lbl} htmlFor="addr"><UiText>Your address</UiText></label>
+                        <textarea id="addr" className={s.in} rows={3} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} style={{ resize: "vertical" }} /></div>
                       {taxTried && taxProblems.length > 0 && (
                         <ul role="alert" className={s.errText} style={{ margin: 0, paddingLeft: 18 }}>{taxProblems.map((p) => <li key={p}>{p}</li>)}</ul>
                       )}

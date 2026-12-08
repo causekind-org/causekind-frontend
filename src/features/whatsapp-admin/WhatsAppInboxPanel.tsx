@@ -212,7 +212,13 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
               {thread.messages.map((m) => (
                 <div key={m.id} className={`flex ${m.direction === "OUT" ? "justify-end" : "justify-start"}`}>
                   <div className={`wa-bubble ${m.direction === "OUT" ? "wa-bubble-out" : "wa-bubble-in"}`}>
-                    {m.body || `[${m.type}]`}
+                    {m.photoUrl ? (
+                      <a href={m.photoUrl} target="_blank" rel="noopener noreferrer" className="block">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable */}
+                        <img src={m.photoUrl} alt="Photo sent on WhatsApp" className="mb-1 max-h-64 max-w-[16rem] rounded-lg object-cover" />
+                      </a>
+                    ) : null}
+                    {m.photoUrl && m.body === "[Photo]" ? null : (m.body || `[${m.type}]`)}
                     <time>{waWhen(m.at)}</time>
                   </div>
                 </div>
