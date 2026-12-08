@@ -8071,6 +8071,8 @@ export interface McCampaign {
   startedAt: string | null;
   finishedAt: string | null;
   identityId?: number | null;
+  /** More Mail IDs that send in turn with the main one, comma-separated ids ("2,3"); null = just the main one. */
+  extraIdentityIds?: string | null;
   tracking?: boolean | null;
   copiedFromId?: number | null;
 }
@@ -8099,6 +8101,8 @@ export interface McCampaignInput {
   windowEnd?: string | null;
   /** Mail ID to send from; null = default marketing sender (Phase 3a). */
   identityId?: number | null;
+  /** More Mail IDs to send from in turn (at most 4 besides the main one). */
+  extraIdentityIds?: number[];
   /** false = personal mode: no open/click tracking. */
   tracking?: boolean;
 }

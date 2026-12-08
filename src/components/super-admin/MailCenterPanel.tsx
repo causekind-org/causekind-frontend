@@ -84,6 +84,7 @@ export function MailCenterPanel({ isDark }: { isDark: boolean }) {
     gapMin: c.gapMinSec != null ? String(c.gapMinSec) : "", gapMax: c.gapMaxSec != null ? String(c.gapMaxSec) : "",
     windowStart: c.windowStart ?? "", windowEnd: c.windowEnd ?? "",
     identityId: c.identityId ?? null, tracking: c.tracking !== false,
+    extraIdentityIds: (c.extraIdentityIds ?? "").split(",").map((x) => Number(x.trim())).filter((x) => Number.isInteger(x) && x > 0),
   });
   const applyUrl = useCallback((list: McCampaign[], search: string) => {
     const q = new URLSearchParams(search);
