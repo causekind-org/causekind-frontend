@@ -97,7 +97,7 @@ export function CampaignEditor({ isDark, draft, segments, variables, templates, 
     if (!d.windowStart !== !d.windowEnd) { setError("Set both the start and the end of the sending window, or leave both empty."); return null; }
     const body = { name: d.name, subject: d.subject, preheader: d.preheader, html: d.html, text: d.text, segments: d.segments, dailyLimit: perDay,
       gapMinSec: gapMin, gapMaxSec: gapMax, windowStart: d.windowStart || null, windowEnd: d.windowEnd || null,
-      identityId: d.identityId, extraIdentityIds: d.extraIdentityIds, tracking: d.tracking };
+      identityId: d.identityId, extraIdentityIds: d.extraIdentityIds, tracking: d.tracking, plainText: d.plainText };
     const saved = d.id == null ? await mcCreateCampaign(body) : await mcUpdateCampaign(d.id, body);
     setD((p) => ({ ...p, id: saved.id }));
     return saved.id;
@@ -255,6 +255,14 @@ This can be paused but not undone.`)) return;
             {senders != null && !senders.setup.untrackedModeConfigured && (
               <p className={`mt-1 text-xs ${t.dim}`}>Not set up on this server yet, so tracking stays on.</p>
             )}
+          </div>
+          <div>
+            <span className={label}>Format</span>
+            <label className={`flex items-start gap-2 text-xs ${t.text}`}>
+              <input type="checkbox" className="mt-0.5" checked={d.plainText}
+                onChange={(e) => set({ plainText: e.target.checked })} />
+              <span>Send as plain text only: no logo, no HTML, links stay as plain addresses. It reads like a personal mail and is the best chance of the main inbox. Attached files are not sent in this mode.</span>
+            </label>
           </div>
         </div>
 
