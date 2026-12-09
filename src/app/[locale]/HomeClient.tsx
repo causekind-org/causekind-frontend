@@ -342,7 +342,7 @@ export default function HomeClient({
       <SmoothScroll />
       {/* SHARED / GUEST DESKTOP TREE */}
       {showGuestDesktopTree && (
-        <div className="ck-guest-desktop ck-dw-web">
+        <div className={`ck-guest-desktop ck-dw-web${useNewHome ? " ck-new-home" : ""}`}>
       {/* One responsive front door. With cinematicLanding on, the film sits
           pinned underneath it and slides off it on scroll — see HeroFilm. */}
       {/* Live fundraisers follow the hero and leave with it, then the film. */}

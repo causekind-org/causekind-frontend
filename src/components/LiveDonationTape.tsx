@@ -15,6 +15,8 @@ import { usePathname } from "next/navigation";
 import { getRecentActivity, type RecentActivity } from "@/lib/api";
 import { TextLoop } from "@/components/ui/text-loop";
 import { useUiText } from "@/components/UiText";
+import { useAuth } from "@/hooks/useAuth";
+import { roleColors, themeForRole } from "@/lib/roleTheme";
 
 const POLL_MS = 30_000;
 const MAX_ITEMS = 12;
@@ -37,6 +39,13 @@ function hiddenOn(path: string | null): boolean {
 export function LiveDonationTape() {
   const ui = useUiText();
   const pathname = usePathname();
+  const { user } = useAuth();
+  // Navy for donees, rust for everyone else (owner, 2026-12-09). TextLoop paints
+  // an SVG stroke, which cannot read a CSS variable, so use the JS palette.
+  const theme = themeForRole(user?.role?.replace(/^ROLE_/, ""));
+  const palette = theme === "donee" ? roleColors("donee") : null;
+  const tape = palette?.accent ?? "#b04a15";
+  const badge = palette?.deep ?? "#7a3410";
   const [rows, setRows] = useState<RecentActivity[]>([]);
 
   useEffect(() => {
@@ -81,8 +90,8 @@ export function LiveDonationTape() {
   if (!text || hiddenOn(pathname)) return null;
 
   return (
-    <div className="relative z-40 flex items-stretch bg-[#b04a15]">
-      <span className="z-10 flex shrink-0 items-center gap-1.5 bg-[#7a3410] px-3 text-2xs font-black uppercase tracking-wider text-white">
+    <div className="relative z-40 flex items-stretch" style={{ background: tape }}>
+      <span style={{ background: badge }} className="z-10 flex shrink-0 items-center gap-1.5 px-3 text-2xs font-black uppercase tracking-wider text-white">
         <span className="relative flex h-2 w-2" aria-hidden>
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-300 opacity-70 motion-reduce:animate-none" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-300" />
@@ -99,7 +108,7 @@ export function LiveDonationTape() {
         fontWeight={700}
         letterSpacing={0.3}
         ribbon
-        ribbonColor="#b04a15"
+        ribbonColor={tape}
         ribbonWidth={32}
         color="#fff7ed"
         edgeFade={0}
