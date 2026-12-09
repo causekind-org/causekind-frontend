@@ -1,13 +1,14 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronUp, FileText, Images, Loader2, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, FileText, Images, Loader2, Search, ShieldCheck } from "lucide-react";
 import {
-  waRegistrationUploads, waRegistrations,
-  type WhatsAppRegistrationPage, type WhatsAppRegistrationRow, type WhatsAppUpload,
+  waMatchRequests, waRegistrationUploads, waRegistrations,
+  type WhatsAppOpenRequest, type WhatsAppRegistrationPage, type WhatsAppRegistrationRow, type WhatsAppUpload,
 } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { WhatsAppDoneeCheck } from "./WhatsAppDoneeCheck";
 
 type Who = "ALL" | "DONOR" | "DONEE";
 
@@ -117,6 +118,11 @@ export function WhatsAppRegistrationsPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // Donee requests, to "Check & verify" a donee right here (2026-12-09).
+  const [requests, setRequests] = useState<WhatsAppOpenRequest[]>([]);
+  const loadRequests = useCallback(() => { waMatchRequests().then(setRequests).catch(() => {}); }, []);
+  useEffect(loadRequests, [loadRequests]);
+  const pendingOf = (userId: number | null) => requests.filter((q) => !q.verified && userId != null && q.doneeUserId === userId);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -199,7 +205,14 @@ export function WhatsAppRegistrationsPanel() {
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-xs">{shortIst(r.registeredAt)}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-xs">{shortIst(r.lastActiveAt)}</td>
-                      <td className="px-3 py-2.5 text-right">
+                      <td className="space-y-1.5 px-3 py-2.5 text-right">
+                        {r.type === "DONEE" && pendingOf(r.userId).length > 0 && (
+                          <Button size="sm" className="w-full" onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : key); }}>
+                            <ShieldCheck className="size-3.5" /> Check &amp; verify
+                          </Button>
+                        )}
+                        {r.type === "DONEE" && r.userId != null && pendingOf(r.userId).length === 0
+                          && requests.some((q) => q.doneeUserId === r.userId) && <div><Badge variant="default">Verified</Badge></div>}
                         <Button size="sm" variant={isOpen ? "default" : "outline"} onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : key); }}>
                           <Images className="size-3.5" /> Uploads {isOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
                         </Button>
@@ -207,7 +220,12 @@ export function WhatsAppRegistrationsPanel() {
                     </tr>
                     {isOpen && (
                       <tr className="border-t bg-muted/20">
-                        <td colSpan={6} className="px-3 py-3"><WhatsAppUploads phone={r.phone} userId={r.userId} /></td>
+                        <td colSpan={6} className="space-y-4 px-3 py-3">
+                          {r.type === "DONEE" && pendingOf(r.userId).length > 0
+                            ? pendingOf(r.userId).map((q) => (
+                              <WhatsAppDoneeCheck key={q.id} request={q} onDone={() => { setOpen(null); loadRequests(); load(); }} />))
+                            : <WhatsAppUploads phone={r.phone} userId={r.userId} />}
+                        </td>
                       </tr>
                     )}
                   </Fragment>

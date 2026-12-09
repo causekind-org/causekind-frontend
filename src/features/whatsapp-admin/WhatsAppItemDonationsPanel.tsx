@@ -63,7 +63,7 @@ export function WhatsAppItemDonationsPanel() {
         <Input className="max-w-xs" placeholder="Search phone, name or item" value={q} onChange={(e) => { setPage(0); setQ(e.target.value); }} />
       </div>
 
-      <WhatsAppTable head={["Item", "Donor", "Phone", "Qty", "Condition", "Handover", "Status", "Received"]} empty={rows.length === 0}>
+      <WhatsAppTable head={["Item", "Donor", "Phone", "Qty", "Condition", "Donor chose", "Status", "Received"]} empty={rows.length === 0}>
         {rows.map((r) => (
           <tr key={r.id} className="cursor-pointer border-t hover:bg-slate-50" onClick={() => openItem(r.id)}>
             <td className="px-3 py-2.5 font-medium">{r.itemName}</td>
@@ -71,7 +71,7 @@ export function WhatsAppItemDonationsPanel() {
             <td className="px-3 py-2.5 font-mono text-xs">{r.phoneMasked}</td>
             <td className="px-3 py-2.5">{r.quantity}</td>
             <td className="px-3 py-2.5">{r.condition.replaceAll("_", " ").toLowerCase()}</td>
-            <td className="px-3 py-2.5">{r.handoverChoice === "INVENTORY" ? "CauseKind inventory" : "Give directly"}</td>
+            <td className="px-3 py-2.5 whitespace-nowrap">{r.handoverChoice === "INVENTORY" ? "🏬 Send to CauseKind" : "🤝 Give directly"}</td>
             <td className="px-3 py-2.5"><StatusBadge label={r.status} tone={waTone(r.status)} /></td>
             <td className="px-3 py-2.5">{waWhen(r.createdAt)}</td>
           </tr>
@@ -92,7 +92,7 @@ export function WhatsAppItemDonationsPanel() {
           </div>
           <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
             <div><dt className="font-semibold">Condition</dt><dd>{detail.condition.replaceAll("_", " ").toLowerCase()}</dd></div>
-            <div><dt className="font-semibold">Handover</dt><dd>{detail.handoverChoice === "INVENTORY" ? "CauseKind inventory" : "Give directly to someone in need"}</dd></div>
+            <div><dt className="font-semibold">Donor chose</dt><dd>{detail.handoverChoice === "INVENTORY" ? "🏬 Send to CauseKind inventory (we ship it to the donee after you mark it Received)" : "🤝 Give directly (the donor hands it over; match it in Matching → Donor gives directly)"}</dd></div>
             <div className="sm:col-span-2"><dt className="font-semibold">Description</dt><dd>{detail.description || "—"}</dd></div>
             <div><dt className="font-semibold">Last handled by</dt><dd>{detail.handledBy || "—"}</dd></div>
             <div><dt className="font-semibold">WhatsApp window</dt><dd>{detail.windowOpen ? `open until ${waWhen(detail.windowClosesAt)}` : "closed"}</dd></div>
