@@ -41,7 +41,7 @@ export function WhatsAppItemsHub() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row">
         {tab("offers", <Gift className="size-5" />, "Donor offers", "Items donors want to give")}
-        {tab("requests", <HandHelping className="size-5" />, "Donee requests", "Items donees asked for · verify them here", waiting)}
+        {tab("requests", <HandHelping className="size-5" />, "Donee requests", "Items donees asked for · approve them here", waiting)}
       </div>
       {side === "offers" ? <WhatsAppItemDonationsPanel /> : <DoneeRequests rows={requests} reload={loadRequests} />}
     </div>
@@ -56,14 +56,14 @@ function DoneeRequests({ rows, reload }: { rows: WhatsAppOpenRequest[]; reload: 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {([["waiting", "Waiting for verification"], ["verified", "Verified · ready to match"], ["all", "All"]] as const).map(([v, l]) => (
+        {([["waiting", "Waiting for approval"], ["verified", "Approved · ready to match"], ["all", "All"]] as const).map(([v, l]) => (
           <button key={v} type="button" className="wa-chip" aria-pressed={show === v}
             style={show === v ? { background: "#d9467a", color: "#fff", borderColor: "#d9467a" } : undefined}
             onClick={() => setShow(v)}>
             {l} ({rows.filter((r) => v === "all" || (v === "waiting") !== r.verified).length})
           </button>
         ))}
-        <span className="text-[13px] text-[color:var(--st-text-2)]">Verified requests appear in Matching, where you give them an item.</span>
+        <span className="text-[13px] text-[color:var(--st-text-2)]">Approved requests appear in Matching, where you give them an item.</span>
       </div>
       <WhatsAppTable head={["Request", "Needs", "Urgency", "Donee", "Asked", ""]} empty={shown.length === 0}>
         {shown.map((r) => (
@@ -77,9 +77,9 @@ function DoneeRequests({ rows, reload }: { rows: WhatsAppOpenRequest[]; reload: 
                 {r.doneePhone && <p className="font-mono text-[11px] text-slate-500">+{r.doneePhone}</p>}</td>
               <td className="whitespace-nowrap px-3 py-2.5">{waWhen(r.createdAt)}</td>
               <td className="whitespace-nowrap px-3 py-2.5">
-                {r.verified ? <StatusBadge label="Verified" tone="success" /> : (
+                {r.verified ? <StatusBadge label="Approved" tone="success" /> : (
                   <Button size="sm" variant={open === r.id ? "default" : "outline"} onClick={() => setOpen(open === r.id ? null : r.id)}>
-                    {open === r.id ? "Close" : "Check & verify"}
+                    {open === r.id ? "Close" : "Check & approve"}
                   </Button>
                 )}
               </td>

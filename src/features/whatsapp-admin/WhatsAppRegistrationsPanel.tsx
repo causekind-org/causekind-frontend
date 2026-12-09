@@ -3,12 +3,12 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, FileText, Images, Loader2, Search, ShieldCheck } from "lucide-react";
 import {
-  waMatchRequests, waRegistrationUploads, waRegistrations,
-  type WhatsAppOpenRequest, type WhatsAppRegistrationPage, type WhatsAppRegistrationRow, type WhatsAppUpload,
+  waRegistrationUploads, waRegistrations, waRejectDonee, waVerifyDonee,
+  type WhatsAppRegistrationPage, type WhatsAppRegistrationRow, type WhatsAppUpload,
 } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { WhatsAppDoneeCheck } from "./WhatsAppDoneeCheck";
+import { toast } from "@/lib/toast";
 
 type Who = "ALL" | "DONOR" | "DONEE";
 
@@ -27,10 +27,14 @@ const STATUSES: { value: string; label: string; type: "DONOR" | "DONEE" }[] = [
   { value: "NEEDS_ID", label: "Donee: ID photo pending", type: "DONEE" },
   { value: "NEEDS_ADDRESS", label: "Donee: address proof pending", type: "DONEE" },
   { value: "NEEDS_SELFIE", label: "Donee: selfie pending", type: "DONEE" },
-  { value: "PROFILE_COMPLETE", label: "Donee: profile complete", type: "DONEE" },
+  { value: "PROFILE_COMPLETE", label: "Donee: waiting for verification", type: "DONEE" },
+  { value: "VERIFIED", label: "Donee: verified", type: "DONEE" },
+  { value: "NOT_VERIFIED", label: "Donee: not verified", type: "DONEE" },
 ];
 
-const DONE = new Set(["ACCOUNT_CREATED", "PROFILE_COMPLETE"]);
+const DONE = new Set(["ACCOUNT_CREATED", "VERIFIED"]);
+/** Donee accounts the team can check now. */
+const TO_CHECK = new Set(["PROFILE_COMPLETE", "NOT_VERIFIED"]);
 const field = "h-9 rounded-md border bg-background px-2 text-sm";
 
 /** "8 Dec, 2:38 pm" in IST: short enough to stay on one line. */
@@ -118,11 +122,6 @@ export function WhatsAppRegistrationsPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  // Donee requests, to "Check & verify" a donee right here (2026-12-09).
-  const [requests, setRequests] = useState<WhatsAppOpenRequest[]>([]);
-  const loadRequests = useCallback(() => { waMatchRequests().then(setRequests).catch(() => {}); }, []);
-  useEffect(loadRequests, [loadRequests]);
-  const pendingOf = (userId: number | null) => requests.filter((q) => !q.verified && userId != null && q.doneeUserId === userId);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -206,13 +205,11 @@ export function WhatsAppRegistrationsPanel() {
                       <td className="whitespace-nowrap px-3 py-2.5 text-xs">{shortIst(r.registeredAt)}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-xs">{shortIst(r.lastActiveAt)}</td>
                       <td className="space-y-1.5 px-3 py-2.5 text-right">
-                        {r.type === "DONEE" && pendingOf(r.userId).length > 0 && (
+                        {r.type === "DONEE" && r.userId != null && TO_CHECK.has(r.status) && (
                           <Button size="sm" className="w-full" onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : key); }}>
                             <ShieldCheck className="size-3.5" /> Check &amp; verify
                           </Button>
                         )}
-                        {r.type === "DONEE" && r.userId != null && pendingOf(r.userId).length === 0
-                          && requests.some((q) => q.doneeUserId === r.userId) && <div><Badge variant="default">Verified</Badge></div>}
                         <Button size="sm" variant={isOpen ? "default" : "outline"} onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : key); }}>
                           <Images className="size-3.5" /> Uploads {isOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
                         </Button>
@@ -221,10 +218,10 @@ export function WhatsAppRegistrationsPanel() {
                     {isOpen && (
                       <tr className="border-t bg-muted/20">
                         <td colSpan={6} className="space-y-4 px-3 py-3">
-                          {r.type === "DONEE" && pendingOf(r.userId).length > 0
-                            ? pendingOf(r.userId).map((q) => (
-                              <WhatsAppDoneeCheck key={q.id} request={q} onDone={() => { setOpen(null); loadRequests(); load(); }} />))
-                            : <WhatsAppUploads phone={r.phone} userId={r.userId} />}
+                          <WhatsAppUploads phone={r.phone} userId={r.userId} />
+                          {r.type === "DONEE" && r.userId != null && TO_CHECK.has(r.status) && (
+                            <DoneeAccountCheck userId={r.userId} name={r.name} onDone={() => { setOpen(null); load(); }} />
+                          )}
                         </td>
                       </tr>
                     )}
@@ -243,6 +240,50 @@ export function WhatsAppRegistrationsPanel() {
           <Button size="sm" variant="outline" disabled={page + 1 >= data.totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
         </div>
       )}
+    </div>
+  );
+}
+
+const NOTICE: Record<string, string> = {
+  SENT: "They were told on WhatsApp.",
+  WINDOW_CLOSED: "Saved. Not messaged: their 24-hour WhatsApp window is closed. They will see it when they write next.",
+  NO_PHONE: "Saved. Not messaged: no WhatsApp number on the account.",
+  FAILED: "Saved, but the WhatsApp message could not be sent.",
+};
+
+/** Verify a WhatsApp donee's account after looking at the uploads above (owner, 2026-12-09). */
+function DoneeAccountCheck({ userId, name, onDone }: { userId: number; name: string | null; onDone: () => void }) {
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function decide(verify: boolean) {
+    setBusy(true);
+    try {
+      const r = verify ? await waVerifyDonee(userId) : await waRejectDonee(userId, reason.trim());
+      toast.success(`${verify ? "Account verified." : "Marked as not verified."} ${NOTICE[r.notice] ?? ""}`);
+      onDone();
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : "Could not save.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3 rounded-lg border border-[#d9467a]/30 bg-white p-3">
+      <div className="text-sm">
+        <p className="font-semibold">Verify {name ?? "this donee"}&apos;s account</p>
+        <p className="text-[13px] text-muted-foreground">
+          Check the intro video, ID, address proof and selfie above. Once verified, they get a WhatsApp message and can
+          request an item or raise a fundraiser.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button disabled={busy} onClick={() => decide(true)}><ShieldCheck className="size-4" /> Verify account</Button>
+        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason if not verified (sent to them)"
+          className="h-9 min-w-[240px] flex-1 rounded-md border px-2 text-sm" />
+        <Button variant="destructive" disabled={busy || !reason.trim()} onClick={() => decide(false)}>Not verified</Button>
+      </div>
     </div>
   );
 }

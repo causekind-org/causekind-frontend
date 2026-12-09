@@ -172,8 +172,8 @@ export function WhatsAppMatchingPanel() {
         <div className="space-y-2">
           <h2 className="text-lg font-semibold">Step 3 · Pick the donee request</h2>
           <p className="text-sm text-[color:var(--st-text-2)]">
-            Verified requests only, longest waiting first.
-            {unverified > 0 && <> <b className="text-amber-700">{unverified} waiting for verification</b> in Items → Donee requests.</>}
+            Approved requests only, longest waiting first.
+            {unverified > 0 && <> <b className="text-amber-700">{unverified} waiting for approval</b> in Items → Donee requests.</>}
           </p>
           <WhatsAppTable head={["Request", "Needs", "Donee", "Waiting"]} empty={verified.length === 0}>
             {verified.map((r) => (

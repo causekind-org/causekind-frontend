@@ -37,9 +37,9 @@ export function WhatsAppDoneeCheck({ request, onDone }: { request: WhatsAppOpenR
   return (
     <div className="space-y-4">
       <div className="text-sm">
-        <p className="font-semibold">Check {request.doneeName ?? "the donee"} before approving</p>
+        <p className="font-semibold">Check this request from {request.doneeName ?? "the donee"} before approving</p>
         <p className="text-[13px] text-slate-600">
-          Look at the intro video, ID, address proof and selfie. Approve only if they match the person and the need is real.
+          Is the item and the reason real and reasonable? Their documents are below if you need them.
         </p>
         <p className="mt-2 text-[13px]"><b>Asked for:</b> {request.quantity} × {request.title}{request.urgency ? ` · ${request.urgency}` : ""}</p>
         {request.reason && <p className="mt-1 text-[13px]"><b>Why they need it:</b> {request.reason}</p>}
@@ -47,8 +47,8 @@ export function WhatsAppDoneeCheck({ request, onDone }: { request: WhatsAppOpenR
       <WhatsAppUploads phone={waChatPhone(request.doneePhone)} userId={request.doneeUserId} />
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
         <Button disabled={busy} onClick={() => run(() => waApproveRequest(request.id),
-          "Donee verified. The request is ready for Matching.", "Could not approve.")}>
-          Verify donee &amp; approve request
+          "Request approved. The donee was told on WhatsApp; it is ready for Matching.", "Could not approve.")}>
+          Approve request
         </Button>
         <input value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder="Reason for rejecting (sent to the donee)" className="h-9 min-w-[240px] flex-1 rounded-md border px-2 text-sm" />

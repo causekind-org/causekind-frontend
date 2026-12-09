@@ -8988,6 +8988,11 @@ export type WhatsAppFundraiserRow = {
   relationship: string | null; whatHappened: string | null; amount: number | null; urgency: string | null;
   createdAt: string | null; progress: string | null;
 };
+/** Donee account check (2026-12-09). notice: SENT, WINDOW_CLOSED, NO_PHONE or FAILED. */
+export const waVerifyDonee = (userId: number) =>
+  request<{ notice: string }>(`${WA}/registrations/donees/${userId}/verify`, { method: "POST" });
+export const waRejectDonee = (userId: number, reason: string) =>
+  request<{ notice: string }>(`${WA}/registrations/donees/${userId}/reject`, { method: "POST", body: JSON.stringify({ reason }) });
 export const waFundraisers = () => request<WhatsAppFundraiserRow[]>(`/api/v1/admin/whatsapp/fundraisers`);
 
 export function waRegistrations(type: "ALL" | "DONOR" | "DONEE", status: string, q: string, page: number) {
