@@ -133,9 +133,8 @@ export function RequestMediaSection({
 
         <div data-field="video" tabIndex={-1}
           className={`rounded-xl border p-4 outline-none ${videoError ? "border-red-400 dark:border-red-700" : "border-slate-200 dark:border-slate-700"}`}>
-          {videoRequired && <p className="mb-2 text-xs font-bold text-[#1e3a60] dark:text-blue-200">Short video · required</p>}
           {videoError && <p role="alert" className="mb-2 text-xs font-semibold text-red-600 dark:text-red-400">{videoError}</p>}
-          <OfferVideoField state={video} onPick={onPickVideo} onRemove={onRemoveVideo} />
+          <OfferVideoField state={video} onPick={onPickVideo} onRemove={onRemoveVideo} required={videoRequired} />
         </div>
       </div>
     </section>
