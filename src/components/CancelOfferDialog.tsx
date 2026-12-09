@@ -15,6 +15,7 @@ import {
 import { useTranslations } from "next-intl";
 import { UiText, useUiText } from "@/components/UiText";
 import { useCancellationCopy } from "@/lib/cancellationCopy";
+import { Dropdown } from "@/components/ui/glide-select";
 
 // Translation: interface copy and the fixed reason labels (translated by value —
 // the submitted value is unchanged). option.actionLabel / warning come from the
@@ -118,7 +119,7 @@ export function CancelOfferDialog({
             <label className="block text-xs font-bold text-stone-600 dark:text-stone-300">
               <UiText>Reason</UiText> <span className="text-red-500" aria-hidden="true">*</span>
             </label>
-            <select
+            <Dropdown
               value={reason}
               onChange={(e) => setReason(e.target.value as CancellationReason)}
               disabled={busy}
@@ -128,7 +129,7 @@ export function CancelOfferDialog({
               {reasons.map(r => (
                 <option key={r.value} value={r.value}>{reasonLabel[r.value] ?? r.label}</option>
               ))}
-            </select>
+            </Dropdown>
 
             {needsDetail && (
               <div className="space-y-1">

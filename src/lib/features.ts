@@ -32,6 +32,8 @@ export const FEATURES: {
   cinematicLanding: boolean;
   fundraising: boolean;
   sahas: boolean;
+  /** New guest home (design: _design-drafts/home-focused). Off brings the old home back. */
+  newHome: boolean;
 } = {
   money: false,
   bottomBlur: false,
@@ -39,4 +41,5 @@ export const FEATURES: {
   cinematicLanding: true,
   fundraising: process.env.NEXT_PUBLIC_FUNDRAISING_ENABLED === "true",
   sahas: process.env.NEXT_PUBLIC_SAHAS_ENABLED === "true",
+  newHome: process.env.NEXT_PUBLIC_NEW_HOME !== "false",
 };

@@ -1,13 +1,14 @@
 "use client";
 
 import { useCategoryLabel } from "@/lib/categoryLabel";
-import { UiText, useUiText } from "@/components/UiText";
+import { useUiText } from "@/components/UiText";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "@/components/AppLink";
 import Image from "next/image";
+import { useRouter } from "@/hooks/useAppRouter";
+import { SwipeToast, type SwipeToastCloseReason } from "@/components/ui/swipe-toast";
 import { usePathname } from "next/navigation";
-import { X, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { getItemRequests, type ItemRequest } from "@/lib/api";
 import { CATEGORY_VISUALS, readSelectedDonorCategories } from "@/lib/categoryVisuals";
@@ -24,7 +25,6 @@ const FIRST_DELAY_MS  = 22_000;
 const VISIBLE_MS      = 12_000;
 const REPEAT_DELAY_MS = 90_000;
 const RETRY_DELAY_MS  = 6_000; // lane busy — the other prompt is on screen
-const EXIT_MS         = 380;
 
 export function DoneeRequestPrompt() {
   const ui = useUiText();
@@ -35,16 +35,14 @@ export function DoneeRequestPrompt() {
   const pathnameRef = useRef(pathname);
   useEffect(() => { pathnameRef.current = pathname; }, [pathname]);
 
+  const router = useRouter();
   const [visible,   setVisible]   = useState(false);
-  const [entered,   setEntered]   = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [request,   setRequest]   = useState<ItemRequest | null>(null);
-  const [barKey,    setBarKey]    = useState(0);
+  const [showKey,   setShowKey]   = useState(0);
 
   const t1 = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const t2 = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const t3 = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const t4 = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleRef = useRef<(delay: number) => void>(() => {});
 
   const userEmail = user?.email;
   const userRole  = user?.role;
@@ -89,38 +87,26 @@ export function DoneeRequestPrompt() {
         if (!claimPromptLane(LANE_ID)) { show(RETRY_DELAY_MS); return; }
 
         setRequest(picked);
+        setShowKey(k => k + 1);
         setVisible(true);
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            setEntered(true);
-            setBarKey(k => k + 1);
-          })
-        );
-        t2.current = setTimeout(() => {
-          setEntered(false);
-          t3.current = setTimeout(() => {
-            setVisible(false);
-            releasePromptLane(LANE_ID);
-            show(REPEAT_DELAY_MS);
-          }, EXIT_MS);
-        }, VISIBLE_MS);
       }, delay);
     }
 
+    scheduleRef.current = show;
     show(FIRST_DELAY_MS);
     return () => {
       cancelled = true;
-      [t1, t2, t3, t4].forEach(r => { if (r.current) clearTimeout(r.current); });
+      if (t1.current) clearTimeout(t1.current);
       releasePromptLane(LANE_ID);
     };
   }, [isDesktop, isLoading, userEmail, userRole, dismissed]);
 
-  function dismiss() {
-    setDismissed(true);
-    [t1, t2, t3, t4].forEach(r => { if (r.current) clearTimeout(r.current); });
-    setEntered(false);
+  // SwipeToast (owner, 2026-12-08) runs the 12s fuse and the swipe itself.
+  function onToastClose(reason: SwipeToastCloseReason) {
+    setVisible(false);
     releasePromptLane(LANE_ID);
-    t4.current = setTimeout(() => setVisible(false), EXIT_MS);
+    if (reason === "timeout") scheduleRef.current(REPEAT_DELAY_MS);
+    else if (reason !== "action") setDismissed(true);
   }
 
   if (!isDesktop || !visible || userRole !== "DONOR" || !request) return null;
@@ -128,83 +114,31 @@ export function DoneeRequestPrompt() {
   const visual = CATEGORY_VISUALS[request.category] ?? CATEGORY_VISUALS["Medical aid"];
 
   return (
-    /* Top-left, below the sticky header and the top-center toast lane (see
-       DonorListingPrompt for the offset reasoning). The slide-in from the left
-       edge reads the same here, so the animation is unchanged. */
-    <div className="fixed top-[8.5rem] lg:top-[10rem] left-7 z-[9980] pointer-events-none">
-      <div
-        className="pointer-events-auto"
-        style={{
-          transform: entered ? "translateX(0)" : "translateX(-130%)",
-          opacity: entered ? 1 : 0,
-          transition: entered
-            ? "transform 0.5s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease"
-            : `transform ${EXIT_MS}ms ease-in, opacity ${EXIT_MS}ms ease`,
-        }}
-      >
-        <div className="relative flex items-center gap-3 bg-white border border-stone-200 rounded-2xl pl-2.5 pr-2 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.12),0_0_0_1px_rgba(30,58,96,0.15)] overflow-hidden w-[320px] max-w-[calc(100vw-3.5rem)] sm:w-[360px]">
-
-          {/* Progress bar — pure CSS animation, no JS interval */}
-          <div
-            key={barKey}
-            className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#1e3a60] origin-left"
-            style={{ animation: `ck-donee-drain ${VISIBLE_MS}ms linear forwards` }}
-          />
-
-          {/* Thumbnail */}
-          <div className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-stone-100">
-            <Image
-              src={request.imageUrl ?? visual.fallbackImage}
-              alt={request.title}
-              fill
-              className="object-cover"
-              sizes="40px"
-            />
-          </div>
-
-          {/* Text */}
-          <div className="flex flex-col gap-0 min-w-0 flex-1">
-            <span className={`text-3xs font-black uppercase tracking-wide ${visual.text}`}>
-              {categoryLabel(request.category)}
-            </span>
-            <span className="text-sm font-bold text-stone-900 leading-tight truncate">
-              {request.title}
-            </span>
-            <span className="flex items-center gap-1 text-2xs text-stone-500 leading-tight truncate">
-              <MapPin className="w-2.5 h-2.5 shrink-0" /> {request.city}
-            </span>
-          </div>
-
-          {/* CTA */}
-          <Link
-            href="/requests"
-            onClick={() => {
-              [t1, t2, t3].forEach(r => { if (r.current) clearTimeout(r.current); });
-              releasePromptLane(LANE_ID);
-              setVisible(false);
-            }}
-            className="flex items-center gap-1 bg-[#1e3a60] hover:bg-[#16304d] active:scale-95 text-white text-2xs font-black uppercase tracking-wide px-3 py-1.5 rounded-full transition-all whitespace-nowrap shrink-0"
-          >
-            <UiText>Help →</UiText>
-          </Link>
-
-          {/* Dismiss */}
-          <button
-            onClick={dismiss}
-            aria-label={ui("Dismiss")}
-            className="w-6 h-6 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-all shrink-0"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
-
-        <style>{`
-          @keyframes ck-donee-drain {
-            from { transform: scaleX(1); }
-            to   { transform: scaleX(0); }
-          }
-        `}</style>
-      </div>
-    </div>
+    <SwipeToast
+      key={showKey}
+      title={request.title}
+      description={
+        <span className="flex min-w-0 items-center gap-1 whitespace-nowrap" style={{ overflowWrap: "normal" }}>
+          <span className="shrink-0 font-bold uppercase">{categoryLabel(request.category)}</span>
+          <span className="shrink-0" aria-hidden>·</span>
+          <MapPin className="h-2.5 w-2.5 shrink-0" aria-hidden />
+          <span className="min-w-0 truncate">{request.city}</span>
+        </span>
+      }
+      icon={
+        <span className="relative block h-full w-full overflow-hidden rounded">
+          <Image src={request.imageUrl ?? visual.fallbackImage} alt="" fill className="object-cover" sizes="18px" />
+        </span>
+      }
+      actionLabel={ui("Help")}
+      onAction={() => router.push("/requests")}
+      onClose={onToastClose}
+      background="#1c1917"
+      color="#fafaf9"
+      fuseColor="#7aa2d6"
+      duration={VISIBLE_MS}
+      closeButton
+      width={380}
+    />
   );
 }

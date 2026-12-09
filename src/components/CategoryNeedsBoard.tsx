@@ -29,6 +29,7 @@ import AnimatedCategoryIcon from "./AnimatedCategoryIcon";
 import { useTranslations } from "next-intl";
 import { UiText, useUiText } from "@/components/UiText";
 import { useCategoryLabel } from "@/lib/categoryLabel";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /** Live NGO drives in this category, as board items (same category mapping as /requests). */
 async function loadCategoryDrives(categoryName: string): Promise<NeedItem[]> {
@@ -420,7 +421,7 @@ function NeedsModal({
              {t("modalTitle", { category })}
           </h2>
           <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-            <select
+            <Dropdown
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
               className="py-2.5 px-4 w-full sm:w-auto rounded-full border border-stone-300/50 dark:border-stone-600/50 bg-white/70 dark:bg-stone-950/50 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ck-role-accent)] transition-all dark:text-stone-200 cursor-pointer"
@@ -429,7 +430,7 @@ function NeedsModal({
               <option value="urgent">{ui("Most Urgent")}</option>
               <option value="low_qty">{ui("Low Quantity")}</option>
               <option value="high_qty">{ui("High Quantity")}</option>
-            </select>
+            </Dropdown>
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-500" aria-hidden="true" />
               <input

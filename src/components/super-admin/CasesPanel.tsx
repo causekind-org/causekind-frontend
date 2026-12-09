@@ -25,6 +25,7 @@ import { toast } from "@/lib/toast";
 import { saTheme, type SaTheme } from "@/components/super-admin/saTheme";
 import { SaPagination } from "@/components/super-admin/SaPagination";
 import { ArrowLeft, Clock, Loader2, Lock, Search } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * The support case queue and one case's workspace.
@@ -102,23 +103,23 @@ function CaseQueue({
           Search
         </button>
 
-        <select value={filters.status ?? ""} className={control}
+        <Dropdown value={filters.status ?? ""} className={control}
                 onChange={(e) => setFilter({ status: (e.target.value || undefined) as SaCaseStatus })}>
           <option value="">Any status</option>
           {(meta?.statuses ?? []).map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
-        </select>
+        </Dropdown>
 
-        <select value={filters.category ?? ""} className={control}
+        <Dropdown value={filters.category ?? ""} className={control}
                 onChange={(e) => setFilter({ category: e.target.value || undefined })}>
           <option value="">All categories</option>
           {(meta?.categories ?? []).map((c) => <option key={c.name} value={c.name}>{c.label}</option>)}
-        </select>
+        </Dropdown>
 
-        <select value={filters.priority ?? ""} className={control}
+        <Dropdown value={filters.priority ?? ""} className={control}
                 onChange={(e) => setFilter({ priority: (e.target.value || undefined) as SaCasePriority })}>
           <option value="">Any priority</option>
           {(meta?.priorities ?? []).map((p) => <option key={p} value={p}>{p}</option>)}
-        </select>
+        </Dropdown>
 
         <button
           onClick={() => setFilter({ unassigned: !filters.unassigned || undefined })}
@@ -304,7 +305,7 @@ function CaseWorkspace({
           ))
         )}
 
-        <select
+        <Dropdown
           value={s.priority}
           disabled={busy}
           onChange={(e) => run(() => superAdminCasePriority(caseId, e.target.value as SaCasePriority),
@@ -312,7 +313,7 @@ function CaseWorkspace({
           className={`h-8 rounded-lg border px-2 text-xs ${t.input}`}
         >
           {(meta?.priorities ?? []).map((p) => <option key={p} value={p}>{p}</option>)}
-        </select>
+        </Dropdown>
 
         {!s.assignedAdminEmail && (
           <button
@@ -592,7 +593,7 @@ function RequestInformationForm({
               placeholder="e.g. A photo of the damaged item"
               className={`min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-xs ${t.input} ${t.placeholder}`}
             />
-            <select
+            <Dropdown
               value={item.itemType}
               onChange={(e) => patch(i, { itemType: e.target.value })}
               className={`rounded-lg border px-2 py-1.5 text-xs ${t.input}`}
@@ -600,7 +601,7 @@ function RequestInformationForm({
               {ITEM_TYPES.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
-            </select>
+            </Dropdown>
             <label className={`flex items-center gap-1 text-[11px] ${t.muted}`}>
               <input
                 type="checkbox"

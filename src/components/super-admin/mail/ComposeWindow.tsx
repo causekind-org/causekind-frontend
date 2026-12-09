@@ -13,6 +13,7 @@ import {
   type McDraft, type McMailbox,
 } from "@/lib/api";
 import { Loader2, Maximize2, Minimize2, Minus, Paperclip, Send, Trash2, X } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const kb = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const TITLE: Record<string, string> = { NEW: "New message", REPLY: "Reply", REPLY_ALL: "Reply all", FORWARD: "Forward" };
@@ -113,11 +114,11 @@ export function ComposeWindow({ draft: initial, mailboxes, isDark, onClose, onSe
       {size !== "min" && (
         <div className="flex min-h-0 flex-1 flex-col gap-1 p-3">
           <label className="flex items-center gap-2 text-xs"><span className="w-10 opacity-70">From</span>
-            <select className={field} value={d.identityId} onChange={(e) => change({ identityId: Number(e.target.value) })}>
+            <Dropdown className={field} value={d.identityId} onChange={(e) => change({ identityId: Number(e.target.value) })}>
               {mailboxes.filter((m) => m.status === "ACTIVE" || m.id === d.identityId).map((m) => (
                 <option key={m.id} value={m.id} disabled={m.status !== "ACTIVE"}>{m.displayName} &lt;{m.address}&gt;</option>
               ))}
-            </select>
+            </Dropdown>
           </label>
           <label className="flex items-center gap-2 text-xs"><span className="w-10 opacity-70">To</span>
             <input className={field} value={d.to} onChange={(e) => change({ to: e.target.value })} autoFocus={d.mode === "NEW" || d.mode === "FORWARD"} />

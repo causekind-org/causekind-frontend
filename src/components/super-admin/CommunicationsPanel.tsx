@@ -17,6 +17,7 @@ import { saTheme } from "@/components/super-admin/saTheme";
 import {
   AlertTriangle, Ban, CheckCircle2, Clock, Eye, Loader2, Mail, Send, XCircle,
 } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * Phase 6: saying something to a user, on purpose, with a record of it.
@@ -166,7 +167,7 @@ export function CommunicationsPanel({
             placeholder="User id"
             className={`w-32 rounded-lg border px-3 py-1.5 text-xs ${t.input}`}
           />
-          <select
+          <Dropdown
             value={template}
             aria-label="Template"
             onChange={(e) => edited(setTemplate)(e.target.value)}
@@ -177,7 +178,7 @@ export function CommunicationsPanel({
                 {x.freeText ? "Free text" : x.name.replace(/_/g, " ").toLowerCase()}
               </option>
             ))}
-          </select>
+          </Dropdown>
           <span className={`flex items-center gap-1 text-[11px] ${t.dim}`}>
             <Mail className="size-3" /> Email
           </span>

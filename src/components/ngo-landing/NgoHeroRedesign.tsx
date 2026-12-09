@@ -7,7 +7,7 @@ import Link from "@/components/AppLink";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { Lock, AlertCircle, ArrowRight, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { NGO_LOGIN_HREF, type NgoStatusData } from "./useNgoStatus";
 import { formatISTDate } from "@/lib/formatIST";
 import { NgoGlassStatusChip } from "./NgoSharedComponents";

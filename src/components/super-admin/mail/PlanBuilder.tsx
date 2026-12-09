@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { mcPreviewPlan, mcSchedulePlan, type McPlanInput, type McPlanPreview, type McPlanUnit } from "@/lib/api";
 import { Loader2, Plus, X } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 type PhaseRow = { from: string; to: string; perSend: string; every: string; unit: McPlanUnit };
 const PRESETS = ["10, 100, 500", "10, 1000, 1500, 2000", "50, 200, 500, 1000"];
@@ -106,9 +107,9 @@ export function PlanBuilder({ ensureSaved, confirmVariables, onScheduled, fieldC
           <div className="flex items-end gap-2">
             <div className="w-20"><label className={labelClass} htmlFor="pl-every">Every</label>
               <input id="pl-every" inputMode="numeric" className={fieldClass} value={every} onChange={(e) => { setEvery(e.target.value.replace(/\D/g, "")); setPreview(null); }} /></div>
-            <select aria-label="Repeat unit" className={fieldClass} value={unit} onChange={(e) => { setUnit(e.target.value as McPlanUnit); setPreview(null); }}>
+            <Dropdown aria-label="Repeat unit" className={fieldClass} value={unit} onChange={(e) => { setUnit(e.target.value as McPlanUnit); setPreview(null); }}>
               {UNITS.map((u) => <option key={u.v} value={u.v}>{u.l}</option>)}
-            </select>
+            </Dropdown>
           </div>
         </div>
       ) : (
@@ -123,9 +124,9 @@ export function PlanBuilder({ ensureSaved, confirmVariables, onScheduled, fieldC
                 <input id={`ph-n-${i}`} inputMode="numeric" className={fieldClass} value={p.perSend} onChange={(e) => { setPhases(phases.map((x, j) => j === i ? { ...x, perSend: e.target.value.replace(/\D/g, "") } : x)); setPreview(null); }} /></div>
               <div><label className={labelClass} htmlFor={`ph-e-${i}`}>Every</label>
                 <input id={`ph-e-${i}`} inputMode="numeric" className={fieldClass} value={p.every} onChange={(e) => { setPhases(phases.map((x, j) => j === i ? { ...x, every: e.target.value.replace(/\D/g, "") } : x)); setPreview(null); }} /></div>
-              <select aria-label={`Phase ${i + 1} unit`} className={fieldClass} value={p.unit} onChange={(e) => { setPhases(phases.map((x, j) => j === i ? { ...x, unit: e.target.value as McPlanUnit } : x)); setPreview(null); }}>
+              <Dropdown aria-label={`Phase ${i + 1} unit`} className={fieldClass} value={p.unit} onChange={(e) => { setPhases(phases.map((x, j) => j === i ? { ...x, unit: e.target.value as McPlanUnit } : x)); setPreview(null); }}>
                 {UNITS.map((u) => <option key={u.v} value={u.v}>{u.l}</option>)}
-              </select>
+              </Dropdown>
               <button type="button" aria-label={`Remove phase ${i + 1}`} disabled={phases.length === 1}
                 onClick={() => { setPhases(phases.filter((_, j) => j !== i)); setPreview(null); }} className={`min-h-9 rounded-lg border px-2 ${btnClass}`}><X className="h-3.5 w-3.5" /></button>
             </div>

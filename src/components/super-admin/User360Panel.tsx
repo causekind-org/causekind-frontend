@@ -33,6 +33,7 @@ import { ArrowLeft, Eye, Loader2, ShieldAlert, Lock } from "lucide-react";
 import { UserDetailSections, UserDocumentsTab } from "./User360Documents";
 import { getNgoRegistration, type NgoRegistrationRow } from "@/lib/api";
 import { NgoProgressBadge } from "@/components/ngo/NgoRegistrationsPanel";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /** NGO sign-up progress under the name in the identity card. */
 function NgoProgressLine({ userId, isDark }: { userId: number; isDark: boolean }) {
@@ -348,20 +349,20 @@ function AddRestrictionForm({
       <label className={`mb-1 block text-[11px] font-semibold uppercase tracking-wide ${t.dim}`}>
         What to block
       </label>
-      <select
+      <Dropdown
         value={type}
         onChange={(e) => setType(e.target.value as SaRestrictionType)}
         className={`w-full rounded-lg border px-2.5 py-1.5 text-xs ${t.input}`}
       >
         {meta.types.map((o) => <option key={o.name} value={o.name}>{o.label}</option>)}
-      </select>
+      </Dropdown>
       {/* What the type actually prevents, from the server. Names like
           CALL_REQUEST do not say whether they block making or receiving. */}
       {blocks && <p className={`mt-1 text-[11px] ${t.muted}`}>{blocks}</p>}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label className={`text-[11px] ${t.muted}`}>Applies to</label>
-        <select
+        <Dropdown
           value={scopeType}
           onChange={(e) => setScopeType(e.target.value as SaRestrictionScope)}
           className={`rounded-lg border px-2 py-1.5 text-xs ${t.input}`}
@@ -370,7 +371,7 @@ function AddRestrictionForm({
           {meta.scopes.filter((s) => s !== "PLATFORM").map((s) => (
             <option key={s} value={s}>One {s.toLowerCase()}</option>
           ))}
-        </select>
+        </Dropdown>
         {needsScopeId && (
           <input
             value={scopeId}
@@ -596,14 +597,14 @@ function PanRevealCard({ userId, t, panOnFile, panPhotoOnFile }: {
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Dropdown
           value={field}
           onChange={(e) => setField(e.target.value as "PAN" | "PAN_PHOTO")}
           className={`rounded-lg border px-2.5 py-1.5 text-xs ${t.input}`}
         >
           {hasNumber && <option value="PAN">PAN number</option>}
           {hasPhoto && <option value="PAN_PHOTO">PAN photo</option>}
-        </select>
+        </Dropdown>
       </div>
 
       <textarea

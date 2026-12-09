@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, History, LayoutGrid, Phone, PhoneCall, PhoneOff, RefreshCw } from "lucide-react";
 import { CrmActivityLog, CrmLogCallForm } from "./CrmContactActivity";
+import { Dropdown } from "@/components/ui/glide-select";
 
 type View = "overview" | "log" | "call";
 
@@ -123,13 +124,13 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
           <a className={commandClass} href={`tel:${phone}`}><Phone className="size-4" aria-hidden /> {phone}</a>
         ) : (
           <span className="inline-flex flex-wrap items-center gap-1.5 px-1">
-            <select aria-label={`Why are you calling ${contact.fullName}?`} className={selectClass} value={purpose}
+            <Dropdown aria-label={`Why are you calling ${contact.fullName}?`} className={selectClass} value={purpose}
               onChange={(e) => setPurpose(e.target.value as CrmCallPurpose)}>
               <option value="" disabled>Call purpose</option>
               <option value="SUPPORT">Support</option>
               <option value="ONBOARDING">Onboarding</option>
               {contact.role === "DONOR" && <option value="FUNDRAISING">Fundraising</option>}
-            </select>
+            </Dropdown>
             <button type="button" className={commandClass} disabled={!purpose || busy} onClick={reveal}>
               <Phone className="size-4" aria-hidden /> Show number
             </button>

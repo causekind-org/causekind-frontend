@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { NEED_PROFILE_DOCS, liveNeedProfileMissing, needProfileItemLabel, progressOf } from "@/lib/needProfileDocs";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const GROUPS: {title: string; blurb: string; fields: {key: keyof RequestVerification; label: string; type?: "number" | "text" | "textarea"; required?: boolean; max?: number}[]}[] = [
   {title: "Household & housing", blurb: "Saved once and reused on every request you make, so you never type it twice.", fields: [
@@ -332,7 +333,7 @@ function NeedProfileEditor() {
                     </div>)}
                     {index===0&&<div>
                       <label htmlFor="profile-housing" className="mb-1.5 block text-2xs font-black uppercase tracking-wider text-stone-500">Housing type *</label>
-                      <select id="profile-housing" aria-invalid={blankKeys.has("housingType")||undefined} value={details.housingType||""} onChange={e=>change({housingType:(e.target.value || null) as RequestVerification["housingType"]},"housingType")} className={`h-10 w-full rounded-md border bg-transparent px-3 text-sm dark:border-zinc-700 ${blankKeys.has("housingType")?"border-red-500 ring-1 ring-red-500":"border-slate-200"}`}><option value="">Select</option>{["OWNED","RENTED","TEMPORARY","SHELTER"].map(h=><option key={h} value={h}>{h.charAt(0)+h.slice(1).toLowerCase()}</option>)}</select>
+                      <Dropdown id="profile-housing" aria-invalid={blankKeys.has("housingType")||undefined} value={details.housingType||""} onChange={e=>change({housingType:(e.target.value || null) as RequestVerification["housingType"]},"housingType")} className={`h-10 w-full rounded-md border bg-transparent px-3 text-sm dark:border-zinc-700 ${blankKeys.has("housingType")?"border-red-500 ring-1 ring-red-500":"border-slate-200"}`}><option value="">Select</option>{["OWNED","RENTED","TEMPORARY","SHELTER"].map(h=><option key={h} value={h}>{h.charAt(0)+h.slice(1).toLowerCase()}</option>)}</Dropdown>
                     </div>}
                   </div>
                 </section>

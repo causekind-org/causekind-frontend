@@ -585,8 +585,8 @@ export function DonationOfferWizard({
   /** Synchronous guard. Disabled UI alone loses the race on a double tap. */
   const submitLockRef = useRef(false);
 
-  const handleSubmit = useCallback(async () => {
-    if (submitLockRef.current || submitted) return;
+  const handleSubmit = useCallback(async (): Promise<boolean> => {
+    if (submitLockRef.current || submitted) return false;
     submitLockRef.current = true;
     setSubmitError(null);
 
@@ -604,12 +604,12 @@ export function DonationOfferWizard({
         setErrors(allErrors);
         focusField(first);
       }
-      return;
+      return false;
     }
     if (photosBlocked) {
       submitLockRef.current = false;
       setSubmitError(ui("One of your photos shows something we cannot accept. Replace it to submit."));
-      return;
+      return false;
     }
 
     setSubmitting(true);
@@ -619,11 +619,13 @@ export function DonationOfferWizard({
       const result = await submitOffer(await ensureDraft(), true);
       setSubmitted(true);
       onSubmitted(result);
+      return true;
     } catch (e) {
       // Stay on Review. A failed submit that navigated away would strand the
       // donor on a status screen for an offer that was never sent.
       setSubmitError(e instanceof Error ? e.message : "We couldn't submit your offer. Please try again.");
       submitLockRef.current = false;
+      return false;
     } finally {
       setSubmitting(false);
     }
@@ -886,6 +888,9 @@ export function DonationOfferWizard({
             onContinue={() => void (isLast ? handleSubmit() : handleContinue())}
             onSaveExit={() => void handleSaveExit()}
             continueLabel={isLast ? ui("Submit donation offer") : ui("Continue")}
+          onSlideConfirm={handleSubmit}
+          slideLabel={ui("Slide to submit offer")}
+          slideDoneLabel={ui("Offer sent")}
             advancing={!!photosBusy}
             advancingLabel={photosBusy ?? undefined}
             isLast={isLast}

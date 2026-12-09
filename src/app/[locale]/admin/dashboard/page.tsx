@@ -769,7 +769,7 @@ export default function AdminDashboardPage() {
 
       {/* Always open (owner, 2026-11-20): no collapse toggle on the NGO group. */}
       {NGO_TABS.length > 0 && (
-        <StaffNavGroup title="NGO operations">
+        <StaffNavGroup title="NGO operations" collapsible={false}>
           {NGO_TABS.map(({ key, label, count, icon }) => (
             <StaffNavItem key={key} label={label} icon={icon} count={count} active={tab === key} onClick={() => selectTab(key)} />
           ))}

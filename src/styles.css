@@ -1,6 +1,12 @@
 /* App utilities only: design references, scratch pages and QA artifacts are not shipped. */
 @import "tailwindcss" source(".");
 @import "tw-animate-css";
+@import "./styles/glide-select.css" layer(components);
+@import "./styles/jelly-radio.css" layer(components);
+@import "./styles/slide-commit.css" layer(components);
+@import "./styles/swipe-toast.css" layer(components);
+@import "./styles/text-loop.css" layer(components);
+@import "./styles/rotating-text.css" layer(components);
 
 @custom-variant dark (&:is(.dark *));
 
@@ -4252,8 +4258,9 @@ div:not([data-slot]):not([role="dialog"]):not([aria-modal="true"]):has(> .search
 }
 
 @media (min-width: 1024px) {
-  [data-ck-role-theme="donor"] .ck-guest-desktop,
-  [data-ck-role-theme="donee"] .ck-guest-desktop {
+  /* Not when the new home is on: donors and donees use that tree too (2026-12-08). */
+  [data-ck-role-theme="donor"] .ck-guest-desktop:not(.ck-new-home),
+  [data-ck-role-theme="donee"] .ck-guest-desktop:not(.ck-new-home) {
     display: none !important;
   }
 

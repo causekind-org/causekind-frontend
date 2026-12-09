@@ -4,11 +4,13 @@ import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "@/components/AppLink";
 import { CheckCircle2, Heart, Mail, ArrowRight, HandHeart } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/useAuth";
+import { ReceiptPrinter } from "@/components/receipt/ReceiptPrinter";
+import { moneyDonationReceipt } from "@/components/receipt/donationReceipts";
 
 function Confetti() {
   const colors = ["#b04a15", "#e07b3a", "#f0b97a", "#1e3a60", "#4a7fba", "#fcd34d"];
@@ -84,6 +86,17 @@ function ThankYouContent() {
   return (
     <div className="relative min-h-[calc(100dvh-7.5rem)] flex flex-col items-center justify-center bg-[#faf8f4] dark:bg-zinc-950 text-stone-900 dark:text-stone-100 transition-colors duration-300 bg-grid-pattern px-6 py-6 sm:py-10 [@media(max-height:760px)]:py-3">
       <Confetti />
+
+      {/* The donation receipt prints beside the card on wide screens only, so it
+          never pushes the card's call to action below the fold. */}
+      {amount > 0 && (() => {
+        const r = moneyDonationReceipt({ campaign, amount, paymentId: params.get("payment_id") ?? params.get("paymentId") });
+        return (
+          <div className="pointer-events-auto absolute right-[5vw] top-1/2 hidden -translate-y-1/2 xl:block">
+            <ReceiptPrinter title="CauseKind" subtitle={name ? `Thank you, ${name}` : "Thank you for giving"} blocks={r.blocks} barcode={r.barcode} footer="Thank you for helping." width={280} lightColor="#e07b3a" />
+          </div>
+        );
+      })()}
 
       <div className="mb-3 sm:mb-5 [@media(max-height:760px)]:mb-2 logo-icon-3d flex h-12 w-12 sm:h-14 sm:w-14 [@media(max-height:760px)]:h-10 [@media(max-height:760px)]:w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#b04a15] to-[#e07b3a] text-white shadow-md shadow-orange-900/18 shrink-0 anim-scale">
         <CheckCircle2 className="h-6 w-6 sm:h-7 sm:w-7 [@media(max-height:760px)]:h-5 [@media(max-height:760px)]:w-5" />

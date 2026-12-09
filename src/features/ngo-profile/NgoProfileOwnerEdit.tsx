@@ -15,6 +15,7 @@ import { DESIGNATIONS, isOtherChoice, otherTextError, mobileError } from "@/feat
 import { compressImageIfNeeded } from "@/lib/imageCompression";
 import { FilePreviewDialog } from "@/components/FilePreviewDialog";
 import { toast } from "@/lib/toast";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * The NGO's own view of its public page: whether the viewer owns this page (the server decides:
@@ -309,12 +310,12 @@ export function OwnerEditDialog({ kind, manage, onSaved, onClose }: {
                 <div key={i} className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-zinc-700">
                   <input aria-label={`Representative ${i + 1} name`} value={r.fullName} placeholder="Full name"
                     onChange={(e) => setReps((p) => p.map((x, j) => (j === i ? { ...x, fullName: e.target.value } : x)))} className={input} />
-                  <select aria-label={`Representative ${i + 1} role`} className={input}
+                  <Dropdown aria-label={`Representative ${i + 1} role`} className={input}
                     value={isOtherChoice(r.designation, DESIGNATIONS) ? "Other" : r.designation}
                     onChange={(e) => setReps((p) => p.map((x, j) => (j === i ? { ...x, designation: e.target.value } : x)))}>
                     <option value="">Role</option>
                     {DESIGNATIONS.map((d) => <option key={d} value={d}>{d}</option>)}
-                  </select>
+                  </Dropdown>
                   {isOtherChoice(r.designation, DESIGNATIONS) && (
                     <OtherSpecifyField id={`owner-rep-${i}-other`} value={r.designation}
                       onChange={(t) => setReps((p) => p.map((x, j) => (j === i ? { ...x, designation: t || "Other" } : x)))} />

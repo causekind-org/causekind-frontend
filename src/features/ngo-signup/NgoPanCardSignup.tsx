@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, FileText, Loader2, Upload } from "lucide-react";
 import { LEGAL_STRUCTURES } from "@/features/ngo-registration/ngoRegistrationModel";
 import { ngoPanCheck, ngoWizardPanCheck, type PanCheckResult, type PanCheckWarning } from "@/lib/api";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * PAN card feature: kept but not used yet; will be moved to another place later.
@@ -75,7 +76,7 @@ export function NgoLegalStructureField({ value, onChange, error, warnings }: {
       <label htmlFor="legalStructure" className="block text-sm font-semibold text-stone-700 dark:text-stone-300">
         Legal structure *
       </label>
-      <select
+      <Dropdown
         id="legalStructure"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -87,7 +88,7 @@ export function NgoLegalStructureField({ value, onChange, error, warnings }: {
         {LEGAL_STRUCTURES.map((s) => (
           <option key={s.id} value={s.id}>{s.label}</option>
         ))}
-      </select>
+      </Dropdown>
       <ErrorText id="legalStructure-error" msg={error} />
       <PanWarnings warnings={warnings} field="legalStructure" />
     </div>

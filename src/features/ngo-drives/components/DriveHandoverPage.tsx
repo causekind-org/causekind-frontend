@@ -13,7 +13,7 @@ import { type DriveHandoverRole } from "./DriveHandover";
 import { DriveHandoverHub } from "./DriveHandoverHub";
 import { DriveLoadError, HandoverNotFound } from "./DriveLoadState";
 import { errorMessage, isForbidden, isNotFound } from "../driveGiveState";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import HandoverCelebration from "@/components/handover/HandoverCelebration";
 import { claimCelebration, NGO_DRIVE_OFFER_DONE } from "@/lib/celebration";
 
