@@ -150,6 +150,17 @@ export function UserDirectoryPanel({
           <option value="false">Not suspended</option>
         </Dropdown>
 
+        <select
+          aria-label="Signed up via"
+          value={filters.source ?? ""}
+          onChange={(e) => setFilter({ source: (e.target.value || undefined) as SaDirectoryFilters["source"] })}
+          className={control}
+        >
+          <option value="">Signed up: anywhere</option>
+          <option value="WHATSAPP">Signed up on WhatsApp</option>
+          <option value="WEBSITE">Signed up on website</option>
+        </select>
+
         <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
           <PopoverTrigger asChild>
             <button
@@ -219,6 +230,12 @@ export function UserDirectoryPanel({
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${t.badge}`}>
                       {u.role ?? "—"}
                     </span>
+                    {u.whatsapp && (
+                      <span title="Registered through the WhatsApp bot"
+                        className="ml-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                        WhatsApp
+                      </span>
+                    )}
                   </td>
                   <td className={`px-3 py-2 text-xs ${t.muted}`}>{u.city ?? "—"}</td>
                   <td className="px-3 py-2">

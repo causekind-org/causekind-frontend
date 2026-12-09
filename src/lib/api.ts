@@ -4616,6 +4616,8 @@ export type SaUserSummary = {
   active: boolean;
   suspended: boolean;
   registeredAt: string | null;
+  /** The WhatsApp bot created this account. */
+  whatsapp?: boolean;
 };
 
 export type SaAccountState = {
@@ -4683,6 +4685,8 @@ export type SaDirectoryFilters = {
   /** Inclusive, `yyyy-MM-dd`, matched against `registeredAt`. */
   registeredFrom?: string;
   registeredTo?: string;
+  /** "Signed up via": WHATSAPP or WEBSITE; empty = both. */
+  source?: "WHATSAPP" | "WEBSITE";
 };
 
 /**
@@ -4698,6 +4702,7 @@ export function superAdminDirectory(filters: SaDirectoryFilters = {}, page = 0, 
   if (filters.active !== undefined) params.set("active", String(filters.active));
   if (filters.registeredFrom) params.set("registeredFrom", filters.registeredFrom);
   if (filters.registeredTo) params.set("registeredTo", filters.registeredTo);
+  if (filters.source) params.set("source", filters.source);
   return request<SaPage<SaUserSummary>>(`/api/v1/super-admin/directory?${params.toString()}`);
 }
 

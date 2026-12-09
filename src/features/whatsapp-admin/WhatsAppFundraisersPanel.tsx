@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "@/components/AppLink";
+
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Loader2, Phone } from "lucide-react";
 import { waFundraisers, type WhatsAppFundraiserRow } from "@/lib/api";
@@ -92,10 +94,10 @@ export function WhatsAppFundraisersPanel() {
 
             <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               {r.email && <span>{r.email}</span>}
-              <a href={`/admin/fundraising/${r.id}`} target="_blank" rel="noopener noreferrer"
+              <Link href={`/whatsapp-admin/fundraisers/${r.id}`}
                 className="inline-flex items-center gap-1 font-medium text-primary">
                 Open full application <ExternalLink className="size-3.5" />
-              </a>
+              </Link>
             </div>
           </article>
         ))}

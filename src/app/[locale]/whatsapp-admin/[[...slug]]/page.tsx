@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { Box, FileText, HandCoins, Handshake, Flag, Headphones, Inbox, LayoutDashboard, UserPlus, ListChecks, RefreshCw, ScrollText } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { waOverview, type WhatsAppOverview } from "@/lib/api";
@@ -17,6 +18,7 @@ import { WhatsAppMatchingPanel } from "@/features/whatsapp-admin/WhatsAppMatchin
 import { WhatsAppSupportReportPanel } from "@/features/whatsapp-admin/WhatsAppSupportReportPanel";
 import { WhatsAppRegistrationsPanel } from "@/features/whatsapp-admin/WhatsAppRegistrationsPanel";
 import { WhatsAppFundraisersPanel } from "@/features/whatsapp-admin/WhatsAppFundraisersPanel";
+import { WhatsAppFundraiserApplication } from "@/features/whatsapp-admin/WhatsAppFundraiserApplication";
 
 const PAGES: Record<WhatsAppAdminView, { label: string; title: string; description: string; icon: WhatsAppRailItem<WhatsAppAdminView>["icon"] }> = {
   inbox: { label: "Inbox", title: "Inbox", description: "Chats with the CauseKind number.", icon: Inbox },
@@ -33,10 +35,23 @@ const PAGES: Record<WhatsAppAdminView, { label: string; title: string; descripti
 };
 const ORDER: WhatsAppAdminView[] = ["inbox", "registrations", "items", "matching", "fundraisers", "human", "messages", "templates", "consent", "reports", "overview"];
 
-/** WhatsApp admin at /whatsapp-admin (the layout checks sign-in and the WHATSAPP permission). */
+/** Each tab has its own address, e.g. /whatsapp-admin/registrations (owner, 2026-12-09). */
+const SLUG: Record<WhatsAppAdminView, string> = {
+  inbox: "inbox", registrations: "registrations", items: "items", matching: "matching", fundraisers: "fundraisers",
+  human: "human-help", messages: "messages", templates: "templates", consent: "consent", reports: "reported", overview: "reports",
+};
+const VIEW_OF: Record<string, WhatsAppAdminView> = Object.fromEntries(
+  Object.entries(SLUG).map(([v, s]) => [s, v as WhatsAppAdminView]));
+
+/** WhatsApp admin at /whatsapp-admin/<tab> (the layout checks sign-in and the WHATSAPP permission). */
 export default function WhatsAppAdminPage() {
   const { user, logout } = useAuth();
-  const [view, setView] = useState<WhatsAppAdminView>("inbox");
+  const router = useRouter();
+  const slug = useParams<{ slug?: string[] }>().slug ?? [];
+  const view: WhatsAppAdminView = VIEW_OF[slug[0] ?? ""] ?? "inbox";
+  // /whatsapp-admin/fundraisers/<application id> opens that application inside this admin.
+  const fundraiserId = view === "fundraisers" && slug[1] && /^\d+$/.test(slug[1]) ? Number(slug[1]) : null;
+  const setView = (v: WhatsAppAdminView) => router.push(`/whatsapp-admin/${SLUG[v]}`);
   const [counts, setCounts] = useState<WhatsAppOverview | null>(null);
   const [refresh, setRefresh] = useState(0);
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
@@ -65,7 +80,9 @@ export default function WhatsAppAdminPage() {
           {view === "matching" && <WhatsAppMatchingPanel />}
           {view === "human" && <WhatsAppSupportReportPanel />}
           {view === "registrations" && <WhatsAppRegistrationsPanel />}
-          {view === "fundraisers" && <WhatsAppFundraisersPanel />}
+          {view === "fundraisers" && (fundraiserId
+            ? <WhatsAppFundraiserApplication id={fundraiserId} onBack={() => setView("fundraisers")} />
+            : <WhatsAppFundraisersPanel />)}
           {view === "messages" && <WhatsAppMessageLogPanel isSuperAdmin={isSuperAdmin} />}
           {view === "templates" && <WhatsAppTemplatesPanel isSuperAdmin={isSuperAdmin} />}
           {view === "consent" && <WhatsAppConsentPanel />}
