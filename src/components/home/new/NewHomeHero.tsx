@@ -57,7 +57,7 @@ function NeedCard({ category, title, description, where, urgent, viewHref, giveH
   return (
     <div className="flex flex-col rounded-2xl border border-stone-200 bg-white p-3 transition hover:-translate-y-0.5 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
       <div className="flex items-center gap-1.5">
-        <span className="rounded-md px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide" style={{ background: "#fbeadf", color: DONOR }}>
+        <span className="rounded-md px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide" style={{ background: "var(--ck-role-soft)", color: "var(--ck-role-accent)" }}>
           <CategoryName id={category} />
         </span>
         {urgent && <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-[10.5px] font-bold uppercase text-red-600"><LandingText>Urgent</LandingText></span>}
@@ -67,7 +67,7 @@ function NeedCard({ category, title, description, where, urgent, viewHref, giveH
       </Link>
       {description && <p className="m-0 mt-1 text-xs leading-relaxed text-stone-500 line-clamp-2 dark:text-stone-400"><TranslatedText text={description} /></p>}
       <p className="m-0 mt-2 truncate text-[11.5px] text-stone-500">{where}</p>
-      <Link href={giveHref} className="mt-auto inline-flex items-center justify-center gap-1 rounded-xl pt-0 text-xs font-bold text-white no-underline transition hover:opacity-90" style={{ background: DONOR, height: 34, marginTop: 10 }}>
+      <Link href={giveHref} className="mt-auto inline-flex items-center justify-center gap-1 rounded-xl pt-0 text-xs font-bold text-white no-underline transition hover:opacity-90" style={{ background: "var(--ck-role-accent)", height: 34, marginTop: 10 }}>
         <LandingText>{giveLabel}</LandingText> →
       </Link>
     </div>
@@ -86,7 +86,7 @@ function MoneyCard({ href, img, alt, tag, tagTone = "green", title, by, raised, 
       <div className="relative h-24 overflow-hidden bg-stone-200 dark:bg-zinc-800">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {img && <img src={img} alt={alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
-        <span className={`absolute left-2 top-2 rounded-md px-2 py-1 text-[11px] font-bold text-white ${tagTone === "brand" ? "bg-[#b04a15]" : "bg-[#1E6B4F]"}`}>
+        <span className={`absolute left-2 top-2 rounded-md px-2 py-1 text-[11px] font-bold text-white ${tagTone === "brand" ? "bg-[var(--ck-role-accent)]" : "bg-[#1E6B4F]"}`}>
           <LandingText>{tag}</LandingText>
         </span>
       </div>
@@ -100,7 +100,7 @@ function MoneyCard({ href, img, alt, tag, tagTone = "green", title, by, raised, 
               <span>{p}%</span>
             </p>
             <span className="block h-1.5 overflow-hidden rounded-full bg-stone-200 dark:bg-zinc-800">
-              <span className="block h-full rounded-full transition-[width] duration-1000" style={{ width: `${p}%`, background: DONOR }} />
+              <span className="block h-full rounded-full transition-[width] duration-1000" style={{ width: `${p}%`, background: "var(--ck-role-accent)" }} />
             </span>
           </>
         ) : null}

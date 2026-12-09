@@ -20,10 +20,12 @@ export function SahasInitiativeBadge() {
   const closeLabel = useLandingTranslation("Close");
 
   useEffect(() => {
+    // Owner 2026-12-09: show it on every home load; the cross only hides it
+    // until the next load. Clear the old per-tab flag so it comes back.
     try {
-      if (sessionStorage.getItem(DISMISS_KEY)) return;
+      sessionStorage.removeItem(DISMISS_KEY);
     } catch {
-      /* storage blocked: just show it */
+      /* ignore */
     }
     const id = window.setTimeout(() => setShown(true), 1200);
     return () => window.clearTimeout(id);
@@ -31,11 +33,6 @@ export function SahasInitiativeBadge() {
 
   function close() {
     setShown(false);
-    try {
-      sessionStorage.setItem(DISMISS_KEY, "1");
-    } catch {
-      /* ignore */
-    }
   }
 
   return (

@@ -349,22 +349,6 @@ function Table({
         </div></LandingAttributes>
       )}
 
-      <LandingAttributes><ol className={styles.index} aria-label="Photographs">
-        {photos.map((p, i) => (
-          <li key={p.id}>
-            <LandingAttributes><button
-              type="button"
-              className={`${styles.indexBtn} ${styles.mono}`}
-              aria-current={i === active}
-              aria-label={`Photo ${two(i + 1)}: ${p.category}`}
-              onClick={() => pick(i)}
-            >
-              {two(i + 1)}
-              <span className={styles.indexLine} aria-hidden />
-            </button></LandingAttributes>
-          </li>
-        ))}
-      </ol></LandingAttributes>
     </div>
   );
 }

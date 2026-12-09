@@ -118,9 +118,11 @@ export function DoneeRequestPrompt() {
       key={showKey}
       title={request.title}
       description={
-        <span className="flex items-center gap-1">
-          <span className="font-bold uppercase">{categoryLabel(request.category)}</span> ·
-          <MapPin className="h-2.5 w-2.5 shrink-0" aria-hidden /> {request.city}
+        <span className="flex min-w-0 items-center gap-1 whitespace-nowrap" style={{ overflowWrap: "normal" }}>
+          <span className="shrink-0 font-bold uppercase">{categoryLabel(request.category)}</span>
+          <span className="shrink-0" aria-hidden>·</span>
+          <MapPin className="h-2.5 w-2.5 shrink-0" aria-hidden />
+          <span className="min-w-0 truncate">{request.city}</span>
         </span>
       }
       icon={
