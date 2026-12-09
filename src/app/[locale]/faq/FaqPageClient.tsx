@@ -5,14 +5,14 @@ import Link from "@/components/AppLink";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { NGO_DRIVE_FAQ_CATEGORY_KEY } from "@/features/ngo-drives/ngoDriveFaq";
-import { FAQ_ITEMS, FAQ_TABS } from "./faqItems";
+import { FAQ_ITEMS, FAQ_LINKS, FAQ_TABS } from "./faqItems";
 import { CursorGlowHero } from "@/components/CursorGlowHero";
 import { Reveal } from "@/components/Reveal";
 import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 
 const TERRACOTTA = "#b04a15";
 
-type FaqItem = { q: string; a: string; num: string };
+type FaqItem = { q: string; a: string; num: string; link?: { href: string; label: string } };
 
 export function FaqPageClient() {
   const t = useTranslations("faq");
@@ -41,7 +41,10 @@ export function FaqPageClient() {
     label: labels[tab.id],
     items: FAQ_ITEMS
       .filter((item) => tab.category === null || item.category === tab.category)
-      .map((item, i) => ({ num: String(i + 1).padStart(2, "0"), q: t(item.q), a: t(item.a) })),
+      .map((item, i) => {
+        const link = FAQ_LINKS[item.a];
+        return { num: String(i + 1).padStart(2, "0"), q: t(item.q), a: t(item.a), ...(link ? { link: { href: link.href, label: t(link.label) } } : {}) };
+      }),
   }));
 
   const activeItems = categories[activeCategory].items;
@@ -152,9 +155,21 @@ export function FaqPageClient() {
                     style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
                   >
                     <div className="overflow-hidden">
-                      <p className="text-sm sm:text-base text-stone-500 dark:text-stone-400 leading-relaxed font-medium pl-[2.1rem] pb-6 pr-8">
+                      <p className={`text-sm sm:text-base text-stone-500 dark:text-stone-400 leading-relaxed font-medium pl-[2.1rem] pr-8 ${item.link ? "pb-2" : "pb-6"}`}>
                         {item.a}
                       </p>
+                      {item.link && (
+                        <p className="pl-[2.1rem] pb-6 pr-8">
+                          {/* Always in the HTML so search engines can follow it; not tabbable while the answer is closed. */}
+                          <Link
+                            href={item.link.href}
+                            tabIndex={isOpen ? undefined : -1}
+                            className="text-sm sm:text-base font-semibold text-[#b04a15] dark:text-orange-400 hover:underline"
+                          >
+                            {item.link.label} →
+                          </Link>
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>

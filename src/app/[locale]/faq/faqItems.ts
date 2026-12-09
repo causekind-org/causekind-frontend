@@ -19,6 +19,14 @@ export const FAQ_ITEMS: readonly { category: FaqCategory; q: string; a: string }
   a: `item${i + 1}A`,
 }));
 
+/**
+ * Answers that end with a "learn more" link, keyed by the answer's message key.
+ * The label is a key under `faq` (English; other languages translate it).
+ */
+export const FAQ_LINKS: Readonly<Record<string, { href: string; label: string }>> = {
+  item19A: { href: "/blog/qr-codes-impact-certificates-and-the-future-of-verified-giving", label: "certificateGuideLink" },
+};
+
 /** Tab order on the page. `null` is the "All" tab. */
 export const FAQ_TABS: readonly { id: string; category: FaqCategory | null }[] = [
   { id: "all", category: null },
