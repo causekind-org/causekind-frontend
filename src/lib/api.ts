@@ -1339,6 +1339,31 @@ export async function getListingPhoneSession(token: string): Promise<ListingPhon
   return (await res.json()) as ListingPhoneSession;
 }
 
+export type WhatsAppBankView = {
+  reference: string; title: string | null; applicantName: string | null; amount: number | null;
+  accountLast4: string | null; ifsc: string | null; holderName: string | null;
+};
+
+async function waBankCall<T>(token: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE_URL}/api/v1/whatsapp-fundraiser-bank/${encodeURIComponent(token)}`, init);
+  if (!res.ok) {
+    let message = res.status === 429 ? "Too many tries. Please wait a minute and try again."
+      : "This link has expired. On WhatsApp, tap Receive help → Raise a fundraiser to get a new one.";
+    try { const b = await res.json(); if (typeof b?.message === "string" && b.message) message = b.message; } catch { /* keep default */ }
+    throw new Error(message);
+  }
+  return (await res.json()) as T;
+}
+
+/** Public (WhatsApp fundraiser bank link): the token is the permission. */
+export const getWhatsAppBank = (token: string) => waBankCall<WhatsAppBankView>(token);
+
+export const saveWhatsAppBank = (token: string, body: {
+  holderName: string; accountNumber: string; confirmAccountNumber: string; ifsc: string; upi: string;
+}) => waBankCall<{ reference: string; submitted: boolean }>(token, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+});
+
 /** Public: adds one photo to the linked draft from the phone. */
 export async function uploadListingPhonePhoto(token: string, file: File): Promise<ListingPhoto> {
   const fd = new FormData();
@@ -8952,6 +8977,14 @@ export type WhatsAppRegistrationRow = {
 export type WhatsAppRegistrationPage = {
   content: WhatsAppRegistrationRow[]; page: number; totalPages: number; totalElements: number; counts: Record<string, number>;
 };
+export type WhatsAppFundraiserRow = {
+  id: number; reference: string; status: string | null; applicantName: string | null; phone: string | null;
+  email: string | null; category: string | null; forSelf: boolean; beneficiaryName: string | null;
+  relationship: string | null; whatHappened: string | null; amount: number | null; urgency: string | null;
+  createdAt: string | null; progress: string | null;
+};
+export const waFundraisers = () => request<WhatsAppFundraiserRow[]>(`/api/v1/admin/whatsapp/fundraisers`);
+
 export function waRegistrations(type: "ALL" | "DONOR" | "DONEE", status: string, q: string, page: number) {
   const p = new URLSearchParams({ type, status, page: String(page) });
   if (q.trim()) p.set("q", q.trim());
