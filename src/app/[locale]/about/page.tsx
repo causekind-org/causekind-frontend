@@ -257,6 +257,12 @@ export default async function AboutPage({ params }: LocaleParams) {
               <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed font-medium">
                 {t("verifiedNeedsText")}
               </p>
+              <Link
+                href="/blog/qr-codes-impact-certificates-and-the-future-of-verified-giving"
+                className="mt-2 inline-block text-xs font-bold text-[#b04a15] dark:text-orange-400 hover:underline"
+              >
+                {t("certificateGuideLink")} →
+              </Link>
             </div>
             <div className="pt-4 mt-4 md:pt-6 md:mt-6 border-t border-stone-100 dark:border-zinc-800 text-2xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-widest">
               {t("adminAudited")}
