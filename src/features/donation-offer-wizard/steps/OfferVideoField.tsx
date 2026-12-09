@@ -54,11 +54,13 @@ function acceptFor(containers: readonly string[] | undefined): string {
  * deployment without ffmpeg must never show a control that cannot work.
  */
 export function OfferVideoField({
-  state, onPick, onRemove,
+  state, onPick, onRemove, required = false,
 }: {
   state: OfferVideoState;
   onPick: (file: File) => void;
   onRemove: () => void;
+  /** Shows "(required)" instead of "(optional)"; the caller enforces it. */
+  required?: boolean;
 }) {
   const wt = useTranslations("wizardFlow");
   const ui = useUiText();
@@ -118,7 +120,10 @@ export function OfferVideoField({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold text-stone-700 dark:text-stone-200">
-            <UiText>Short video</UiText> <span className="font-medium text-stone-500"><UiText>(optional)</UiText></span>
+            <UiText>Short video</UiText>{" "}
+            {required
+              ? <span className="font-semibold text-red-600 dark:text-red-400"><UiText>(required)</UiText></span>
+              : <span className="font-medium text-stone-500"><UiText>(optional)</UiText></span>}
           </p>
           <p className="mt-0.5 text-3xs text-stone-500 dark:text-stone-400">
             {wt("videoLimits", { seconds: capability.maxSeconds, mb: maxMb })}
