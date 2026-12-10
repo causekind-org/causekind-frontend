@@ -84,8 +84,9 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { DesktopStatsBar, LiveTicker } from "@/components/home/StatsBars";
 import { LiveNeedsSection } from "@/components/home/LiveNeedsSection";
 import { NgoDrivesSection } from "@/features/ngo-drives/components/NgoDrivesSection";
-import { NewHomeHero } from "@/components/home/new/NewHomeHero";
-import { NewHomeHowItWorks } from "@/components/home/new/NewHomeHowItWorks";
+import { GuestHomeHero } from "@/components/home/new/GuestHomeHero";
+import { usesGivingHome } from "@/lib/givingHome";
+import { PhoneAnimationSection } from "@/components/PhoneAnimationSection";
 import { NewHomeStories } from "@/components/home/new/NewHomeStories";
 import { NewHomeDrives, NewHomeFaq, NewHomeFinalCta } from "@/components/home/new/NewHomeClosing";
 import { refreshScrollTrigger } from "@/lib/gsapLoader";
@@ -280,6 +281,8 @@ export default function HomeClient({
   // in their role colour. It replaced the desktop RoleHome for them. NGOs keep
   // their own home; admins never land here.
   const useNewHome = FEATURES.newHome && (!user || isDonorOrDonee);
+  const showGivingHome = usesGivingHome("/", user);
+  // The home-only navbar look (html[data-ck-home-nav]) is off: home shows the normal navbar (owner, 2026-12-09).
   const homeAudience: "guest" | "donor" | "donee" = roleStr === "DONEE" ? "donee" : roleStr === "DONOR" ? "donor" : "guest";
   
   // Phones skip mounting the desktop sections once the width is known. Before
@@ -340,7 +343,7 @@ export default function HomeClient({
           every day but 28 August 2026 IST. */}
       <RakshaBandhanIntro />
       {/* Bottom-left "An initiative by Sahas Charitable Trust" note, home page only. */}
-      <SahasInitiativeBadge />
+      {!showGivingHome && <SahasInitiativeBadge />}
 
       <IndependenceDayStrip />
       <RakshaBandhanStrip />
@@ -353,9 +356,12 @@ export default function HomeClient({
       {/* Live fundraisers follow the hero and leave with it, then the film. */}
       {useNewHome ? (
         <>
-          {/* Phase 1: Confident Hero + In-Context Request Inspector */}
-          <NewHomeHero initialRequests={initialPublicRequests} isLoggedIn={!!user} audience={homeAudience} />
-          <NewHomeHowItWorks />
+          <GuestHomeHero isDonee={homeAudience === "donee"} openNeeds={initialPublicRequests.length} />
+          {/* Original June 2026 phone animation, back in place of the five-step scroll story (owner, 2026-12-09). */}
+          <div id="how-it-works" className="scroll-mt-24"><PhoneAnimationSection audience={homeAudience} /></div>
+          {/* Owner, 2026-12-10: CauseKind campaigns under the phone story, then fundraisers. Plain page colour, no band. */}
+          <div className="[&>section]:!bg-transparent"><HomeSahasCampaigns /></div>
+          <HomeFundraisers />
           {/* Owner, 2026-12-08: NGO drives straight under the five-step story. */}
           {homeAudience !== "donee" && <NewHomeDrives />}
           <div ref={afterFilmRef as React.RefObject<HTMLDivElement>} tabIndex={-1} className="outline-none">
@@ -418,7 +424,7 @@ export default function HomeClient({
         <FoundersNoteSection variant="desktop" />
       </div>}
 
-      {useNewHome ? (isDesktop !== false && <div className="hidden lg:block"><NewHomeStories initialReviews={initialReviews} /><NewHomeFaq /><NewHomeFinalCta isLoggedIn={!!user} audience={homeAudience} /></div>) : (isDesktop === true && <div className="hidden lg:block" data-dw-panel>
+      {useNewHome ? (isDesktop !== false && <div className="hidden lg:block"><div id="home-stories" className="scroll-mt-24"><NewHomeStories initialReviews={initialReviews} /></div><NewHomeFaq /></div>) : (isDesktop === true && <div className="hidden lg:block" data-dw-panel>
         <LoadWhenNear name="reviews-desktop" minHeight={REVIEWS_SPACE}><GoogleReviewsSection initial={initialReviews} /></LoadWhenNear>
       </div>)}
 
@@ -538,7 +544,9 @@ export default function HomeClient({
 
 
         {/* SECTION 8 — THE PEOPLE BEHIND CAUSEKIND */}
-        {!useNewHome && <CreditsSection />}
+        {(!useNewHome || showGivingHome) && isDesktop !== false && <div className="hidden lg:block"><CreditsSection /></div>}
+        {/* Final CTA sits below the credits on the new home (owner, 2026-12-09). */}
+        {useNewHome && isDesktop !== false && <div className="hidden lg:block"><NewHomeFinalCta isLoggedIn={!!user} audience={homeAudience} /></div>}
 
         {/* SECTION 9 — FINAL CTA (the new home has its own) */}
         {!useNewHome && !isRestoring && <FinalCtaComponent variant="desktop" card={!isGuest} />}
@@ -624,7 +632,7 @@ export default function HomeClient({
           <FoundersNoteSection variant="mobile" seamless={isDoneeHome} />
         </div>}
 
-        {useNewHome ? <div className="-mx-5"><NewHomeStories initialReviews={initialReviews} /><NewHomeFaq /><NewHomeFinalCta isLoggedIn={!!user} audience={homeAudience} /></div> : <div className="-mx-5" data-dw-panel>
+        {useNewHome ? <div className="-mx-5"><div id="home-stories-mobile" className="scroll-mt-20"><NewHomeStories initialReviews={initialReviews} /></div><NewHomeFaq /></div> : <div className="-mx-5" data-dw-panel>
           <LoadWhenNear name="reviews-mobile" minHeight={REVIEWS_SPACE}><GoogleReviewsSection initial={initialReviews} /></LoadWhenNear>
         </div>}
 
@@ -701,9 +709,10 @@ export default function HomeClient({
         )}
 
         {/* SECTION 8 — THE PEOPLE BEHIND CAUSEKIND */}
-        {!useNewHome && <div className="-mx-5">
+        {(!useNewHome || showGivingHome) && <div className="-mx-5">
           <CreditsSection />
         </div>}
+        {useNewHome && <div className="-mx-5"><NewHomeFinalCta isLoggedIn={!!user} audience={homeAudience} /></div>}
 
         {/* SECTION 9 — FINAL CTA (guests only: it asks them to join) */}
         {!isRoleHome && !useNewHome && (

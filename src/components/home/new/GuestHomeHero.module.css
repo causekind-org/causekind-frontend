@@ -1,0 +1,391 @@
+.hero {
+  --paper: #f8f5ef;
+  --ink: #17120f;
+  --muted: #625852;
+  --orange: #c74400;
+  --card: #fffdf9;
+  --circle: #efe4d3;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: "intro . ." auto "cards . categories" auto / minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .55fr);
+  gap: 32px 24px;
+  max-width: 1536px;
+  margin: 0 auto 12px;
+  padding: clamp(50px, 5.3vw, 82px) clamp(28px, 5vw, 80px) 38px;
+  border-radius: 0 0 36px 36px;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: clip;
+  font-family: var(--font-plus-jakarta-sans), sans-serif;
+}
+
+:global(.dark) .hero {
+  --paper: #211913;
+  --ink: #fff7ee;
+  --muted: #dbcec2;
+  --orange: #ff9453;
+  --card: #34271e;
+  --circle: #493224;
+}
+
+.intro { grid-area: intro; z-index: 1; }
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 4vw, 4.1rem);
+  font-weight: 800;
+  line-height: .98;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.intro em {
+  display: block;
+  margin-top: .08em;
+  color: var(--orange);
+  font-style: normal;
+}
+
+.summary {
+  max-width: 42ch;
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: clamp(.9rem, 1.05vw, 1rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 24px;
+}
+
+.hero .donate {
+  --ck-donate-acc: #c74400;
+  --ck-donate-hov: #a63800;
+  --ck-donate-on: white;
+  height: auto;
+  min-height: 48px;
+  padding: 12px 20px;
+  font-size: .875rem;
+  line-height: 1.2;
+  box-shadow: none;
+  animation: none;
+}
+
+.donate :global(.ck-donate-ring),
+.donate :global(.ck-donate-sheen) { display: none; }
+
+.donate :global(.ck-donate-heart) { animation: none; }
+
+.walkthrough {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-size: .83rem;
+  font-weight: 800;
+}
+
+.walkthrough > span {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 2px solid var(--circle);
+  border-radius: 50%;
+}
+
+.walkthrough:hover { color: var(--orange); }
+
+.art {
+  position: absolute;
+  z-index: -1;
+  inset: -3% 12% -2% 34%;
+  pointer-events: none;
+}
+
+.art::before {
+  content: "";
+  position: absolute;
+  top: 13%;
+  left: 11%;
+  width: 77%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--circle);
+}
+
+.art img { object-fit: contain; }
+
+@media (min-width: 1100px) {
+  .art img { transform: scale(1.14); }
+}
+
+.cards {
+  grid-area: cards;
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  align-self: end;
+}
+
+.card {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 180px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--card);
+  transition: transform .2s ease;
+}
+
+.card:hover { transform: translateY(-3px); }
+
+.cardPhoto {
+  position: relative;
+  aspect-ratio: 1.4;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.cardPhoto img { object-fit: cover; }
+
+.cardBody { position: relative; padding: 20px 7px 10px; }
+.cardBody strong { display: block; font-size: .77rem; line-height: 1.3; }
+.cardBody small { display: block; margin-top: 4px; color: var(--muted); font-size: .66rem; line-height: 1.4; }
+
+.cardIcon,
+.categoryIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--orange);
+  background: var(--card);
+}
+
+.cardIcon { position: absolute; top: -22px; left: 5px; width: 38px; height: 38px; }
+.cardArrow { position: absolute; top: 4px; right: 8px; color: var(--orange); }
+
+.categories { grid-area: categories; align-self: end; }
+.categories ul { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
+.categories a, .proof { display: flex; align-items: center; gap: 10px; }
+.categories a:hover strong { color: var(--orange); }
+.categoryIcon { width: 48px; height: 48px; border: 3px solid var(--card); background: var(--paper); }
+.categories strong, .categories small { display: block; }
+.categories a strong { font-size: .82rem; line-height: 1.3; }
+.categories small { margin-top: 3px; color: var(--muted); font-size: .68rem; line-height: 1.35; }
+.proof { width: fit-content; padding: 4px 14px 4px 4px; margin-bottom: 22px; border-radius: 999px; background: var(--card); }
+.proof strong { font-size: 1.15rem; line-height: 1; }
+.proof .communityLabel { font-size: .78rem; line-height: 1.3; }
+
+.portraits { display: flex; flex: none; }
+.portraits > span {
+  position: relative;
+  width: clamp(32px, 3.25vw, 48px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--circle);
+}
+.portraits > span + span { margin-inline-start: -12px; }
+.portraits img { object-fit: cover; }
+
+.note {
+  width: fit-content;
+  margin: 0 auto 20px;
+  transform: rotate(-12deg);
+  color: #d9cdbd;
+  font-size: clamp(2rem, 3.65vw, 3.5rem);
+  font-weight: 400;
+  line-height: .78;
+}
+
+:global(.dark) .note { color: #ae9783; }
+.note span { display: block; }
+.note span:nth-child(2) { margin-inline-start: .18em; }
+.note span:nth-child(3) { margin-inline-start: 1.13em; margin-block-start: .2em; }
+.note span:nth-child(4) { margin-inline-start: .62em; }
+.note svg { display: block; width: .62em; height: .62em; margin: .24em 0 0 1.9em; }
+
+@media (min-width: 1100px) {
+  .categories {
+    position: relative;
+    margin-block-end: clamp(16px, 2.2vw, 34px);
+  }
+
+  .categories ul { gap: clamp(14px, 1.4vw, 21px); }
+  .categoryIcon { width: clamp(48px, 4vw, 60px); height: clamp(48px, 4vw, 60px); }
+
+  .note {
+    position: absolute;
+    bottom: calc(100% + clamp(24px, 3vw, 44px));
+    inset-inline-start: clamp(36px, 4vw, 64px);
+    margin: 0;
+  }
+}
+
+.hero a:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+
+@media (max-width: 1099px) {
+  .hero {
+    grid-template: "intro art" auto "cards categories" auto / minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .intro h1 { font-size: clamp(2.85rem, 6.1vw, 4.75rem); }
+  .art { position: relative; grid-area: art; inset: auto; }
+}
+
+@media (max-width: 767px) {
+  .hero {
+    grid-template: "intro" auto "art" auto "cards" auto "categories" auto / minmax(0, 1fr);
+    gap: 22px;
+    padding: 32px 18px 28px;
+    border-radius: 0 0 24px 24px;
+  }
+
+  .intro h1 { max-width: 12ch; font-size: clamp(2.65rem, 10.5vw, 4.5rem); }
+  .summary { margin-top: 16px; }
+  .buttons { column-gap: 12px; margin-top: 18px; }
+  .hero .donate { padding-inline: 14px; }
+  .walkthrough { gap: 6px; font-size: .78rem; }
+  .walkthrough > span { width: 44px; height: 44px; }
+  .art {
+    width: min(100%, 430px);
+    aspect-ratio: 1.4;
+    margin-inline: auto;
+    overflow: hidden;
+  }
+  .art::before { top: 2%; left: 17%; width: 66%; }
+  .art img { object-fit: cover; object-position: center 48%; }
+  .cards { flex-wrap: wrap; }
+  .card { min-width: 84px; }
+  .categories ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
+  .categoryIcon { width: 36px; height: 36px; }
+  .note { margin-inline: 9px auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+  .card:hover { transform: none; }
+}
+
+/* Fit the whole hero (heading, cards, category list) in one screen on desktop. */
+@media (min-width: 1100px) {
+  .hero {
+    grid-template: "intro . ." minmax(0, 1fr) "cards . categories" auto / minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .55fr);
+    height: calc(100svh - var(--ck-hero-offset, 128px));
+    min-height: 560px;
+    max-height: 900px;
+    gap: clamp(14px, 2.6vh, 32px) 24px;
+    padding-top: clamp(24px, 5vh, 72px);
+    padding-bottom: clamp(18px, 3.4vh, 38px);
+  }
+  .intro h1 { font-size: min(4vw, 6.8vh, 4.1rem); }
+  .summary { margin-top: clamp(10px, 2.2vh, 22px); }
+  .buttons { margin-top: clamp(12px, 2.4vh, 24px); }
+  .cardPhoto { aspect-ratio: auto; height: clamp(64px, 11vh, 120px); }
+  .cardBody { padding-top: clamp(14px, 2.2vh, 20px); }
+  .categories ul { gap: clamp(6px, 1.3vh, 13px); }
+  .categoryIcon { width: clamp(36px, 5vh, 45px); height: clamp(36px, 5vh, 45px); }
+  .proof { margin-bottom: clamp(8px, 1.6vh, 17px); }
+}
+
+/* Hands animation (2026-12-10): the picture is as tall as the hero, so one arm enters
+   from the top edge and the other from the bottom edge. Change `left` to move it sideways. */
+.art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (min-width: 1100px) {
+  .art { inset: 0 auto 0 42%; height: 100%; aspect-ratio: 820 / 800; }
+  .art::before { top: 7.5%; left: 7.3%; width: 83%; }
+  .art img { transform: none; object-fit: contain; }
+}
+
+.line { white-space: nowrap; }
+@media (max-width: 767px) { .line { white-space: normal; } }
+
+/* Community giving pill → top-donors card (2026-12-09). */
+.giving { position: relative; width: fit-content; }
+.proofButton { border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.proofButton:hover { box-shadow: 0 6px 18px rgba(23, 18, 15, .08); }
+.givingCard {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  width: min(260px, 86vw);
+  padding: 16px;
+  background: var(--card);
+  box-shadow: 0 18px 50px rgba(23, 18, 15, .16);
+}
+.givingHead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.givingHead strong { flex: 1; font-size: .95rem; }
+.givingTrophy { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; color: var(--orange); background: var(--circle); }
+.givingClose { display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 50%; color: var(--muted); background: transparent; cursor: pointer; }
+.givingClose:hover { background: var(--circle); }
+.givingNote { margin: 6px 0 2px; color: var(--muted); font-size: .8rem; }
+.givingList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.givingList li { display: flex; align-items: center; gap: 10px; font-size: .82rem; }
+.givingList b { color: var(--orange); font-weight: 800; white-space: nowrap; }
+.givingRank { width: 14px; color: var(--muted); font-size: .72rem; font-weight: 700; text-align: center; }
+.givingAvatar { display: grid; flex: none; width: 32px; height: 32px; place-items: center; border-radius: 50%; color: var(--orange); background: var(--circle); font-size: .7rem; font-weight: 800; }
+.givingName { flex: 1; min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.giving { margin-bottom: 22px; }
+.giving .proof { margin-bottom: 0; }
+@media (min-width: 1100px) { .giving { margin-bottom: clamp(8px, 1.6vh, 17px); } }
+
+/* Category list removed (2026-12-09): the top givers pill now sits in the bottom-right corner. */
+.categories { align-self: end; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; }
+.categories .giving, .giving { margin-bottom: 0; }
+@media (min-width: 1100px) { .categories .giving { margin-bottom: 0; } }
+
+/* Nudge the top givers pill closer to the bottom-right corner, into the hero padding (2026-12-09). */
+@media (min-width: 768px) { .categories .giving { translate: clamp(25px, 3vw, 52px) clamp(25px, 2.2vh, 22px); } }
+
+/* "Small Help Big Change" in the top-right corner, diagonal to the beige circle (2026-12-09). */
+@media (min-width: 1100px) {
+  .categories { position: static; }
+  .categories .note { position: absolute; z-index: 1; top: clamp(75px, 10vh, 150px); right: clamp(5px, 5vw, 80px); bottom: auto; inset-inline-start: auto; margin: 0; transform: rotate(-10deg); }
+}
+
+/* Melt into the section below (2026-12-10): no card edge. The hero colour fades into the page
+   colour, edge to edge (border-image paints past the 1536px box without adding a scrollbar),
+   and the lower arm fades out instead of being cut. */
+.hero {
+  margin-bottom: 0;
+  border-radius: 0;
+  background: none;
+  border-image: linear-gradient(var(--paper) 45%, transparent) fill 0 / 0 / 0 100vw;
+}
+@media (min-width: 1100px) {
+  .art {
+    -webkit-mask-image: linear-gradient(#000 74%, rgb(0 0 0 / .72) 85%, rgb(0 0 0 / .25) 94%, transparent);
+    mask-image: linear-gradient(#000 74%, rgb(0 0 0 / .72) 85%, rgb(0 0 0 / .25) 94%, transparent);
+  }
+}
+
+/* Donee home (owner, 2026-12-10): same hero in navy. */
+.donee { --orange: #1e3a60; }
+:global(.dark) .donee { --orange: #7fb0e8; }
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: #1e3a60;
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 700;
+  transition: background-color .2s ease;
+}
+.ask:hover { background: #2d5a96; }
+/* Cards sit a little up from the bottom; donee cards sit higher, clear of the Sahas badge (owner, 2026-12-10). */
+@media (min-width: 1100px) { .cards { margin-bottom: clamp(20px, 4vh, 40px); } }
+@media (min-width: 1100px) { .donee .cards { margin-bottom: clamp(48px, 8vh, 80px); } }

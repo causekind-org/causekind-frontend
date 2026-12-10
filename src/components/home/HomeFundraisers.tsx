@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { ChevronLeft, ChevronRight, MapPin, ArrowRight, ShieldCheck, Heart, Smile } from "lucide-react";
-
-// Empty-state tile icon. Swap to Sparkles to match the NGO drives page.
-const EmptyStateIcon = Smile;
+import { ChevronLeft, ChevronRight, MapPin, ArrowRight, ShieldCheck, Heart } from "lucide-react";
 
 import Link from "@/components/AppLink";
 import { LandingText, useLandingTranslation } from "@/components/LandingTranslation";
@@ -12,7 +9,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { fundraisers, type FundraiserCard, type FundraisingCategory } from "@/lib/api";
 import { formatINR } from "@/features/fundraising/ui";
-import { DONATE_HREF } from "@/lib/donateScroll";
 
 const CATEGORY: Record<FundraisingCategory, string> = {
   MEDICAL: "Medical",
@@ -131,8 +127,9 @@ export function HomeFundraisers() {
     return () => { live = false; };
   }, [isDonee]);
 
-  if (isDonee) return null;
-  const count = cards?.length ?? 0;
+  // Only shown while at least one fundraiser is live (owner, 2026-12-10).
+  if (isDonee || !cards?.length) return null;
+  const count = cards.length;
   const current = Math.min(active, Math.max(count - 1, 0));
 
   return (
@@ -176,9 +173,6 @@ export function HomeFundraisers() {
         </Link>
       </div>
 
-      {cards === null ? (
-        <div className="h-[420px] animate-pulse rounded-3xl border border-[#ece4da] bg-stone-200/40 dark:border-zinc-700 dark:bg-zinc-800/40" />
-      ) : count > 0 ? (
         <div className="flex flex-col gap-6">
           {/* The big card plus arrows and dots, the same pager as Real people.
               Real needs. (owner, 27 Nov 2026). Card content and style unchanged. */}
@@ -223,25 +217,6 @@ export function HomeFundraisers() {
             </Link>
           )}
         </div>
-      ) : (
-        <Link
-          href={DONATE_HREF}
-          className="group relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-[#e6d5c3]/40 bg-[#f7ebe4]/20 dark:bg-zinc-900/40 text-center gap-3 no-underline transition-all hover:border-[#e6d5c3]"
-        >
-          <div className="w-12 h-12 rounded-xl bg-stone-100 dark:bg-zinc-800 flex items-center justify-center text-stone-400 dark:text-stone-500">
-            <EmptyStateIcon className="w-6 h-6" aria-hidden="true" />
-          </div>
-          <h3 className="font-bold text-lg text-[#933c10] dark:text-[#f9dfc0]">
-            <LandingText>No fundraisers yet</LandingText>
-          </h3>
-          <p className="text-sm text-[#5a4030] dark:text-stone-300 max-w-md">
-            <LandingText>There are no live fundraisers right now. You can still give money to help people in need.</LandingText>
-          </p>
-          <span className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-brand-500 text-white font-bold px-6 py-2 shadow-xs group-hover:shadow-md transition-all">
-            <LandingText>Donate money</LandingText>
-          </span>
-        </Link>
-      )}
     </section>
   );
 }

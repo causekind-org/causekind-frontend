@@ -11,7 +11,8 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useSitePathname } from "@/lib/useSitePathname";
+import { usesGivingHome } from "@/lib/givingHome";
 import { getRecentActivity, type RecentActivity } from "@/lib/api";
 import { TextLoop } from "@/components/ui/text-loop";
 import { useUiText } from "@/components/UiText";
@@ -38,8 +39,9 @@ function hiddenOn(path: string | null): boolean {
 
 export function LiveDonationTape() {
   const ui = useUiText();
-  const pathname = usePathname();
+  const pathname = useSitePathname();
   const { user } = useAuth();
+  const hidden = hiddenOn(pathname) || usesGivingHome(pathname, user);
   // Navy for donees, rust for everyone else (owner, 2026-12-09). TextLoop paints
   // an SVG stroke, which cannot read a CSS variable, so use the JS palette.
   const theme = themeForRole(user?.role?.replace(/^ROLE_/, ""));
@@ -49,6 +51,7 @@ export function LiveDonationTape() {
   const [rows, setRows] = useState<RecentActivity[]>([]);
 
   useEffect(() => {
+    if (hidden) return;
     let alive = true;
     const load = () => {
       if (document.hidden) return;
@@ -72,7 +75,7 @@ export function LiveDonationTape() {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, []);
+  }, [hidden]);
 
   const text = useMemo(
     () =>
@@ -87,7 +90,7 @@ export function LiveDonationTape() {
     [rows, ui],
   );
 
-  if (!text || hiddenOn(pathname)) return null;
+  if (!text || hidden) return null;
 
   return (
     <div className="relative z-40 flex items-stretch" style={{ background: tape }}>

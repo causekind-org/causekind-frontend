@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useAuth } from "@/hooks/useAuth";
+import { useSitePathname } from "@/lib/useSitePathname";
+import { usesGivingHome } from "@/lib/givingHome";
 
 /**
  * Client boundary that owns every deferred, client-only overlay in the root
@@ -160,13 +162,14 @@ export function DeferredScrollProgress() {
 
 export function DeferredOverlays() {
   const { user } = useAuth();
+  const pathname = useSitePathname();
   const role = user?.role?.replace(/^ROLE_/, "");
   return (
     <>
       {/* Cookie banner switched off — see the note on the import below. */}
       {user && <WelcomeOverlay />}
       <TourController />
-      {role === "DONOR" && <><DonorCategoryModal /><DonorListingPrompt /><DoneeRequestPrompt /></>}
+      {role === "DONOR" && !usesGivingHome(pathname, user) && <><DonorCategoryModal /><DonorListingPrompt /><DoneeRequestPrompt /></>}
       {role === "DONEE" && <DoneeListingPrompt />}
       {(role === "NGO" || role === "NGO_PARTNER") && <><NgoProfileToast /><NgoCampaignPrompt /></>}
       {user && <><DriveProofPublishedPopup /><DrivePickupScheduledPopup /></>}

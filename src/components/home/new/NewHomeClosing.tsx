@@ -10,7 +10,8 @@ import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { FEATURES } from "@/lib/features";
 import { getNgoDrives, type PublicNgoDrive } from "@/lib/api";
 import { loginUrlFor } from "@/lib/safeRedirect";
-import { FAQ_ITEMS } from "@/components/home/FaqSection";
+import { useTranslations } from "next-intl";
+import { FAQ_ITEMS as ALL_FAQ, type FaqCategory } from "@/app/[locale]/faq/faqItems";
 import { CONTACT_INFO } from "@/lib/landingConstants";
 
 const DONOR = "#b04a15";
@@ -19,7 +20,7 @@ const NGO = "#1e6b4f";
 
 /**
  * Phase 3 Closing Sections (2026-12-08):
- * - NewHomeDrives: quantity-pledge NGO drives, strictly gated on FEATURES.ngoRegistration
+ * - NewHomeDrives: quantity-pledge NGO drives, strictly gated on FEATURES.ngoDrives
  *   with clean loading/empty fallbacks.
  * - NewHomeTrust: real privacy boundaries & completion proof specs without exposing PII.
  * - NewHomeFaq: accessible accordion reusing FAQ_ITEMS.
@@ -31,7 +32,7 @@ export function NewHomeDrives() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    if (!FEATURES.ngoRegistration) return;
+    if (!FEATURES.ngoDrives) return;
     let live = true;
     getNgoDrives()
       .then((rows) => {
@@ -46,7 +47,7 @@ export function NewHomeDrives() {
     return () => { live = false; };
   }, []);
 
-  if (!FEATURES.ngoRegistration || (loaded && drives.length === 0)) return null;
+  if (!FEATURES.ngoDrives || (loaded && drives.length === 0)) return null;
 
   return (
     <section
@@ -238,19 +239,7 @@ export function NewHomeFaq() {
           </a>
         </p>
       </div>
-      <div>
-        {FAQ_ITEMS.map((f, i) => (
-          <details key={f.id} open={i === 0} className="group border-b border-stone-200 py-5 dark:border-zinc-800">
-            <summary className="flex cursor-pointer list-none justify-between gap-5 text-[16px] font-semibold text-stone-900 dark:text-stone-50 [&::-webkit-details-marker]:hidden">
-              <LandingText>{f.question}</LandingText>
-              <span className="transition-transform group-open:rotate-45" style={{ color: "var(--ck-role-accent)" }} aria-hidden>+</span>
-            </summary>
-            <p className="mt-2.5 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-              <LandingText>{f.answer}</LandingText>
-            </p>
-          </details>
-        ))}
-      </div>
+      <FaqTabs />
     </section>
   );
 }
@@ -339,5 +328,64 @@ export function NewHomeFinalCta({ isLoggedIn, audience = "guest" }: { isLoggedIn
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * Home FAQ as topic tabs (owner, 2026-12-09, idea 3 of the FAQ board): the real /faq
+ * questions grouped by their tab; each tab shows its first 5, then "See all questions".
+ * The NGO tab follows NGO sign-up, which is still "coming soon" in production.
+ */
+const FAQ_TOPICS: { id: FaqCategory; label: string }[] = [
+  { id: "giving", label: "Giving and getting" },
+  { id: "trust", label: "Trust and safety" },
+  { id: "money", label: "Money" },
+  { id: "ngo", label: "NGOs" },
+];
+
+function FaqTabs() {
+  const t = useTranslations("faq");
+  const topics = FAQ_TOPICS.filter((x) => x.id !== "ngo" || FEATURES.ngoRegistration);
+  const [tab, setTab] = useState<FaqCategory>("giving");
+  const items = ALL_FAQ.filter((f) => f.category === tab).slice(0, 5);
+  return (
+    <div>
+      <div role="tablist" aria-label="Question topics" className="flex flex-wrap gap-2">
+        {topics.map((x) => {
+          const on = x.id === tab;
+          return (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              id={`faq-tab-${x.id}`}
+              aria-selected={on}
+              aria-controls="faq-panel"
+              onClick={() => setTab(x.id)}
+              className="min-h-11 rounded-full px-4 text-sm font-bold transition"
+              style={on
+                ? { background: "var(--ck-role-accent)", color: "var(--ck-role-on-accent)" }
+                : { background: "rgba(120,113,108,0.10)", color: "inherit" }}
+            >
+              <LandingText>{x.label}</LandingText>
+            </button>
+          );
+        })}
+      </div>
+      <div id="faq-panel" role="tabpanel" aria-labelledby={`faq-tab-${tab}`} className="mt-4">
+        {items.map((f, i) => (
+          <details key={`${tab}-${f.q}`} open={i === 0} className="group border-b border-stone-200 py-5 dark:border-zinc-800">
+            <summary className="flex cursor-pointer list-none justify-between gap-5 text-[16px] font-semibold text-stone-900 dark:text-stone-50 [&::-webkit-details-marker]:hidden">
+              {t(f.q)}
+              <span className="transition-transform group-open:rotate-45" style={{ color: "var(--ck-role-accent)" }} aria-hidden>+</span>
+            </summary>
+            <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-stone-600 dark:text-stone-300">{t(f.a)}</p>
+          </details>
+        ))}
+        <Link href="/faq" className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold no-underline hover:underline" style={{ color: "var(--ck-role-accent)" }}>
+          <LandingText>See all questions</LandingText> <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      </div>
+    </div>
   );
 }

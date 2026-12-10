@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Star } from "lucide-react";
-import { useReducedMotion } from "framer-motion";
 import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
@@ -20,11 +19,8 @@ import { getReviews, type GoogleReviewsData } from "@/data/googleReviews";
 
 
 export function NewHomeStories({ initialReviews }: { initialReviews: GoogleReviewsData | null }) {
-  const reduceMotion = useReducedMotion();
   const [reviews, setReviews] = useState<GoogleReviewsData | null>(initialReviews);
   const [met, setMet] = useState<FulfilledNeedSummary[]>([]);
-  const [open, setOpen] = useState(0);
-  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -38,21 +34,9 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
   }, [initialReviews]);
 
   const list = (reviews?.reviews ?? []).filter((r) => r.text?.trim());
-  const PAGE = 3;
-  const pageStart = Math.floor(open / PAGE) * PAGE;
-  const pageItems = list.slice(pageStart, pageStart + PAGE);
-  const pages = Math.ceil(list.length / PAGE);
-
-  useEffect(() => {
-    if (list.length < 2 || paused || reduceMotion) return;
-    const id = setTimeout(() => setOpen((o) => (o + 1) % list.length), 6000);
-    return () => clearTimeout(id);
-  }, [open, list.length, paused, reduceMotion]);
-
   if (!list.length && !met.length) return null;
   const total = met.reduce((s, m) => s + m.needs, 0);
 
-  const cur = list[Math.min(open, list.length - 1)];
   const top = met[0];
 
   return (
@@ -60,7 +44,14 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
       aria-labelledby="new-stories-h"
       className="mx-auto w-full max-w-[1200px] border-t border-stone-200/80 px-4 py-12 sm:px-6 lg:px-10 lg:py-16 dark:border-zinc-800"
     >
-      <div className="flex flex-wrap items-end justify-between gap-5">
+      {/* Big rating hero (owner, 2026-12-09, idea 4): the score on the left,
+          reviews drifting slowly upward on the right. Hover/focus pauses;
+          reduced motion shows a still list. */}
+      <style>{`@keyframes ck-rv-up{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+.ck-rv-track{animation:ck-rv-up var(--ck-rv-dur,40s) linear infinite}
+.ck-rv-col:hover .ck-rv-track,.ck-rv-col:focus-within .ck-rv-track{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.ck-rv-track{animation:none}}`}</style>
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-[0.14em]" style={{ color: "var(--ck-role-accent)" }}>
             <LandingText>What people say</LandingText>
@@ -74,117 +65,77 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
               <LandingText>big next steps.</LandingText>
             </span>
           </h2>
-        </div>
-        {reviews && reviews.totalReviews > 0 && (
-          <div className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
-            <b className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-stone-50">
-              {reviews.overallRating.toFixed(1)}
-            </b>
-            <div className="leading-tight">
-              <span className="text-sm text-amber-500" aria-hidden>★★★★★</span>
-              <small className="block text-xs text-stone-500 dark:text-stone-400">
-                {reviews.totalReviews} <LandingText>Google reviews</LandingText>
-              </small>
+          {reviews && reviews.totalReviews > 0 && (
+            <div className="mt-8">
+              <div className="flex items-end gap-4">
+                <b className="text-[96px] font-extrabold leading-[0.85] tracking-[-0.05em] text-stone-900 sm:text-[128px] dark:text-stone-50">
+                  {reviews.overallRating.toFixed(1)}
+                </b>
+                <div className="pb-2">
+                  <span className="flex gap-0.5 text-amber-500" aria-label={`${reviews.overallRating.toFixed(1)} out of 5`}>
+                    {Array.from({ length: 5 }, (_, k) => (
+                      <Star key={k} className={`size-6 ${k < Math.round(reviews.overallRating) ? "fill-current" : "opacity-30"}`} aria-hidden />
+                    ))}
+                  </span>
+                  <small className="mt-1.5 block text-sm text-stone-500 dark:text-stone-400">
+                    <LandingText>From</LandingText> {reviews.totalReviews} <LandingText>Google reviews</LandingText>
+                  </small>
+                </div>
+              </div>
               {reviews.mapsUrl && (
                 <a
                   href={reviews.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-bold no-underline hover:underline"
-                  style={{ color: "var(--ck-role-accent)" }}
+                  className="mt-5 inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-bold no-underline transition hover:opacity-90"
+                  style={{ borderColor: "var(--ck-role-accent)", color: "var(--ck-role-accent)" }}
                 >
                   <LandingText>Read them on Google</LandingText> →
                 </a>
               )}
             </div>
+          )}
+        </div>
+
+        {list.length > 0 && (
+          <div
+            className="ck-rv-col relative h-[380px] overflow-hidden sm:h-[440px]"
+            style={{
+              WebkitMaskImage: "linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)",
+              maskImage: "linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)",
+              ["--ck-rv-dur" as string]: `${Math.max(24, list.length * 9)}s`,
+            }}
+          >
+            <div className={list.length > 1 ? "ck-rv-track" : undefined}>
+              {(list.length > 1 ? [...list, ...list] : list).map((r, i) => (
+                <figure
+                  key={`${r.id}-${i}`}
+                  aria-hidden={i >= list.length || undefined}
+                  className="m-0 mb-3 rounded-2xl border border-stone-200 bg-white px-5 py-4 dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                  <figcaption className="flex items-center gap-2.5">
+                    <Avatar r={r} size={32} />
+                    <div className="min-w-0 flex-1">
+                      <b className="block truncate text-sm text-stone-900 dark:text-stone-50">{r.name}</b>
+                      <span className="text-[11px] text-stone-500 dark:text-stone-400">{r.date}</span>
+                    </div>
+                    <span className="flex gap-0.5 text-amber-500" aria-label={`${r.rating} out of 5`}>
+                      {Array.from({ length: 5 }, (_, k) => (
+                        <Star key={k} className={`size-3 ${k < r.rating ? "fill-current" : "opacity-30"}`} aria-hidden />
+                      ))}
+                    </span>
+                  </figcaption>
+                  <blockquote className="m-0 mt-2.5 line-clamp-4 text-[14px] leading-relaxed text-stone-700 dark:text-stone-200">
+                    <TranslatedText text={r.text} />
+                  </blockquote>
+                </figure>
+              ))}
+            </div>
           </div>
         )}
       </div>
 
-      {cur && (
-        <div
-          className="mt-7"
-          onPointerEnter={() => setPaused(true)}
-          onPointerLeave={() => setPaused(false)}
-          onFocus={() => setPaused(true)}
-          onBlur={() => setPaused(false)}
-        >
-          <figure
-            className="relative m-0 rounded-3xl border border-stone-200 bg-white px-6 py-6 shadow-[0_24px_50px_-38px_rgba(18,16,14,0.35)] sm:px-8 sm:py-7 dark:border-zinc-800 dark:bg-zinc-900"
-            aria-live="polite"
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute left-5 top-1 font-serif text-[80px] leading-none opacity-15"
-              style={{ color: "var(--ck-role-accent)" }}
-            >
-              &ldquo;
-            </span>
-            <blockquote className="relative m-0 font-serif text-base leading-relaxed text-stone-800 sm:text-[17px] dark:text-stone-100">
-              <TranslatedText text={cur.text} />
-            </blockquote>
-            <figcaption className="mt-4 flex items-center gap-2.5">
-              <Avatar r={cur} size={36} />
-              <div className="min-w-0">
-                <b className="block truncate text-sm text-stone-900 dark:text-stone-50">{cur.name}</b>
-                <span className="flex items-center gap-0.5 text-amber-500" aria-label={`${cur.rating} out of 5`}>
-                  {Array.from({ length: 5 }, (_, k) => (
-                    <Star key={k} className={`size-3 ${k < cur.rating ? "fill-current" : "opacity-30"}`} aria-hidden />
-                  ))}
-                  <span className="ml-2 text-[11px] text-stone-500 dark:text-stone-400">{cur.date}</span>
-                </span>
-              </div>
-            </figcaption>
-          </figure>
-
-          {list.length > 1 && (
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-              {pageItems.map((r, j) => {
-                const i = pageStart + j;
-                const on = i === open;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setOpen(i)}
-                    aria-pressed={on}
-                    className="flex min-w-0 items-center gap-2.5 rounded-2xl border bg-white px-3 py-2.5 text-left transition dark:bg-zinc-900"
-                    style={{
-                      borderColor: on ? "var(--ck-role-accent)" : undefined,
-                      boxShadow: on ? "inset 0 0 0 1px var(--ck-role-accent)" : undefined,
-                    }}
-                  >
-                    <Avatar r={r} size={30} />
-                    <div className="min-w-0 flex-1">
-                      <b className="block truncate text-[13px] text-stone-900 dark:text-stone-50">{r.name}</b>
-                      <small className="block truncate text-[11px] text-stone-500 dark:text-stone-400">{r.text}</small>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {pages > 1 && (
-            <div className="mt-3 flex justify-center gap-1.5" aria-label="Review pages">
-              {Array.from({ length: pages }, (_, k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setOpen(k * PAGE)}
-                  aria-label={`Reviews ${k * PAGE + 1}–${Math.min(list.length, k * PAGE + PAGE)}`}
-                  aria-current={k * PAGE === pageStart}
-                  className="h-1.5 rounded-full transition-all"
-                  style={{
-                    width: k * PAGE === pageStart ? 20 : 6,
-                    background: k * PAGE === pageStart ? "var(--ck-role-accent)" : "rgba(120,113,108,0.35)",
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
+      <div className="mt-10" />
       {met.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0e1311] px-5 py-3.5 text-[#eef1ee]">
           <div className="flex min-w-0 items-center gap-3">
