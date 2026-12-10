@@ -82,7 +82,7 @@ import { HomeWhatWeDo } from "@/components/home/give/HomeWhatWeDo";
 import { HomeCampaignStrip } from "@/components/home/give/HomeCampaignStrip";
 import { HomeFundraiserStories } from "@/components/home/give/HomeFundraiserStories";
 import { HomeChooseAmount } from "@/components/home/give/HomeChooseAmount";
-import { HomeGetHelp } from "@/components/home/give/HomeGetHelp";
+import { HomeContact } from "@/components/home/give/HomeContact";
 import { GuestHomeHero } from "@/components/home/new/GuestHomeHero";
 import { usesGivingHome } from "@/lib/givingHome";
 import { PhoneAnimationSection } from "@/components/PhoneAnimationSection";
@@ -363,7 +363,6 @@ export default function HomeClient({
           {/* Owner, 2026-12-10: CauseKind campaigns, fundraisers, then the quick donate card. Not for donees. */}
           {homeAudience !== "donee" && <><HomeCampaignStrip /><HomeFundraiserStories /><HomeChooseAmount /></>}
           {homeAudience !== "donee" && <NewHomeDrives />}
-          {homeAudience !== "donor" && <HomeGetHelp isLoggedIn={!!user} />}
           <div ref={afterFilmRef as React.RefObject<HTMLDivElement>} tabIndex={-1} className="outline-none">
           </div>
         </>
@@ -723,6 +722,8 @@ export default function HomeClient({
 
         </>}
       </div>}
+      {/* Owner, 2026-12-10: the old Get help photo section is now a Contact us form, the last section on the page, for everyone. */}
+      {useNewHome && <HomeContact />}
     </div>
   );
 }

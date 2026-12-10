@@ -220,3 +220,19 @@
 .monthlyDetails input { min-height: 52px; padding: 0 20px; border: 1px solid var(--hair); border-radius: 999px; background: transparent; color: inherit; font: inherit; outline: 0; }
 .monthlyDetails input:focus-visible { border-color: var(--ac); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 25%, transparent); }
 .monthlyNote { margin: 0; font-size: .82rem; text-align: center; opacity: .7; }
+
+/* 5b. Contact us (2026-12-10): the Get help photo section, now a contact form at the bottom. */
+.help form.helpForm, .contactSent { width: min(100%, 560px); }
+.contactRow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 560px) { .contactRow { grid-template-columns: 1fr; } }
+.glass input, .glass textarea { width: 100%; min-height: 58px; padding: 0 24px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 1rem; outline: 0; }
+.glassArea { border-radius: 26px; }
+.glass textarea { min-height: 120px; padding: 16px 24px; border-radius: 26px; resize: vertical; line-height: 1.5; }
+.glass:focus-within { box-shadow: 0 0 0 2px #fff; }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.white { gap: 10px; border: 0; font-family: inherit; cursor: pointer; }
+.whiteOff { opacity: .55; cursor: not-allowed; }
+.contactError { margin: 0; padding: 10px 16px; border-radius: 14px; background: rgb(192 38 28 / .35); font-size: .9rem; font-weight: 600; }
+.contactSent { align-items: flex-start; }
+.contactSent p { margin: 0; font-size: 1rem; opacity: .9; }
+.contactTick { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; background: #fff; color: #1f140d; }

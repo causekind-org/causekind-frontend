@@ -7918,6 +7918,13 @@ export const sahasCampaigns = {
     `${BASE_URL}/api/v1/sahas/campaigns/donations/${id}/file/${kind}?t=${encodeURIComponent(linkToken)}`,
 };
 
+// ── Contact form (home page, 2026-12-10) ─────────────────────────────────────
+export type ContactTopic = "GENERAL" | "DONATING" | "GETTING_HELP" | "CAMPAIGNS" | "NGO_PARTNER" | "OTHER";
+export const contactForm = {
+  send: (body: { name: string; email: string; phone?: string; topic: ContactTopic; message: string; website?: string }) =>
+    request<void>("/api/v1/contact", { method: "POST", body: JSON.stringify(body), silent401: true }),
+};
+
 // ── Monthly giving (autopay, 2026-12-10) ─────────────────────────────────────
 export type MonthlyGiftInput = {
   amount: number; fullName?: string; email?: string; mobileNumber?: string;
