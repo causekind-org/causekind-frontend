@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Archive, ArchiveRestore, Bot, Flag, Headset, Paperclip, Send, Trash2, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
-  WA_REPORT_REASONS, waArchiveChat, waDeleteChat, waReportChat, waSendChatAttachment, waSendChatTemplate,
+  WA_REPORT_REASONS, waArchiveChat, waDeleteChat, waOpenMatch, waReportChat, waSendChatAttachment, waSendChatTemplate,
   waTakeOverChat, waTemplates, type WhatsAppTemplateStats, type WhatsAppThread,
 } from "@/lib/api";
 
@@ -48,6 +48,7 @@ export function WhatsAppChatActions({ thread, onChanged, onDeleted }: {
   thread: WhatsAppThread; onChanged: () => void; onDeleted: () => void;
 }) {
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [openMatch, setOpenMatch] = useState(false);
   const phone = thread.phone;
   const takenOver = !!thread.takenOverBy;
 
@@ -76,15 +77,25 @@ export function WhatsAppChatActions({ thread, onChanged, onDeleted }: {
         onClick={() => run(() => waArchiveChat(phone, !thread.archived), thread.archived ? "Moved back to the inbox." : "Chat archived.")}>
         {thread.archived ? <ArchiveRestore className="size-[18px]" /> : <Archive className="size-[18px]" />}
       </IconButton>
-      <IconButton label="Delete chat" onClick={() => setDialog("delete")}><Trash2 className="size-[18px]" /></IconButton>
+      <IconButton label="Delete chat" onClick={() => {
+        setOpenMatch(false);
+        setDialog("delete");
+        waOpenMatch(phone).then((r) => setOpenMatch(r.open)).catch(() => {});
+      }}><Trash2 className="size-[18px]" /></IconButton>
       <IconButton label="Report this number" onClick={() => setDialog("report")}><Flag className="size-[18px]" /></IconButton>
 
       {dialog === "delete" && (
         <Modal title="Delete this chat?" onClose={() => setDialog(null)}>
           <p className="text-sm text-[#6b5a62]">
             All messages with +{phone} and the bot&apos;s progress will be deleted. This cannot be undone.
-            Donations, accounts and receipts are not affected.
+            Donations, accounts and receipts are not affected. If this number has no account, its saved name and email are removed too.
           </p>
+          {openMatch && (
+            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-900">
+              This number is in an unfinished item match. Deleting the chat will not cancel it, so the bot may still
+              ask them about it. To stop that, cancel the match in Matching.
+            </p>
+          )}
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" className={secondary} onClick={() => setDialog(null)}>Cancel</button>
             <button type="button" className="rounded-full bg-[#ea0038] px-4 py-2 text-[13px] font-semibold text-white"

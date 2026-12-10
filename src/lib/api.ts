@@ -8727,6 +8727,7 @@ export const waArchiveChat = (phone: string, on: boolean) =>
 export const waTakeOverChat = (phone: string, on: boolean) =>
   request<unknown>(`${waChat(phone)}/take-over`, { method: "POST", body: JSON.stringify({ on }) });
 export const waDeleteChat = (phone: string) => request<void>(waChat(phone), { method: "DELETE" });
+export const waOpenMatch = (phone: string) => request<{ open: boolean }>(`${waChat(phone)}/open-match`);
 export const WA_REPORT_REASONS: [string, string][] = [
   ["SPAM", "Spam or repeated messages"], ["ABUSIVE", "Abusive or rude language"], ["FAKE_REQUEST", "Fake request for help"],
   ["FRAUD", "Fraud or asking for money"], ["OTHER", "Something else"],
