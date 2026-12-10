@@ -7918,6 +7918,37 @@ export const sahasCampaigns = {
     `${BASE_URL}/api/v1/sahas/campaigns/donations/${id}/file/${kind}?t=${encodeURIComponent(linkToken)}`,
 };
 
+// ── Monthly giving (autopay, 2026-12-10) ─────────────────────────────────────
+export type MonthlyGiftInput = {
+  amount: number; fullName?: string; email?: string; mobileNumber?: string;
+  anonymous?: boolean; panNumber?: string; address?: string; wants80g?: boolean;
+};
+export type MonthlyGiftStart = { giftId: number; subscriptionId: string; razorpayKeyId: string; amount: number; manageToken: string };
+export type MonthlyGiftStatus = "CREATED" | "ACTIVE" | "PAUSED" | "CANCELLED" | "COMPLETED";
+export type MonthlyGiftView = {
+  id: number; campaignId: number; campaignTitle: string; amount: number; status: MonthlyGiftStatus;
+  chargesCount: number; totalGiven: number; nextChargeAt: string | null; createdAt: string;
+  endedAt: string | null; endReason: string | null;
+};
+export type MonthlyGiftAdminRow = {
+  id: number; donor: string; email: string; guest: boolean; campaignId: number; campaignTitle: string;
+  amount: number; status: MonthlyGiftStatus; chargesCount: number; totalGiven: number;
+  subscriptionId: string | null; createdAt: string;
+};
+const tokenHeader = (token?: string | null): Record<string, string> => (token ? { "X-Manage-Token": token } : {});
+export const monthlyGifts = {
+  start: (campaignId: number, body: MonthlyGiftInput) =>
+    request<MonthlyGiftStart>(`/api/v1/sahas/campaigns/${campaignId}/monthly`, { method: "POST", body: JSON.stringify(body), silent401: true }),
+  mine: () => request<MonthlyGiftView[]>("/api/v1/monthly-gifts/mine"),
+  view: (id: number, token: string) =>
+    request<MonthlyGiftView>(`/api/v1/monthly-gifts/${id}`, { headers: tokenHeader(token), silent401: true }),
+  act: (id: number, action: "pause" | "resume" | "cancel", token?: string | null) =>
+    request<MonthlyGiftView>(`/api/v1/monthly-gifts/${id}/${action}`, { method: "POST", headers: tokenHeader(token), silent401: !!token }),
+  adminList: (status = "", page = 0) =>
+    request<{ content: MonthlyGiftAdminRow[]; totalElements: number }>(
+      `/api/v1/super-admin/monthly-gifts?page=${page}&size=50${status ? `&status=${status}` : ""}`),
+};
+
 // ── Sahas campaigns admin (Phase D2, 2026-11-03): /api/v1/admin/sahas-campaigns ──
 // Every mutation sends the campaign's current version; a stale one is refused (409).
 // Offers endpoints need OFFER_REVIEW, the rest CAMPAIGNS.

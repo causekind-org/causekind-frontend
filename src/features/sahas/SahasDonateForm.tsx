@@ -76,6 +76,11 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
       const left = Math.max(0, (d.card.targetAmount ?? 0) - (d.card.amountRaised ?? 0));
       const first = bundlesOf(d).find((b) => b.value <= left);
       if (first) setAmount(String(first.value));
+      // The home page's amount card links here with ?amount=501&hide=1.
+      const q = new URLSearchParams(window.location.search);
+      const a = q.get("amount") ?? "";
+      if (/^[1-9]\d{0,6}$/.test(a)) setAmount(a);
+      if (q.get("hide") === "1") setAnonymous(true);
     }).catch(() => setData(null));
   }, [slug]);
   const tracked = useRef(false);

@@ -27,6 +27,7 @@ import { SignupBlocksPanel } from "@/components/super-admin/SignupBlocksPanel";
 import { OperationsPanel } from "@/components/super-admin/OperationsPanel";
 import { FundraisersPanel } from "@/components/super-admin/fundraisers/FundraisersPanel";
 import { MoneyPanel } from "@/components/super-admin/MoneyPanel";
+import { MonthlyGiftsPanel } from "@/components/super-admin/MonthlyGiftsPanel";
 import { MailCenterPanel } from "@/components/super-admin/MailCenterPanel";
 import { DonationDetailModal } from "@/components/super-admin/DonationDetailModal";
 import { DonationsPanel } from "@/components/super-admin/DonationsPanel";
@@ -361,6 +362,7 @@ const NAV = [
   { key: "users",         label: "Users · Edit table", icon: Users, group: "Records", hint: "Edit user fields directly or add a user", sidebarHidden: true },
   { key: "campaigns",     label: "Campaigns",   icon: Megaphone, group: "Records", hint: "Raw campaign table" },
   { key: "donations",     label: "Donations",   icon: CreditCard, group: "Money", hint: "Every payment, and where the money went" },
+  { key: "monthly-gifts", label: "Monthly gifts", icon: HandCoins, group: "Money", hint: "Every monthly autopay gift" },
   // Second tab of Donations; own key so ?section=money links still work.
   { key: "money",         label: "Donations · Money split", icon: HandCoins, group: "Money", hint: "Money in, money back, and money sent out", sidebarHidden: true },
   { key: "item-requests", label: "Requests",    icon: ClipboardList, group: "Records", hint: "Raw in-kind request table" },
@@ -715,6 +717,7 @@ export default function SuperAdminPage() {
       case "signup-blocks": return <SignupBlocksPanel isDark={isDark} />;
       case "operations": return <OperationsPanel isDark={isDark} />;
       case "fundraisers": return <FundraisersPanel isDark={isDark} />;
+      case "monthly-gifts": return <MonthlyGiftsPanel isDark={isDark} />;
       case "money":       return <MoneyPanel isDark={isDark} onOpenProfile={openUser} />;
       case "users":         return <EntityTable entity="users"         title="Edit table"    columns={USER_COLS}    filters={USER_FILTERS} compact hideTitle canCreate createColumns={USER_CREATE_COLS} isDark={isDark}
                               onView={(row) => router.push(`/admin/dashboard?journeyUser=${row.id}`)}
