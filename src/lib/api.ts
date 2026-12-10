@@ -8784,6 +8784,7 @@ export type WhatsAppOpenRequest = {
   id: number; title: string; category: string | null; quantity: number; remaining: number; urgency: string | null;
   city: string | null; doneeName: string | null; status: string; verified: boolean; createdAt: string | null;
   doneeUserId: number | null; doneePhone: string | null; reason: string | null;
+  doneePaysCourier?: boolean | null;
 };
 export type WhatsAppMatchType = "INVENTORY" | "DIRECT";
 export type WhatsAppMatch = {
@@ -8794,6 +8795,7 @@ export type WhatsAppMatch = {
   deliveryAddress: string | null; courierName: string | null; trackingNumber: string | null; receivedPhotoUrl: string | null;
   cancelReason: string | null; certificateNumber: string | null; assignedBy: string; createdAt: string; updatedAt: string; shippedAt: string | null;
   deliveredAt: string | null; messageSent: boolean;
+  doneePaysCourier?: boolean | null; donorOffersCourier?: boolean | null;
 };
 const WA_MATCH = `${WA}/matching`;
 export const waMatchStock = (type: WhatsAppMatchType) => request<WhatsAppStockItem[]>(`${WA_MATCH}/stock?type=${type}`);

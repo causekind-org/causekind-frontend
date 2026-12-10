@@ -54,7 +54,8 @@ export function WhatsAppMatchingPanel() {
   const [matches, setMatches] = useState<WhatsAppMatch[]>([]);
   const [itemId, setItemId] = useState<number | null>(null);
   const [requestId, setRequestId] = useState<number | null>(null);
-  const [qty, setQty] = useState(1);
+  // null = the most that can be sent; otherwise what was typed (may be empty while typing).
+  const [qty, setQty] = useState<string | null>(null);
   const [filter, setFilter] = useState("open");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<{ id: number; kind: "ship" | "dropoff" } | null>(null);
@@ -72,11 +73,13 @@ export function WhatsAppMatchingPanel() {
   const item = stock.find((s) => s.id === itemId) ?? null;
   const req = requests.find((r) => r.id === requestId) ?? null;
   const maxQty = item && req ? Math.min(item.available, req.remaining) : 1;
+  const quantity = qty === null ? maxQty : Number(qty);
+  const quantityOk = Number.isInteger(quantity) && quantity >= 1 && quantity <= maxQty;
   const shown = useMemo(() => matches.filter((m) => m.matchType === type
     && (filter === "all" || (filter === "open") !== DONE.includes(m.status))), [matches, filter, type]);
 
   function switchType(t: WhatsAppMatchType) {
-    setType(t); setItemId(null); setRequestId(null); setQty(1); setEditing(null);
+    setType(t); setItemId(null); setRequestId(null); setQty(null); setEditing(null);
   }
 
   async function run(action: () => Promise<unknown>, ok: string, fail: string) {
@@ -94,14 +97,14 @@ export function WhatsAppMatchingPanel() {
   }
 
   async function assign() {
-    if (!item || !req) return;
+    if (!item || !req || !quantityOk) return;
     setBusy(true);
     try {
-      const m = await waAssignMatch({ itemDonationId: item.id, requestId: req.id, quantity: Math.min(Math.max(qty, 1), maxQty) });
+      const m = await waAssignMatch({ itemDonationId: item.id, requestId: req.id, quantity });
       const who = type === "DIRECT" ? "donor" : "donee";
       if (m.messageSent) toast.success(`Assigned. The ${who} was messaged on WhatsApp.`);
       else toast.error(`Assigned, but the WhatsApp message to the ${who} could not be sent. Try the Inbox.`);
-      setItemId(null); setRequestId(null); setQty(1);
+      setItemId(null); setRequestId(null); setQty(null);
       load();
     } catch (e) {
       toast.error(errorText(e, "Could not assign."));
@@ -160,7 +163,7 @@ export function WhatsAppMatchingPanel() {
           </p>
           <WhatsAppTable head={["Item", "Left", "Donor"]} empty={stock.length === 0}>
             {stock.map((s) => (
-              <tr key={s.id} className={`${pick} ${s.id === itemId ? picked : ""}`} onClick={() => setItemId(s.id)}>
+              <tr key={s.id} className={`${pick} ${s.id === itemId ? picked : ""}`} onClick={() => { setItemId(s.id); setQty(null); }}>
                 <td className="px-3 py-2.5"><span className="font-medium">#{s.id} {s.itemName}</span>
                   <p className="text-[12px] text-slate-500">{s.condition ?? ""}</p></td>
                 <td className="whitespace-nowrap px-3 py-2.5">{s.available} of {s.quantity}</td>
@@ -177,11 +180,13 @@ export function WhatsAppMatchingPanel() {
           </p>
           <WhatsAppTable head={["Request", "Needs", "Donee", "Waiting"]} empty={verified.length === 0}>
             {verified.map((r) => (
-              <tr key={r.id} className={`${pick} ${r.id === requestId ? picked : ""}`} onClick={() => setRequestId(r.id)}>
+              <tr key={r.id} className={`${pick} ${r.id === requestId ? picked : ""}`} onClick={() => { setRequestId(r.id); setQty(null); }}>
                 <td className="px-3 py-2.5"><span className="font-medium">#{r.id} {r.title}</span>
                   <p className="text-[12px] text-slate-500">{[r.category, r.urgency].filter(Boolean).join(" · ")}</p></td>
                 <td className="whitespace-nowrap px-3 py-2.5">{r.remaining} of {r.quantity}</td>
-                <td className="px-3 py-2.5 text-[13px]">{r.doneeName ?? "—"}{r.city && r.city !== "-" ? `, ${r.city}` : ""}</td>
+                <td className="px-3 py-2.5 text-[13px]">{r.doneeName ?? "—"}{r.city && r.city !== "-" ? `, ${r.city}` : ""}
+                  {r.doneePaysCourier != null && <p className={`text-[12px] ${r.doneePaysCourier ? "text-slate-500" : "font-semibold text-amber-700"}`}>
+                    {r.doneePaysCourier ? "Will pay courier" : "Can't pay courier"}</p>}</td>
                 <td className="whitespace-nowrap px-3 py-2.5">{waWhen(r.createdAt)}</td>
               </tr>
             ))}
@@ -204,10 +209,12 @@ export function WhatsAppMatchingPanel() {
         </div>
         <label className="text-sm">
           Quantity
-          <input type="number" min={1} max={maxQty} value={qty} onChange={(e) => setQty(Number(e.target.value) || 1)}
+          <input type="number" min={1} max={maxQty} disabled={!item || !req}
+            value={item && req ? qty ?? String(maxQty) : ""} onChange={(e) => setQty(e.target.value)}
             className="ml-2 w-20 rounded-md border px-2 py-1" />
+          {item && req && <span className="ml-2 text-[12px] text-slate-500">of {maxQty}</span>}
         </label>
-        <Button disabled={!item || !req || busy} onClick={assign}>Assign</Button>
+        <Button disabled={!item || !req || !quantityOk || busy} onClick={assign}>Assign</Button>
       </section>
 
       <section className="space-y-2">
@@ -240,6 +247,13 @@ export function WhatsAppMatchingPanel() {
                 </td>
                 <td className="max-w-[260px] whitespace-pre-wrap px-3 py-2.5 text-[13px]">
                   <p className="text-[12px] text-slate-500">{handoverText(m)}</p>
+                  {(m.doneePaysCourier != null || m.donorOffersCourier != null) && (
+                    <p className="text-[12px] text-slate-500">
+                      {m.doneePaysCourier != null && `Donee: ${m.doneePaysCourier ? "will pay courier" : "can't pay courier"}`}
+                      {m.doneePaysCourier != null && m.donorOffersCourier != null && " · "}
+                      {m.donorOffersCourier != null && `Donor: ${m.donorOffersCourier ? "can pay courier" : "won't pay courier"}`}
+                    </p>
+                  )}
                   {m.deliveryAddress && <p className="mt-1">{m.deliveryAddress}</p>}
                   {m.dropoffAt && <p className="mt-1">Drop-off: {waWhen(m.dropoffAt)}</p>}
                   {m.courierName && <p className="mt-1">{m.courierName} · {m.trackingNumber}</p>}
