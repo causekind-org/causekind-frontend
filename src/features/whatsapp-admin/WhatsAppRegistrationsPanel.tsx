@@ -81,7 +81,7 @@ export function WhatsAppUploads({ phone, userId }: { phone: string | null; userI
                   {!u.url ? (
                     <span className="px-2 text-center text-xs text-muted-foreground">Hidden (flagged unsafe)</span>
                   ) : u.kind === "video" ? (
-                    <video src={u.url} controls preload="metadata" className="h-full w-full object-contain" />
+                    <video src={u.url} controls preload="auto" playsInline className="h-full w-full object-contain" />
                   ) : u.kind === "image" ? (
                     <a href={u.url} target="_blank" rel="noopener noreferrer" className="h-full w-full">
                       {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link */}

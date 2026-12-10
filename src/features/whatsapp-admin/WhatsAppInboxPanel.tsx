@@ -44,6 +44,10 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
+  const seen = useRef("");
+  // Every refresh signs a new link for the same file, which would reload photos and videos: keep the first one.
+  const media = useRef(new Map<string, { url: string; at: number }>());
 
   const loadList = useCallback(() => {
     waConversations({ q, waiting: filter === "waiting" || filter === "human" || undefined, archived: filter === "archived" || undefined, page })
@@ -52,12 +56,30 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
   }, [q, filter, page]);
 
   const loadThread = useCallback((phone: string) => {
-    waThread(phone).then(setThread).catch(() => toast.error("Could not load this chat."));
+    const keep = (key: string, url: string | null | undefined) => {
+      if (!url) return url;
+      const old = media.current.get(key);
+      if (old && Date.now() - old.at < 10 * 60_000) return old.url; // links last 15 minutes
+      media.current.set(key, { url, at: Date.now() });
+      return url;
+    };
+    waThread(phone).then((t) => setThread({
+      ...t,
+      messages: t.messages.map((m) => ({ ...m, photoUrl: keep(`p${m.id}`, m.photoUrl), videoUrl: keep(`v${m.id}`, m.videoUrl) })),
+    })).catch(() => toast.error("Could not load this chat."));
   }, []);
 
   useEffect(loadList, [loadList]);
   useEffect(() => { if (open) loadThread(open); }, [open, loadThread]);
-  useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [thread]);
+  // Jump to the end when a chat is opened, or for a new message while already at the end; never while reading older ones.
+  useEffect(() => {
+    if (!thread) { seen.current = ""; return; }
+    const last = `${thread.phone}:${thread.messages.at(-1)?.id ?? 0}`;
+    if (last === seen.current) return;
+    const opened = !seen.current.startsWith(`${thread.phone}:`);
+    seen.current = last;
+    if (opened || atBottom.current) bottom.current?.scrollIntoView({ block: "end" });
+  }, [thread]);
   // New messages arrive by webhook: refresh every 20 seconds while the page is open.
   useEffect(() => {
     const t = setInterval(() => { loadList(); if (open) loadThread(open); }, 20_000);
@@ -143,6 +165,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                   <span className="truncate">{r.lastMessage}</span>
                 </span>
                 <span className="mt-1.5 flex flex-wrap gap-1">
+                  {r.accountId && <span className="wa-tag bg-[#e3f0fb] text-[#1d5f99]">{r.accountRole === "DONOR" ? "Donor" : r.accountRole === "DONEE" ? "Donee" : r.accountRole} account #{r.accountId}</span>}
                   {r.openSupport && <span className="wa-tag bg-[#fde2e2] text-[#b42318]">Wants a human</span>}
                   {r.takenOverBy && <span className="wa-tag bg-[#efe7fb] text-[#6b3fb5]">Taken over</span>}
                   {r.archived && <span className="wa-tag bg-[#fbe3ec] text-[#6b5a62]">Archived</span>}
@@ -191,7 +214,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                 {thread.openSupportId && <span className="wa-tag bg-[#fde2e2] text-[#b42318]">Wants a human</span>}
                 {thread.takenOverBy && <span className="wa-tag bg-[#efe7fb] text-[#6b3fb5]" title={`Bot is paused. Taken over by ${thread.takenOverBy}`}>Bot paused · {thread.takenOverBy}</span>}
                 {thread.accountId
-                  ? <span className="wa-tag bg-[#e3f0fb] text-[#1d5f99]">{thread.accountRole === "DONOR" ? "Donor" : thread.accountRole} account #{thread.accountId}</span>
+                  ? <span className="wa-tag bg-[#e3f0fb] text-[#1d5f99]">{thread.accountRole === "DONOR" ? "Donor" : thread.accountRole === "DONEE" ? "Donee" : thread.accountRole} account #{thread.accountId}</span>
                   : <span className="wa-tag bg-[#fbe3ec] text-[#6b5a62]">No account yet</span>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -207,7 +230,10 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
               </div>
             </header>
 
-            <div className="wa-chat-body space-y-1.5">
+            <div className="wa-chat-body space-y-1.5" onScroll={(e) => {
+              const el = e.currentTarget;
+              atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+            }}>
               {thread.messages.length === 0 && <p className="text-center text-sm text-[#8a7680]">No messages in the last 90 days.</p>}
               {thread.messages.map((m) => (
                 <div key={m.id} className={`flex ${m.direction === "OUT" ? "justify-end" : "justify-start"}`}>

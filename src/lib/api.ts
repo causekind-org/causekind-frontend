@@ -8702,6 +8702,8 @@ export const waConsents = (p: { status?: string; q?: string; page?: number }) =>
   request<WhatsAppPage<WhatsAppConsentRow>>(`${WA}/consents?${waQuery({ ...p, size: 50 })}`);
 
 export type WhatsAppConversationRow = {
+  accountId?: number | null;
+  accountRole?: string | null;
   phone: string; phoneMasked: string; name: string | null; lastMessage: string | null; lastDirection: "IN" | "OUT";
   lastAt: string; waiting: boolean; windowOpen: boolean; openSupport: boolean; archived: boolean; takenOverBy: string | null;
 };
