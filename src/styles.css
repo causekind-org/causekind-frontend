@@ -926,11 +926,49 @@ section:focus-within {
   animation: blob-drift-b 18s ease-in-out infinite;
 }
 
-/* ── Scrollytelling track: tall scroll container (desktop only) ── */
-@media (min-width: 1024px) {
-  .phone-scrollytelling-track {
-    height: 480vh;
-  }
+/* Home "See how your help works": after a step grows, two soft rings spread out from its icon. */
+.ck-step-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.ck-step-glow::before,
+.ck-step-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--pa, #b04a15);
+  opacity: 0;
+  animation: ck-step-glow 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both;
+}
+
+.ck-step-glow::after { animation-delay: 0.95s; }
+
+@keyframes ck-step-glow {
+  from { transform: scale(1); opacity: 0.35; }
+  to   { transform: scale(1.9); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-step-glow { display: none; }
+}
+
+/* Home "See how your help works": slow idle drift of the hand and the objects around it. */
+.ck-hand-float { animation: ck-demo-drift 7s ease-in-out infinite; }
+.ck-demo-float { animation: ck-demo-drift 5s ease-in-out infinite; }
+
+@keyframes ck-demo-drift {
+  0%, 100% { transform: translateY(4px); }
+  50%      { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-hand-float,
+  .ck-demo-float { animation: none; }
 }
 
 /* ── Phone screen transitions (scroll-direction-aware) ── */
@@ -5006,3 +5044,131 @@ body {
 @media (max-width: 1023px) {
   .ck-main-bottom-pad:has([data-ck-wizard="floating"]) + #footer { display: none; }
 }
+
+/* ═══ Home-page navbar (was styles/home-nav.css; inlined because Turbopack cached a failed lookup) ═══ */
+/*
+ * Home-page navbar, replicating the owner's reference layout (2026-12-09):
+ * no capsule, plain small links spread across the bar, a small accent dot
+ * under the active link, round light icon buttons, and a pill CTA.
+ * Scoped to html[data-ck-home-nav], which HomeClient sets only on the new
+ * home, so every other page keeps the normal navbar. Unlayered and with
+ * header[data-calm-header] in each selector so it beats the calm-header rules.
+ */
+html[data-ck-home-nav]:not(.dark) header[data-calm-header] {
+  background: rgba(250, 248, 245, .92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-desktop {
+  max-width: 1320px;
+  padding: 14px 32px !important;
+  justify-content: flex-start !important;
+  gap: 40px;
+}
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links {
+  margin-left: 32px;
+  gap: 34px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links::before,
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links::after,
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links .glass-pill,
+html[data-ck-home-nav] .ck-nav-pill { display: none !important; }
+
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links a,
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links button {
+  position: relative;
+  padding: 6px 0 !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: #44403c !important;
+  background: transparent !important;
+}
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links a:hover,
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links button:hover { color: #0c0a09 !important; }
+/* Active link: dark and semibold, with a small accent dot underneath; the old in-pill dot goes. */
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links a[data-pill-on="true"] { color: #0c0a09 !important; font-weight: 600 !important; }
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links a[data-pill-on="true"] > span.rounded-full { display: none !important; }
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-links a[data-pill-on="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 8px;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  transform: translateX(-50%);
+  background: var(--ck-role-accent);
+}
+html[data-ck-home-nav].dark header[data-calm-header] .ck-nav-links a,
+html[data-ck-home-nav].dark header[data-calm-header] .ck-nav-links button { color: #d6d3d1 !important; }
+html[data-ck-home-nav].dark header[data-calm-header] .ck-nav-links a[data-pill-on="true"] { color: #fafaf9 !important; }
+
+/* Right side: push to the edge, light round icon buttons, pill CTA. */
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-desktop > :last-child { margin-left: auto !important; gap: 10px !important; }
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-desktop > :last-child a,
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-desktop > :last-child button { border-radius: 999px !important; }
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-desktop > :last-child > a:last-child,
+html[data-ck-home-nav] header[data-calm-header] .ck-nav-desktop > :last-child > button:last-child {
+  height: 46px !important;
+  padding: 0 24px !important;
+  font-size: 14px !important;
+  box-shadow: 0 12px 26px -14px var(--ck-role-accent) !important;
+}
+
+header[data-calm-header][data-guest-home-nav] {
+  background: #f8f5ef;
+  border-bottom-color: transparent;
+}
+
+.dark header[data-calm-header][data-guest-home-nav] { background: #211913; }
+header[data-guest-home-nav] .ck-mobile-header { background: transparent; }
+
+header[data-calm-header][data-guest-home-nav] .ck-nav-desktop,
+html[data-ck-home-nav] header[data-calm-header][data-guest-home-nav] .ck-nav-desktop {
+  max-width: 1536px;
+  gap: clamp(16px, 2.4vw, 42px);
+}
+
+.ck-guest-home-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px clamp(12px, 2vw, 34px);
+  color: #362a24;
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.dark .ck-guest-home-links { color: #f2e6da; }
+.ck-guest-home-links a { position: relative; padding-block: 8px; }
+.ck-guest-home-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ck-guest-home-links a[aria-current="page"] { font-weight: 800; }
+.ck-guest-home-links a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  width: 7px;
+  height: 4px;
+  margin-inline: auto;
+  border-radius: 4px 4px 0 0;
+  background: #df5108;
+}
+
+header[data-guest-home-nav] .ck-guest-home-donate {
+  --ck-donate-acc: #c74400;
+  --ck-donate-hov: #a63800;
+  --ck-donate-on: white;
+  white-space: nowrap;
+  animation: none;
+}
+
+.ck-guest-home-donate .ck-donate-ring,
+.ck-guest-home-donate .ck-donate-sheen { display: none; }
+.ck-guest-home-donate .ck-donate-heart { animation: none; }

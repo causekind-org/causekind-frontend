@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/AppLink";
-import { Gift, Heart } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, BadgeCheck, BookOpen, ClipboardList, Gift, HandCoins, Heart, HeartHandshake, Home, Play, Shirt } from "lucide-react";
 import { LandingText } from "@/components/LandingTranslation";
 import { RotatingText } from "@/components/ui/rotating-text";
 
@@ -129,7 +130,7 @@ export function NewHomeHero({ initialRequests, isLoggedIn, audience = "guest" }:
     // One retry: a cold backend (NeonDB wakes up) can fail the first call, which used to drop the tab.
     const loadFr = (again: boolean) => fundraisers.live().then((c) => { if (live) setFr(c ?? []); }).catch(() => { if (again && live) setTimeout(() => loadFr(false), 2500); });
     loadFr(true);
-    if (FEATURES.ngoRegistration) getNgoDrives().then((rows) => { if (live) setDrives((rows ?? []).filter((d) => (d.status ?? "").toUpperCase() === "LIVE")); }).catch(() => {});
+    if (FEATURES.ngoDrives) getNgoDrives().then((rows) => { if (live) setDrives((rows ?? []).filter((d) => (d.status ?? "").toUpperCase() === "LIVE")); }).catch(() => {});
     sahasCampaigns.live()
       .then((all) => { if (live) setCk((all ?? []).filter((c) => c.phase === "OPEN" || c.phase === "UPCOMING")); })
       .catch(() => {});
@@ -168,207 +169,124 @@ export function NewHomeHero({ initialRequests, isLoggedIn, audience = "guest" }:
     needs: { t: "Real people. Real needs.", s: "Item requests, each checked by our team.", all: "/requests", allL: "See all needs" },
   }[tab];
 
+  // 2026-12-09 (owner): hero rebuilt from a reference layout he supplied —
+  // big three-line heading, cut-out hand-over photo on a soft circle,
+  // category photo cards, and "what you can do here" rows. CauseKind content
+  // and real numbers only; the accent is the visitor's role colour.
+  const ROWS = [
+    { icon: ClipboardList, t: "Item needs", s: "Real people, each one checked", href: "/requests", n: initialRequests.length },
+    { icon: HandCoins, t: "Fundraisers", s: "Money for one person's need", href: "/fundraisers", n: fr.length },
+    { icon: HeartHandshake, t: "CauseKind campaigns", s: "Run by Sahas Charitable Trust", href: "/sahas", n: ck.length },
+    { icon: BadgeCheck, t: "Certificates", s: "QR proof for every gift", href: "/scan", n: 0 },
+  ];
+  const CARDS = [
+    { img: "/images/stories/education.webp", icon: BookOpen, t: "Education", s: "Books, bags and laptops" },
+    { img: "/images/stories/clothing.webp", icon: Shirt, t: "Clothing", s: "Warm clothes for every season" },
+    { img: "/images/stories/household.webp", icon: Home, t: "Household", s: "Things that make a home" },
+  ];
+  const primaryHref = isDonee ? (isLoggedIn ? "/requests/new" : loginUrlFor("/requests/new")) : "/requests";
+
   return (
-    <section aria-labelledby="new-home-h" className="relative mx-auto w-full max-w-[1500px] px-4 pb-10 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-10">
-        {/* Left: the promise and the two doors */}
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--ck-role-soft)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ck-role-accent)] dark:bg-[color-mix(in_srgb,var(--ck-role-accent)_20%,transparent)] dark:text-[var(--ck-role-highlight)]">
-            <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden />
-            {isDonee ? <LandingText>Your details stay private</LandingText> : <LandingText>Every person checked by our team</LandingText>}
-          </span>
-          <h1 id="new-home-h" className="mt-4 text-[40px] font-extrabold leading-[1] tracking-tight text-stone-900 sm:text-5xl xl:text-[58px] dark:text-stone-50">
-            <span className="sm:whitespace-nowrap">{isDonee ? <LandingText>Get the</LandingText> : <LandingText>Give your</LandingText>}{" "}
-            {/* RotatingText (owner, 2026-12-08): the box follows each word and
-                springs to its width, in the visitor's role colour. */}
-            <RotatingText
-              texts={HERO_ITEMS}
-              effect="slide"
-              direction="up"
-              highlight
-              highlightColor="var(--ck-role-accent)"
-              style={{ color: "var(--ck-role-on-accent)" }}
-              staggerFrom="last"
-              staggerDuration={0.02}
-              rotationInterval={2600}
-              mainClassName="inline-flex align-baseline"
-              splitLevelClassName="overflow-hidden pb-[0.12em]"
-            />
-            </span>
-            {/* The second line always starts on its own line, never beside the box (owner, 2026-12-08). */}
-            <br />
+    <section aria-labelledby="new-home-h" className="relative overflow-hidden">
+      <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-5 pb-14 pt-6 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-6 lg:pb-16 lg:pt-6">
+        {/* Left */}
+        <div className="relative z-10">
+          <p className="m-0 flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.32em] text-stone-500 dark:text-stone-400">
+            {isDonee ? <LandingText>Ask once, get help near you</LandingText> : <LandingText>Give what you don&apos;t use</LandingText>}
+            <span className="h-px w-10 bg-stone-400/70" aria-hidden />
+          </p>
+          <h1 id="new-home-h" className="m-0 mt-4 text-[44px] font-extrabold leading-[1.02] tracking-[-0.03em] text-stone-950 sm:text-[60px] xl:text-[66px] dark:text-stone-50">
             {isDonee ? (
-              <>
-                <LandingText>you need from</LandingText>{" "}
-                <span className="font-serif font-medium italic text-[var(--ck-role-accent)] dark:text-[var(--ck-role-highlight)]"><LandingText>kind donors</LandingText></span>{" "}
-                <LandingText>near you.</LandingText>
-              </>
+              <><LandingText>The Things</LandingText><br /><LandingText>You Need Are</LandingText><br />
+                <span className="text-[var(--ck-role-accent)] dark:text-[var(--ck-role-highlight)]"><LandingText>Nearby</LandingText></span></>
             ) : (
-              <>
-                <LandingText>to</LandingText>{" "}
-                <span className="font-serif font-medium italic text-[var(--ck-role-accent)] dark:text-[var(--ck-role-highlight)]"><LandingText>checked people</LandingText></span>{" "}
-                <LandingText>near you.</LandingText>
-              </>
+              <><LandingText>Your Spare Things</LandingText><br /><LandingText>Can Change</LandingText><br />
+                <span className="text-[var(--ck-role-accent)] dark:text-[var(--ck-role-highlight)]"><LandingText>Someone&apos;s Life</LandingText></span></>
             )}
           </h1>
-          <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-stone-600 dark:text-stone-300">
+          <p className="mt-5 max-w-[30rem] text-[17px] leading-relaxed text-stone-600 dark:text-stone-300">
             {isDonee
-              ? <LandingText>Post what you need. Our team checks it once. A donor near you offers it, and you confirm the handover with your code. Free, always.</LandingText>
-              : <LandingText>People post what they need. Our team checks every person. You hand the item over yourself, confirm it with their code, and get a certificate. Free, always.</LandingText>}
+              ? <LandingText>Post what you need. Our team checks it once, and a donor near you offers it. Free, always.</LandingText>
+              : <LandingText>People post what they need. Our team checks every person. You hand the item over yourself and get a certificate. Free, always.</LandingText>}
           </p>
-
-          {!signedIn && <div className="mt-5 grid grid-cols-2 gap-3" role="group" aria-label="What would you like to do?">
-            {([
-              { key: "give", icon: Gift, title: "I want to give", sub: "Find a need near you", c: DONOR, soft: "#fbeadf" },
-              { key: "ask", icon: Heart, title: "I need help", sub: "Post what you need", c: DONEE, soft: "#e4ecf6" },
-            ] as const).map((d) => {
-              const on = door === d.key;
-              return (
-                <button key={d.key} type="button" onClick={() => setDoor(d.key)} aria-pressed={on}
-                  className="rounded-2xl border-[1.5px] bg-white p-3.5 text-left transition hover:-translate-y-0.5 dark:bg-zinc-900"
-                  style={{ borderColor: on ? d.c : "rgb(231 229 228)", boxShadow: on ? `0 0 0 4px ${d.soft}` : undefined }}>
-                  <span className="grid size-9 place-items-center rounded-xl" style={{ background: d.soft, color: d.c }}>
-                    <d.icon className="size-5" aria-hidden />
-                  </span>
-                  <b className="mt-2.5 block text-[17px] text-stone-900 dark:text-stone-50"><LandingText>{d.title}</LandingText></b>
-                  <span className="text-sm text-stone-500 dark:text-stone-400"><LandingText>{d.sub}</LandingText></span>
-                </button>
-              );
-            })}
-          </div>}
-
-          {signedIn ? (
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link href={isDonee ? "/requests/new" : "/requests"} className="inline-flex h-12 items-center rounded-xl bg-[var(--ck-role-accent)] px-5 font-semibold text-[var(--ck-role-on-accent)] no-underline hover:bg-[var(--ck-role-hover)]">
-                {isDonee ? <LandingText>Post a need</LandingText> : <LandingText>See needs near you</LandingText>} →
-              </Link>
-              <Link href={isDonee ? "/dashboard" : "/items/new"} className="inline-flex h-12 items-center rounded-xl border-[1.5px] border-[var(--ck-role-accent)] px-5 font-semibold text-[var(--ck-role-accent)] no-underline hover:bg-[var(--ck-role-soft)] dark:text-[var(--ck-role-highlight)]">
-                {isDonee ? <LandingText>My requests</LandingText> : <LandingText>List an item</LandingText>}
-              </Link>
-            </div>
-          ) : (
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            {door === "give" ? (
-              <Link href="/requests" className="inline-flex h-12 items-center rounded-xl px-5 font-semibold text-white no-underline" style={{ background: DONOR }}>
-                <LandingText>Browse all needs</LandingText> →
-              </Link>
-            ) : (
-              <Link href={isLoggedIn ? "/requests/new" : loginUrlFor("/requests/new")} className="inline-flex h-12 items-center rounded-xl px-5 font-semibold text-white no-underline" style={{ background: DONEE }}>
-                <LandingText>Post a need</LandingText> →
-              </Link>
-            )}
-            <small className="text-[13px] text-stone-500">
-              {door === "give" ? <LandingText>No sign-up needed to look</LandingText> : <LandingText>Free. Your details stay private.</LandingText>}
-            </small>
+          <div className="mt-7 flex flex-wrap items-center gap-5">
+            <Link href={primaryHref}
+              className="inline-flex h-[52px] items-center gap-3 rounded-full bg-[var(--ck-role-accent)] px-7 text-[15px] font-semibold text-[var(--ck-role-on-accent)] no-underline shadow-[0_14px_30px_-14px_var(--ck-role-accent)] transition hover:-translate-y-0.5 hover:bg-[var(--ck-role-hover)]">
+              {isDonee ? <LandingText>Post a need</LandingText> : <LandingText>See needs near you</LandingText>}
+              <ArrowRight className="size-[18px]" aria-hidden />
+            </Link>
+            <a href="#how-it-works" className="group inline-flex items-center gap-3 text-sm font-semibold text-stone-900 no-underline dark:text-stone-100">
+              <span className="grid size-[52px] place-items-center rounded-full border-4 border-stone-200 bg-white transition group-hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900">
+                <Play className="size-4 translate-x-px fill-current" aria-hidden />
+              </span>
+              <LandingText>See how it works</LandingText>
+            </a>
           </div>
-          )}
 
-          <dl className="mt-6 flex gap-8 border-t border-stone-200 pt-4 dark:border-zinc-800">
-            <div><dt className="sr-only">Open needs</dt><dd className="m-0 text-2xl font-bold">{initialRequests.length}</dd><span className="text-[13px] text-stone-500"><LandingText>open needs</LandingText></span></div>
-            {fr.length > 0 && <div><dt className="sr-only">Fundraisers</dt><dd className="m-0 text-2xl font-bold">{fr.length}</dd><span className="text-[13px] text-stone-500"><LandingText>live fundraisers</LandingText></span></div>}
-            {ck.length > 0 && <div><dt className="sr-only">Campaigns</dt><dd className="m-0 text-2xl font-bold">{ck.length}</dd><span className="text-[13px] text-stone-500"><LandingText>CauseKind campaigns</LandingText></span></div>}
-          </dl>
+          <div className="mt-8 grid grid-cols-3 gap-3 sm:gap-4">
+            {CARDS.map((c) => (
+              <Link key={c.t} href="/requests" className="group overflow-hidden rounded-2xl bg-white no-underline shadow-[0_18px_40px_-28px_rgba(28,25,23,.45)] transition hover:-translate-y-1 dark:bg-zinc-900">
+                <div className="relative h-24 overflow-hidden sm:h-[110px]">
+                  <Image src={c.img} alt="" fill sizes="200px" className="object-cover transition duration-500 group-hover:scale-105" />
+                </div>
+                <div className="relative px-3 pb-3.5 pt-6 sm:px-3.5">
+                  <span className="absolute -top-5 left-3 grid size-10 place-items-center rounded-full bg-white text-[var(--ck-role-accent)] shadow-md dark:bg-zinc-800 dark:text-[var(--ck-role-highlight)]">
+                    <c.icon className="size-[18px]" aria-hidden />
+                  </span>
+                  <b className="block text-[13px] font-semibold text-stone-900 sm:text-sm dark:text-stone-50"><LandingText>{c.t}</LandingText></b>
+                  <span className="mt-0.5 hidden text-[11px] text-stone-500 sm:block"><LandingText>{c.s}</LandingText></span>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
 
-        {/* Right: the rotating panel, or the first step of posting a need */}
-        {door === "give" ? (
-          <div className="rounded-3xl border border-stone-200 bg-white p-4 shadow-[0_40px_80px_-60px_rgba(17,22,20,.5)] dark:border-zinc-800 dark:bg-zinc-950"
-            onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}>
-            {tabs.length > 1 && (
-              <div role="tablist" aria-label="What to show" className="mb-3 flex gap-1 rounded-2xl border border-stone-200 bg-stone-50 p-1 dark:border-zinc-800 dark:bg-zinc-900">
-                {tabs.map((t) => {
-                  const on = t.key === tab;
-                  return (
-                    <button key={t.key} role="tab" aria-selected={on} type="button"
-                      onClick={() => { picked.current = true; setTab(t.key); setTick((n) => n + 1); }}
-                      className={`relative flex-1 overflow-hidden rounded-xl px-2 py-2.5 text-sm font-semibold transition ${on ? "bg-white text-stone-900 shadow-sm dark:bg-zinc-800 dark:text-stone-50" : "text-stone-500"}`}>
-                      <LandingText>{t.label}</LandingText>
-                      {on && !paused && (
-                        <span key={tick} aria-hidden className="absolute inset-x-3 bottom-1 h-0.5 origin-left rounded bg-current opacity-50"
-                          style={{ animation: `ck-tabfill ${DWELL_MS}ms linear forwards` }} />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <div className="flex items-start justify-between gap-3 px-1 pb-3">
-              <div>
-                <h2 className="m-0 text-[17px] font-bold text-stone-900 dark:text-stone-50"><LandingText>{head.t}</LandingText></h2>
-                <p className="m-0 mt-0.5 text-[13px] text-stone-500"><LandingText>{head.s}</LandingText></p>
-              </div>
-            </div>
-
-            <div key={tab} role="tabpanel" className="grid min-h-[360px] content-start gap-3 sm:grid-cols-2 xl:grid-cols-3 [animation:ck-panelin_.5s_cubic-bezier(.22,1,.36,1)]">
-              {tab === "fr" && fr.slice(0, 3).map((c) => {
-                const d = daysLeft(c.endDate);
-                return (
-                  <MoneyCard key={c.id} href={`/fundraisers/${c.id}`} img={c.coverUrl} alt={c.coverAltText ?? c.title ?? ""}
-                    tag="✓ Reviewed" title={c.title ?? ""} by={[c.organiser, c.location].filter(Boolean).join(" · ")}
-                    raised={c.raised} target={c.target}
-                    foot={`${c.donationCount} ${c.donationCount === 1 ? "donor" : "donors"}${d ? ` · ${d} days left` : ""}`} />
-                );
-              })}
-              {tab === "ck" && ck.slice(0, 3).map((c) => (
-                <MoneyCard key={c.slug} href={`/sahas/${c.slug}`} img={c.imageUrl} alt={c.coverAltText ?? c.title}
-                  tag={c.featured ? "Featured" : "CauseKind campaign"} tagTone="brand" title={c.title}
-                  by={`Run by Sahas Charitable Trust${c.city ? ` · ${c.city}` : ""}`}
-                  raised={c.amountRaised ?? 0} target={c.collectsMoney ? c.targetAmount : null}
-                  foot={c.phase === "UPCOMING" ? "Starting soon" : c.collectsItems && !c.collectsMoney ? "Collecting items" : "Open now"} />
-              ))}
-              {tab === "drives" && drives.slice(0, 3).map((d) => (
-                <MoneyCard key={d.id} href={`/drives/${d.id}`} img={d.referencePhotoUrl ?? d.photoUrls?.[0] ?? null} alt=""
-                  tag="✓ Approved NGO" title={d.title}
-                  by={[d.ngoOrganizationName, d.ngoCity ?? d.locationCity].filter(Boolean).join(" · ")}
-                  raised={d.quantityPledged ?? 0} target={null}
-                  foot={`${d.quantityPledged ?? 0} of ${d.quantityNeeded} ${d.unit} pledged`} />
-              ))}
-              {tab === "needs" && needs.map((n) => (
-                <NeedCard key={n.id}
-                  category={n.category} title={n.title} description={n.description}
-                  where={[n.city, `Qty ${n.quantity}`, n.doneeFirstName ?? n.organizationName].filter(Boolean).join(" · ")}
-                  urgent={n.urgency === "CRITICAL" || !!n.emergency}
-                  viewHref={`/requests/${n.id}`}
-                  giveHref={isLoggedIn ? `/requests/${n.id}/offer` : loginUrlFor(`/requests/${n.id}/offer`)}
-                  giveLabel={isLoggedIn ? "Give this item" : "Log in to give"} />
-              ))}
-              {tab === "needs" && needs.length === 0 && (
-                <p className="col-span-full py-16 text-center text-sm text-stone-500"><LandingText>New needs appear here as soon as our team checks them.</LandingText></p>
-              )}
-            </div>
-            <div className="flex justify-end px-1 pt-3">
-              <Link href={head.all} className="text-[13px] font-semibold text-[var(--ck-role-accent)] no-underline dark:text-[var(--ck-role-highlight)]">
-                <LandingText>{head.allL}</LandingText> →
-              </Link>
-            </div>
+        {/* Right: hand-over photo on a soft circle, proof badge, and what you can do here */}
+        <div className="relative min-h-[420px] lg:min-h-[620px]">
+          {/* Reference look: a big soft circle and a tight, oversized crop of the
+              hands passing the box, bleeding past the column like the reference. */}
+          <span aria-hidden className="absolute left-[38%] top-1/2 size-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#efe3d1] sm:size-[520px] dark:bg-zinc-800/70" />
+          <span aria-hidden className="absolute left-[38%] top-1/2 size-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#efe3d1]/80 sm:size-[640px] dark:border-zinc-800" />
+          <div className="absolute -top-6 bottom-0 left-[-12%] right-[230px] overflow-hidden lg:-top-10" style={{ WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%)", maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%)" }}>
+            <Image src="/images/causekind-hero-foreground.webp" alt="Hands passing a box of books, clothes and a teddy bear to someone who needs them" width={1600} height={900} priority
+              className="absolute left-1/2 top-1/2 w-[200%] max-w-none -translate-x-[50%] -translate-y-[56%] select-none" />
           </div>
-        ) : (
-          <div className="rounded-3xl border border-stone-200 bg-white p-6 shadow-[0_40px_80px_-60px_rgba(17,22,20,.5)] dark:border-zinc-800 dark:bg-zinc-950">
-            <div className="mb-4 flex gap-2" aria-hidden>
-              <span className="h-1.5 flex-1 rounded-full" style={{ background: DONEE }} />
-              <span className="h-1.5 flex-1 rounded-full bg-stone-200" />
-              <span className="h-1.5 flex-1 rounded-full bg-stone-200" />
+          <p aria-hidden className="absolute right-2 top-2 m-0 rotate-[-8deg] text-right font-serif text-[30px] italic leading-[1.05] text-stone-400/80 sm:text-[36px]">
+            <LandingText>Small things,</LandingText><br /><LandingText>big change</LandingText> ♡
+          </p>
+
+          <div className="absolute right-0 top-[30%] hidden w-[250px] lg:block">
+            <div className="flex items-center gap-3 rounded-full bg-white py-2 pl-2 pr-5 shadow-[0_16px_36px_-20px_rgba(28,25,23,.45)] dark:bg-zinc-900">
+              <span className="flex -space-x-3">
+                {CARDS.map((c) => (
+                  <span key={c.t} className="relative size-10 overflow-hidden rounded-full border-2 border-white dark:border-zinc-900">
+                    <Image src={c.img} alt="" fill sizes="40px" className="object-cover" />
+                  </span>
+                ))}
+              </span>
+              <span>
+                <b className="block text-xl font-extrabold leading-none text-stone-950 dark:text-stone-50">{initialRequests.length}</b>
+                <span className="whitespace-nowrap text-[11px] text-stone-500"><LandingText>checked needs open</LandingText></span>
+              </span>
             </div>
-            <h2 className="m-0 text-xl font-bold text-stone-900 dark:text-stone-50"><LandingText>Ask for what you need</LandingText></h2>
-            <p className="m-0 mt-1 text-sm text-stone-500"><LandingText>Three short steps. We save your details for next time.</LandingText></p>
-            <ol className="mt-5 grid gap-3 pl-0">
-              {["Tell us what you need and why it helps", "Our team checks your details", "A donor near you offers it, and you meet with a code"].map((s, i) => (
-                <li key={s} className="flex items-center gap-3 rounded-xl border border-stone-200 p-3 text-[15px] dark:border-zinc-800">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg text-sm font-bold text-white" style={{ background: DONEE }}>{i + 1}</span>
-                  <LandingText>{s}</LandingText>
+            <ul className="m-0 mt-6 grid list-none gap-4 p-0">
+              {ROWS.map((r) => (
+                <li key={r.t}>
+                  <Link href={r.href} className="group flex items-center gap-3.5 no-underline">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-[var(--ck-role-accent)] shadow-[0_10px_24px_-14px_rgba(28,25,23,.4)] transition group-hover:scale-105 dark:bg-zinc-900 dark:text-[var(--ck-role-highlight)]">
+                      <r.icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <b className="block text-sm font-semibold text-stone-900 dark:text-stone-50"><LandingText>{r.t}</LandingText>{r.n > 0 ? ` · ${r.n}` : ""}</b>
+                      <span className="block truncate text-xs text-stone-500"><LandingText>{r.s}</LandingText></span>
+                    </span>
+                  </Link>
                 </li>
               ))}
-            </ol>
-            <p className="mt-4 rounded-xl bg-[#e4ecf6] p-3 text-[13px] text-[#12253f] dark:bg-[#1e3a60]/30 dark:text-[#a9c6ec]">
-              🔒 <LandingText>Only our checking team sees your ID. Donors see your first name, city and need, never your phone number.</LandingText>
-            </p>
-            <Link href={isLoggedIn ? "/requests/new" : loginUrlFor("/requests/new")} className="mt-5 flex h-12 items-center justify-center rounded-xl font-semibold text-white no-underline" style={{ background: DONEE }}>
-              <LandingText>Post a need</LandingText>
-            </Link>
+            </ul>
           </div>
-        )}
+        </div>
       </div>
-      <style>{`@keyframes ck-tabfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes ck-panelin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){[role=tabpanel]{animation:none!important}}`}</style>
     </section>
   );
 }

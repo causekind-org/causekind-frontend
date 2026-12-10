@@ -1,733 +1,320 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Search, Heart, HandCoins, CheckCircle2, ArrowLeft, ChevronRight } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import gsap from "gsap";
+import { animate, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { Burst, FloatingObject, type DemoFlow, type Director } from "./phone-demo/parts";
+import { guestFlow } from "./phone-demo/guestFlow";
+import { donorFlow } from "./phone-demo/donorFlow";
+import { doneeFlow } from "./phone-demo/doneeFlow";
 
-const STEP_DURATION = 3400; // ms — mobile auto-play only
+/*
+ * "See how it works": a phone that plays the app, with the steps listed beside it.
+ * Each audience has its own story in ./phone-demo (guest, donor, donee).
+ * GSAP plays the small moments inside the phone; Framer Motion moves the screens,
+ * the step list, and the phone itself.
+ */
 
-const STEPS = [
-  {
-    number: "01",
-    Icon: Search,
-    accentBg: "bg-[#b04a15]",
-    accentText: "text-[#b04a15]",
-    accentRing: "ring-[#b04a15]/30",
-    title: "Discover Needs",
-    desc: "Browse needs and item requests near you. Listings are screened before they go live.",
-  },
-  {
-    number: "02",
-    Icon: Heart,
-    accentBg: "bg-rose-500",
-    accentText: "text-rose-500",
-    accentRing: "ring-rose-400/30",
-    title: "Choose How to Give",
-    desc: "Support local verified needs by giving physical items like clothes, books, or appliances to someone nearby.",
-  },
-  {
-    number: "03",
-    Icon: HandCoins,
-    accentBg: "bg-emerald-600",
-    accentText: "text-emerald-600",
-    accentRing: "ring-emerald-500/30",
-    title: "Give Directly",
-    desc: "100% of what you give reaches the person who needs it. We charge nothing — ever.",
-  },
-  {
-    number: "04",
-    Icon: CheckCircle2,
-    accentBg: "bg-[#1e3a60]",
-    accentText: "text-[#1e3a60]",
-    accentRing: "ring-[#1e3a60]/30",
-    title: "See Your Impact",
-    desc: "Get a verified certificate and track your donation all the way to delivery.",
-  },
-];
+/** Seconds each step stays on screen. Change this to make the whole demo slower or faster. */
+const STEP_SECONDS = 4.6;
+/* Layout box around the phone, in pixels before zoom. */
+const STAGE_W = 420;
+const STAGE_H = 548;
 
-/* ─────────────────────────── phone screens ─────────────────────────── */
+type Audience = "guest" | "donor" | "donee";
+const FLOWS: Record<Audience, DemoFlow> = { guest: guestFlow, donor: donorFlow, donee: doneeFlow };
+/** --pa = main colour, --pa-dark = the same for text in dark mode. Rust for givers, navy for donees. */
+const RUST = { "--pa": "#b04a15", "--pa-dark": "#fdba74" } as React.CSSProperties;
+const NAVY = { "--pa": "#1e3a60", "--pa-dark": "#7fb0e8" } as React.CSSProperties;
 
-function DiscoverScreen() {
-  return (
-    <div className="flex flex-col h-full pt-4 pb-2 px-3 bg-white">
-      <div className="flex items-center justify-between mb-2.5">
-        <span className="text-2xs font-black text-stone-900">CauseKind</span>
-        <div className="w-5 h-5 rounded-full bg-orange-50 flex items-center justify-center">
-          <Search className="w-2.5 h-2.5 text-[#b04a15]" />
-        </div>
-      </div>
-      <div className="flex gap-1.5 mb-3">
-        <span className="bg-[#b04a15] text-white text-5xs px-2 py-0.5 rounded-full font-bold shrink-0">All</span>
-        <span className="bg-stone-100 text-stone-500 text-5xs px-2 py-0.5 rounded-full font-medium shrink-0">Medical</span>
-        <span className="bg-stone-100 text-stone-500 text-5xs px-2 py-0.5 rounded-full font-medium shrink-0">Education</span>
-      </div>
-      {[
-        { cat: "Child Education", city: "Mumbai", pct: 65, color: "from-orange-400 to-amber-300" },
-        { cat: "Medical help", city: "Delhi", pct: 32, color: "from-rose-400 to-pink-300" },
-      ].map((c, i) => (
-        <div key={i} className="mb-2 rounded-xl overflow-hidden border border-stone-100 bg-white shadow-sm">
-          <div className={`w-full h-10 bg-gradient-to-r ${c.color}`} />
-          <div className="p-2">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-5xs font-bold text-stone-900 truncate">{c.cat} · {c.city}</span>
-              <span className="text-5xs text-[#b04a15] font-black">{c.pct}%</span>
-            </div>
-            <div className="w-full h-1 bg-stone-100 rounded-full overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-[#b04a15] to-[#e07b3a] rounded-full" style={{ width: `${c.pct}%` }} />
-            </div>
-          </div>
-        </div>
-      ))}
-      <div className="mt-auto pt-1">
-        <div className="w-full h-7 bg-[#b04a15] rounded-xl flex items-center justify-center">
-          <span className="text-white text-5xs font-black">Donate Now</span>
-        </div>
-      </div>
-    </div>
-  );
+const SOFT = [0.5, 0, 0.15, 1] as const;
+const GLIDE = [0.22, 1, 0.36, 1] as const;
+
+function buildTimeline(root: HTMLElement, flow: DemoFlow) {
+  const $ = (name: string) => root.querySelectorAll(`[data-a="${name}"]`);
+  const tl = gsap.timeline({ paused: true, repeat: -1, defaults: { ease: "power3.out", duration: 0.5 } });
+  const at = (step: number, seconds: number) => step * STEP_SECONDS + seconds;
+
+  const director: Director = {
+    tl, $, at,
+    rise: (name, when) => { tl.fromTo($(name), { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65, stagger: 0.1 }, when); },
+    show: (name, when) => { tl.fromTo($(name), { opacity: 0 }, { opacity: 1, duration: 0.3 }, when); },
+    pop: (name, when) => { tl.fromTo($(name), { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.8)" }, when); },
+    tap: (name, when) => {
+      tl.fromTo($(name), { opacity: 0, scale: 1.7 }, { opacity: 1, scale: 1, duration: 0.3 }, when);
+      tl.to($(name), { opacity: 0, scale: 1.5, duration: 0.3 }, when + 0.38);
+      // the whole phone gives slightly with each tap
+      tl.to($("hand"), { keyframes: [{ y: 4, rotation: 0.35, duration: 0.14, ease: "power2.out" }, { y: 0, rotation: 0, duration: 0.55, ease: "power2.out" }] }, when + 0.2);
+      const target = $(`${name}-target`);
+      if (target.length) tl.fromTo(target, { scale: 1 }, { scale: 0.96, duration: 0.14, yoyo: true, repeat: 1, ease: "power2.inOut" }, when + 0.22);
+    },
+    burst: (name, when) => {
+      tl.fromTo(
+        $(name),
+        { opacity: 1, scale: 1, x: 0, y: 0 },
+        {
+          x: (i: number) => Math.cos((i / 12) * Math.PI * 2) * (46 + (i % 3) * 22),
+          y: (i: number) => Math.sin((i / 12) * Math.PI * 2) * (46 + (i % 3) * 22),
+          opacity: 0, scale: 0.3, duration: 1.1, ease: "power2.out", immediateRender: false,
+        },
+        when,
+      );
+    },
+  };
+  flow.direct(director);
+
+  // Floating objects: swing in, glow as they settle, drift away when the step ends.
+  flow.objects.forEach((o, i) => {
+    const el = root.querySelector(`[data-obj="${i}"]`);
+    if (!el) return;
+    const start = at(o.step, o.at);
+    tl.fromTo(
+      el,
+      { opacity: 0, scale: 0.45, y: o.drop ? -110 : 60, rotation: o.tilt * -2.2 },
+      { opacity: 1, scale: 1, y: 0, rotation: o.tilt, duration: 1.1, ease: "back.out(1.35)" },
+      start,
+    );
+    if (!o.back) {
+      tl.fromTo(
+        el.querySelector("[data-glow]"),
+        { opacity: 0, scale: 0.6 },
+        { keyframes: [{ opacity: 1, scale: 1, duration: 0.4 }, { opacity: 0, scale: 1.35, duration: 0.9 }], ease: "power1.out" },
+        start + 0.45,
+      );
+    }
+    tl.to(el, { opacity: 0, scale: 0.8, y: -36, duration: 0.5, ease: "power2.in" }, at(o.step + 1, -0.5));
+  });
+
+  // Every step lasts the same time, even if its last moment ends early.
+  tl.set({}, {}, flow.steps.length * STEP_SECONDS);
+  return tl;
 }
 
-function DetailScreen() {
-  return (
-    <div className="flex flex-col h-full pb-3 bg-white">
-      <div className="flex items-center gap-1.5 px-3 py-2 border-b border-stone-50">
-        <ArrowLeft className="w-3 h-3 text-stone-500" />
-        <span className="text-4xs font-bold text-stone-700">In-Kind Request</span>
-      </div>
-      <div className="w-full h-[72px] bg-gradient-to-br from-orange-400 via-amber-400 to-orange-600 relative shrink-0">
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-        <div className="absolute bottom-2 left-2">
-          <span className="text-5xs bg-[#b04a15] text-white px-1.5 py-0.5 rounded-md font-bold">Education</span>
-        </div>
-      </div>
-      <div className="px-3 pt-2 flex flex-col flex-1">
-        <h3 className="text-3xs font-black text-stone-900 leading-tight mb-1.5">School Kit Support · Mumbai</h3>
-        <div className="flex items-center justify-between text-5xs mb-1">
-          <span className="text-stone-400 font-medium">Kits Contributed</span>
-          <span className="font-black text-[#b04a15]">65 Kits</span>
-        </div>
-        <div className="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden mb-1">
-          <div className="h-full bg-gradient-to-r from-[#b04a15] to-[#e07b3a] rounded-full" style={{ width: "65%" }} />
-        </div>
-        <p className="text-5xs text-stone-400 font-medium mb-auto">Goal: 100 Kits · 65% completed</p>
-        <div className="w-full h-7 mt-2 bg-[#b04a15] rounded-xl flex items-center justify-center gap-1 shadow-md shadow-[#b04a15]/20">
-          <span className="text-white text-5xs font-black">Support Now</span>
-          <ChevronRight className="w-2.5 h-2.5 text-white" />
-        </div>
-      </div>
-    </div>
-  );
+/** A new audience (for example after logging in) starts a fresh story. */
+export function PhoneAnimationSection({ audience = "guest" }: { audience?: Audience }) {
+  return <PhoneDemo key={audience} audience={audience} />;
 }
 
-function DonateScreen() {
-  return (
-    <div className="flex flex-col h-full px-3 py-2.5 bg-white">
-      <div className="flex items-center gap-1.5 mb-3 pb-2 border-b border-stone-50">
-        <ArrowLeft className="w-3 h-3 text-stone-500" />
-        <span className="text-4xs font-bold text-stone-700">Select Quantity</span>
-      </div>
-      <div className="grid grid-cols-2 gap-1.5 mb-2.5">
-        {[
-          { label: "1 Kit", active: false },
-          { label: "5 Kits", active: true },
-          { label: "10 Kits", active: false },
-          { label: "25 Kits", active: false },
-        ].map((a) => (
-          <div
-            key={a.label}
-            className={`h-8 rounded-xl flex items-center justify-center border text-4xs font-black ${a.active
-                ? "bg-[#b04a15] border-[#b04a15] text-white shadow-md shadow-[#b04a15]/25"
-                : "bg-white border-stone-200 text-stone-600"
-              }`}
-          >
-            {a.label}
-          </div>
-        ))}
-      </div>
-      <div className="flex items-center border border-stone-200 rounded-xl px-2.5 h-7 mb-auto gap-1">
-        <span className="text-5xs text-stone-400 font-medium">Custom quantity</span>
-      </div>
-      <div className="mt-3 w-full h-7 bg-[#b04a15] rounded-xl flex items-center justify-center shadow-md shadow-[#b04a15]/20">
-        <span className="text-white text-5xs font-black">Confirm 5 Kits</span>
-      </div>
-    </div>
-  );
-}
-
-function SuccessScreen() {
-  return (
-    <div className="flex flex-col h-full items-center justify-center px-4 pb-4 bg-white">
-      <div className="w-16 h-16 rounded-full bg-[#b04a15]/8 flex items-center justify-center mb-3">
-        <div className="w-11 h-11 rounded-full bg-[#b04a15] flex items-center justify-center shadow-lg shadow-[#b04a15]/30">
-          <CheckCircle2 className="w-6 h-6 text-white" />
-        </div>
-      </div>
-      <h3 className="text-sm font-black text-stone-900 mb-1">Thank you!</h3>
-      <p className="text-5xs text-stone-500 text-center leading-relaxed mb-5 max-w-[140px]">
-        You just made a real difference in someone&apos;s life.
-      </p>
-      <div className="w-full space-y-1.5">
-        <div className="w-full h-7 bg-[#b04a15] rounded-xl flex items-center justify-center shadow-md shadow-[#b04a15]/20">
-          <span className="text-white text-5xs font-black">View Certificate</span>
-        </div>
-        <div className="w-full h-7 bg-stone-50 border border-stone-200 rounded-xl flex items-center justify-center">
-          <span className="text-stone-600 text-5xs font-semibold">Share your impact ↗</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const SCREENS = [
-  <DiscoverScreen key="s0" />,
-  <DetailScreen key="s1" />,
-  <DonateScreen key="s2" />,
-  <SuccessScreen key="s3" />,
-];
-
-/* ─────────────────────────── main component ─────────────────────────── */
-
-export function PhoneAnimationSection() {
-  const outerRef = useRef<HTMLDivElement>(null);
-  const lineRef = useRef<HTMLDivElement>(null); // progress fill line
-  const phoneRef = useRef<HTMLDivElement>(null); // phone wrapper for parallax
-  const rafRef = useRef<number>(0);
-  const prevStep = useRef(0);
+function PhoneDemo({ audience }: { audience: Audience }) {
+  const flow = FLOWS[audience];
+  const sectionRef = useRef<HTMLElement>(null);
+  const screensRef = useRef<HTMLDivElement>(null);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const reducedRef = useRef(false); // device has motion turned off: show still screens
+  const still = useReducedMotion() ?? false;
+  const dotId = useId();
 
   const [step, setStep] = useState(0);
-  const [screenKey, setScreenKey] = useState(0);
-  const [dir, setDir] = useState<"up" | "down">("down");
-  const [isDesktop, setIsDesktop] = useState(false);
-  const [hinted, setHinted] = useState(false); // scroll hint fades after first scroll
+  const [phoneZoom, setPhoneZoom] = useState(1);
 
-  /* ── breakpoint detection ── */
+  // The phone rises into view once, then leans a little toward the mouse.
+  const riseY = useMotionValue(0);
+  const riseOpacity = useMotionValue(1);
+  const tiltX = useSpring(0, { stiffness: 60, damping: 18 });
+  const tiltY = useSpring(0, { stiffness: 60, damping: 18 });
+
+  // Desktop: the phone is as tall as fits under the top menu. Mobile: a bit smaller, so the steps show below it.
   useEffect(() => {
-    const check = () => setIsDesktop(window.innerWidth >= 1024);
-    check();
-    window.addEventListener("resize", check, { passive: true });
-    return () => window.removeEventListener("resize", check);
+    const fit = () =>
+      setPhoneZoom(window.innerWidth >= 1024 ? Math.min(1.3, Math.max(0.85, (window.innerHeight - 168) / STAGE_H)) : 0.68);
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, []);
 
-  /* ── mobile: timer auto-play ── */
   useEffect(() => {
-    if (isDesktop) return;
-    const t = setInterval(() => {
-      setStep((s) => {
-        const next = (s + 1) % 4;
-        setScreenKey((k) => k + 1);
-        return next;
-      });
-      setDir("down");
-    }, STEP_DURATION);
-    return () => clearInterval(t);
-  }, [isDesktop]);
+    const section = sectionRef.current;
+    const screens = screensRef.current;
+    if (!section || !screens) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ── desktop: scroll-driven ── */
-  useEffect(() => {
-    if (!isDesktop) return;
+    let tl!: gsap.core.Timeline;
+    const ctx = gsap.context(() => { tl = buildTimeline(screens, flow); });
+    tlRef.current = tl;
+    tl.eventCallback("onUpdate", () => {
+      const i = Math.min(flow.steps.length - 1, Math.floor(tl.time() / STEP_SECONDS));
+      setStep(i); // React skips the render when the number is unchanged
+    });
+    if (reduced) {
+      reducedRef.current = true;
+      tl.seek(STEP_SECONDS * 0.87, false);
+    }
 
-    const onScroll = () => {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = requestAnimationFrame(() => {
-        const el = outerRef.current;
-        if (!el) return;
+    // Play only while the section can be seen.
+    const seen = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !reduced) tl.play();
+      else tl.pause();
+    }, { threshold: 0.25 });
+    seen.observe(section);
 
-        const rect = el.getBoundingClientRect();
-        const sectionH = el.offsetHeight;
-        const viewH = window.innerHeight;
-        const scrollRange = sectionH - viewH;
-        if (scrollRange <= 0) return;
+    let risen: IntersectionObserver | undefined;
+    if (!reduced) {
+      riseY.set(130);
+      riseOpacity.set(0);
+      risen = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        risen?.disconnect();
+        animate(riseY, 0, { type: "spring", stiffness: 55, damping: 15 });
+        animate(riseOpacity, 1, { duration: 0.9, ease: GLIDE });
+      }, { threshold: 0.15 });
+      risen.observe(screens);
+    }
+    return () => { seen.disconnect(); risen?.disconnect(); ctx.revert(); tl.kill(); tlRef.current = null; };
+  }, [flow, riseY, riseOpacity]);
 
-        // progress 0→1 through the scroll track
-        const scrolled = Math.max(0, Math.min(scrollRange, -rect.top));
-        const progress = scrolled / scrollRange;
+  // With motion turned off, jump to the moment the step's screen is fully filled in.
+  const goTo = (i: number) => tlRef.current?.seek(i * STEP_SECONDS + (reducedRef.current ? STEP_SECONDS * 0.87 : 0), false);
 
-        // smooth line fill — direct DOM (no React re-render)
-        if (lineRef.current) {
-          lineRef.current.style.transform = `scaleY(${progress})`;
-        }
+  const lean = (e: React.PointerEvent) => {
+    if (still || e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    tiltY.set(((e.clientX - r.left) / r.width - 0.5) * 9);
+    tiltX.set(((e.clientY - r.top) / r.height - 0.5) * -6);
+  };
+  const straighten = () => { tiltX.set(0); tiltY.set(0); };
 
-        // subtle phone parallax — floats 12px up then returns
-        if (phoneRef.current) {
-          const floatY = -Math.sin(progress * Math.PI) * 12;
-          phoneRef.current.style.transform = `translateY(${floatY}px)`;
-        }
-
-        // step activation — React state only on boundary crossing
-        const newStep = Math.min(3, Math.floor(progress * 4));
-        if (newStep !== prevStep.current) {
-          const newDir = newStep > prevStep.current ? "down" : "up";
-          prevStep.current = newStep;
-          setDir(newDir);
-          setStep(newStep);
-          setScreenKey((k) => k + 1);
-          if (!hinted) setHinted(true);
-        }
-      });
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    onScroll(); // initialize line fill + active step on mount / mid-page load
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(rafRef.current);
-    };
-  }, [isDesktop, hinted]);
-
-  /* ── click / tap navigation ── */
-  const goTo = useCallback(
-    (i: number) => {
-      const newDir = i > step ? "down" : "up";
-      setDir(newDir);
-      setStep(i);
-      setScreenKey((k) => k + 1);
-      prevStep.current = i;
-    },
-    [step]
-  );
-
-  const enterClass = dir === "down" ? "phone-screen-enter-up" : "phone-screen-enter-down";
+  const move = still ? { duration: 0 } : { duration: 0.9, ease: SOFT };
 
   return (
-    /*
-     * Outer div = scroll track.
-     * CSS class `phone-scrollytelling-track` sets height: 480vh on lg+.
-     * On mobile the div is auto-height (normal flow).
-     */
-    <div
-      ref={outerRef}
-      className="phone-scrollytelling-track relative bg-[#f8f4ee] dark:bg-[#0c0a08] border-b border-orange-100/60 dark:border-zinc-800"
+    <section
+      ref={sectionRef}
+      aria-labelledby="see-it-work-h"
+      style={audience === "donee" ? NAVY : RUST}
+      onPointerMove={lean}
+      onPointerLeave={straighten}
+      className="relative overflow-x-clip py-16 lg:flex lg:min-h-[100dvh] lg:flex-col lg:justify-center lg:pb-14 lg:pt-[104px]"
     >
-      {/* ── 3D animated background layer ── */}
-      <style>{`
-        @keyframes ck-orbit-x {
-          0%   { transform: perspective(900px) rotateX(0deg)   rotateY(0deg)   translateZ(0px); }
-          25%  { transform: perspective(900px) rotateX(6deg)   rotateY(10deg)  translateZ(20px); }
-          50%  { transform: perspective(900px) rotateX(0deg)   rotateY(18deg)  translateZ(40px); }
-          75%  { transform: perspective(900px) rotateX(-6deg)  rotateY(10deg)  translateZ(20px); }
-          100% { transform: perspective(900px) rotateX(0deg)   rotateY(0deg)   translateZ(0px); }
-        }
-        @keyframes ck-orbit-y {
-          0%   { transform: perspective(900px) rotateX(4deg)   rotateY(0deg)   translateZ(10px); }
-          33%  { transform: perspective(900px) rotateX(-4deg)  rotateY(-12deg) translateZ(30px); }
-          66%  { transform: perspective(900px) rotateX(6deg)   rotateY(8deg)   translateZ(50px); }
-          100% { transform: perspective(900px) rotateX(4deg)   rotateY(0deg)   translateZ(10px); }
-        }
-        @keyframes ck-float-a {
-          0%, 100% { transform: translateY(0px)   translateZ(0px); opacity: 0.55; }
-          50%       { transform: translateY(-28px) translateZ(18px); opacity: 0.85; }
-        }
-        @keyframes ck-float-b {
-          0%, 100% { transform: translateY(0px)   translateZ(0px); opacity: 0.4; }
-          50%       { transform: translateY(-20px) translateZ(12px); opacity: 0.65; }
-        }
-        @keyframes ck-float-c {
-          0%, 100% { transform: translateY(0px)   translateZ(0px) rotate(0deg);   opacity: 0.3; }
-          50%       { transform: translateY(-16px) translateZ(8px)  rotate(90deg);  opacity: 0.55; }
-        }
-        @keyframes ck-float-d {
-          0%, 100% { transform: translateY(0px)   translateZ(0px) rotate(0deg);   opacity: 0.35; }
-          50%       { transform: translateY(-22px) translateZ(14px) rotate(-60deg); opacity: 0.6; }
-        }
-        @keyframes ck-pulse-ring {
-          0%, 100% { transform: scale(1);    opacity: 0.12; }
-          50%       { transform: scale(1.18); opacity: 0.22; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .ck-3d-scene,
-          .ck-3d-plane-a,
-          .ck-3d-plane-b,
-          .ck-3d-orb-a,
-          .ck-3d-orb-b,
-          .ck-3d-orb-c,
-          .ck-3d-orb-d,
-          .ck-3d-ring {
-            animation: none !important;
-          }
-        }
-      `}</style>
-      <div
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-        aria-hidden
-        style={{ zIndex: 0 }}
-      >
-        {/* Perspective scene wrapper */}
-        <div
-          className="ck-3d-scene absolute inset-0"
-          style={{
-            perspective: "900px",
-            perspectiveOrigin: "50% 40%",
-          }}
-        >
-          {/* Plane A — large warm brand tile rotating in 3D */}
-          <div
-            className="ck-3d-plane-a absolute"
-            style={{
-              width: "60%",
-              height: "60%",
-              left: "5%",
-              top: "15%",
-              background:
-                "radial-gradient(ellipse at 40% 40%, rgba(176,74,21,0.07) 0%, rgba(224,123,58,0.04) 55%, transparent 80%)",
-              borderRadius: "40% 60% 55% 45% / 45% 55% 50% 50%",
-              animation: "ck-orbit-x 22s ease-in-out infinite",
-              willChange: "transform",
-            }}
-          />
-          {/* Plane B — cool deep-blue tile */}
-          <div
-            className="ck-3d-plane-b absolute"
-            style={{
-              width: "50%",
-              height: "55%",
-              right: "4%",
-              bottom: "8%",
-              background:
-                "radial-gradient(ellipse at 60% 55%, rgba(30,58,96,0.06) 0%, rgba(30,58,96,0.03) 55%, transparent 80%)",
-              borderRadius: "55% 45% 40% 60% / 50% 60% 40% 50%",
-              animation: "ck-orbit-y 28s ease-in-out infinite",
-              willChange: "transform",
-            }}
-          />
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-6 lg:grid-cols-[minmax(0,540px)_auto] lg:justify-center lg:gap-x-28 lg:gap-y-5">
+        <div className="text-center lg:self-end lg:text-left">
+          <h2 id="see-it-work-h" className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-white sm:text-4xl">
+            {flow.heading}
+          </h2>
+          <p className="mt-2 text-base font-medium text-stone-600 dark:text-stone-400">{flow.sub}</p>
         </div>
 
-        {/* Depth orbs — warm brand, various sizes and speeds */}
-        <div
-          className="ck-3d-orb-a absolute rounded-full"
-          style={{
-            width: 180,
-            height: 180,
-            top: "12%",
-            left: "8%",
-            background:
-              "radial-gradient(circle at 35% 35%, rgba(224,123,58,0.18), rgba(176,74,21,0.06) 65%, transparent 85%)",
-            filter: "blur(2px)",
-            animation: "ck-float-a 14s ease-in-out infinite",
-            willChange: "transform, opacity",
-          }}
-        />
-        <div
-          className="ck-3d-orb-b absolute rounded-full"
-          style={{
-            width: 130,
-            height: 130,
-            bottom: "18%",
-            right: "10%",
-            background:
-              "radial-gradient(circle at 40% 40%, rgba(176,74,21,0.15), rgba(224,123,58,0.05) 65%, transparent 85%)",
-            filter: "blur(3px)",
-            animation: "ck-float-b 18s ease-in-out infinite 2s",
-            willChange: "transform, opacity",
-          }}
-        />
-        <div
-          className="ck-3d-orb-c absolute"
-          style={{
-            width: 64,
-            height: 64,
-            top: "40%",
-            right: "22%",
-            border: "1.5px solid rgba(176,74,21,0.14)",
-            borderRadius: "50%",
-            animation: "ck-float-c 11s ease-in-out infinite 1s",
-            willChange: "transform, opacity",
-          }}
-        />
-        <div
-          className="ck-3d-orb-d absolute"
-          style={{
-            width: 48,
-            height: 48,
-            bottom: "28%",
-            left: "18%",
-            border: "1.5px solid rgba(30,58,96,0.12)",
-            borderRadius: "8px",
-            animation: "ck-float-d 16s ease-in-out infinite 3s",
-            willChange: "transform, opacity",
-          }}
-        />
-
-        {/* Soft pulsing ring — center anchor point */}
-        <div
-          className="ck-3d-ring absolute rounded-full"
-          style={{
-            width: 340,
-            height: 340,
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            border: "1px solid rgba(176,74,21,0.10)",
-            animation: "ck-pulse-ring 9s ease-in-out infinite",
-            willChange: "transform, opacity",
-          }}
-        />
-        <div
-          className="ck-3d-ring absolute rounded-full"
-          style={{
-            width: 520,
-            height: 520,
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            border: "1px solid rgba(176,74,21,0.06)",
-            animation: "ck-pulse-ring 13s ease-in-out infinite 2s",
-            willChange: "transform, opacity",
-          }}
-        />
-
-        {/* Stone-warm top gradient wash */}
-        <div
-          className="absolute inset-x-0 top-0 h-1/3"
-          style={{
-            background:
-              "linear-gradient(to bottom, rgba(240,187,122,0.05) 0%, transparent 100%)",
-          }}
-        />
-      </div>
-
-      {/* Background blobs + floating shapes + shimmer */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden style={{ zIndex: 1 }}>
-        <div className="animate-blob-a absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-[#b04a15]/[0.05] blur-3xl dark:bg-[#b04a15]/[0.08]" />
-        <div className="animate-blob-b absolute -bottom-24 -right-24 w-[400px] h-[400px] rounded-full bg-[#1e3a60]/[0.04] blur-3xl dark:bg-[#1e3a60]/[0.10]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(176,74,21,0.04),transparent)]" />
-        {/* Diagonal shimmer sweep */}
-        <div className="animate-bg-shimmer absolute inset-0" />
-        {/* Tiny floating shapes — rise from bottom */}
-        <div className="animate-float-shape-1 absolute bottom-0 left-[8%] w-2 h-2 rounded-full bg-[#b04a15]/[0.08]" />
-        <div className="animate-float-shape-2 absolute bottom-0 left-[22%] w-2.5 h-2.5 rounded-full border border-[#e07b3a]/[0.09]" />
-        <div className="animate-float-shape-3 absolute bottom-0 left-[41%] w-1.5 h-1.5 rounded-full bg-[#1e3a60]/[0.07]" />
-        <div className="animate-float-shape-4 absolute bottom-0 left-[60%] w-2 h-2 rounded-full border border-[#b04a15]/[0.07]" />
-        <div className="animate-float-shape-5 absolute bottom-0 left-[76%] w-3 h-3 rounded-full bg-[#e07b3a]/[0.06]" />
-        <div className="animate-float-shape-6 absolute bottom-0 left-[90%] w-1.5 h-1.5 rounded-full bg-[#1e3a60]/[0.08]" />
-      </div>
-
-      {/*
-       * Sticky panel — sticks at top of viewport while outer div scrolls.
-       * On mobile: normal padding/flow (no sticky, no fixed height).
-       */}
-      <div className="lg:sticky lg:top-0 lg:h-[100dvh] lg:overflow-hidden py-16 lg:pb-0 lg:pt-20 flex flex-col justify-center relative" style={{ zIndex: 2 }}>
-        <div className="relative mx-auto max-w-7xl px-6 w-full">
-
-          {/* ── Section header ── */}
-          <div className="text-center mb-10 lg:mb-12 space-y-3">
-            <p className="text-xs font-black uppercase tracking-widest text-[#b04a15]">
-              See it in action
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-stone-900 dark:text-white">
-              From browsing to giving — in minutes
-            </h2>
-            <p className="text-base text-stone-500 dark:text-stone-400 max-w-xl mx-auto font-medium leading-relaxed">
-              Scroll through every step, right here on the page.
-            </p>
-          </div>
-
-          {/* ── Two-column layout ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-
-            {/* ── LEFT: step list ── */}
-            <div className="relative order-2 lg:order-1">
-
-              {/* Track line (static background) */}
-              <div className="absolute left-5 top-8 bottom-10 w-[1.5px] bg-stone-200/70 dark:bg-black pointer-events-none" />
-
-              {/* Fill line — scaleY driven by direct DOM ref */}
-              <div
-                ref={lineRef}
-                className="absolute left-5 top-8 w-[1.5px] pointer-events-none origin-top"
-                style={{
-                  height: "calc(100% - 74px)",
-                  background: "linear-gradient(to bottom, #b04a15, #1e3a60)",
-                  transform: "scaleY(0)",
-                  willChange: "transform",
-                }}
-              />
-
-              {/* Steps */}
-              <div className="space-y-1">
-                {STEPS.map((s, i) => {
-                  const isActive = i === step;
-                  const isPast = i < step;
-                  return (
-                    <button
-                      key={i}
-                      onClick={() => goTo(i)}
-                      aria-label={`Go to step ${i + 1}: ${s.title}`}
-                      className="relative flex gap-5 w-full text-left py-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-[#b04a15] cursor-pointer"
-                    >
-                      {/* Circle */}
-                      <div
-                        className={[
-                          "relative z-10 flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center border-2",
-                          "transition-all duration-500",
-                          isActive
-                            ? `${s.accentBg} border-transparent shadow-lg scale-110 ring-4 ${s.accentRing}`
-                            : isPast
-                              ? "bg-stone-100 dark:bg-black border-stone-100 dark:border-zinc-700 scale-100"
-                              : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-700 scale-100",
-                        ].join(" ")}
+        <ol className="order-2 m-0 lg:min-h-[420px] list-none self-start p-0 lg:col-start-1 lg:row-start-2">
+          {flow.steps.map((s, i) => {
+            const on = i === step;
+            return (
+              <li key={s.title} className={s.group && i > 0 ? "mt-5" : ""}>
+                {s.group && <p className="mb-1 text-sm font-bold text-[var(--pa)] dark:text-[var(--pa-dark)]">{s.group}</p>}
+                <button
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-current={on ? "step" : undefined}
+                  className="group flex w-full cursor-pointer gap-4 rounded-2xl py-1.5 text-left focus-visible:outline-2 focus-visible:outline-[var(--pa)]"
+                >
+                  <span className="relative isolate flex size-9 shrink-0 items-center justify-center rounded-full bg-white dark:bg-zinc-900">
+                    {/* One coloured dot that glides from step to step. */}
+                    {on && (
+                      <motion.span
+                        layoutId={dotId}
+                        aria-hidden
+                        transition={still ? { duration: 0 } : { type: "spring", stiffness: 95, damping: 18 }}
+                        className="absolute -inset-[3px] rounded-full bg-[var(--pa)]"
                       >
-                        {isPast ? (
-                          <svg className="w-4 h-4 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
-                        ) : (
-                          <s.Icon
-                            className={`w-4 h-4 transition-colors duration-300 ${isActive ? "text-white" : "text-stone-400 dark:text-stone-600"
-                              }`}
-                          />
-                        )}
-                      </div>
+                        <span className="ck-step-glow" />
+                      </motion.span>
+                    )}
+                    <s.Icon className={`relative size-4 transition-colors duration-500 ${on ? "text-white" : "text-stone-600 dark:text-stone-300"}`} />
+                  </span>
+                  <span className="min-w-0 flex-1 pt-1.5">
+                    <motion.span
+                      initial={false}
+                      animate={{ scale: on ? 1.35 : 1 }}
+                      transition={move}
+                      style={{ originX: 0 }}
+                      className={`block text-base font-bold leading-6 transition-colors duration-[900ms] ${on ? "text-stone-900 dark:text-white" : "text-stone-600 group-hover:text-[var(--pa)] dark:text-zinc-400 dark:group-hover:text-[var(--pa-dark)]"}`}
+                    >
+                      {s.title}
+                    </motion.span>
+                    <motion.span initial={false} animate={{ height: on ? "auto" : 0 }} transition={move} className="block overflow-hidden">
+                      <motion.span
+                        initial={false}
+                        animate={on ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 0, y: 8, filter: "blur(4px)" }}
+                        transition={still ? { duration: 0 } : on ? { duration: 0.7, delay: 0.3, ease: GLIDE } : { duration: 0.35 }}
+                        className="block min-h-[66px] pb-2 pt-2.5 text-[15px] font-medium leading-6 text-stone-600 dark:text-stone-400 lg:max-w-[430px]"
+                      >
+                        {s.desc}
+                      </motion.span>
+                    </motion.span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
 
-                      {/* Text */}
-                      <div className="flex-1 min-w-0 pt-1">
-                        <span
-                          className={`text-3xs font-black uppercase tracking-widest block mb-0.5 transition-colors duration-300 ${isActive ? s.accentText : "text-stone-300 dark:text-zinc-600"
-                            }`}
-                        >
-                          {s.number}
-                        </span>
-                        <p
-                          className={`text-base font-bold leading-snug transition-all duration-300 ${isActive ? "text-stone-900 dark:text-white" : "text-stone-400 dark:text-zinc-600"
-                            }`}
-                        >
-                          {s.title}
-                        </p>
-                        {/* Description — accordion reveal on active */}
-                        <div
-                          className={`overflow-hidden transition-all duration-500 ease-in-out ${isActive ? "max-h-24 opacity-100 mt-1.5" : "max-h-0 opacity-0"
-                            }`}
-                        >
-                          <p className="text-sm text-stone-500 dark:text-stone-400 leading-relaxed font-medium pr-4">
-                            {s.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+        {/* Phone */}
+        <div className="relative order-1 flex justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div ref={screensRef} aria-hidden className="pointer-events-none relative max-lg:mr-5" style={{ width: STAGE_W, height: STAGE_H, zoom: phoneZoom }}>
+            {/* After effect: a soft wave of colour leaves the phone each time the step changes. */}
+            {!still && (
+              <motion.span
+                key={`wave-${step}`}
+                className="absolute left-[20px] top-[60px] h-[430px] w-[430px] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--pa)_26%,transparent),transparent)] dark:bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--pa-dark)_22%,transparent),transparent)]"
+                initial={{ opacity: 0, scale: 0.75 }}
+                animate={{ opacity: [0, 1, 0], scale: 1.3 }}
+                transition={{ duration: 2.2, ease: "easeOut" }}
+              />
+            )}
+            {flow.objects.map((o, i) => o.back && <FloatingObject key={i} o={o} i={i} />)}
 
-              {/* Scroll hint — desktop only, fades after scrolling starts */}
-              <div
-                aria-hidden
-                className={`hidden lg:flex items-center gap-2.5 mt-7 ml-[60px] transition-all duration-700 ${hinted ? "opacity-0 translate-y-1 pointer-events-none" : "opacity-100"
-                  }`}
-              >
-                <div className="animate-bounce-slow flex flex-col items-center gap-[3px]">
-                  <div className="w-px h-3.5 bg-[#b04a15]/35 rounded-full" />
-                  <div
-                    className="w-0 h-0"
-                    style={{
-                      borderLeft: "4px solid transparent",
-                      borderRight: "4px solid transparent",
-                      borderTop: "5px solid rgba(176,74,21,0.35)",
-                    }}
-                  />
-                </div>
-                <span className="text-xs text-stone-400 dark:text-zinc-600 font-medium">
-                  Scroll to walk through each step
-                </span>
-              </div>
-
-              {/* Progress dots — mobile only */}
-              <div className="mt-5 ml-[60px] flex gap-2 lg:hidden">
-                {STEPS.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => goTo(i)}
-                    aria-label={`Step ${i + 1}`}
-                    className={`h-1 rounded-full transition-all duration-500 ${i === step
-                        ? "w-8 bg-[#b04a15]"
-                        : "w-3 bg-stone-200 dark:bg-zinc-700 hover:bg-stone-300"
-                      }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* ── RIGHT: phone mockup ── */}
-            <div className="flex justify-center order-1 lg:order-2">
-              {/* phoneRef: receives translateY parallax via direct DOM */}
-              <div ref={phoneRef} className="relative" style={{ willChange: "transform" }}>
-                {/* Ambient glow */}
-                <div className="absolute inset-0 bg-black/10 blur-3xl rounded-full scale-y-75 pointer-events-none" />
-
-                {/* Phone outer wrapper — side buttons live here so they're not clipped */}
-                <div className="relative w-[248px] h-[496px]">
-
-                  {/* Side buttons */}
-                  <div className="absolute -left-[8px] top-[70px] w-[4px] h-6 bg-black rounded-l-full z-10" />
-                  <div className="absolute -left-[8px] top-[104px] w-[4px] h-10 bg-black rounded-l-full z-10" />
-                  <div className="absolute -left-[8px] top-[148px] w-[4px] h-10 bg-black rounded-l-full z-10" />
-                  <div className="absolute -right-[8px] top-[90px] w-[4px] h-14 bg-black rounded-r-full z-10" />
-
-                  {/* Phone body — black bg clipped to rounded corners */}
-                  <div className="absolute inset-0 bg-black rounded-[44px] shadow-[0_32px_80px_-16px_rgba(0,0,0,0.5)] overflow-hidden">
-
-                    {/* Screen — explicit 7px inset guarantees the black frame is always visible */}
-                    <div className="absolute inset-[7px] overflow-hidden rounded-[37px] bg-stone-50">
-
-                      {/* Status bar */}
-                      <div className="relative z-20 flex items-center justify-between px-5 pt-2.5 pb-0.5 bg-white">
-                        <span className="text-4xs font-bold text-stone-800">9:41</span>
-                        <div className="flex items-center gap-1.5">
-                          <div className="flex gap-[2px] items-end h-[10px]">
-                            {[3, 5, 7, 9].map((h, i) => (
-                              <div key={i} className="w-[2.5px] bg-stone-800 rounded-[1px]" style={{ height: h }} />
-                            ))}
-                          </div>
-                          <div className="w-[18px] h-[9px] border border-stone-800 rounded-[2.5px] relative">
-                            <div className="absolute inset-[1.5px] right-[3px] bg-stone-800 rounded-[1px]" />
-                            <div className="absolute right-[-3px] top-1/2 -translate-y-1/2 w-[2px] h-[4px] bg-stone-700 rounded-r-sm" />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Dynamic island */}
-                      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[72px] h-[22px] bg-zinc-900 rounded-b-[18px] z-30" />
-
-                      {/* Screen content — transition class is direction-aware */}
-                      <div className="absolute inset-0 top-9 overflow-hidden bg-white">
-                        {SCREENS.map((screen, i) => (
-                          <div
-                            key={i === step ? `screen-${step}-${screenKey}` : `screen-idle-${i}`}
-                            className={`absolute inset-0 ${i === step ? enterClass : "opacity-0 pointer-events-none"
-                              }`}
+            {/* The phone (drawn in CSS) with the live screens inside. */}
+            <motion.div className="absolute inset-0" style={{ y: riseY, opacity: riseOpacity, rotateX: tiltX, rotateY: tiltY, transformPerspective: 1200 }}>
+              <div className="ck-hand-float absolute inset-0">
+                <div data-a="hand" className="absolute inset-0 origin-[55%_100%]">
+                  {/* Phone body: side buttons, metal edge, black bezel. */}
+                  <span className="absolute left-[363px] top-[128px] h-[58px] w-[5px] rounded-r-[3px] bg-gradient-to-r from-stone-800 to-stone-500" />
+                  <span className="absolute left-[103px] top-[112px] h-[38px] w-[5px] rounded-l-[3px] bg-gradient-to-l from-stone-800 to-stone-500" />
+                  <span className="absolute left-[103px] top-[160px] h-[38px] w-[5px] rounded-l-[3px] bg-gradient-to-l from-stone-800 to-stone-500" />
+                  <div className="absolute left-[106px] top-px h-[530px] w-[259px] rounded-[38px] bg-gradient-to-br from-stone-500 via-stone-900 to-stone-600 p-[2.5px] shadow-[0_34px_54px_-22px_rgba(60,35,15,.42),0_10px_22px_-10px_rgba(60,35,15,.22)]">
+                    <div className="h-full w-full rounded-[35.5px] bg-[#0b0a0a]" />
+                  </div>
+                  <div className="absolute left-[117px] top-[12px] h-[508px] w-[237px] overflow-hidden rounded-[27px] bg-white">
+                    <div className="relative z-20 flex items-center justify-between bg-white px-5 pt-2.5">
+                      <span className="text-4xs font-bold text-stone-800">9:41</span>
+                      <span className="h-[9px] w-[18px] rounded-[2.5px] border border-stone-800 p-[1.5px]"><span className="block h-full w-3 rounded-[1px] bg-stone-800" /></span>
+                    </div>
+                    <div className="absolute inset-x-px bottom-px top-8 overflow-hidden">
+                      {flow.screens.map((screen, i) => {
+                        const on = i === step;
+                        return (
+                          <motion.div
+                            key={i}
+                            data-screen
+                            initial={false}
+                            // Screens already seen wait on the left, the coming ones on the right.
+                            animate={{ x: on ? "0%" : i < step ? "-22%" : "34%", scale: on ? 1 : 0.96, opacity: on ? 1 : 0 }}
+                            transition={still ? { duration: 0 } : { duration: on ? 0.75 : 0.5, ease: GLIDE }}
+                            className={`absolute inset-0 ${on ? "z-10" : ""}`}
                           >
                             {screen}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Home indicator */}
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[80px] h-[3px] bg-stone-300 rounded-full" />
+                          </motion.div>
+                        );
+                      })}
                     </div>
-                    {/* closes phone body */}
-                  </div>
-
-                  {/* Step counter badge — shows which screen is active */}
-                  <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
-                    {STEPS.map((_, i) => (
-                      <div
-                        key={i}
-                        className={`rounded-full transition-all duration-500 ${i === step
-                            ? "w-6 h-1.5 bg-[#b04a15]"
-                            : i < step
-                              ? "w-1.5 h-1.5 bg-[#b04a15]/40"
-                              : "w-1.5 h-1.5 bg-stone-300 dark:bg-zinc-700"
-                          }`}
+                    {/* After effect: light sweeps across the glass as a screen changes. */}
+                    {!still && (
+                      <motion.span
+                        key={`shine-${step}`}
+                        className="absolute inset-y-0 left-0 z-30 w-2/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent"
+                        initial={{ x: "-160%" }}
+                        animate={{ x: "260%" }}
+                        transition={{ duration: 1.3, delay: 0.1, ease: GLIDE }}
                       />
-                    ))}
+                    )}
+                    <div className="absolute bottom-2 left-1/2 z-30 h-[3px] w-20 -translate-x-1/2 rounded-full bg-stone-300" />
                   </div>
-                  {/* closes outer wrapper */}
                 </div>
               </div>
-            </div>
+            </motion.div>
 
+            {flow.objects.map((o, i) => !o.back && <FloatingObject key={i} o={o} i={i} />)}
+            {flow.bursts.map((b) => <Burst key={b.name} {...b} />)}
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

@@ -30,7 +30,7 @@ export type NgoDrivesSectionProps = {
  * rather than at each call site, so no home layout can show it by accident.
  */
 export function NgoDrivesSection(props: NgoDrivesSectionProps) {
-  if (!FEATURES.ngoRegistration) return null;
+  if (!FEATURES.ngoDrives) return null;
   return <NgoDrivesBoard {...props} />;
 }
 

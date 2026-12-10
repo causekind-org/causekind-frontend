@@ -29,6 +29,8 @@ export const FEATURES: {
   money: boolean;
   bottomBlur: boolean;
   ngoRegistration: boolean;
+  /** Public NGO drive sections (home + live needs). On by default; NEXT_PUBLIC_NGO_DRIVES="false" hides them. Separate from NGO signup (owner, 2026-12-09). */
+  ngoDrives: boolean;
   cinematicLanding: boolean;
   fundraising: boolean;
   sahas: boolean;
@@ -38,6 +40,7 @@ export const FEATURES: {
   money: false,
   bottomBlur: false,
   ngoRegistration: process.env.NEXT_PUBLIC_NGO_ENABLED === "true",
+  ngoDrives: process.env.NEXT_PUBLIC_NGO_DRIVES !== "false",
   cinematicLanding: true,
   fundraising: process.env.NEXT_PUBLIC_FUNDRAISING_ENABLED === "true",
   sahas: process.env.NEXT_PUBLIC_SAHAS_ENABLED === "true",

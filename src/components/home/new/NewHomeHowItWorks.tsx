@@ -167,7 +167,7 @@ export function NewHomeHowItWorks() {
   }, [active]);
 
   return (
-    <section id="how-it-works" aria-labelledby="new-how-h" className="bg-[#111614] py-20 text-[#eef1ee] lg:py-28">
+    <section id="how-it-works" aria-labelledby="new-how-h" className="scroll-mt-24 bg-[#111614] py-20 text-[#eef1ee] lg:py-28">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
         <span className="text-[13px] font-semibold text-[var(--ck-role-highlight)]"><LandingText>How it works</LandingText></span>
         <h2 id="new-how-h" className="m-0 mt-3 text-4xl font-extrabold leading-none tracking-tight sm:text-6xl">
