@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Box, FileText, HandCoins, Handshake, Flag, Headphones, Inbox, LayoutDashboard, UserPlus, ListChecks, RefreshCw, ScrollText } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { waOverview, type WhatsAppOverview } from "@/lib/api";
+import { waBadges } from "@/lib/api";
+import { playWhatsAppHumanAlert, useWhatsAppHumanAlert } from "@/features/whatsapp-admin/useWhatsAppHumanAlert";
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { Button } from "@/components/ui/button";
 import { WhatsAppAdminShell, WhatsAppPageHead, type WhatsAppRailItem } from "@/features/whatsapp-admin/WhatsAppAdminShell";
 import { WhatsAppOverviewPanel, type WhatsAppAdminView } from "@/features/whatsapp-admin/WhatsAppOverviewPanel";
@@ -35,6 +37,8 @@ const PAGES: Record<WhatsAppAdminView, { label: string; title: string; descripti
 };
 const ORDER: WhatsAppAdminView[] = ["inbox", "registrations", "items", "matching", "fundraisers", "human", "messages", "templates", "consent", "reports", "overview"];
 
+const BADGE_TABS: WhatsAppAdminView[] = ["inbox", "registrations", "items", "matching", "fundraisers", "human", "reports"];
+
 /** Each tab has its own address, e.g. /whatsapp-admin/registrations (owner, 2026-12-09). */
 const SLUG: Record<WhatsAppAdminView, string> = {
   inbox: "inbox", registrations: "registrations", items: "items", matching: "matching", fundraisers: "fundraisers",
@@ -52,17 +56,27 @@ export default function WhatsAppAdminPage() {
   // /whatsapp-admin/fundraisers/<application id> opens that application inside this admin.
   const fundraiserId = view === "fundraisers" && slug[1] && /^\d+$/.test(slug[1]) ? Number(slug[1]) : null;
   const setView = (v: WhatsAppAdminView) => router.push(`/whatsapp-admin/${SLUG[v]}`);
-  const [counts, setCounts] = useState<WhatsAppOverview | null>(null);
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [refresh, setRefresh] = useState(0);
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
+  useWhatsAppHumanAlert(() => setView("human"));
 
-  // Rail badges: open "talk to a human", new items, recent failures.
-  useEffect(() => { waOverview().then(setCounts).catch(() => {}); }, [view, refresh]);
+  // Rail badges: what is new in a tab since it was last opened on this browser. The open tab counts as seen.
+  const loadBadges = () => {
+    const seen: Record<string, string> = {};
+    for (const id of BADGE_TABS) {
+      const key = `wa-seen-${id}`;
+      if (id === view || !localStorage.getItem(key)) localStorage.setItem(key, String(Date.now()));
+      if (id !== view) seen[id] = localStorage.getItem(key)!;
+    }
+    waBadges(seen).then(setCounts).catch(() => {});
+  };
+  useEffect(loadBadges, [view, refresh]);
+  useWhatsAppAutoRefresh(loadBadges, 10);
 
   const items = ORDER.map((id) => ({
     id, label: PAGES[id].label, icon: PAGES[id].icon,
-    badge: id === "inbox" ? counts?.openSupportRequests : id === "items" ? counts?.newItemDonations
-      : id === "messages" ? counts?.failedLast7Days : undefined,
+    badge: id === view ? undefined : counts[id],
   }));
   const page = PAGES[view];
 
@@ -74,7 +88,10 @@ export default function WhatsAppAdminPage() {
       ) : (
         <div key={refresh} className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8">
           <WhatsAppPageHead title={page.title} description={page.description}
-            actions={<Button variant="outline" onClick={() => setRefresh((r) => r + 1)}><RefreshCw className="size-4" /> Refresh</Button>} />
+            actions={<>
+              {view === "human" && <Button variant="outline" onClick={playWhatsAppHumanAlert}>Test sound</Button>}
+              <Button variant="outline" onClick={() => setRefresh((r) => r + 1)}><RefreshCw className="size-4" /> Refresh</Button>
+            </>} />
           {view === "overview" && <WhatsAppOverviewPanel onOpen={setView} />}
           {view === "items" && <WhatsAppItemsHub />}
           {view === "matching" && <WhatsAppMatchingPanel />}

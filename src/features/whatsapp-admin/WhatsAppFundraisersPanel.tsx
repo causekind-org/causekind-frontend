@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import Link from "@/components/AppLink";
 
 import { useEffect, useMemo, useState } from "react";
@@ -35,9 +36,11 @@ export function WhatsAppFundraisersPanel() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"ALL" | "DRAFT" | "OTHER">("ALL");
 
-  useEffect(() => {
+  const load = () => {
     waFundraisers().then(setRows).catch((e) => setError(e instanceof Error ? e.message : "Could not load fundraisers."));
-  }, []);
+  };
+  useEffect(load, []);
+  useWhatsAppAutoRefresh(load);
 
   const shown = useMemo(() => (rows ?? []).filter((r) =>
     filter === "ALL" || (filter === "DRAFT") === (r.status === "DRAFT")), [rows, filter]);

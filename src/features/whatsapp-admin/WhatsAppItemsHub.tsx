@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Gift, HandHelping } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -22,6 +23,7 @@ export function WhatsAppItemsHub() {
     waMatchRequests().then(setRequests).catch(() => toast.error("Could not load donee requests."));
   }, []);
   useEffect(loadRequests, [loadRequests]);
+  useWhatsAppAutoRefresh(loadRequests);
 
   const tab = (id: Side, icon: React.ReactNode, title: string, sub: string, badge?: number) => (
     <button type="button" onClick={() => setSide(id)} aria-pressed={side === id}

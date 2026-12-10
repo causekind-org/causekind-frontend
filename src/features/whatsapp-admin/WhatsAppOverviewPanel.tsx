@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Box, CheckCircle2, Inbox, LifeBuoy, Send, UserCheck, UserX, XCircle } from "lucide-react";
 import { GlassCard, CardTitle, MetricTile } from "@/components/staff/primitives";
@@ -24,9 +25,11 @@ export function WhatsAppOverviewPanel({ onOpen }: { onOpen: (v: WhatsAppAdminVie
   const [data, setData] = useState<WhatsAppOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = () => {
     waOverview().then(setData).catch((e) => setError(e instanceof Error ? e.message : "Could not load."));
-  }, []);
+  };
+  useEffect(load, []);
+  useWhatsAppAutoRefresh(load);
 
   if (error) return <p className="text-sm text-red-700">{error}</p>;
   if (!data) return <p className="text-sm text-[color:var(--st-text-2)]">Loading…</p>;

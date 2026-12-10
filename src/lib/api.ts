@@ -8733,6 +8733,11 @@ export const waArchiveChat = (phone: string, on: boolean) =>
 export const waTakeOverChat = (phone: string, on: boolean) =>
   request<unknown>(`${waChat(phone)}/take-over`, { method: "POST", body: JSON.stringify({ on }) });
 export const waDeleteChat = (phone: string) => request<void>(waChat(phone), { method: "DELETE" });
+/** New things per tab since it was last opened: {tab: epoch ms} in, {tab: count} out. */
+export const waBadges = (seen: Record<string, string>) =>
+  request<Record<string, number>>(`${WA}/badges?${new URLSearchParams(seen)}`);
+export const waRemoveRegistration = (phone: string) =>
+  request<void>(`${WA}/registrations/person/${encodeURIComponent(phone)}`, { method: "DELETE" });
 export const waOpenMatch = (phone: string) => request<{ open: boolean }>(`${waChat(phone)}/open-match`);
 export const WA_REPORT_REASONS: [string, string][] = [
   ["SPAM", "Spam or repeated messages"], ["ABUSIVE", "Abusive or rude language"], ["FAKE_REQUEST", "Fake request for help"],

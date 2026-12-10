@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
@@ -35,6 +36,7 @@ export function WhatsAppItemDonationsPanel() {
       .catch(() => toast.error("Could not load item donations."));
   }, [status, q, page]);
   useEffect(load, [load]);
+  useWhatsAppAutoRefresh(load);
 
   function openItem(id: number) {
     waItem(id).then((d) => { setDetail(d); setNote(d.adminNote ?? ""); }).catch(() => toast.error("Could not open it."));

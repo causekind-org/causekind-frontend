@@ -113,6 +113,16 @@ export function CrmWhatsAppPanel() {
 
   useEffect(load, [load]);
 
+  // A click anywhere outside the open card hides its call history (owner, 2026-12-10).
+  useEffect(() => {
+    if (openId === null) return;
+    const hide = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest(`[data-wa-card="${openId}"]`)) setOpenId(null);
+    };
+    document.addEventListener("mousedown", hide);
+    return () => document.removeEventListener("mousedown", hide);
+  }, [openId]);
+
   async function close(r: WhatsAppCrmRequest) {
     setBusy(r.id);
     try {
@@ -147,7 +157,7 @@ export function CrmWhatsAppPanel() {
         const last = r.calls[0];
         const open = openId === r.id;
         return (
-          <div key={r.id} className="rounded-lg border p-3">
+          <div key={r.id} data-wa-card={r.id} className="rounded-lg border p-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="font-medium">{r.name ?? "Unknown"}</div>

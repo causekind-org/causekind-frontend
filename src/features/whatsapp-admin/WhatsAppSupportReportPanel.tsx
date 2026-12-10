@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { waSupportReport, type WhatsAppCrmPage } from "@/lib/api";
@@ -21,8 +22,8 @@ export function WhatsAppSupportReportPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    setLoading(true);
+  const load = useCallback((quiet?: boolean) => {
+    if (!quiet) setLoading(true);
     setError(null);
     waSupportReport(status, page)
       .then(setData)
@@ -30,7 +31,8 @@ export function WhatsAppSupportReportPanel() {
       .finally(() => setLoading(false));
   }, [status, page]);
 
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
+  useWhatsAppAutoRefresh(() => load(true));
 
   return (
     <div className="space-y-4">

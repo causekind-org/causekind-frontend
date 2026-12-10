@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
@@ -24,6 +25,7 @@ export function WhatsAppReportsPanel() {
       .catch(() => toast.error("Could not load reports."));
   }, [status, page]);
   useEffect(load, [load]);
+  useWhatsAppAutoRefresh(load);
 
   async function review(id: number) {
     try {

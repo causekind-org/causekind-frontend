@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCheck, Clock, RefreshCw, Search, Send } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -80,11 +81,8 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
     seen.current = last;
     if (opened || atBottom.current) bottom.current?.scrollIntoView({ block: "end" });
   }, [thread]);
-  // New messages arrive by webhook: refresh every 20 seconds while the page is open.
-  useEffect(() => {
-    const t = setInterval(() => { loadList(); if (open) loadThread(open); }, 20_000);
-    return () => clearInterval(t);
-  }, [loadList, loadThread, open]);
+  // New messages arrive by webhook: look for them every few seconds.
+  useWhatsAppAutoRefresh(() => { loadList(); if (open) loadThread(open); });
 
   const shown = rows.filter((r) => filter === "human" ? r.openSupport : filter === "open" ? r.windowOpen : true);
 

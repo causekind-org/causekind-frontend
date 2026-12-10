@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
@@ -69,6 +70,7 @@ export function WhatsAppMatchingPanel() {
       .catch(() => toast.error("Could not load matching."));
   }, [type]);
   useEffect(load, [load]);
+  useWhatsAppAutoRefresh(load);
 
   const item = stock.find((s) => s.id === itemId) ?? null;
   const req = requests.find((r) => r.id === requestId) ?? null;

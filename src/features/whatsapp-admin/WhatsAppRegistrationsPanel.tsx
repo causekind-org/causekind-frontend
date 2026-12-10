@@ -1,9 +1,10 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, FileText, Images, Loader2, Search, ShieldCheck } from "lucide-react";
 import {
-  waRegistrationUploads, waRegistrations, waRejectDonee, waVerifyDonee,
+  waRegistrationUploads, waRegistrations, waRemoveRegistration, waRejectDonee, waVerifyDonee,
   type WhatsAppRegistrationPage, type WhatsAppRegistrationRow, type WhatsAppUpload,
 } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -123,8 +124,8 @@ export function WhatsAppRegistrationsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    setLoading(true);
+  const load = useCallback((quiet?: boolean) => {
+    if (!quiet) setLoading(true);
     setError(null);
     waRegistrations(type, status, query, page)
       .then(setData)
@@ -132,7 +133,18 @@ export function WhatsAppRegistrationsPanel() {
       .finally(() => setLoading(false));
   }, [type, status, query, page]);
 
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
+  useWhatsAppAutoRefresh(() => load(true));
+
+  async function remove(phone: string, name: string) {
+    if (!window.confirm(`Delete ${name}'s WhatsApp record (+${phone})? Saved details, chat, progress, items and matches are removed. This cannot be undone.`)) return;
+    try {
+      await waRemoveRegistration(phone);
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete.");
+    }
+  }
 
   const statuses = STATUSES.filter((s) => type === "ALL" || s.type === type);
   const counts = data?.counts ?? {};
@@ -184,8 +196,8 @@ export function WhatsAppRegistrationsPanel() {
               </tr>
             </thead>
             <tbody>
-              {data.content.map((r, i) => {
-                const key = `${r.type}-${r.userId ?? r.phone}-${i}`;
+              {data.content.map((r) => {
+                const key = `${r.type}-${r.userId ?? r.phone}`;
                 const isOpen = open === key;
                 return (
                   <Fragment key={key}>
@@ -213,6 +225,12 @@ export function WhatsAppRegistrationsPanel() {
                         <Button size="sm" variant={isOpen ? "default" : "outline"} onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : key); }}>
                           <Images className="size-3.5" /> Uploads {isOpen ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
                         </Button>
+                        {r.userId == null && r.phone && (
+                          <Button size="sm" variant="outline" className="text-red-700"
+                            onClick={(e) => { e.stopPropagation(); remove(r.phone!, r.name ?? "this person"); }}>
+                            Delete
+                          </Button>
+                        )}
                       </td>
                     </tr>
                     {isOpen && (

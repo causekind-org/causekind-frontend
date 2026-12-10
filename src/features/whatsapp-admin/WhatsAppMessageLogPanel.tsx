@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { waMessage, waMessages, waRetry, whatsAppPages, type WhatsAppMessageDetail, type WhatsAppMessageRow } from "@/lib/api";
@@ -20,6 +21,7 @@ export function WhatsAppMessageLogPanel({ isSuperAdmin }: { isSuperAdmin: boolea
       .catch(() => toast.error("Could not load the message log."));
   }, [status, page]);
   useEffect(load, [load]);
+  useWhatsAppAutoRefresh(load);
 
   async function retry(id: number) {
     try {

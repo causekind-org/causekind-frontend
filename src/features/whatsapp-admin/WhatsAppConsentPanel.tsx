@@ -1,5 +1,6 @@
 "use client";
 
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { waConsents, whatsAppPages, whatsAppTotal, type WhatsAppConsentRow } from "@/lib/api";
@@ -25,6 +26,7 @@ export function WhatsAppConsentPanel() {
       .catch(() => toast.error("Could not load consent."));
   }, [status, q, page]);
   useEffect(load, [load]);
+  useWhatsAppAutoRefresh(load);
 
   return (
     <div className="space-y-4">
