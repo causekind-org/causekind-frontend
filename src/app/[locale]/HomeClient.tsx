@@ -78,7 +78,6 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { DesktopStatsBar, LiveTicker } from "@/components/home/StatsBars";
 import { LiveNeedsSection } from "@/components/home/LiveNeedsSection";
 import { NgoDrivesSection } from "@/features/ngo-drives/components/NgoDrivesSection";
-import { NewHomeHero } from "@/components/home/new/NewHomeHero";
 import { GuestHomeHero } from "@/components/home/new/GuestHomeHero";
 import { usesGivingHome } from "@/lib/givingHome";
 import { PhoneAnimationSection } from "@/components/PhoneAnimationSection";
@@ -352,11 +351,7 @@ export default function HomeClient({
       {/* Live fundraisers follow the hero and leave with it, then the film. */}
       {useNewHome ? (
         <>
-          {showGivingHome ? (
-            <GuestHomeHero isDonor={homeAudience === "donor"} />
-          ) : (
-            <NewHomeHero initialRequests={initialPublicRequests} isLoggedIn={!!user} audience={homeAudience} />
-          )}
+          <GuestHomeHero isDonee={homeAudience === "donee"} openNeeds={initialPublicRequests.length} />
           {/* Original June 2026 phone animation, back in place of the five-step scroll story (owner, 2026-12-09). */}
           <div id="how-it-works" className="scroll-mt-24"><PhoneAnimationSection audience={homeAudience} /></div>
           {/* Owner, 2026-12-10: CauseKind campaigns under the phone story, then fundraisers. Plain page colour, no band. */}

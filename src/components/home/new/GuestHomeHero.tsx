@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { Caveat } from "next/font/google";
 import Image from "next/image";
-import { ArrowRight, Box, HandHeart, Heart, Package, Play } from "lucide-react";
+import { ArrowRight, BookOpen, Box, HandHeart, Heart, Home, Package, Play, Shirt } from "lucide-react";
 import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { DonateNowButton } from "@/components/donate/DonateNowButton";
@@ -33,12 +33,21 @@ const actions = [
   { href: "/drives", title: "NGO campaigns", detail: "Help an NGO collect items", image: "/images/ngo-stories/community-food-kits.webp", icon: Package, on: FEATURES.ngoDrives },
 ];
 
-export function GuestHomeHero(_props: { isDonor: boolean }) {
+// Donees ask for things, so their cards show what they can ask for (owner, 2026-12-10).
+const doneeCards = [
+  { href: "/requests", title: "Education", detail: "Books, bags and laptops", image: "/images/stories/education.webp", icon: BookOpen },
+  { href: "/requests", title: "Clothing", detail: "Warm clothes for every season", image: "/images/stories/clothing.webp", icon: Shirt },
+  { href: "/requests", title: "Household", detail: "Things that make a home", image: "/images/stories/household.webp", icon: Home },
+];
+
+/** One hero for guests, donors and donees. Donees get their own words, cards and navy colour. */
+export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: boolean; openNeeds?: number }) {
   const locale = useLocale();
   const [verifiedHandovers, setVerifiedHandovers] = useState<number>();
-  const visibleActions = actions.filter((a) => a.on);
+  const visibleActions = isDonee ? doneeCards : actions.filter((a) => a.on);
 
   useEffect(() => {
+    if (isDonee) return;
     let active = true;
     getInKindStats()
       .then((stats) => {
@@ -46,12 +55,16 @@ export function GuestHomeHero(_props: { isDonor: boolean }) {
       })
       .catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [isDonee]);
 
   return (
-    <section className={styles.hero} aria-labelledby="guest-home-heading">
+    <section className={`${styles.hero}${isDonee ? ` ${styles.donee}` : ""}`} aria-labelledby="guest-home-heading">
       <div className={styles.intro}>
         <h1 id="guest-home-heading">
+          {isDonee ? <>
+            <LandingText>The things you need are</LandingText>
+            <em><LandingText>nearby.</LandingText></em>
+          </> : <>
           <span className={styles.line}><LandingText>Give your</LandingText>{" "}
             <RotatingText
               texts={HERO_ITEMS}
@@ -68,12 +81,17 @@ export function GuestHomeHero(_props: { isDonor: boolean }) {
             />
           </span>
           <em><LandingText>to people near you who need them.</LandingText></em>
+          </>}
         </h1>
         <p className={styles.summary}>
-          <LandingText>People share what they need, and we check each one. You give the item in person, they confirm it with a code, and you get a certificate. It is always free.</LandingText>
+          {isDonee
+            ? <LandingText>Post what you need. Our team checks it once, and a donor near you offers it. Free, always.</LandingText>
+            : <LandingText>People share what they need, and we check each one. You give the item in person, they confirm it with a code, and you get a certificate. It is always free.</LandingText>}
         </p>
         <div className={styles.buttons}>
-          <DonateNowButton size="lg" className={styles.donate} />
+          {isDonee ? (
+            <Link href="/requests/new" className={styles.ask}><LandingText>Post a need</LandingText><ArrowRight size={17} aria-hidden="true" /></Link>
+          ) : <DonateNowButton size="lg" className={styles.donate} />}
           <a href="#how-it-works" className={styles.walkthrough}>
             <span><Play size={16} fill="currentColor" aria-hidden="true" /></span>
             <LandingText>See how it works</LandingText>
@@ -94,7 +112,7 @@ export function GuestHomeHero(_props: { isDonor: boolean }) {
 
       <div className={styles.cards}>
         {visibleActions.map(({ href, title, detail, image, icon: Icon }) => (
-          <Link key={href} href={href} className={styles.card}>
+          <Link key={title} href={href} className={styles.card}>
             <div className={styles.cardPhoto}>
               <Image src={image} alt="" fill sizes="(min-width: 768px) 170px, (min-width: 520px) 30vw, 112px" />
             </div>
@@ -116,6 +134,19 @@ export function GuestHomeHero(_props: { isDonor: boolean }) {
           <span><LandingText>Change</LandingText></span>
           <Heart size={25} strokeWidth={1.5} aria-hidden="true" />
         </p>
+        {isDonee ? openNeeds > 0 && (
+          <Link href="/requests" className={styles.proof}>
+            <div className={styles.portraits} aria-hidden="true">
+              {doneeCards.map(({ image }) => (
+                <span key={image}><Image src={image} alt="" fill sizes="44px" /></span>
+              ))}
+            </div>
+            <div>
+              <strong>{openNeeds.toLocaleString(locale)}</strong>
+              <small><LandingText>checked needs open</LandingText></small>
+            </div>
+          </Link>
+        ) : (
         <CommunityGiving>
           <div className={styles.portraits} aria-hidden="true">
             {communityPhotos.map(({ src, position }) => (
@@ -133,6 +164,7 @@ export function GuestHomeHero(_props: { isDonor: boolean }) {
             </>}
           </div>
         </CommunityGiving>
+        )}
       </div>
     </section>
   );

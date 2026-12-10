@@ -808,9 +808,6 @@ export function SiteHeader() {
         ]
       : [link],
   );
-  if (showGuestHomeNav) {
-    mobileNavLinks.splice(1, 0, { href: "/#home-stories-mobile", label: ui("Stories") });
-  }
 
   /** Whether a nav link is active, keyed by href for exactness. */
   function isActive(href: string) {

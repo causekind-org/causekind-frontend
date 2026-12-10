@@ -368,3 +368,24 @@
     mask-image: linear-gradient(#000 74%, rgb(0 0 0 / .72) 85%, rgb(0 0 0 / .25) 94%, transparent);
   }
 }
+
+/* Donee home (owner, 2026-12-10): same hero in navy. */
+.donee { --orange: #1e3a60; }
+:global(.dark) .donee { --orange: #7fb0e8; }
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: #1e3a60;
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 700;
+  transition: background-color .2s ease;
+}
+.ask:hover { background: #2d5a96; }
+/* Cards sit a little up from the bottom; donee cards sit higher, clear of the Sahas badge (owner, 2026-12-10). */
+@media (min-width: 1100px) { .cards { margin-bottom: clamp(20px, 4vh, 40px); } }
+@media (min-width: 1100px) { .donee .cards { margin-bottom: clamp(48px, 8vh, 80px); } }
