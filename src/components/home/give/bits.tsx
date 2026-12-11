@@ -38,9 +38,9 @@ export function SectionHead({ id, chip, children, link }: { id: string; chip: st
 }
 
 /** A card photo. A missing or broken picture shows a heart instead of the browser's broken-image text. */
-export function Cover({ src, alt }: { src: string | null; alt: string }) {
+export function Cover({ src, alt, eager }: { src: string | null; alt: string; eager?: boolean }) {
   const [broken, setBroken] = useState<string | null>(null);
   if (!src || broken === src) return <span className={s.noPhoto} role="img" aria-label={alt}><Heart size={64} strokeWidth={1.4} aria-hidden="true" /></span>;
   // eslint-disable-next-line @next/next/no-img-element -- signed, short-lived link
-  return <img src={src} alt={alt} draggable={false} loading="lazy" onError={() => setBroken(src)} />;
+  return <img src={src} alt={alt} draggable={false} loading={eager ? "eager" : "lazy"} onError={() => setBroken(src)} />;
 }

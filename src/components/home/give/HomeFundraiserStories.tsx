@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
@@ -43,7 +43,10 @@ function StoryList({ cards }: { cards: FundraiserCard[] }) {
     return () => clearTimeout(t);
   }, [at, n, paused, reduced, inView]);
 
-  const now = cards[at];
+  // The photo we are leaving stays visible under the new one while it wipes in.
+  const [shown, setShown] = useState({ at, prev: at });
+  if (shown.at !== at) setShown({ at, prev: shown.at });
+
   return (
     <section className={`${s.root} ${s.list}`} aria-labelledby="home-fundraisers-h">
       <motion.div className={s.listHead} variants={lines} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.5 }}>
@@ -103,17 +106,23 @@ function StoryList({ cards }: { cards: FundraiserCard[] }) {
 
         {/* The same photo is in the open row on phones, so this one is for sighted desktop visitors. */}
         <div className={s.pinned} aria-hidden="true">
-          <AnimatePresence initial={false}>
-            <motion.div key={now.id} className={s.pinnedPic}
-              initial={reduced ? false : { clipPath: "inset(100% 0% 0% 0%)" }}
-              animate={{ clipPath: "inset(0% 0% 0% 0%)", opacity: 1 }}
-              exit={{ opacity: 0.99, transition: { duration: reduced ? 0 : 0.85 } }}
-              transition={{ duration: 0.8, ease: EASE }}>
-              <motion.div initial={reduced ? false : { scale: 1.16 }} animate={{ scale: 1 }} transition={{ duration: 1.2, ease: EASE }}>
-                <Cover src={now.coverUrl} alt="" />
+          {/* Every photo is loaded up front and stays mounted, so a switch never waits
+              on a download: the chosen one wipes in on top, the last one waits under it. */}
+          {cards.map((c, i) => {
+            const on = i === at;
+            const under = i === shown.prev && !on;
+            const open = on || under;
+            return (
+              <motion.div key={c.id} className={s.pinnedPic} style={{ zIndex: on ? 2 : under ? 1 : 0 }}
+                initial={false}
+                animate={{ clipPath: open ? "inset(0% 0% 0% 0%)" : "inset(100% 0% 0% 0%)" }}
+                transition={{ duration: reduced || !on ? 0 : 0.55, ease: EASE }}>
+                <motion.div initial={false} animate={{ scale: open || reduced ? 1 : 1.1 }} transition={{ duration: reduced || !on ? 0 : 0.8, ease: EASE }}>
+                  <Cover src={c.coverUrl} alt="" eager />
+                </motion.div>
               </motion.div>
-            </motion.div>
-          </AnimatePresence>
+            );
+          })}
         </div>
       </div>
     </section>
