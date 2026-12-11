@@ -13,6 +13,7 @@ import { Loader2, Phone } from "lucide-react";
 import { CrmContactBlade } from "./CrmContactBlade";
 import { CrmWorkSummary } from "./CrmWorkSummary";
 import { Dropdown } from "@/components/ui/glide-select";
+import { SourceBadge } from "./CrmSourceBadge";
 
 const ROLE_FILTERS: { label: string; value: CrmRole | null }[] = [
   { label: "All", value: null },
@@ -20,14 +21,14 @@ const ROLE_FILTERS: { label: string; value: CrmRole | null }[] = [
   { label: "Donees", value: "DONEE" },
 ];
 
-const OUTCOME_LABELS: Record<string, string> = {
+export const OUTCOME_LABELS: Record<string, string> = {
   CONNECTED: "Connected", NO_ANSWER: "No answer", BUSY: "Busy",
   SWITCHED_OFF: "Switched off", WRONG_NUMBER: "Wrong number", CALLBACK: "Callback",
 };
 
 const selectClass = "h-7 rounded-md border bg-background px-2 text-xs";
 
-function formatIst(value: string) {
+export function formatIst(value: string) {
   return new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 }
 
@@ -35,7 +36,9 @@ function istDay(date: Date) {
   return date.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
 }
 
-function NextAction({ contact }: { contact: CrmContact }) {
+export function NextAction({ contact }: {
+  contact: { doNotCall: boolean; nextFollowUpAt: string | null; role: CrmRole | null; hasRequest: boolean };
+}) {
   if (contact.doNotCall) return <Badge variant="destructive">Do not call</Badge>;
   if (contact.nextFollowUpAt) {
     const overdue = new Date(contact.nextFollowUpAt).getTime() < Date.now();
@@ -177,11 +180,12 @@ export function CrmContactsPanel({ canManage }: { canManage: boolean }) {
 
       {data && data.items.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full min-w-[820px] text-sm">
+          <table className="w-full min-w-[900px] text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
                 <th className="px-3 py-2 font-semibold">Contact</th>
                 <th className="px-3 py-2 font-semibold">Type</th>
+                <th className="px-3 py-2 font-semibold">Source</th>
                 <th className="px-3 py-2 font-semibold">Next action</th>
                 <th className="px-3 py-2 font-semibold">Last call</th>
                 <th className="px-3 py-2 font-semibold">Assigned to</th>
@@ -196,12 +200,13 @@ export function CrmContactsPanel({ canManage }: { canManage: boolean }) {
                       className="text-left font-medium text-blue-700 hover:underline">
                       {c.fullName}
                     </button>
-                    <p className="text-xs tabular-nums text-muted-foreground">{[c.maskedPhone, c.city].filter(Boolean).join(" · ")}</p>
+                    <p className="text-xs tabular-nums text-muted-foreground">{[c.phone, c.city].filter(Boolean).join(" · ")}</p>
                   </td>
                   <td className="px-3 py-2.5">
                     <Badge variant="secondary">{c.role === "DONOR" ? "Donor" : "Donee"}</Badge>
                     {c.identityReview && <Badge variant="outline" className="ml-1">Check number</Badge>}
                   </td>
+                  <td className="px-3 py-2.5"><SourceBadge source={c.source} /></td>
                   <td className="px-3 py-2.5"><NextAction contact={c} /></td>
                   <td className="px-3 py-2.5">
                     {c.lastCallAt ? (

@@ -4370,8 +4370,8 @@ export type CrmContact = {
   fullName: string;
   role: CrmRole;
   city: string | null;
-  maskedPhone: string | null;
-  maskedEmail: string | null;
+  phone: string | null;
+  email: string | null;
   registeredAt: string;
   hasRequest: boolean;
   ownerUserId: number | null;
@@ -4385,12 +4385,36 @@ export type CrmContact = {
   lastCallAt: string | null;
   lastCallerName: string | null;
   nextFollowUpAt: string | null;
+  source: "whatsapp" | "website";
 };
+
+export type CrmLead = {
+  key: string; cameAt: string; name: string | null; phone: string | null; email: string | null; city: string | null;
+  source: CrmContact["source"]; role: CrmRole | null; kind: "ACCOUNT" | "GUEST" | "CHAT";
+  hasRequest: boolean; doNotCall: boolean; nextFollowUpAt: string | null;
+  lastCallOutcome: string | null; lastCallAt: string | null; assignedCallerName: string | null; stage: string;
+};
+
+export type CrmLeadPage = {
+  items: CrmLead[]; page: number; totalPages: number;
+  counts: { total: number; donors: number; donees: number; guests: number; chats: number };
+  bySource: Record<string, number>;
+};
+
+export function crmListLeads(filters: { type: string; source: string; search: string; stage: string; page: number;
+  from?: string; to?: string }) {
+  const params = new URLSearchParams({ type: filters.type, source: filters.source, search: filters.search,
+    stage: filters.stage, page: String(filters.page) });
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  return request<CrmLeadPage>(`/api/v1/admin/crm/leads?${params}`);
+}
 
 export type CrmStaff = { id: number; fullName: string };
 
 export function crmListContacts(filters: {
   role: CrmRole | null; name: string; noRequest: boolean; unassigned: boolean; page: number;
+  source?: string; newest?: boolean; size?: number;
 }) {
   const params = new URLSearchParams({
     name: filters.name,
@@ -4399,6 +4423,9 @@ export function crmListContacts(filters: {
     page: String(filters.page),
   });
   if (filters.role) params.set("role", filters.role);
+  if (filters.source) params.set("source", filters.source);
+  if (filters.newest) params.set("newest", "true");
+  if (filters.size) params.set("size", String(filters.size));
   return request<SaPage<CrmContact>>(`/api/v1/admin/crm/contacts?${params}`);
 }
 

@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { toast } from "@/lib/toast";
 import {
-  crmClearDoNotCall, crmRevealPhone, crmSetDoNotCall,
-  type CrmCallPurpose, type CrmContact,
+  crmClearDoNotCall, crmSetDoNotCall,
+  type CrmContact,
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,8 +41,6 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
   contact: CrmContact; canManage: boolean; onBack: () => void; onChanged: () => void;
 }) {
   const [view, setView] = useState<View>("log");
-  const [purpose, setPurpose] = useState<CrmCallPurpose | "">("");
-  const [phone, setPhone] = useState<string | null>(null);
   const [reasonFor, setReasonFor] = useState<"set" | "clear" | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,26 +51,11 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
     onChanged();
   }
 
-  async function reveal() {
-    if (!purpose) return;
-    setBusy(true);
-    try {
-      const res = await crmRevealPhone(contact.userId, purpose);
-      setPhone(res.phone);
-      changed();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not show this number.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function saveReason() {
     if (!reasonFor || !reason.trim()) return;
     setBusy(true);
     try {
       await (reasonFor === "clear" ? crmClearDoNotCall(contact.userId, reason.trim()) : crmSetDoNotCall(contact.userId, reason.trim()));
-      setPhone(null);
       setReasonFor(null);
       setReason("");
       changed();
@@ -85,8 +68,8 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
 
   const facts: [string, string][] = [
     ["Type", contact.role === "DONOR" ? "Donor" : "Donee"],
-    ["Phone", phone ?? contact.maskedPhone ?? "None"],
-    ["Email", contact.maskedEmail ?? "None"],
+    ["Phone", contact.phone ?? "None"],
+    ["Email", contact.email ?? "None"],
     ["City", contact.city ?? "None"],
     ["Registered", formatIst(contact.registeredAt)],
     ["Assigned to", contact.assignedCallerName ?? "Unassigned"],
@@ -120,22 +103,9 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
 
       <div role="toolbar" aria-label="Contact actions" className="flex flex-wrap items-center gap-1 border-y px-4 py-1.5">
         <button type="button" className={commandClass} onClick={onBack}><ArrowLeft className="size-4" aria-hidden /> Back</button>
-        {!contact.doNotCall && (phone ? (
-          <a className={commandClass} href={`tel:${phone}`}><Phone className="size-4" aria-hidden /> {phone}</a>
-        ) : (
-          <span className="inline-flex flex-wrap items-center gap-1.5 px-1">
-            <Dropdown aria-label={`Why are you calling ${contact.fullName}?`} className={selectClass} value={purpose}
-              onChange={(e) => setPurpose(e.target.value as CrmCallPurpose)}>
-              <option value="" disabled>Call purpose</option>
-              <option value="SUPPORT">Support</option>
-              <option value="ONBOARDING">Onboarding</option>
-              {contact.role === "DONOR" && <option value="FUNDRAISING">Fundraising</option>}
-            </Dropdown>
-            <button type="button" className={commandClass} disabled={!purpose || busy} onClick={reveal}>
-              <Phone className="size-4" aria-hidden /> Show number
-            </button>
-          </span>
-        ))}
+        {!contact.doNotCall && contact.phone && (
+          <a className={commandClass} href={`tel:${contact.phone}`}><Phone className="size-4" aria-hidden /> {contact.phone}</a>
+        )}
         <button type="button" className={commandClass} onClick={() => setView("call")}><PhoneCall className="size-4" aria-hidden /> Log a call</button>
         {!contact.doNotCall && (
           <button type="button" className={`${commandClass} text-red-700 hover:bg-red-50`} onClick={() => { setReasonFor("set"); setReason(""); }}>
