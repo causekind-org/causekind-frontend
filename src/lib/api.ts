@@ -8738,6 +8738,9 @@ export const waBadges = (seen: Record<string, string>) =>
   request<Record<string, number>>(`${WA}/badges?${new URLSearchParams(seen)}`);
 export const waRemoveRegistration = (phone: string) =>
   request<void>(`${WA}/registrations/person/${encodeURIComponent(phone)}`, { method: "DELETE" });
+/** Super admin: delete an account WhatsApp created (refused when it has donation records). */
+export const waRemoveAccount = (userId: number) =>
+  request<void>(`${WA}/registrations/account/${userId}`, { method: "DELETE" });
 export const waOpenMatch = (phone: string) => request<{ open: boolean }>(`${waChat(phone)}/open-match`);
 export const WA_REPORT_REASONS: [string, string][] = [
   ["SPAM", "Spam or repeated messages"], ["ABUSIVE", "Abusive or rude language"], ["FAKE_REQUEST", "Fake request for help"],
