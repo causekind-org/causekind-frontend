@@ -8,8 +8,9 @@ import {
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Phone } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Phone } from "lucide-react";
 import { CrmActivityLog, CrmLogCallForm } from "./CrmContactActivity";
+import { CrmGiving, CrmWhatsAppChat } from "./CrmContactExtras";
 
 const OUTCOME_LABELS: Record<string, string> = {
   CONNECTED: "Connected", NO_ANSWER: "No answer", BUSY: "Busy",
@@ -21,8 +22,9 @@ function formatIst(value: string) {
 }
 
 /** One contact on one screen: who they are, record the call, and what happened before. */
-export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
+export function CrmContactBlade({ contact, canManage, onBack, onChanged, position, onPrevious, onNext }: {
   contact: CrmContact; canManage: boolean; onBack: () => void; onChanged: () => void;
+  position: string; onPrevious?: () => void; onNext?: () => void;
 }) {
   const [reasonFor, setReasonFor] = useState<"set" | "clear" | null>(null);
   const [reason, setReason] = useState("");
@@ -59,9 +61,20 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
 
   return (
     <div className="max-w-3xl space-y-4">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
-        <ArrowLeft className="size-4" aria-hidden /> Back to contacts
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline">
+          <ArrowLeft className="size-4" aria-hidden /> Back to contacts
+        </button>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          {position}
+          <Button size="sm" variant="outline" aria-label="Previous contact" disabled={!onPrevious} onClick={onPrevious}>
+            <ChevronLeft className="size-4" aria-hidden />
+          </Button>
+          <Button size="sm" variant="outline" aria-label="Next contact" disabled={!onNext} onClick={onNext}>
+            <ChevronRight className="size-4" aria-hidden />
+          </Button>
+        </div>
+      </div>
 
       <section className="space-y-3 rounded-lg border bg-card p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -88,6 +101,7 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
             </div>
           ))}
         </dl>
+        <p className="border-t pt-3 text-sm"><span className="text-muted-foreground">Donated: </span><b><CrmGiving userId={contact.userId} /></b></p>
         {contact.identityReview && <p className="text-xs text-destructive">This number was reported as wrong.</p>}
       </section>
 
@@ -100,6 +114,8 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged }: {
       <CrmLogCallForm userId={contact.userId} role={contact.role} assignedCallerId={contact.assignedCallerId} onChanged={changed} />
 
       <CrmActivityLog key={logKey} userId={contact.userId} />
+
+      {!contact.doNotCall && contact.phone && <CrmWhatsAppChat phone={contact.phone} />}
 
       {reasonFor ? (
         <div className="flex flex-wrap items-center gap-2">

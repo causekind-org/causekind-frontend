@@ -4414,7 +4414,7 @@ export type CrmStaff = { id: number; fullName: string };
 
 export function crmListContacts(filters: {
   role: CrmRole | null; name: string; noRequest: boolean; unassigned: boolean; page: number;
-  source?: string; newest?: boolean; size?: number;
+  source?: string; newest?: boolean; size?: number; callerId?: number; dueOnly?: boolean; joinedDays?: number;
 }) {
   const params = new URLSearchParams({
     name: filters.name,
@@ -4426,6 +4426,9 @@ export function crmListContacts(filters: {
   if (filters.source) params.set("source", filters.source);
   if (filters.newest) params.set("newest", "true");
   if (filters.size) params.set("size", String(filters.size));
+  if (filters.callerId) params.set("callerId", String(filters.callerId));
+  if (filters.dueOnly) params.set("dueOnly", "true");
+  if (filters.joinedDays) params.set("joinedDays", String(filters.joinedDays));
   return request<SaPage<CrmContact>>(`/api/v1/admin/crm/contacts?${params}`);
 }
 
@@ -4512,6 +4515,16 @@ export function crmFollowups() {
 
 export function crmCloseFollowup(id: number, action: "done" | "cancel") {
   return request<void>(`/api/v1/admin/crm/followups/${id}/${action}`, { method: "POST" });
+}
+
+export function crmGiving(userId: number) {
+  return request<{ total: number; count: number }>(`/api/v1/admin/crm/contacts/${userId}/giving`);
+}
+
+/** The WhatsApp inbox thread; the server allows it only for staff with WhatsApp access. */
+export function crmWhatsAppThread(phone: string) {
+  return request<{ messages: { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string }[] }>(
+    `/api/v1/admin/whatsapp/conversations/${phone}`);
 }
 
 export function crmReport(team: boolean) {

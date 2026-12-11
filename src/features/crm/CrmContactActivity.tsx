@@ -36,6 +36,19 @@ function sentence(a: CrmActivity) {
   return `${a.fieldName} changed from ${a.oldValue ?? "None"} to ${a.newValue ?? "None"}`;
 }
 
+/** A Date as the value a datetime-local input takes, in the browser's own time. */
+function localInput(d: Date) {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+const QUICK: [string, () => Date][] = [
+  ["In 1h", () => new Date(Date.now() + 3_600_000)],
+  ["In 4h", () => new Date(Date.now() + 4 * 3_600_000)],
+  ["Tomorrow 10am", () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d; }],
+  ["In 2 days", () => new Date(Date.now() + 2 * 86_400_000)],
+  ["Next week", () => new Date(Date.now() + 7 * 86_400_000)],
+];
+
 /** One form for a call, a note or a follow-up: the button says which will be saved. */
 export function CrmLogCallForm({ userId, role, assignedCallerId, onChanged }: {
   userId: number; role: string; assignedCallerId: number | null; onChanged: () => void;
@@ -112,6 +125,12 @@ export function CrmLogCallForm({ userId, role, assignedCallerId, onChanged }: {
       )}
       <Textarea aria-label="Notes" placeholder="What was said? (you can also save only a note)" value={notes}
         onChange={(e) => setNotes(e.target.value)} />
+      <div className="flex flex-wrap gap-2">
+        {QUICK.map(([text, when]) => (
+          <Button key={text} type="button" size="sm" variant="outline" onClick={() => setFollowUpAt(localInput(when()))}>{text}</Button>
+        ))}
+        {followUpAt && <Button type="button" size="sm" variant="ghost" onClick={() => setFollowUpAt("")}>Clear</Button>}
+      </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1 text-sm">Call again on (IST, {outcome === "CALLBACK" ? "needed" : "optional"})
           <input type="datetime-local" className={fieldClass} value={followUpAt} onChange={(e) => setFollowUpAt(e.target.value)} />

@@ -56,6 +56,9 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
   const [noRequest, setNoRequest] = useState(false);
   const [unassigned, setUnassigned] = useState(false);
   const [page, setPage] = useState(0);
+  const [callerFilter, setCallerFilter] = useState(0);
+  const [dueOnly, setDueOnly] = useState(false);
+  const [joinedDays, setJoinedDays] = useState(0);
   const [data, setData] = useState<SaPage<CrmContact> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,11 +78,11 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    crmListContacts({ role, name, noRequest, unassigned, page, source })
+    crmListContacts({ role, name, noRequest, unassigned, page, source, callerId: callerFilter, dueOnly, joinedDays })
       .then(setData)
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load the call list."))
       .finally(() => setLoading(false));
-  }, [role, name, noRequest, unassigned, page, source]);
+  }, [role, name, noRequest, unassigned, page, source, callerFilter, dueOnly, joinedDays]);
 
   useEffect(load, [load]);
 
@@ -121,9 +124,12 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
   const dueToday = followups.filter((f) => new Date(f.dueAt).getTime() >= now && istDay(new Date(f.dueAt)) === today).length;
   const selected = data?.items.find((c) => c.userId === openId) ?? null;
 
-  if (selected) {
+  if (selected && data) {
+    const at = data.items.indexOf(selected);
+    const go = (i: number) => (data.items[i] ? () => setOpenId(data.items[i].userId) : undefined);
     return <CrmContactBlade key={selected.userId} contact={selected} canManage={canManage}
-      onBack={() => setOpenId(null)} onChanged={changed} />;
+      onBack={() => setOpenId(null)} onChanged={changed}
+      position={`${at + 1} of ${data.items.length}`} onPrevious={go(at - 1)} onNext={go(at + 1)} />;
   }
 
   const stats = [
@@ -168,6 +174,23 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
             onChange={(e) => { setUnassigned(e.target.checked); setPage(0); }} />
           Unassigned
         </label>
+        <label className="flex items-center gap-1.5 text-sm">
+          <input type="checkbox" checked={dueOnly}
+            onChange={(e) => { setDueOnly(e.target.checked); setPage(0); }} />
+          Follow-up due
+        </label>
+        <select aria-label="Assigned to" className="h-9 rounded-md border bg-background px-2 text-sm" value={callerFilter}
+          onChange={(e) => { setCallerFilter(Number(e.target.value)); setPage(0); }}>
+          <option value={0}>Assigned to: anyone</option>
+          {callers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+        <select aria-label="Date joined" className="h-9 rounded-md border bg-background px-2 text-sm" value={joinedDays}
+          onChange={(e) => { setJoinedDays(Number(e.target.value)); setPage(0); }}>
+          <option value={0}>Joined: any time</option>
+          <option value={1}>Joined today</option>
+          <option value={7}>Joined in 7 days</option>
+          <option value={30}>Joined in 30 days</option>
+        </select>
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
