@@ -81,6 +81,7 @@ function AmountCard({ causes }: { causes: Cause[] }) {
   const causeLabel = useLandingTranslation("Who do you want to help?");
   const nameLabel = useLandingTranslation("Your name");
   const emailLabel = useLandingTranslation("Your email");
+  const monthlyLabel = useLandingTranslation("Give every month");
 
   // The hill flattens as it rises; the two hearts drift at different speeds.
   const { scrollYProgress } = useScroll({ target: section, offset: ["start end", "end start"] });
@@ -96,6 +97,10 @@ function AmountCard({ causes }: { causes: Cause[] }) {
   const min = monthly ? MONTHLY_MIN : 1;
   const ok = amount >= min && !tooMuch;
   const guestOk = !!user || (name.trim().length > 1 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()));
+
+  function pickOften(m: boolean) {
+    setMonthly(m); setPledged(false); setDetails(false); setPayError(null);
+  }
 
   async function startMonthly() {
     setBusy(true); setPayError(null);
@@ -135,13 +140,13 @@ function AmountCard({ causes }: { causes: Cause[] }) {
         <motion.div className={`${s.amountCard} ${monthly ? s.amountMonthly : ""}`} initial={{ opacity: 0, y: 70 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.9, ease: EASE }}>
           <h3><LandingText>Choose amount</LandingText></h3>
 
-          {monthlyCauses.length > 0 && <div className={s.often} role="group" aria-label="How often">
-            {[false, true].map((m) => (
-              <button key={String(m)} type="button" aria-pressed={monthly === m} onClick={() => { setMonthly(m); setPledged(false); setDetails(false); setPayError(null); }}>
-                {monthly === m && <motion.span layoutId="home-often-pill" className={s.oftenOn} transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                <span>{m ? <><LandingText>Monthly</LandingText> <Heart size={14} fill="currentColor" aria-hidden="true" /></> : <LandingText>One time</LandingText>}</span>
-              </button>
-            ))}
+          {/* One-time | switch | Monthly (owner, 2026-12-11). The words are buttons too. */}
+          {monthlyCauses.length > 0 && <div className={s.often}>
+            <button type="button" className={monthly ? "" : s.oftenPicked} onClick={() => pickOften(false)}><LandingText>One-time donation</LandingText></button>
+            <button type="button" role="switch" aria-checked={monthly} aria-label={monthlyLabel} className={`${s.oftenSwitch} ${monthly ? s.oftenSwitchOn : ""}`} onClick={() => pickOften(!monthly)}>
+              <motion.span layout transition={{ type: "spring", stiffness: 520, damping: 34 }} />
+            </button>
+            <button type="button" className={monthly ? s.oftenPicked : ""} onClick={() => pickOften(true)}><LandingText>Monthly support</LandingText> <Heart size={13} fill="currentColor" className={s.oftenHeart} aria-hidden="true" /></button>
           </div>}
 
           <div className={s.causePick}>
