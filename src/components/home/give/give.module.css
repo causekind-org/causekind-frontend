@@ -236,3 +236,14 @@
 .contactSent { align-items: flex-start; }
 .contactSent p { margin: 0; font-size: 1rem; opacity: .9; }
 .contactTick { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; background: #fff; color: #1f140d; }
+
+/* Contact us, compact (owner, 2026-12-10): shorter section, smaller heading and fields. */
+.contact { min-height: 0; }
+.contact .helpInner { padding-top: clamp(56px, 8vh, 80px); padding-bottom: clamp(44px, 6vh, 64px); }
+.contact .helpInner h2 { margin-top: 12px; font-size: clamp(1.8rem, 3.2vw, 2.8rem); }
+.contact .helpForm { gap: 14px; padding-top: 28px; }
+.contact .helpForm h3 { font-size: 1.05rem; }
+.contact .field { gap: 6px; }
+.contact .glass, .contact .glass input, .contact .glass select { min-height: 48px; }
+.contact .glass textarea { min-height: 96px; padding: 12px 22px; }
+.contact .white { min-height: 48px; padding: 0 28px; }

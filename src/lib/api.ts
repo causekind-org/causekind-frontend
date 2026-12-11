@@ -7919,7 +7919,7 @@ export const sahasCampaigns = {
 };
 
 // ── Contact form (home page, 2026-12-10) ─────────────────────────────────────
-export type ContactTopic = "GENERAL" | "DONATING" | "GETTING_HELP" | "CAMPAIGNS" | "NGO_PARTNER" | "OTHER";
+export type ContactTopic = "GENERAL" | "GIVE_ITEMS" | "REQUEST_ITEMS" | "HANDOVER" | "SAHAS" | "MONTHLY" | "FUNDRAISERS" | "PAYMENTS" | "NGO" | "ACCOUNT" | "OTHER";
 export const contactForm = {
   send: (body: { name: string; email: string; phone?: string; topic: ContactTopic; message: string; website?: string }) =>
     request<void>("/api/v1/contact", { method: "POST", body: JSON.stringify(body), silent401: true }),

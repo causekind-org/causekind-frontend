@@ -6,17 +6,24 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import { Check, ChevronDown, Mail } from "lucide-react";
 import { LandingText, useLandingTranslation } from "@/components/LandingTranslation";
 import { ApiError, contactForm, type ContactTopic } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 import { EASE, line, lines } from "./bits";
 import s from "./give.module.css";
 
-const TOPICS: { value: ContactTopic; label: string }[] = [
-  { value: "GENERAL", label: "A general question" },
-  { value: "DONATING", label: "Donating money or items" },
-  { value: "GETTING_HELP", label: "Getting help" },
-  { value: "CAMPAIGNS", label: "Campaigns and fundraisers" },
-  { value: "NGO_PARTNER", label: "NGOs and partners" },
-  { value: "OTHER", label: "Something else" },
-];
+// Matches what CauseKind actually does; money topics show only while those features are on.
+const TOPICS: { value: ContactTopic; label: string; on: boolean }[] = [
+  { value: "GENERAL", label: "A general question", on: true },
+  { value: "GIVE_ITEMS", label: "Giving items", on: true },
+  { value: "REQUEST_ITEMS", label: "Asking for items I need", on: true },
+  { value: "HANDOVER", label: "Pickup, handover or certificate", on: true },
+  { value: "SAHAS", label: "CauseKind campaigns", on: FEATURES.sahas },
+  { value: "MONTHLY", label: "Monthly giving", on: FEATURES.sahas },
+  { value: "FUNDRAISERS", label: "Fundraisers", on: FEATURES.fundraising },
+  { value: "PAYMENTS", label: "Payments, refunds or 80G receipts", on: FEATURES.sahas || FEATURES.fundraising },
+  { value: "NGO", label: "NGO sign-up and drives", on: FEATURES.ngoRegistration || FEATURES.ngoDrives },
+  { value: "ACCOUNT", label: "My account or login", on: true },
+  { value: "OTHER", label: "Something else", on: true },
+].filter((t) => t.on);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Last section of the home page: full-screen photo with a see-through contact form (owner, 2026-12-10). */
@@ -56,7 +63,7 @@ export function HomeContact() {
   }
 
   return (
-    <section ref={section} id="contact" className={`${s.root} ${s.help}`} aria-labelledby="home-contact-h">
+    <section ref={section} id="contact" className={`${s.root} ${s.help} ${s.contact}`} aria-labelledby="home-contact-h">
       <motion.div className={s.helpPhoto} style={{ y }}>
         <Image src="/images/causekind-hero-handoff.webp" alt="" fill sizes="100vw" />
       </motion.div>
