@@ -66,7 +66,6 @@ import { toast } from "@/lib/toast";
 import { HeroSection } from "@/components/home/HeroSection";
 import { SahasInitiativeBadge } from "@/components/home/SahasInitiativeBadge";
 import { HomeSahasCampaigns } from "@/components/home/HomeSahasCampaigns";
-import { HomeFundraisers } from "@/components/home/HomeFundraisers";
 import { AboutTwoWays } from "@/components/home/AboutTwoWays";
 import { HeroFilm } from "@/components/cinematic/HeroFilm";
 import { LoadWhenNear } from "@/components/home/LoadWhenNear";
@@ -84,6 +83,12 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { DesktopStatsBar, LiveTicker } from "@/components/home/StatsBars";
 import { LiveNeedsSection } from "@/components/home/LiveNeedsSection";
 import { NgoDrivesSection } from "@/features/ngo-drives/components/NgoDrivesSection";
+import { HomeFundraisers } from "@/components/home/HomeFundraisers";
+import { HomeWhatWeDo } from "@/components/home/give/HomeWhatWeDo";
+import { HomeCampaignStrip } from "@/components/home/give/HomeCampaignStrip";
+import { HomeFundraiserStories } from "@/components/home/give/HomeFundraiserStories";
+import { HomeChooseAmount } from "@/components/home/give/HomeChooseAmount";
+import { HomeContact } from "@/components/home/give/HomeContact";
 import { GuestHomeHero } from "@/components/home/new/GuestHomeHero";
 import { usesGivingHome } from "@/lib/givingHome";
 import { PhoneAnimationSection } from "@/components/PhoneAnimationSection";
@@ -359,10 +364,9 @@ export default function HomeClient({
           <GuestHomeHero isDonee={homeAudience === "donee"} openNeeds={initialPublicRequests.length} />
           {/* Original June 2026 phone animation, back in place of the five-step scroll story (owner, 2026-12-09). */}
           <div id="how-it-works" className="scroll-mt-24"><PhoneAnimationSection audience={homeAudience} /></div>
-          {/* Owner, 2026-12-10: CauseKind campaigns under the phone story, then fundraisers. Plain page colour, no band. */}
-          <div className="[&>section]:!bg-transparent"><HomeSahasCampaigns /></div>
-          <HomeFundraisers />
-          {/* Owner, 2026-12-08: NGO drives straight under the five-step story. */}
+          <HomeWhatWeDo audience={homeAudience} />
+          {/* Owner, 2026-12-10: CauseKind campaigns, fundraisers, then the quick donate card. Not for donees. */}
+          {homeAudience !== "donee" && <><HomeCampaignStrip /><HomeFundraiserStories /><HomeChooseAmount /></>}
           {homeAudience !== "donee" && <NewHomeDrives />}
           <div ref={afterFilmRef as React.RefObject<HTMLDivElement>} tabIndex={-1} className="outline-none">
           </div>
@@ -723,6 +727,8 @@ export default function HomeClient({
 
         </>}
       </div>}
+      {/* Owner, 2026-12-10: the old Get help photo section is now a Contact us form, the last section on the page, for everyone. */}
+      {useNewHome && <HomeContact />}
     </div>
   );
 }

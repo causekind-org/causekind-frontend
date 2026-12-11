@@ -109,6 +109,13 @@ export default function DonatePage() {
   const [guestPhone, setGuestPhone] = useState("");
   useEffect(() => { if (user?.phone) setGuestPhone((p) => p || user.phone!); }, [user?.phone]);
   const [detailsTried, setDetailsTried] = useState(false);
+  // The home page's amount card links here with ?amount=501&hide=1.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const a = q.get("amount") ?? "";
+    if (/^[1-9]\d{0,6}$/.test(a)) setCustom(a);
+    if (q.get("hide") === "1") setAnonymous(true);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [prior, setPrior] = useState<Prior | null>(null);
