@@ -274,12 +274,13 @@ const NOTICE: Record<string, string> = {
 /** Verify a WhatsApp donee's account after looking at the uploads above (owner, 2026-12-09). */
 function DoneeAccountCheck({ userId, name, onDone }: { userId: number; name: string | null; onDone: () => void }) {
   const [reason, setReason] = useState("");
+  const [again, setAgain] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   async function decide(verify: boolean) {
     setBusy(true);
     try {
-      const r = verify ? await waVerifyDonee(userId) : await waRejectDonee(userId, reason.trim());
+      const r = verify ? await waVerifyDonee(userId) : await waRejectDonee(userId, reason.trim(), again);
       toast.success(`${verify ? "Account verified." : "Marked as not verified."} ${NOTICE[r.notice] ?? ""}`);
       onDone();
     } catch (e) {
@@ -297,6 +298,16 @@ function DoneeAccountCheck({ userId, name, onDone }: { userId: number; name: str
           Check the intro video, ID, address proof and selfie above. Once verified, they get a WhatsApp message and can
           request an item or raise a fundraiser.
         </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+        <span className="text-muted-foreground">If not verified, ask them to send again:</span>
+        {([["VIDEO", "Video"], ["ID", "PAN / ID"], ["ADDRESS", "Address proof"], ["SELFIE", "Selfie"]] as const).map(([code, label]) => (
+          <label key={code} className="flex items-center gap-1.5">
+            <input type="checkbox" checked={again.includes(code)}
+              onChange={(e) => setAgain((v) => (e.target.checked ? [...v, code] : v.filter((x) => x !== code)))} />
+            {label}
+          </label>
+        ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={busy} onClick={() => decide(true)}><ShieldCheck className="size-4" /> Verify account</Button>

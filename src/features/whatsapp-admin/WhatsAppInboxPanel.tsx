@@ -236,7 +236,11 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
               {thread.messages.map((m) => (
                 <div key={m.id} className={`flex ${m.direction === "OUT" ? "justify-end" : "justify-start"}`}>
                   <div className={`wa-bubble ${m.direction === "OUT" ? "wa-bubble-out" : "wa-bubble-in"}`}>
-                    {m.photoUrl ? (
+                    {m.photoUrl && m.type === "document" ? (
+                      <a href={m.photoUrl} target="_blank" rel="noopener noreferrer" className="mb-1 block font-medium underline">
+                        Open document
+                      </a>
+                    ) : m.photoUrl ? (
                       <a href={m.photoUrl} target="_blank" rel="noopener noreferrer" className="block">
                         {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable */}
                         <img src={m.photoUrl} alt="Photo sent on WhatsApp" className="mb-1 max-h-64 max-w-[16rem] rounded-lg object-cover" />
@@ -245,7 +249,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                     {m.videoUrl ? (
                       <video src={m.videoUrl} controls preload="metadata" className="mb-1 max-h-72 max-w-[18rem] rounded-lg" />
                     ) : null}
-                    {(m.photoUrl && m.body === "[Photo]") || (m.videoUrl && m.body === "[video]") ? null : (m.body || `[${m.type}]`)}
+                    {(m.photoUrl && m.body === "[Photo]") || (m.videoUrl && m.body === "[video]") || (m.photoUrl && m.body === "[document]") ? null : (m.body || `[${m.type}]`)}
                     <time>{waWhen(m.at)}</time>
                   </div>
                 </div>
