@@ -11,7 +11,7 @@ import { EASE, line, lines } from "./bits";
 import s from "./give.module.css";
 
 // Matches what CauseKind actually does; money topics show only while those features are on.
-const TOPICS: { value: ContactTopic; label: string; on: boolean }[] = [
+const ALL_TOPICS: { value: ContactTopic; label: string; on: boolean }[] = [
   { value: "GENERAL", label: "A general question", on: true },
   { value: "GIVE_ITEMS", label: "Giving items", on: true },
   { value: "REQUEST_ITEMS", label: "Asking for items I need", on: true },
@@ -23,7 +23,8 @@ const TOPICS: { value: ContactTopic; label: string; on: boolean }[] = [
   { value: "NGO", label: "NGO sign-up and drives", on: FEATURES.ngoRegistration || FEATURES.ngoDrives },
   { value: "ACCOUNT", label: "My account or login", on: true },
   { value: "OTHER", label: "Something else", on: true },
-].filter((t) => t.on);
+];
+const TOPICS = ALL_TOPICS.filter((t) => t.on);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Last section of the home page: full-screen photo with a see-through contact form (owner, 2026-12-10). */
