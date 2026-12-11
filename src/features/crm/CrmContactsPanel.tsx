@@ -49,7 +49,7 @@ export function NextAction({ contact }: {
 }
 
 /** The staff call list: a worklist table; a contact opens as its own page. */
-export function CrmContactsPanel({ canManage }: { canManage: boolean }) {
+export function CrmContactsPanel({ canManage, source }: { canManage: boolean; source?: string }) {
   const [role, setRole] = useState<CrmRole | null>(null);
   const [nameInput, setNameInput] = useState("");
   const [name, setName] = useState("");
@@ -75,11 +75,11 @@ export function CrmContactsPanel({ canManage }: { canManage: boolean }) {
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    crmListContacts({ role, name, noRequest, unassigned, page })
+    crmListContacts({ role, name, noRequest, unassigned, page, source })
       .then(setData)
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load the call list."))
       .finally(() => setLoading(false));
-  }, [role, name, noRequest, unassigned, page]);
+  }, [role, name, noRequest, unassigned, page, source]);
 
   useEffect(load, [load]);
 

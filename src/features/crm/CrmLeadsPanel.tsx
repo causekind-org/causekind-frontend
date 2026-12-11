@@ -64,10 +64,10 @@ const HEADINGS = ["Came on", "Contact", "Email", "Source", "Type", "Stage", "Nex
 
 /**
  * Read-only view of everyone who reached CauseKind (accounts, guest donors, WhatsApp-only chats), newest
- * first, from every source or from one {@code source}. Only website and WhatsApp reach the backend today;
+ * first. Only website and WhatsApp reach the backend today;
  * the other channels are not connected yet (owner, 2026-12-10), so their lists are empty.
  */
-export function CrmLeadsPanel({ source }: { source?: LeadSource }) {
+export function CrmLeadsPanel() {
   const [input, setInput] = useState("");
   const [name, setName] = useState("");
   const [filter, setFilter] = useState<LeadSource | "all">("all");
@@ -85,22 +85,22 @@ export function CrmLeadsPanel({ source }: { source?: LeadSource }) {
   }, [input]);
 
   useEffect(() => {
-    if (!source) crmFollowups().then((f) => setFollowups(f.length)).catch(() => {});
-  }, [source]);
+    crmFollowups().then((f) => setFollowups(f.length)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     let stale = false;
     setError(null);
-    crmListLeads({ type, source: source ?? filter, search: name, stage, page, ...rangeBounds(range) })
+    crmListLeads({ type, source: filter, search: name, stage, page, ...rangeBounds(range) })
       .then((p) => { if (!stale) setData(p); })
       .catch((e) => { if (!stale) setError(e instanceof Error ? e.message : "Could not load the leads."); });
     return () => { stale = true; };
-  }, [source, filter, type, name, stage, range, page]);
+  }, [filter, type, name, stage, range, page]);
 
   const stats: [string, number | null | undefined][] = [
     ["Total leads", data?.counts.total], ["Donors", data?.counts.donors], ["Donees", data?.counts.donees],
     ["Guests", data?.counts.guests], ["WhatsApp chat only", data?.counts.chats],
-    ...(source ? [] : [["Open follow-ups", followups] as [string, number | null]]),
+    ["Open follow-ups", followups],
   ];
   const selectClass = "h-9 rounded-md border bg-background px-2 text-sm";
 
@@ -124,7 +124,7 @@ export function CrmLeadsPanel({ source }: { source?: LeadSource }) {
         ))}
       </div>
 
-      {!source && data && <SourceChart bySource={data.bySource} />}
+      {data && <SourceChart bySource={data.bySource} />}
 
       <div className="flex flex-wrap gap-2">
         <input aria-label="Search leads" placeholder="Search name, email or phone" value={input}
@@ -140,13 +140,11 @@ export function CrmLeadsPanel({ source }: { source?: LeadSource }) {
           <option value="NOT_FINISHED">Started, not finished</option>
           {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
-        {!source && (
-          <select aria-label="Source" value={filter} className={selectClass}
-            onChange={(e) => { setFilter(e.target.value as LeadSource | "all"); setPage(0); }}>
-            <option value="all">All sources</option>
-            {LEAD_SOURCES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
-        )}
+        <select aria-label="Source" value={filter} className={selectClass}
+          onChange={(e) => { setFilter(e.target.value as LeadSource | "all"); setPage(0); }}>
+          <option value="all">All sources</option>
+          {LEAD_SOURCES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

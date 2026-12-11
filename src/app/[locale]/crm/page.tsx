@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Globe, LayoutDashboard, Users } from "lucide-react";
+import { CalendarClock, LayoutDashboard, Users } from "lucide-react";
 import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
 import { PageHeader } from "@/components/staff/primitives";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,8 @@ import { CrmContactsPanel } from "@/features/crm/CrmContactsPanel";
 import { CrmWorkSummary } from "@/features/crm/CrmWorkSummary";
 import { CrmWhatsAppPanel } from "@/features/crm/CrmWhatsAppPanel";
 import { CrmLeadsPanel } from "@/features/crm/CrmLeadsPanel";
-import { LEAD_SOURCES, type LeadSource } from "@/features/crm/CrmSourceBadge";
 
-type View = "overview" | "contacts" | "followups" | LeadSource;
+type View = "overview" | "contacts" | "followups";
 
 const MENU: { id: View; label: string; icon: typeof Users }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -22,19 +21,28 @@ const MENU: { id: View; label: string; icon: typeof Users }[] = [
   { id: "followups", label: "Follow-ups and report", icon: CalendarClock },
 ];
 
-/** One tab per lead channel. WhatsApp's also holds the "Talk to a human" call-backs. */
-const SOURCES = LEAD_SOURCES.map(([id, label]) => ({ id: id as View, label: label as string, icon: Globe }));
+const SOURCE_TABS = [["", "All sources"], ["website", "Website"], ["whatsapp", "WhatsApp"]] as const;
 
-/** Call-back requests first, since they are waiting on us; every WhatsApp lead is one click away. */
-function WhatsAppSource() {
-  const [tab, setTab] = useState<"callbacks" | "leads">("callbacks");
+/** The call list, narrowed by where people came from. WhatsApp also holds the "Talk to a human" call-backs. */
+function ContactsTab({ canManage }: { canManage: boolean }) {
+  const [source, setSource] = useState<(typeof SOURCE_TABS)[number][0]>("");
+  const [callbacks, setCallbacks] = useState(true);
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2">
-        <Button size="sm" variant={tab === "callbacks" ? "default" : "outline"} onClick={() => setTab("callbacks")}>Call-back requests</Button>
-        <Button size="sm" variant={tab === "leads" ? "default" : "outline"} onClick={() => setTab("leads")}>All WhatsApp leads</Button>
+    <div className="space-y-3">
+      <div role="group" aria-label="Source" className="flex flex-wrap gap-2">
+        {SOURCE_TABS.map(([id, label]) => (
+          <Button key={label} size="sm" variant={source === id ? "default" : "outline"} onClick={() => setSource(id)}>{label}</Button>
+        ))}
       </div>
-      {tab === "callbacks" ? <CrmWhatsAppPanel /> : <CrmLeadsPanel source="whatsapp" />}
+      {source === "whatsapp" && (
+        <div className="flex gap-2 border-t pt-3">
+          <Button size="sm" variant={callbacks ? "secondary" : "ghost"} onClick={() => setCallbacks(true)}>Call-back requests</Button>
+          <Button size="sm" variant={callbacks ? "ghost" : "secondary"} onClick={() => setCallbacks(false)}>WhatsApp contacts</Button>
+        </div>
+      )}
+      {source === "whatsapp" && callbacks
+        ? <CrmWhatsAppPanel />
+        : <CrmContactsPanel key={source} source={source || undefined} canManage={canManage} />}
     </div>
   );
 }
@@ -49,8 +57,7 @@ export default function CrmPortalPage() {
     adminGetMyPermissions().then((p) => setCanManage(p.CRM_MANAGE === true)).catch(() => {});
   }, []);
 
-  const current = [...MENU, ...SOURCES].find((m) => m.id === view)!;
-  const source = SOURCES.some((s) => s.id === view) ? (view as LeadSource) : null;
+  const current = MENU.find((m) => m.id === view)!;
   const manager = user?.role === "SUPER_ADMIN" || canManage;
 
   return (
@@ -60,15 +67,11 @@ export default function CrmPortalPage() {
       email={user?.email ?? ""}
       onSignOut={logout}
       nav={
-        <>
-          {([["Calls", MENU], ["Lead sources", SOURCES]] as const).map(([title, items]) => (
-            <StaffNavGroup key={title} title={title}>
-              {items.map((m) => (
-                <StaffNavItem key={m.id} label={m.label} icon={m.icon} active={m.id === view} onClick={() => setView(m.id)} />
-              ))}
-            </StaffNavGroup>
+        <StaffNavGroup title="Calls">
+          {MENU.map((m) => (
+            <StaffNavItem key={m.id} label={m.label} icon={m.icon} active={m.id === view} onClick={() => setView(m.id)} />
           ))}
-        </>
+        </StaffNavGroup>
       }
       topbarStart={<StaffTopbarTitle label={current.label} hint="CauseKind CRM" />}
       topbarEnd={manager ? (
@@ -81,14 +84,10 @@ export default function CrmPortalPage() {
       <div className="w-full max-w-6xl">
         <PageHeader title={current.label}
           description={view === "overview" ? "Accounts, guest donors and WhatsApp chats in one list, newest first, with where they came from."
-            : view === "whatsapp" ? "People who tapped “Talk to a human” on WhatsApp, and everyone else who came from WhatsApp."
-            : source ? `Leads from ${current.label}.`
             : view === "contacts" ? "Donors and donees to call, with their call history and notes."
             : "Follow-ups that are due, and the calling report."} />
         {view === "overview" && <CrmLeadsPanel />}
-        {source && source !== "whatsapp" && <CrmLeadsPanel key={source} source={source} />}
-        {view === "contacts" && <CrmContactsPanel canManage={manager} />}
-        {view === "whatsapp" && <WhatsAppSource />}
+        {view === "contacts" && <ContactsTab canManage={manager} />}
         {view === "followups" && <CrmWorkSummary canManage={manager} refreshKey={0} onChanged={() => {}} />}
       </div>
     </StaffShell>
