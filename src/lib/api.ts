@@ -8748,10 +8748,14 @@ export type WhatsAppConversationRow = {
   accountRole?: string | null;
   phone: string; phoneMasked: string; name: string | null; lastMessage: string | null; lastDirection: "IN" | "OUT";
   lastAt: string; waiting: boolean; windowOpen: boolean; openSupport: boolean; archived: boolean; takenOverBy: string | null;
+  /** Delivery of the last message we sent: sent, delivered, read or failed[:code]. */
+  lastStatus?: string | null;
 };
 export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string; photoUrl?: string | null;
   /** A video sent on WhatsApp: short-lived signed link for the Inbox player. */
-  videoUrl?: string | null };
+  videoUrl?: string | null;
+  /** Delivery of an outgoing message: sent, delivered, read or failed[:code]. */
+  status?: string | null };
 export type WhatsAppThread = {
   phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
   accountId: number | null; accountRole: string | null; messages: WhatsAppChatLine[];

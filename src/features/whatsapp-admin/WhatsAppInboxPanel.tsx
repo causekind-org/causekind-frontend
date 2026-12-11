@@ -2,7 +2,7 @@
 
 import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCheck, Clock, RefreshCw, Search, Send } from "lucide-react";
+import { Clock, RefreshCw, Search, Send } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
   waCloseSupport, waConversations, waReply, waThread, whatsAppPages, whatsAppTotal,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/api";
 import { waWhen } from "./WhatsAppAdminBits";
 import { WhatsAppAttachButton, WhatsAppChatActions } from "./WhatsAppChatActions";
+import { WhatsAppDeliveryTick } from "./WhatsAppDeliveryTick";
 
 type Filter = "all" | "waiting" | "human" | "open" | "archived";
 const FILTERS: [Filter, string][] = [["all", "All"], ["waiting", "Waiting"], ["human", "Wants a human"], ["open", "Window open"], ["archived", "Archived"]];
@@ -159,7 +160,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                   <span className={`shrink-0 text-[11px] ${r.waiting ? "text-[#d9467a]" : "text-[#8a7680]"}`}>{waWhen(r.lastAt)}</span>
                 </span>
                 <span className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-[#8a7680]">
-                  {r.lastDirection === "OUT" && <CheckCheck className="size-3.5 shrink-0 text-[#53bdeb]" />}
+                  {r.lastDirection === "OUT" && <WhatsAppDeliveryTick status={r.lastStatus} />}
                   <span className="truncate">{r.lastMessage}</span>
                 </span>
                 <span className="mt-1.5 flex flex-wrap gap-1">
@@ -251,6 +252,9 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                     ) : null}
                     {(m.photoUrl && m.body === "[Photo]") || (m.videoUrl && m.body === "[video]") || (m.photoUrl && m.body === "[document]") ? null : (m.body || `[${m.type}]`)}
                     <time>{waWhen(m.at)}</time>
+                    {m.direction === "OUT" && (
+                      <div className="flex justify-end"><WhatsAppDeliveryTick status={m.status} withReason /></div>
+                    )}
                   </div>
                 </div>
               ))}
