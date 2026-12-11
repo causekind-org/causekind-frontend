@@ -1,5 +1,6 @@
 "use client";
 
+import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
 import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, FileText, Images, Loader2, Search, ShieldCheck } from "lucide-react";
@@ -112,6 +113,8 @@ export function WhatsAppUploads({ phone, userId }: { phone: string | null; userI
   );
 }
 
+type ToDelete = { userId: number | null; phone: string | null; name: string };
+
 /** WhatsApp admin → Registrations: donors and donees who signed up on WhatsApp, filtered by type and step. */
 export function WhatsAppRegistrationsPanel() {
   const [type, setType] = useState<Who>("ALL");
@@ -123,6 +126,7 @@ export function WhatsAppRegistrationsPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<ToDelete | null>(null);
 
   const load = useCallback((quiet?: boolean) => {
     if (!quiet) setLoading(true);
@@ -136,16 +140,11 @@ export function WhatsAppRegistrationsPanel() {
   useEffect(() => load(), [load]);
   useWhatsAppAutoRefresh(() => load(true));
 
-  async function remove(userId: number | null, phone: string | null, name: string) {
-    const what = userId == null ? "WhatsApp record" : "CauseKind account and all its records";
-    if (!window.confirm(`Delete ${name}'s ${what}${phone ? ` (+${phone})` : ""}? Chat, progress, items, requests and matches are removed. This cannot be undone.`)) return;
-    try {
-      if (userId != null) await waRemoveAccount(userId);
-      else await waRemoveRegistration(phone!);
-      load();
-    } catch (e) {
-      window.alert(e instanceof Error ? e.message : "Could not delete.");
-    }
+  async function remove({ userId, phone }: ToDelete) {
+    if (userId != null) await waRemoveAccount(userId);
+    else await waRemoveRegistration(phone!);
+    toast.success("Deleted.");
+    load();
   }
 
   const statuses = STATUSES.filter((s) => type === "ALL" || s.type === type);
@@ -153,6 +152,13 @@ export function WhatsAppRegistrationsPanel() {
 
   return (
     <div className="space-y-4">
+      {toDelete && (
+        <WhatsAppConfirmDialog
+          title={`Delete ${toDelete.name}?`}
+          message={`${toDelete.userId == null ? "Their WhatsApp record" : "Their CauseKind account and WhatsApp record"}${
+            toDelete.phone ? ` (+${toDelete.phone.replace(/^\+/, "")})` : ""} will be removed, with their chat, progress, items, requests and matches. This cannot be undone.`}
+          confirmLabel="Yes, delete" onConfirm={() => remove(toDelete)} onClose={() => setToDelete(null)} />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex gap-1 rounded-lg border p-1">
           {TYPES.map((t) => (
@@ -229,7 +235,7 @@ export function WhatsAppRegistrationsPanel() {
                         </Button>
                         {(r.userId != null || r.phone) && (
                           <Button size="sm" variant="outline" className="text-red-700"
-                            onClick={(e) => { e.stopPropagation(); remove(r.userId, r.phone, r.name ?? "this person"); }}>
+                            onClick={(e) => { e.stopPropagation(); setToDelete({ userId: r.userId, phone: r.phone, name: r.name ?? "this person" }); }}>
                             Delete
                           </Button>
                         )}

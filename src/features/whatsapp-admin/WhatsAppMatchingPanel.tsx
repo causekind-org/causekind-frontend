@@ -9,6 +9,7 @@ import {
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type StatusTone } from "@/components/staff/primitives";
+import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
 import { WhatsAppSelect, WhatsAppTable, waWhen } from "./WhatsAppAdminBits";
 
 const STATUS: Record<string, [string, StatusTone]> = {
@@ -49,6 +50,7 @@ function handoverText(m: WhatsAppMatch) {
  * them. Direct (Option B): the donor sends it straight to the donee, by courier or a drop-off within 10 km.
  */
 export function WhatsAppMatchingPanel() {
+  const [cancelId, setCancelId] = useState<number | null>(null);
   const [type, setType] = useState<WhatsAppMatchType>("INVENTORY");
   const [stock, setStock] = useState<WhatsAppStockItem[]>([]);
   const [requests, setRequests] = useState<WhatsAppOpenRequest[]>([]);
@@ -116,9 +118,13 @@ export function WhatsAppMatchingPanel() {
   }
 
   function cancel(id: number) {
-    const reason = window.prompt("Why is this match cancelled? (both sides will see this)");
-    if (reason === null) return;
-    run(() => waCancelMatch(id, reason), "Match cancelled. The item is free again.", "Could not cancel.");
+    setCancelId(id);
+  }
+
+  async function cancelMatch(id: number, reason: string) {
+    await waCancelMatch(id, reason);
+    toast.success("Match cancelled. The item is free again.");
+    load();
   }
 
   const pick = "cursor-pointer border-t align-top hover:bg-[#fdf2f6]";
@@ -138,6 +144,12 @@ export function WhatsAppMatchingPanel() {
 
   return (
     <div className="space-y-8">
+      {cancelId !== null && (
+        <WhatsAppConfirmDialog title="Cancel this match?"
+          message="The item becomes free to give to someone else. The donor and the donee who were already messaged will be told, with your reason."
+          reasonLabel="Why is it cancelled? (they will see this)" confirmLabel="Yes, cancel match"
+          onConfirm={(reason) => cancelMatch(cancelId, reason)} onClose={() => setCancelId(null)} />
+      )}
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Step 1 · Where is the item?</h2>
         <p className="text-sm text-[color:var(--st-text-2)]">
