@@ -929,7 +929,8 @@ export function SiteHeader() {
             <NotificationBell />
           </div>
           <Link href="/" className="flex items-center justify-center">
-            <CareNestLogo size="lg" hideIcon={true} />
+            {/* Icon shown on phones too (UI audit 2026-12-12: wordmark alone read as unbranded). */}
+            <CareNestLogo size="lg" />
           </Link>
           {/* With the bar gone there is nothing behind this button but the
               hero, so it brings its own surface: `glass-pill` is the same
