@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { SahasThankYou } from "@/features/sahas/SahasThankYou";
 
 vi.mock("@/components/AppLink", () => ({
@@ -27,5 +27,18 @@ describe("SahasThankYou", () => {
     expect(screen.getByRole("link", { name: "Download certificate" }).getAttribute("href")).toBe("/c");
     expect(screen.getByRole("link", { name: "Download 80G receipt" }).getAttribute("href")).toBe("/r");
     expect(screen.queryByText(/Preparing your documents/)).toBeNull();
+  });
+
+  it("lets a Secret Santa donor write to the children, and stays quiet elsewhere", async () => {
+    const onMessage = vi.fn().mockResolvedValue(undefined);
+    const { unmount } = render(<SahasThankYou {...base} docs={null} />);
+    expect(screen.queryByText("Write a small message for the children")).toBeNull();
+    unmount();
+    render(<SahasThankYou {...base} docs={null} onMessage={onMessage} />);
+    fireEvent.click(screen.getByRole("button", { name: "Write a small message for the children" }));
+    fireEvent.change(screen.getByLabelText("Write a small message for the children"), { target: { value: " Merry Christmas! " } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByText(/Your message is posted/)).toBeTruthy();
+    expect(onMessage).toHaveBeenCalledWith("Merry Christmas!");
   });
 });

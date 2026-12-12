@@ -7922,7 +7922,7 @@ export type SahasDonationInput = {
 };
 export type SahasDonationRow = {
   id: number; donor: string; anonymous: boolean; amount: number; platformFee: number | null; status: string;
-  documentsStatus: string | null; createdAt: string;
+  documentsStatus: string | null; createdAt: string; childMessage?: string | null;
 };
 
 export const sahasCampaigns = {
@@ -7939,6 +7939,9 @@ export const sahasCampaigns = {
     request<DonationOrder>(`/api/v1/sahas/campaigns/donations/${id}/checkout`, { method: "POST", body: JSON.stringify({ token }), silent401: true }),
   donationStatus: (id: number, token: string) =>
     request<{ donationId: number; status: string; amount: number; documentsStatus: string | null; certificateReady: boolean; receiptReady: boolean; receiptOwed: boolean; certificateLinkToken: string | null; receiptLinkToken: string | null }>(`/api/v1/sahas/campaigns/donations/${id}/status`, { method: "POST", body: JSON.stringify({ token }), silent401: true }),
+  /** The donor's note to the children, once, after the payment is confirmed. */
+  donationMessage: (id: number, token: string, message: string) =>
+    request<void>(`/api/v1/sahas/campaigns/donations/${id}/message`, { method: "POST", body: JSON.stringify({ token, message }), silent401: true }),
   /** A plain link, because in-app browsers ignore downloads made from page memory. The token opens this one document, briefly. */
   donationFileUrl: (id: number, kind: "certificate" | "receipt", linkToken: string) =>
     `${BASE_URL}/api/v1/sahas/campaigns/donations/${id}/file/${kind}?t=${encodeURIComponent(linkToken)}`,
