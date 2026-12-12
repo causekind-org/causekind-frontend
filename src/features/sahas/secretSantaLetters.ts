@@ -4,9 +4,10 @@ import type { Gift } from "./secretSantaLettersArt";
 /**
  * Reads the letters from the campaign's own videos, so the admin still owns every word. A video's caption is
  * "gift | a line about the child", e.g. "a bat and ball | Came wearing a vest that says “Play the Game”."
- * A plain caption works too: a gift named in it is recognised.
+ * A plain caption works too: a gift named in it is recognised. A third part is the child's own words, shown in
+ * quotes: "a bat and ball | Came wearing a vest… | Mujhe bat-ball chahiye".
  */
-export type SantaLetter = { url: string; alt: string; gift: Gift; wish: string; note: string | null; price: string };
+export type SantaLetter = { url: string; alt: string; gift: Gift; wish: string; note: string | null; said: string | null; price: string };
 
 const KINDS: [Gift, RegExp, string][] = [
   ["bottle", /\bbottles?\b/i, "a water bottle"],
@@ -28,7 +29,8 @@ export function santaLetters(page: SahasPageContent | null | undefined): SantaLe
       alt: v.altText ?? "",
       gift: kind?.[0] ?? "gift" as Gift,
       wish: rest.length && first ? first : kind?.[2] ?? "a Christmas gift",
-      note: rest.join(" | ") || null,
+      note: rest[0] || null,
+      said: rest.slice(1).join(" | ").replace(/^["“”']+|["“”']+$/g, "").trim() || null,
       price: tier?.amount?.trim() || "Any ₹",
     }];
   });

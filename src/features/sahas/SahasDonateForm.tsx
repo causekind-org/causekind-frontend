@@ -10,6 +10,9 @@ import { UiText, useUiText } from "@/components/UiText";
 import { PageSkeleton } from "@/components/skeletons";
 import { SAHAS_NAME, formatDate, serif } from "@/features/sahas/sahasUi";
 import { isSecretSanta } from "@/features/sahas/secretSanta";
+import { santaShopGifts, type SantaShopGift } from "@/features/sahas/secretSantaLetters";
+import { toys } from "@/features/sahas/santaToys";
+import "@/features/sahas/santaDonate.css";
 import { SahasThankYou, type SahasDocs } from "@/features/sahas/SahasThankYou";
 import { loadRazorpayCheckout } from "@/lib/razorpayLoader";
 import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
@@ -52,9 +55,21 @@ export function bundlesOf(d: SahasCampaignDetail | null | undefined): SahasBundl
 }
 /** The Secret Santa gift prices, as amount buttons. */
 export function giftAmountsOf(d: SahasCampaignDetail | null | undefined): number[] {
+  return giftsOf(d).map((g) => g.value);
+}
+/** Each Secret Santa gift price with the gifts it buys, e.g. ₹700: a bat and ball, a pair of shoes. */
+export function giftsOf(d: SahasCampaignDetail | null | undefined): { value: number; names: string[]; kinds: SantaShopGift["gift"][] }[] {
   if (!d || !isSecretSanta(d.card.slug)) return [];
-  const values = (d.page?.tiers ?? []).map((t) => Number((t.amount ?? "").replace(/\D/g, ""))).filter((n) => Number.isSafeInteger(n) && n > 0);
-  return [...new Set(values)].sort((a, b) => a - b);
+  const byValue = new Map<number, { names: string[]; kinds: SantaShopGift["gift"][] }>();
+  for (const g of santaShopGifts(d.page)) {
+    const value = Number(g.amount.replace(/\D/g, ""));
+    if (!Number.isSafeInteger(value) || value <= 0) continue;
+    const entry = byValue.get(value) ?? { names: [], kinds: [] };
+    if (g.label && !entry.names.includes(g.label)) entry.names.push(g.label);
+    if (!entry.kinds.includes(g.gift)) entry.kinds.push(g.gift);
+    byValue.set(value, entry);
+  }
+  return [...byValue].map(([value, e]) => ({ value, ...e })).sort((a, b) => a.value - b.value);
 }
 const TIPS = [0, 30, 50, 100];
 const FEE_PERCENT = 5;
@@ -120,7 +135,7 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   const shell = (body: React.ReactNode) => (
     onClose
       ? <div className="flex h-full flex-col gap-4 overflow-y-auto p-6 pe-14 text-[#1F140D] dark:text-stone-100">{body}</div>
-      : <div className="min-h-[70vh] bg-[#FBF7F2] px-4 py-10 text-[#1F140D] dark:bg-zinc-950 dark:text-stone-100">
+      : <div className={`min-h-[70vh] bg-[#FBF7F2] px-4 py-10${isSecretSanta(slug) ? " cksd-page" : ""} text-[#1F140D] dark:bg-zinc-950 dark:text-stone-100`}>
           <div className="mx-auto flex max-w-xl flex-col gap-5">{body}</div>
         </div>
   );
@@ -155,7 +170,10 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   // Quick amounts: small ones above the page's amounts list, the multiples of one unit, or the usual presets.
   // The small amounts belong to the campaigns listed in BUNDLE_CAMPAIGNS only.
   const smallOnes = BUNDLE_CAMPAIGNS.has(c.slug) ? SMALL : [];
-  const gifts = giftAmountsOf(data);
+  const giftList = giftsOf(data);
+  const gifts = giftList.map((g) => g.value);
+  const giftNames = new Map(giftList.map((g) => [g.value, g.names]));
+  const giftKinds = new Map(giftList.map((g) => [g.value, g.kinds.filter((k) => toys[k])]));
   const quick = (bundles.length ? smallOnes : gifts.length ? gifts : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
     .filter((p) => p >= min && fitsUnit(p, unit) && p <= remaining);
   // The smallest gift is only mentioned to someone who goes below it.
@@ -239,14 +257,22 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   const STEPS = [ui("Your donation"), ui("Your details"), ui("80G receipt (optional)")];
   const stepOk = [valid, detailsOk, taxOk][step];
   const stepHead = <p className="m-0 text-xs font-semibold text-[#6B5A4E] dark:text-stone-400">{ui("Step")} {step + 1} {ui("of")} {STEPS.length} · {STEPS[step]}</p>;
+  // Secret Santa's own page: the step sits beside the heading and Pay stays on screen, to save scrolling.
+  const santaPage = isSecretSanta(slug) && !onClose;
   const fields = <>
-    {stepHead}
+    {!santaPage && stepHead}
     {step === 0 && <>
     <section className={box}>
-      {quick.length > 0 && <div className={`grid gap-2 ${bundles.length ? "grid-cols-4" : gifts.length ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
+      {quick.length > 0 && <div className={`grid gap-2 ${bundles.length ? "grid-cols-4" : gifts.length ? "grid-cols-3" : "grid-cols-3"}`}>
         {quick.map((p) => (
           <button key={p} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
-            className={`min-h-[44px] rounded-[10px] border font-semibold ${value === p ? "border-[#1F140D] bg-[#1F140D] text-white dark:border-stone-100 dark:bg-stone-100 dark:text-zinc-950" : "border-[#CDBBA8] bg-white dark:bg-zinc-900"}`}>₹{p.toLocaleString("en-IN")}</button>
+            className={`min-h-[44px] rounded-[10px] border font-semibold ${giftNames.has(p) ? "cksd-gift" : ""} ${value === p ? "border-[#1F140D] bg-[#1F140D] text-white dark:border-stone-100 dark:bg-stone-100 dark:text-zinc-950" : "border-[#CDBBA8] bg-white dark:bg-zinc-900"}`}>
+            {giftKinds.get(p)?.length ? <span className="cksd-toys" aria-hidden>
+              {giftKinds.get(p)!.map((k) => <svg key={k} viewBox="0 0 200 220" dangerouslySetInnerHTML={{ __html: toys[k] ?? "" }} />)}
+            </span> : null}
+            <span className="cksd-price">₹{p.toLocaleString("en-IN")}</span>
+            {giftNames.get(p)?.length ? <small className="ck-user-text">{giftNames.get(p)!.join(" or ")}</small> : null}
+          </button>
         ))}
       </div>}
       {bundles.length > 0 && <div className="grid grid-cols-2 gap-2">
@@ -331,9 +357,12 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   if (!onClose) {
     return shell(<>
       <Link href={`/sahas/${slug}`} className="text-sm text-[#6B5A4E]">← {c.title}</Link>
-      <h1 id="sahas-donate-title" className={`${serif} m-0 text-3xl`}><UiText>Donate money</UiText></h1>
+      {santaPage ? <div className="flex items-end justify-between gap-3">
+        <h1 id="sahas-donate-title" className={`${serif} m-0 text-3xl`}><UiText>Donate money</UiText></h1>
+        <div className="cksd-step">{stepHead}</div>
+      </div> : <h1 id="sahas-donate-title" className={`${serif} m-0 text-3xl`}><UiText>Donate money</UiText></h1>}
       {fields}
-      {footer}
+      {santaPage ? <div className="cksd-footer flex flex-col gap-3">{footer}</div> : footer}
     </>);
   }
 

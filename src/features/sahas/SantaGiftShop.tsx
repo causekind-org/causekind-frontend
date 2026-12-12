@@ -15,6 +15,7 @@ export function SantaGiftShop({ gifts, title, note, donateHref }: { gifts: Santa
         <ul className="ckg-shelf" data-count={gifts.length}>
           {gifts.map((g, i) => {
             const body = <>
+              <span className="ckg-lamp" aria-hidden />
               <span className="ckg-spot" aria-hidden />
               <svg className="ckg-toy" viewBox={toys[g.gift] ? "0 0 200 220" : "-6 -12 112 134"} aria-hidden dangerouslySetInnerHTML={{ __html: toys[g.gift] ?? art[g.gift] }} />
               <span className="ckg-plank" aria-hidden />

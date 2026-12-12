@@ -8,9 +8,8 @@ const MAX = 300;
 const airmail = { background: "repeating-linear-gradient(-45deg,#a4161a 0 14px,#fffdf7 14px 28px,#1d6b4f 28px 42px,#fffdf7 42px 56px)" };
 
 /** After a Secret Santa donation: a small letter back to the children. */
-export function SantaMessage({ onSend }: { onSend: (text: string) => Promise<void> }) {
+export function SantaMessage({ onSend, onClose }: { onSend: (text: string) => Promise<void>; onClose: () => void }) {
   const ui = useUiText();
-  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -28,16 +27,16 @@ export function SantaMessage({ onSend }: { onSend: (text: string) => Promise<voi
 
   return (
     <div className="rounded-lg p-2 shadow-md" style={airmail}>
-      <div className="flex flex-col gap-2 rounded-sm bg-[#fffdf7] p-4 text-start text-[#1d2a25]">
+      <div className="relative flex flex-col gap-2 rounded-sm bg-[#fffdf7] p-4 text-start text-[#1d2a25]">
+        <button type="button" onClick={onClose} aria-label={ui("Close")}
+          className="absolute end-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full text-xl leading-none text-[#55635c] hover:bg-[#1d2a25]/10 hover:text-[#1d2a25]">
+          <span aria-hidden="true">×</span>
+        </button>
         {sent ? (
-          <p role="status" className="m-0 text-center text-[15px] font-semibold"><UiText>Your message is posted. Thank you for writing.</UiText></p>
-        ) : !open ? (
-          <button type="button" onClick={() => setOpen(true)} className="min-h-[48px] w-full rounded-md bg-[#a4161a] px-4 text-[15px] font-semibold text-white hover:bg-[#7f1013]">
-            <UiText>Write a small message for the children</UiText>
-          </button>
+          <p role="status" className="m-0 px-8 text-center text-[15px] font-semibold"><UiText>Your message is posted. Thank you for writing.</UiText></p>
         ) : <>
-          <label htmlFor="santa-message" className="text-[15px] font-semibold"><UiText>Write a small message for the children</UiText></label>
-          <textarea id="santa-message" autoFocus rows={4} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)}
+          <label htmlFor="santa-message" className="pe-9 text-[15px] font-semibold"><UiText>Write a small message for the children</UiText></label>
+          <textarea id="santa-message" rows={4} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)}
             placeholder={ui("Merry Christmas! I hope you enjoy your gift.")}
             className="w-full resize-none rounded-md border border-[#9aa8a0] bg-white p-3 text-base focus:border-[#a4161a] focus:outline-none" />
           <p className="m-0 flex justify-between gap-3 text-xs text-[#55635c]">

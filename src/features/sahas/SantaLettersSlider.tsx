@@ -140,6 +140,7 @@ export function SecretSantaLetters({ letters, title, intro, donateHref }: {
                     <div aria-hidden dangerouslySetInnerHTML={raw(postmarkSvg)} />
                     <p className="ckl-iw"><UiText>I want</UiText></p>
                     <p className="ckl-wish">{l.wish}</p>
+                    {l.said && <blockquote className="ckl-quote ck-user-text">“{l.said}”</blockquote>}
                     {l.note && <p className="ckl-note">{l.note}</p>}
                     {donateHref && <div className="ckl-act">
                       <Link href={withAmount(donateHref, l.price)} className="ckl-give"><UiText>Post it: donate</UiText></Link>
