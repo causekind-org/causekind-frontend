@@ -62,7 +62,7 @@ export function SahasHeroTiles({ endDate, open, page }: { endDate: string | null
   if (left !== null) tiles.splice(Math.min(1, tiles.length), 0, { value: String(left), label: ui("days left") });
   if (tiles.length === 0) return null;
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(tiles.length, 3)}, minmax(0, 1fr))` }}>
       {tiles.map((t) => (
         <div key={`${t.value}${t.label}`} className="rounded-xl border border-[#EADFD3] bg-white px-1.5 py-3 text-center dark:border-zinc-800 dark:bg-zinc-900">
           <b className="text-lg">{t.value}</b>
