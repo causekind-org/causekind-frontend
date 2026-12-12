@@ -22,7 +22,8 @@ const NEW_POSTS = [
   { slug: "how-to-donate-loved-ones-belongings-india", keyword: "donate a loved one's belongings", date: "2026-11-23" },
   { slug: "what-to-do-with-old-items-india", keyword: "what to do with old items in India", date: "2026-11-23" },
   { slug: "how-to-donate-to-verified-ngo-online-india", keyword: "donate to a verified NGO online", date: "2026-11-29" },
-  { slug: "sahas-charitable-trust-campaigns", keyword: "Sahas Charitable Trust", date: "2026-11-29" },
+  // The brand is "CauseKind Campaigns"; the URL keeps its original words.
+  { slug: "sahas-charitable-trust-campaigns", keyword: "CauseKind Campaigns", date: "2026-11-29", slugKeyword: "campaigns" },
   { slug: "register-your-ngo-on-causekind-india", keyword: "register your NGO", date: "2026-11-29" },
   { slug: "check-fundraisers-in-india-before-you-give", keyword: "fundraisers in India", date: "2026-11-29" },
   { slug: "where-to-donate-stationery-india", keyword: "where to donate stationery", date: "2026-11-30" },
@@ -62,7 +63,7 @@ describe("new blog posts (November 2026)", () => {
   });
   const llms = fs.readFileSync(path.join(process.cwd(), "public/llms.txt"), "utf8");
 
-  for (const { slug, keyword, date } of NEW_POSTS) {
+  for (const { slug, keyword, date, slugKeyword } of NEW_POSTS as { slug: string; keyword: string; date: string; slugKeyword?: string }[]) {
     describe(slug, () => {
       const post = blogPosts.find((p) => p.slug === slug)!;
       const html = blogContent[slug] ?? "";
@@ -88,7 +89,7 @@ describe("new blog posts (November 2026)", () => {
         expect(has(post.title, keyword)).toBe(true);
         expect(h2s.some((h) => has(h, keyword))).toBe(true);
         const parts = slug.split("-");
-        for (const word of slugWords(keyword)) expect(parts, word).toContain(word);
+        for (const word of slugWords(slugKeyword ?? keyword)) expect(parts, word).toContain(word);
         expect((post.seoTitle ?? "").length + " | CauseKind".length).toBeLessThanOrEqual(60);
         expect((post.seoDescription ?? "").length).toBeLessThanOrEqual(160);
       });
