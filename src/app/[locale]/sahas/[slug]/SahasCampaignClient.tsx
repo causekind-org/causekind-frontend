@@ -93,7 +93,7 @@ function SahasCampaign() {
       <div className={`mx-auto flex max-w-6xl flex-col gap-14 px-4 sm:px-6 ${santa ? "" : "pt-6 sm:pt-8"}`}>
         <Dress>
         <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-9">
-          <SahasGallery cover={c.imageUrl} coverAlt={c.coverAltText} page={data.page} />
+          <SahasGallery cover={c.imageUrl} coverAlt={c.coverAltText} page={data.page} title={c.title} />
           <div className="flex min-w-0 flex-col gap-4">
           <div className="flex min-w-0 flex-col gap-3">
             <nav aria-label={ui("Breadcrumb")} className="text-sm text-[#6B5A4E] dark:text-stone-400">
