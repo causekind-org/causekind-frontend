@@ -1,7 +1,7 @@
 "use client";
 
 import { NGO_TOAST_STYLE } from "./ngoToastStyle";
-import React, { useState, useRef } from "react";
+import React, { Fragment, useState, useRef } from "react";
 import Image, { getImageProps } from "next/image";
 import Link from "@/components/AppLink";
 import { useRouter } from "next/navigation";
@@ -239,10 +239,13 @@ export function NgoHeroRedesign({ status }: { status: NgoStatusData }) {
             <h1 className="ck-ngo-hero-title ngo-heading text-[clamp(44px,7vw,90px)] lg:text-[clamp(56px,5.6vw,92px)] text-white tracking-[-0.025em] lg:tracking-[-0.045em] leading-[1.05] lg:leading-[0.98] mb-5 lg:mb-7">
               {headingWords.map((word, i) => {
                 const isTarget = word.toLowerCase() === highlightedWord.toLowerCase();
+                // A real space between words (was margin only), so search engines and
+                // screen readers read "Where trusted NGOs…", not "WheretrustedNGOs…".
                 return (
+                  <Fragment key={i}>
+                  {i > 0 && " "}
                   <span
-                    key={i}
-                    className="inline-block mr-[0.26em] overflow-hidden align-top"
+                    className="inline-block overflow-hidden align-top"
                   >
                     <motion.span
                       initial={false}
@@ -262,6 +265,7 @@ export function NgoHeroRedesign({ status }: { status: NgoStatusData }) {
                       {i < headingWords.length - 1 ? " " : null}
                     </motion.span>
                   </span>
+                  </Fragment>
                 );
               })}
             </h1>
