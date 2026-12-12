@@ -83,11 +83,12 @@ import { HomeCampaignStrip } from "@/components/home/give/HomeCampaignStrip";
 import { HomeFundraiserStories } from "@/components/home/give/HomeFundraiserStories";
 import { HomeChooseAmount } from "@/components/home/give/HomeChooseAmount";
 import { HomeContact } from "@/components/home/give/HomeContact";
+import { HomeVolunteer } from "@/components/home/give/HomeVolunteer";
 import { GuestHomeHero } from "@/components/home/new/GuestHomeHero";
 import { usesGivingHome } from "@/lib/givingHome";
 import { PhoneAnimationSection } from "@/components/PhoneAnimationSection";
 import { NewHomeStories } from "@/components/home/new/NewHomeStories";
-import { NewHomeDrives, NewHomeFaq, NewHomeFinalCta } from "@/components/home/new/NewHomeClosing";
+import { NewHomeDrives, NewHomeFinalCta } from "@/components/home/new/NewHomeClosing";
 import { refreshScrollTrigger } from "@/lib/gsapLoader";
 import { CategoryName } from "@/components/CategoryName";
 
@@ -95,6 +96,7 @@ import { CategoryName } from "@/components/CategoryName";
 // initial homepage chunk. Their existing viewport/auth guards select the chunk.
 const HowItWorksDesktop = dynamic(() => import("@/components/home/desktop/HowItWorksDesktop").then(m => m.HowItWorksDesktop));
 const TrustSafetySection = dynamic(() => import("@/components/home/TrustSafetySection").then(m => m.TrustSafetySection));
+const HomeTeam = dynamic(() => import("@/components/home/give/HomeTeam").then(m => m.HomeTeam));
 const FoundersNoteSection = dynamic(() => import("@/components/home/FoundersNoteSection").then(m => m.FoundersNoteSection));
 const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then(m => m.GoogleReviewsSection));
 const RoleHome = dynamic(() => import("@/components/home/RoleHome").then(m => m.RoleHome));
@@ -360,8 +362,8 @@ export default function HomeClient({
           {/* Original June 2026 phone animation, back in place of the five-step scroll story (owner, 2026-12-09). */}
           <div id="how-it-works" className="scroll-mt-24"><PhoneAnimationSection audience={homeAudience} /></div>
           <HomeWhatWeDo audience={homeAudience} />
-          {/* Owner, 2026-12-10: CauseKind campaigns, fundraisers, then the quick donate card. Not for donees. */}
-          {homeAudience !== "donee" && <><HomeCampaignStrip /><HomeFundraiserStories /><HomeChooseAmount /></>}
+          {/* Owner, 2026-12-11: the quick donate card first, then CauseKind campaigns and fundraisers. Not for donees. */}
+          {homeAudience !== "donee" && <><HomeChooseAmount /><HomeCampaignStrip /><HomeFundraiserStories /></>}
           {homeAudience !== "donee" && <NewHomeDrives />}
           <div ref={afterFilmRef as React.RefObject<HTMLDivElement>} tabIndex={-1} className="outline-none">
           </div>
@@ -423,7 +425,8 @@ export default function HomeClient({
         <FoundersNoteSection variant="desktop" />
       </div>}
 
-      {useNewHome ? (isDesktop !== false && <div className="hidden lg:block"><div id="home-stories" className="scroll-mt-24"><NewHomeStories initialReviews={initialReviews} /></div><NewHomeFaq /></div>) : (isDesktop === true && <div className="hidden lg:block" data-dw-panel>
+      {/* New home: founder's note, then the reviews (owner, 2026-12-11; FAQ removed). */}
+      {useNewHome ? (isDesktop !== false && <div className="hidden lg:block"><FoundersNoteSection variant="desktop" /><HomeTeam /><div id="home-stories" className="scroll-mt-24"><NewHomeStories initialReviews={initialReviews} /></div></div>) : (isDesktop === true && <div className="hidden lg:block" data-dw-panel>
         <GoogleReviewsSection initial={initialReviews} />
       </div>)}
 
@@ -544,8 +547,6 @@ export default function HomeClient({
 
         {/* SECTION 8 — THE PEOPLE BEHIND CAUSEKIND */}
         {(!useNewHome || showGivingHome) && isDesktop !== false && <div className="hidden lg:block"><CreditsSection /></div>}
-        {/* Final CTA sits below the credits on the new home (owner, 2026-12-09). */}
-        {useNewHome && isDesktop !== false && <div className="hidden lg:block"><NewHomeFinalCta isLoggedIn={!!user} audience={homeAudience} /></div>}
 
         {/* SECTION 9 — FINAL CTA (the new home has its own) */}
         {!useNewHome && !isRestoring && <FinalCtaComponent variant="desktop" card={!isGuest} />}
@@ -631,7 +632,7 @@ export default function HomeClient({
           <FoundersNoteSection variant="mobile" seamless={isDoneeHome} />
         </div>}
 
-        {useNewHome ? <div className="-mx-5"><div id="home-stories-mobile" className="scroll-mt-20"><NewHomeStories initialReviews={initialReviews} /></div><NewHomeFaq /></div> : <div className="-mx-5" data-dw-panel>
+        {useNewHome ? <div className="-mx-5"><FoundersNoteSection variant="mobile" /><HomeTeam /><div id="home-stories-mobile" className="scroll-mt-20"><NewHomeStories initialReviews={initialReviews} /></div></div> : <div className="-mx-5" data-dw-panel>
           <GoogleReviewsSection initial={initialReviews} />
         </div>}
 
@@ -711,7 +712,6 @@ export default function HomeClient({
         {(!useNewHome || showGivingHome) && <div className="-mx-5">
           <CreditsSection />
         </div>}
-        {useNewHome && <div className="-mx-5"><NewHomeFinalCta isLoggedIn={!!user} audience={homeAudience} /></div>}
 
         {/* SECTION 9 — FINAL CTA (guests only: it asks them to join) */}
         {!isRoleHome && !useNewHome && (
@@ -722,6 +722,10 @@ export default function HomeClient({
 
         </>}
       </div>}
+      {/* Volunteer call to action, right before Contact us (owner, 2026-12-11). */}
+      {useNewHome && <HomeVolunteer />}
+      {/* Final CTA ("Someone near you is waiting…") under the volunteer section, every width (owner, 2026-12-11). */}
+      {useNewHome && <NewHomeFinalCta isLoggedIn={!!user} audience={homeAudience} />}
       {/* Owner, 2026-12-10: the old Get help photo section is now a Contact us form, the last section on the page, for everyone. */}
       {useNewHome && <HomeContact />}
     </div>

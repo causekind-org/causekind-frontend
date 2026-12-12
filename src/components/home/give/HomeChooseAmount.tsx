@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { CalendarHeart, Check, ChevronDown, Heart } from "lucide-react";
+import { CalendarHeart, Check, Heart } from "lucide-react";
+import { GlideSelect } from "@/components/ui/glide-select";
 import Link from "@/components/AppLink";
 import { LandingText, useLandingTranslation } from "@/components/LandingTranslation";
 import { useDynamicTranslations } from "@/hooks/useDynamicTranslation";
@@ -150,10 +151,9 @@ function AmountCard({ causes }: { causes: Cause[] }) {
           </div>}
 
           <div className={s.causePick}>
-            <select value={cause.href} onChange={(e) => setHref(e.target.value)} disabled={shown.length < 2} aria-label={causeLabel}>
-              {shown.map((c) => <option key={c.href} value={c.href}>{titles[causes.indexOf(c)] ?? c.title}</option>)}
-            </select>
-            {shown.length > 1 && <ChevronDown size={18} aria-hidden="true" />}
+            <GlideSelect className={s.pickRoot} triggerClassName={s.pickTrigger} ariaLabel={causeLabel} disabled={shown.length < 2}
+              value={cause.href} onChange={(v) => setHref(v)}
+              options={shown.map((c) => ({ value: c.href, label: titles[causes.indexOf(c)] ?? c.title }))} />
           </div>
 
           <label className={s.amountInput}>

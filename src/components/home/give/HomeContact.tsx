@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { Check, ChevronDown, Mail } from "lucide-react";
+import { Check, Mail } from "lucide-react";
+import { GlideSelect } from "@/components/ui/glide-select";
 import { LandingText, useLandingTranslation } from "@/components/LandingTranslation";
 import { ApiError, contactForm, type ContactTopic } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
@@ -21,6 +22,7 @@ const ALL_TOPICS: { value: ContactTopic; label: string; on: boolean }[] = [
   { value: "FUNDRAISERS", label: "Fundraisers", on: FEATURES.fundraising },
   { value: "PAYMENTS", label: "Payments, refunds or 80G receipts", on: FEATURES.sahas || FEATURES.fundraising },
   { value: "NGO", label: "NGO sign-up and drives", on: FEATURES.ngoRegistration || FEATURES.ngoDrives },
+  { value: "VOLUNTEER", label: "Volunteering with CauseKind", on: true },
   { value: "ACCOUNT", label: "My account or login", on: true },
   { value: "OTHER", label: "Something else", on: true },
 ];
@@ -46,6 +48,16 @@ export function HomeContact() {
   const topicLabel = useLandingTranslation("What is it about?");
   const messageLabel = useLandingTranslation("Your message");
   const topicNames = TOPICS.map((t) => t.label);
+
+  // "Volunteer now" (HomeVolunteer) picks the Volunteering topic before scrolling here.
+  useEffect(() => {
+    const pick = (e: Event) => {
+      const t = (e as CustomEvent<string>).detail;
+      if (TOPICS.some((x) => x.value === t)) { setTopic(t as ContactTopic); setSent(false); }
+    };
+    window.addEventListener("ck:contact-topic", pick);
+    return () => window.removeEventListener("ck:contact-topic", pick);
+  }, []);
 
   const ok = name.trim().length > 1 && EMAIL.test(email.trim()) && message.trim().length >= 10;
 
@@ -94,15 +106,14 @@ export function HomeContact() {
                   <span className={s.glass}><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={254} required /></span>
                 </label>
               </motion.div>
-              <motion.label variants={line} className={s.field}>
+              <motion.div variants={line} className={s.field}>
                 <span>{topicLabel}</span>
                 <span className={s.glass}>
-                  <select value={topic} onChange={(e) => setTopic(e.target.value as ContactTopic)}>
-                    {TOPICS.map((t, i) => <option key={t.value} value={t.value}>{topicNames[i]}</option>)}
-                  </select>
-                  <ChevronDown size={18} aria-hidden="true" />
+                  <GlideSelect className={s.pickRoot} triggerClassName={s.pickTrigger} ariaLabel={topicLabel}
+                    value={topic} onChange={(v) => setTopic(v as ContactTopic)}
+                    options={TOPICS.map((t, i) => ({ value: t.value, label: topicNames[i] }))} />
                 </span>
-              </motion.label>
+              </motion.div>
               <motion.label variants={line} className={s.field}>
                 <span>{messageLabel}</span>
                 <span className={`${s.glass} ${s.glassArea}`}>

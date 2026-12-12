@@ -131,11 +131,14 @@
 :global(.dark) .amountCard { box-shadow: none; }
 .amountCard h3 { margin: 0 0 4px; font-size: 1.25rem; font-weight: 800; text-align: center; }
 .causePick { position: relative; }
-.causePick select { width: 100%; min-height: 54px; padding: 0 48px 0 24px; border: 1px solid var(--hair); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .92rem; font-weight: 600; text-overflow: ellipsis; appearance: none; cursor: pointer; opacity: 1; }
-.causePick option { background: var(--card); color: var(--ink); }
-.causePick svg { position: absolute; top: 18px; right: 20px; pointer-events: none; }
+/* GlideSelect (the project's dropdown) with this card's pill trigger. */
+.pickRoot { display: block; width: 100%; }
+.pickTrigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 0 20px 0 24px; border-radius: 999px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pickTrigger > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pickTrigger:disabled { cursor: default; }
+.causePick .pickTrigger { min-height: 54px; border: 1px solid var(--hair); font-size: .92rem; font-weight: 600; }
 .amountInput { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 5px 6px 5px 24px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); font-size: 1.15rem; font-weight: 700; }
-.amountInput:focus-within, .causePick select:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+.amountInput:focus-within, .causePick .pickTrigger:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
 .amountInput input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
 .currency { padding: 13px 20px; border-radius: 999px; background: var(--card); font-size: .85rem; }
 .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
@@ -189,10 +192,10 @@
 .helpForm h3 { margin: 0; font-size: 1.2rem; font-weight: 800; }
 .field { display: flex; flex-direction: column; gap: 10px; font-size: .88rem; font-weight: 600; }
 .glass { position: relative; display: flex; align-items: center; min-height: 58px; border-radius: 999px; background: rgb(255 255 255 / .2); }
-.glass select { width: 100%; min-height: 58px; padding: 0 48px 0 24px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 1rem; appearance: none; cursor: pointer; }
+.glass .pickTrigger { min-height: 58px; border: 0; color: #fff; font-size: 1rem; }
 .glass option { background: #fff; color: #1f140d; }
 .glass > svg { position: absolute; right: 22px; pointer-events: none; }
-.help .glass select:focus-visible, .help button:focus-visible, .help a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.help .glass .pickTrigger:focus-visible, .help button:focus-visible, .help a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .segments { gap: 4px; padding: 5px; }
 .segments button { position: relative; flex: 1; min-height: 48px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: inherit; line-height: 1.15; cursor: pointer; }
 .segments button > span:last-child { position: relative; }
@@ -249,6 +252,26 @@
 .contact .helpForm { gap: 14px; padding-top: 28px; }
 .contact .helpForm h3 { font-size: 1.05rem; }
 .contact .field { gap: 6px; }
-.contact .glass, .contact .glass input, .contact .glass select { min-height: 48px; }
+.contact .glass, .contact .glass input, .contact .glass .pickTrigger { min-height: 48px; }
 .contact .glass textarea { min-height: 96px; padding: 12px 22px; }
 .contact .white { min-height: 48px; padding: 0 28px; }
+
+/* Volunteer: "Join us in making a difference" with floating round photos (owner, 2026-12-11). */
+/* Same width as the dark "Someone near you…" panel under it (1440 max, 16/24/40px sides), with a gap below. */
+.vol { position: relative; display: grid; place-items: center; min-height: clamp(560px, 62vw, 760px); margin: clamp(24px, 4vw, 56px) auto clamp(32px, 4vw, 56px); width: calc(100% - 32px); max-width: 1360px; padding: 80px 20px; overflow: clip; border-radius: clamp(28px, 4vw, 56px); background: var(--wash); }
+.volInner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; max-width: 640px; text-align: center; }
+.volInner h2 { margin: 0; font-size: clamp(2.2rem, 5vw, 4.2rem); font-weight: 800; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+.volInner p { margin: 0; max-width: 460px; color: var(--muted); font-size: 1rem; line-height: 1.6; }
+.volActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px 28px; margin-top: 8px; }
+.volBubble { position: absolute; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--card); box-shadow: 0 24px 50px -28px rgb(60 30 10 / .45); }
+.volBubble img { object-fit: cover; }
+@media (min-width: 640px) { .vol { width: calc(100% - 48px); } }
+@media (min-width: 1024px) { .vol { width: calc(100% - 80px); } }
+@media (max-width: 760px) {
+  .vol { min-height: 0; padding: 150px 20px 150px; }
+  .volBubble:nth-of-type(3), .volBubble:nth-of-type(6) { display: none; }
+  .volBubble:nth-of-type(1) { left: 8% !important; top: 3% !important; }
+  .volBubble:nth-of-type(4) { left: auto !important; right: 6%; top: 2% !important; }
+  .volBubble:nth-of-type(2) { left: 4% !important; top: auto !important; bottom: 4%; }
+  .volBubble:nth-of-type(5) { left: auto !important; right: 8%; top: auto !important; bottom: 6%; }
+}
