@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowRight, Award, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, Award, Heart, Lock, ShieldCheck } from "lucide-react";
 import Link from "@/components/AppLink";
+import { CategoryName } from "@/components/CategoryName";
 import { NewRequestLink } from "@/components/NewRequestLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
@@ -47,7 +48,21 @@ export function NewHomeDrives() {
     return () => { live = false; };
   }, []);
 
+  // Dev only: with no LIVE drives, show sample cards so the design can be seen.
+  // Never shown on staging or production.
+  const preview = process.env.NODE_ENV !== "production" && loaded && drives.length === 0;
+  if (preview) return <NewHomeDrivesView drives={PREVIEW_DRIVES} loaded />;
   if (!FEATURES.ngoDrives || (loaded && drives.length === 0)) return null;
+  return <NewHomeDrivesView drives={drives} loaded={loaded} />;
+}
+
+const PREVIEW_DRIVES = [
+  { id: -1, title: "Winter blankets for Dharavi", tagline: "Warm blankets for families sleeping in the cold.", photoUrls: ["/images/drive-volunteer-team.webp"], quantityPledged: 64, quantityNeeded: 150, unit: "blankets", donorCount: 23, category: "CLOTHING", status: "LIVE" },
+  { id: -2, title: "School kits for 200 kids", tagline: "Bags, books and pencils for a new school year.", photoUrls: ["/images/drive-children-notebooks.webp"], quantityPledged: 120, quantityNeeded: 200, unit: "kits", donorCount: 41, category: "EDUCATION", status: "LIVE" },
+  { id: -3, title: "Ration packs for daily workers", tagline: "One month of food for families who lost work.", photoUrls: ["/images/drive-mother-child-ration.webp"], quantityPledged: 0, quantityNeeded: 80, unit: "packs", donorCount: 0, category: "FOOD", status: "LIVE" },
+] as unknown as PublicNgoDrive[];
+
+function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loaded: boolean }) {
 
   return (
     <section
@@ -75,53 +90,60 @@ export function NewHomeDrives() {
       {!loaded ? (
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-hidden>
           {[0, 1, 2].map((k) => (
-            <div key={k} className="h-72 animate-pulse rounded-3xl border border-stone-200 bg-stone-100/80 dark:border-zinc-800 dark:bg-zinc-900" />
+            <div key={k} className="h-[30rem] animate-pulse rounded-[28px] border border-stone-200 bg-stone-100/80 dark:border-zinc-800 dark:bg-zinc-900" />
           ))}
         </div>
       ) : (
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {/* Card look after the owner's reference (2026-12-11): photo inset in a white card, serif title,
+              short story, "N raised of M goal", bar, then supporters and a category tag. */}
           {drives.slice(0, 3).map((d) => {
-            const img = d.referencePhotoUrl ?? d.photoUrls?.[0] ?? null;
+            const img = ("coverPhotoUrl" in d ? d.coverPhotoUrl : d.referencePhotoUrl) ?? d.photoUrls?.[0] ?? null;
             const done = d.quantityPledged ?? 0;
             const p = d.quantityNeeded > 0 ? Math.min(100, Math.round((done / d.quantityNeeded) * 100)) : 0;
+            const story = d.tagline || d.description || d.whoFor || d.ngoOrganizationName || "";
+            const people = d.donorCount ?? 0;
             return (
-              <article
+              <Link
                 key={d.id}
-                className="flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
+                href={`/drives/${d.id}`}
+                className="group flex flex-col rounded-[28px] border border-stone-200/90 bg-white p-4 text-inherit no-underline shadow-[0_1px_2px_rgb(0_0_0/0.03)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-30px_rgb(30_60_40/0.45)] focus-visible:outline-2 focus-visible:outline-offset-4 dark:border-zinc-800 dark:bg-zinc-900"
               >
-                <div className="relative h-44 bg-stone-100 dark:bg-zinc-800">
-                  {img && <Image src={img} alt="" fill sizes="(max-width: 768px) 100vw, 420px" className="object-cover" />}
+                <div className="relative aspect-[6/5] overflow-hidden rounded-[22px] bg-stone-100 shadow-[0_18px_30px_-22px_rgb(0_0_0/0.6)] dark:bg-zinc-800">
+                  {img && (
+                    <Image src={img} alt="" fill sizes="(max-width: 768px) 100vw, 420px"
+                      className="object-cover grayscale transition duration-500 group-hover:scale-[1.03] group-hover:grayscale-0" />
+                  )}
                 </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <span className="text-xs text-stone-500 dark:text-stone-400">
-                    {[d.ngoOrganizationName, d.ngoCity ?? d.locationCity].filter(Boolean).join(" · ")}
-                    {d.verified !== false && (
-                      <b className="ml-1.5 font-semibold" style={{ color: NGO }}>
-                        ✓ <LandingText>Approved NGO</LandingText>
-                      </b>
-                    )}
-                  </span>
-                  <h3 className="mt-1.5 text-lg font-bold tracking-tight text-stone-900 dark:text-stone-50">
+                <div className="flex flex-1 flex-col px-1 pb-1 pt-5">
+                  <h3 className="line-clamp-2 font-serif text-[1.4rem] font-medium leading-snug text-stone-900 dark:text-stone-50">
                     <TranslatedText text={d.title} />
                   </h3>
-                  <p className="mt-3.5 flex justify-between text-sm text-stone-500 dark:text-stone-400">
+                  {story && (
+                    <p className="mt-2 truncate text-sm text-stone-500 dark:text-stone-400">
+                      <TranslatedText text={story} />
+                    </p>
+                  )}
+                  <p className="mt-4 flex items-baseline gap-2 font-serif text-sm text-stone-600 dark:text-stone-300">
+                    <b className="text-xl font-semibold text-stone-900 dark:text-stone-50">{done.toLocaleString("en-IN")}</b>
                     <span>
-                      <b className="text-base text-stone-900 dark:text-stone-50">{done}</b>{" "}
-                      <LandingText>of</LandingText> {d.quantityNeeded} {d.unit} <LandingText>pledged</LandingText>
+                      <LandingText>pledged of</LandingText> {d.quantityNeeded.toLocaleString("en-IN")} {d.unit}
                     </span>
-                    <span className="font-semibold text-stone-700 dark:text-stone-300">{p}%</span>
                   </p>
-                  <span className="mt-2 block h-2 overflow-hidden rounded-full bg-stone-200 dark:bg-zinc-800">
+                  <span className="mt-2.5 block h-2 overflow-hidden rounded-full bg-stone-200 dark:bg-zinc-800" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-label={`${p}%`}>
                     <span className="block h-full rounded-full" style={{ width: `${p}%`, background: NGO }} />
                   </span>
-                  <Link
-                    href={`/drives/${d.id}`}
-                    className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-[#1e6b4f] text-sm font-bold text-[#1e6b4f] no-underline transition hover:bg-[#1e6b4f] hover:text-white"
-                  >
-                    <LandingText>See this drive</LandingText>
-                  </Link>
+                  <div className="mt-4 flex items-center justify-between gap-3 font-serif text-sm text-stone-600 dark:text-stone-300">
+                    <span className="inline-flex items-center gap-2">
+                      <Heart size={18} fill="#e05a6d" stroke="none" aria-hidden />
+                      {people > 0 ? <>{people.toLocaleString("en-IN")} <LandingText>{people === 1 ? "Supporter" : "Supporters"}</LandingText></> : <LandingText>Be the first supporter</LandingText>}
+                    </span>
+                    <span className="shrink-0 rounded-full border border-stone-400/70 px-2.5 py-0.5 text-[13px] dark:border-zinc-600">
+                      <CategoryName id={d.category} />
+                    </span>
+                  </div>
                 </div>
-              </article>
+              </Link>
             );
           })}
         </div>
