@@ -3,41 +3,31 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Star } from "lucide-react";
-import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
-import { CategoryName } from "@/components/CategoryName";
-import { getFulfilledNeedSummaries, type FulfilledNeedSummary } from "@/lib/api";
 import { getReviews, type GoogleReviewsData } from "@/data/googleReviews";
 
 /**
  * Phase 3 Guest Home Stories & Verified Outcomes (2026-12-08):
  * Left: real Google reviews with click/focus/hover pause and reduced-motion safety.
- * Right: real fulfilled-needs counts by category from /api/v1/stats/fulfilled-needs.
- * Hides cleanly if both sources are empty.
+ * The "needs met so far" strip under it was removed (owner, 2026-12-11).
+ * Hides cleanly when there are no reviews.
  */
 
 
 export function NewHomeStories({ initialReviews }: { initialReviews: GoogleReviewsData | null }) {
   const [reviews, setReviews] = useState<GoogleReviewsData | null>(initialReviews);
-  const [met, setMet] = useState<FulfilledNeedSummary[]>([]);
 
   useEffect(() => {
     const ac = new AbortController();
     if (!initialReviews) {
       getReviews(ac.signal).then((r) => { if (r) setReviews(r); }).catch(() => {});
     }
-    getFulfilledNeedSummaries()
-      .then((m) => setMet((m ?? []).filter((x) => x.needs > 0).sort((a, b) => b.needs - a.needs)))
-      .catch(() => {});
     return () => ac.abort();
   }, [initialReviews]);
 
   const list = (reviews?.reviews ?? []).filter((r) => r.text?.trim());
-  if (!list.length && !met.length) return null;
-  const total = met.reduce((s, m) => s + m.needs, 0);
-
-  const top = met[0];
+  if (!list.length) return null;
 
   return (
     <section
@@ -135,36 +125,6 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
         )}
       </div>
 
-      <div className="mt-10" />
-      {met.length > 0 && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0e1311] px-5 py-3.5 text-[#eef1ee]">
-          <div className="flex min-w-0 items-center gap-3">
-            <span
-              className="grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold"
-              style={{ background: "var(--ck-role-accent)", color: "var(--ck-role-on-accent)" }}
-              aria-hidden
-            >
-              ✓
-            </span>
-            <p className="m-0 text-sm">
-              <b>
-                {total.toLocaleString("en-IN")} <LandingText>{total === 1 ? "need met so far" : "needs met so far"}</LandingText>
-              </b>{" "}
-              <span className="text-[#a6b0ab]">
-                · {top && <CategoryName id={top.category} />}
-                {met.length > 1 ? ` +${met.length - 1}` : ""} · <LandingText>confirmed with handover OTP</LandingText>
-              </span>
-            </p>
-          </div>
-          <Link
-            href="/requests"
-            className="inline-flex min-h-10 items-center rounded-xl px-4 text-[13px] font-bold no-underline transition hover:opacity-95"
-            style={{ background: "var(--ck-role-accent)", color: "var(--ck-role-on-accent)" }}
-          >
-            <LandingText>Help meet the next one</LandingText> →
-          </Link>
-        </div>
-      )}
     </section>
   );
 }

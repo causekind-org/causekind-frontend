@@ -366,6 +366,8 @@ export function GlideSelect({
           <div
             ref={menuRef}
             className="glide-select__menu"
+            // Pages with Lenis smooth scroll eat wheel/touch scrolling; this lets the list scroll itself.
+            data-lenis-prevent=""
             data-state="open"
             data-side={pos?.side ?? "bottom"}
             style={{
