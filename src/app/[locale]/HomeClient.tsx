@@ -71,8 +71,8 @@ import { HeroFilm } from "@/components/cinematic/HeroFilm";
 import { LoadWhenNear } from "@/components/home/LoadWhenNear";
 // Photo gallery and Google reviews: little SEO text, heavy to render, so their
 // code and markup load only as the visitor scrolls near them (2026-11-20).
-const SupportGallery = dynamic(() => import("@/components/home/supportGallery/SupportGallery").then((m) => m.SupportGallery));
-const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then((m) => m.GoogleReviewsSection));
+const SupportGallery = dynamic(() => import("@/components/home/supportGallery/SupportGallery").then((m) => m.SupportGallery), { loading: SectionSpace });
+const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then((m) => m.GoogleReviewsSection), { loading: SectionSpace });
 const GALLERY_SPACE = "clamp(735px, 71vw, 1020px)";
 const REVIEWS_SPACE = "clamp(535px, 44vw, 631px)";
 import { HowItWorksSection } from "@/components/home/HowItWorksSection";
@@ -101,12 +101,22 @@ import { CategoryName } from "@/components/CategoryName";
 
 // Width/role-gated sections do not need to compile/download in every visitor's
 // initial homepage chunk. Their existing viewport/auth guards select the chunk.
-const HowItWorksDesktop = dynamic(() => import("@/components/home/desktop/HowItWorksDesktop").then(m => m.HowItWorksDesktop));
-const TrustSafetySection = dynamic(() => import("@/components/home/TrustSafetySection").then(m => m.TrustSafetySection));
-const HomeTeam = dynamic(() => import("@/components/home/give/HomeTeam").then(m => m.HomeTeam));
-const FoundersNoteSection = dynamic(() => import("@/components/home/FoundersNoteSection").then(m => m.FoundersNoteSection));
-const RoleHome = dynamic(() => import("@/components/home/RoleHome").then(m => m.RoleHome));
-const NgoLandingView = dynamic(() => import("@/components/ngo-landing/NgoLandingView").then(m => m.NgoLandingView));
+/**
+ * Shown while a lazily loaded section's code downloads. Without a `loading`
+ * fallback, next/dynamic suspends up to the route's loading.tsx and the WHOLE
+ * page is briefly swapped for "Loading…": the page shrinks, the browser jumps
+ * the scroll, and it reads as a flicker (found 2026-12-12).
+ */
+function SectionSpace() {
+  return <div aria-hidden className="min-h-[40vh]" />;
+}
+
+const HowItWorksDesktop = dynamic(() => import("@/components/home/desktop/HowItWorksDesktop").then(m => m.HowItWorksDesktop), { loading: SectionSpace });
+const TrustSafetySection = dynamic(() => import("@/components/home/TrustSafetySection").then(m => m.TrustSafetySection), { loading: SectionSpace });
+const HomeTeam = dynamic(() => import("@/components/home/give/HomeTeam").then(m => m.HomeTeam), { loading: SectionSpace });
+const FoundersNoteSection = dynamic(() => import("@/components/home/FoundersNoteSection").then(m => m.FoundersNoteSection), { loading: SectionSpace });
+const RoleHome = dynamic(() => import("@/components/home/RoleHome").then(m => m.RoleHome), { loading: SectionSpace });
+const NgoLandingView = dynamic(() => import("@/components/ngo-landing/NgoLandingView").then(m => m.NgoLandingView), { loading: SectionSpace });
 
 
 
