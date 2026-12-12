@@ -259,8 +259,8 @@ export const IN_KIND_CATEGORIES: InKindCategory[] = [
     name: "Clothing",
     slug: "clothing",
     h1: "Donate Clothes Near You",
-    seoTitle: "Donate Old Clothes Near You in India",
-    seoDescription: "Donate old clothes near you to verified people and NGOs. Clean, wearable clothes for children, women and men, handed over locally. See requests on CauseKind.",
+    seoTitle: "Donate Clothes Near You: Verified People & NGOs",
+    seoDescription: "Donate clothes for free to verified people and NGOs near you. Clean, wearable clothes for children, women and men, handed over in person on CauseKind.",
     tagline: "Clean clothes for every age and season.",
     guideIntro:
       "Donate Clothes Near You: clothing requests are for clean, wearable clothes for every age and season. Everyday wear in good repair, washed and folded, is always useful, and children's and infant clothing is needed often. Season-appropriate outerwear such as sweaters, jackets and shawls helps in colder months, and footwear with life left in the sole should be paired and tied together. Uniforms, workwear and modest-wear in common sizes are also requested. Please avoid torn, stained, faded or stretched-out garments, underwear and swimwear unless they are brand new and sealed, odd shoes or shoes with worn-through soles, and heavily seasonal items sent long before or after their season.",
