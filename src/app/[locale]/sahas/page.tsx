@@ -4,7 +4,8 @@ import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
 
 // Server wrapper so the page has its own title, description and canonical.
 export const metadata: Metadata = {
-  title: "CauseKind Campaigns",
+  // Absolute: the usual " | CauseKind" suffix would repeat the brand.
+  title: { absolute: "CauseKind Campaigns: Donate to Sahas Charitable Trust" },
   description: "Donate to Sahas Charitable Trust, an 80G-registered NGO trust based in Palghar, Maharashtra. Give to its campaigns on CauseKind.",
   alternates: { canonical: "/sahas" },
 };

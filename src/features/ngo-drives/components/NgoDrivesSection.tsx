@@ -114,6 +114,10 @@ function NgoDrivesBoard({ initialDrives, className = "" }: NgoDrivesSectionProps
   const visibleDrives = isMobile ? filteredDrives.slice(activePage, activePage + 1) : filteredDrives.slice(0, DRIVES_SHOWN);
   const moreCount = filteredDrives.length - visibleDrives.length;
 
+  // No open drives at all: hide the whole section rather than show an empty board
+  // (an empty section makes the page look inactive). It comes back with the first drive.
+  if (noLiveDrives) return null;
+
   return (
     <>
     <section
@@ -155,7 +159,9 @@ function NgoDrivesBoard({ initialDrives, className = "" }: NgoDrivesSectionProps
               <Sparkles className="w-6 h-6" aria-hidden="true" />
             </div>
             <p className="text-sm sm:text-base font-bold text-stone-700 dark:text-stone-200">
-              <UiText>No open drives in</UiText> {selectedCategory} <UiText>right now</UiText>
+              {selectedCategory === "All"
+                ? <UiText>No open drives right now</UiText>
+                : <><UiText>No open drives in</UiText> {categoryLabel(selectedCategory)} <UiText>right now</UiText></>}
             </p>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-sm">
               <UiText>Check back soon: verified NGOs add new drives regularly.</UiText>

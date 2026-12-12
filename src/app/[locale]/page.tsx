@@ -7,6 +7,7 @@ import {
 import type { Metadata } from "next";
 import HomeClient from "./HomeClient";
 import { SOCIAL_LINKS } from "@/config/social";
+import { CITY_PAGES } from "@/lib/cityPages";
 import { FEATURES } from "@/lib/features";
 
 // Self-referencing canonical on the apex route. Resolves against metadataBase
@@ -100,6 +101,12 @@ export default function HomePage() {
           "postalCode": "401202",
           "addressCountry": "IN"
         },
+        // Where donors and receivers are matched: the office city plus the city guide pages.
+        "areaServed": [
+          { "@type": "City", "name": "Vasai-Virar" },
+          ...CITY_PAGES.map((c) => ({ "@type": "City", "name": c.name })),
+          { "@type": "Country", "name": "India" },
+        ],
         "telephone": "+917719938619",
         "email": "support@causekind.com",
         "openingHoursSpecification": [

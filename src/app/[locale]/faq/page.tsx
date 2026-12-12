@@ -3,7 +3,7 @@ import { FaqPageClient } from "./FaqPageClient";
 import { FAQ_ITEMS } from "./faqItems";
 
 export const metadata = {
-  title: "FAQ",
+  title: "Donation FAQ: Items, Money and Certificates",
   description: "Answers to common questions about donating, receiving, and how CauseKind's verification and matching works.",
   alternates: { canonical: "/faq" },
 };

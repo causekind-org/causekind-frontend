@@ -70,7 +70,7 @@ export function BlogLiveCauses({ kind, locale }: { kind: LiveCauseKind; locale: 
                   <div className="h-36 bg-[#EFE4D8] dark:bg-zinc-800">
                     {c.coverUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.coverUrl} alt={c.coverAltText ?? ""} className="h-full w-full object-cover" loading="lazy" />
+                      <img src={c.coverUrl} alt={c.coverAltText || c.title || ""} className="h-full w-full object-cover" loading="lazy" />
                     )}
                   </div>
                   <div className="flex flex-col gap-2 p-4">

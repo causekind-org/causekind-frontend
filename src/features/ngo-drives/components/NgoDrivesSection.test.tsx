@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DRIVES_LOAD_TIMEOUT_MS, NgoDrivesSection } from "./NgoDrivesSection";
 import type { PublicNgoDrive } from "@/lib/api";
@@ -128,20 +128,13 @@ describe("NgoDrivesSection", () => {
     expect(seeAllLink).toHaveAttribute("href", "/requests?type=ngos");
   });
 
-  it("0 live drives: mirrors the Live board's empty state, with chips and banner kept", async () => {
+  it("0 live drives: the whole section is hidden until the first drive", async () => {
     mockGetNgoDrives.mockResolvedValue([]);
-    render(<NgoDrivesSection />);
-    const empty = await screen.findByTestId("ngo-drives-empty");
-    expect(empty).toHaveTextContent("No open drives in All right now");
-    expect(empty).toHaveTextContent("Check back soon: verified NGOs add new drives regularly.");
-    expect(empty.className).toContain("border-dashed");
-    expect(empty.querySelector("svg")).not.toBeNull();
-    expect(screen.queryByRole("link", { name: /Browse donee needs/ })).toBeNull();
-    expect(screen.getByRole("heading", { name: /Drives by/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /All Categories/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /Education/ })).toBeDisabled();
-    expect(screen.getByText("Want to see every drive?")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /SEE ALL DRIVES/ })).toHaveAttribute("href", "/requests?type=ngos");
+    const { container } = render(<NgoDrivesSection />);
+    await waitFor(() => expect(mockGetNgoDrives).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByTestId("ngo-drives-section")).toBeNull());
+    expect(screen.queryByTestId("ngo-drives-empty")).toBeNull();
+    expect(container.textContent ?? "").not.toContain("in All");
   });
 
   describe("below 768px", () => {

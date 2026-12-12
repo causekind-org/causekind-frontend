@@ -7,7 +7,7 @@ import FundraisersClient from "./FundraisersClient";
 // Server wrapper so the page has its own title, description and canonical;
 // the page itself is unchanged in FundraisersClient.
 export const metadata: Metadata = {
-  title: "Fundraisers",
+  title: "Verified Fundraisers in India",
   description: "Support fundraisers on CauseKind. Each one is reviewed by the CauseKind team before it goes live.",
   alternates: { canonical: "/fundraisers" },
 };

@@ -1,7 +1,7 @@
 import { ContactPageClient } from "./ContactPageClient";
 
 export const metadata = {
-  title: "Contact",
+  title: "Contact Us: Help With Donations and NGOs",
   description: "Reach the CauseKind team directly by email or phone — no bots, no middlemen.",
   alternates: { canonical: "/contact" },
 };

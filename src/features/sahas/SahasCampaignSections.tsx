@@ -21,11 +21,12 @@ function daysLeft(endDate: string | null): number | null {
 }
 
 /** The cover first, then the admin's gallery photos. */
-export function SahasGallery({ cover, coverAlt, page }: { cover: string | null; coverAlt: string | null; page: Page }) {
+/** `title` names photos the admin left without alt text, so every image has one. */
+export function SahasGallery({ cover, coverAlt, page, title }: { cover: string | null; coverAlt: string | null; page: Page; title?: string | null }) {
   const ui = useUiText();
   const photos = [
-    ...(cover ? [{ url: cover, alt: coverAlt ?? "" }] : []),
-    ...(page?.gallery ?? []).filter((g) => g.url).map((g) => ({ url: g.url as string, alt: g.altText ?? g.caption ?? "" })),
+    ...(cover ? [{ url: cover, alt: coverAlt || title || "" }] : []),
+    ...(page?.gallery ?? []).filter((g) => g.url).map((g, i) => ({ url: g.url as string, alt: g.altText || g.caption || (title ? `${title}: photo ${i + 1}` : "") })),
   ];
   const [shown, setShown] = useState(0);
   const photo = photos[shown] ?? photos[0];
@@ -118,7 +119,7 @@ function LinkOut({ l, className }: { l: SahasPageLink; className?: string }) {
     : <a href={l.linkHref} target="_blank" rel="noreferrer" className={className}>{l.linkLabel}</a>;
 }
 
-function Proof({ page }: { page: SahasPageContent }) {
+function Proof({ page, title }: { page: SahasPageContent; title?: string | null }) {
   const stats = (page.stats ?? []).filter((s) => s.value);
   const gallery = (page.gallery ?? []).filter((g) => g.url);
   const videos = (page.videos ?? []).filter((v) => v.url);
@@ -140,7 +141,7 @@ function Proof({ page }: { page: SahasPageContent }) {
           {gallery.map((g, i) => (
             <figure key={g.url} className={`relative m-0 overflow-hidden rounded-[14px] ${i % 5 === 0 || i % 5 === 3 ? "row-span-2" : ""}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={g.url as string} alt={g.altText ?? g.caption ?? ""} loading="lazy" className="h-full w-full object-cover" />
+              <img src={g.url as string} alt={g.altText || g.caption || (title ? `${title}: photo ${i + 1}` : "")} loading="lazy" className="h-full w-full object-cover" />
               {g.caption && <figcaption className="absolute inset-x-2 bottom-2 rounded-lg bg-[#1F140D]/80 px-2.5 py-1.5 text-[13px] text-white">{g.caption}</figcaption>}
             </figure>
           ))}
@@ -212,7 +213,7 @@ function More({ page, slug }: { page: SahasPageContent; slug: string }) {
       <div className="h-[170px] bg-[#EFE4D8] dark:bg-zinc-800">
         {image && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt={alt ?? ""} loading="lazy" className="h-full w-full object-cover" />
+          <img src={image} alt={alt || title || ""} loading="lazy" className="h-full w-full object-cover" />
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-[18px]">
@@ -322,11 +323,11 @@ export function SahasFloatingDonate({ slug }: { slug: string }) {
   );
 }
 
-export function SahasPageSections({ page, slug, title }: { page: Page; slug: string; title: string | null }) {
+export function SahasPageSections({ page, slug, title, proof, help }: { page: Page; slug: string; title: string | null; /** Shown in place of the photos and videos section. */ proof?: React.ReactNode; /** Shown in place of the amounts list. */ help?: React.ReactNode }) {
   if (!page) return null;
   return <>
-    <Proof page={page} />
-    <Help page={page} />
+    {proof ?? <Proof page={page} title={title} />}
+    {help ?? <Help page={page} />}
     <Trust page={page} />
     <More page={page} slug={slug} />
     <Share page={page} title={title} />

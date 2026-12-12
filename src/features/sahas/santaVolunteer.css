@@ -1,0 +1,12 @@
+/* Light entrance for the volunteer section. Everything is scoped by the ckv- prefix. */
+.ckv .ckv-in{transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0)*90ms)}
+.ckv[data-seen="false"] .ckv-in{opacity:0;transform:translateY(14px)}
+.ckv .ckv-photo{transition:opacity .8s ease,transform .9s cubic-bezier(.25,1.4,.5,1),rotate .3s ease}
+.ckv[data-seen="false"] .ckv-photo{opacity:0;transform:translateY(-18px) rotate(-7deg)}
+.ckv .ckv-tape{transition:transform .45s cubic-bezier(.3,1.7,.5,1) .7s}
+.ckv[data-seen="false"] .ckv-tape{transform:scale(0)}
+.ckv[data-seen="true"] .ckv-float{animation:ckv-float 6s ease-in-out 1.2s infinite alternate}
+@keyframes ckv-float{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+.ckv .ckv-dots{animation:ckv-drift 40s linear infinite}
+@keyframes ckv-drift{to{background-position:22px 44px}}
+@media(prefers-reduced-motion:reduce){.ckv .ckv-in,.ckv .ckv-photo,.ckv .ckv-tape{transition:none;opacity:1!important;transform:none!important}.ckv .ckv-float,.ckv .ckv-dots{animation:none!important}}
