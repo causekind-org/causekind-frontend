@@ -260,6 +260,8 @@ export function LiveNeedsSection({
               // is a legitimate place to land — but it no longer looks like the
               // same offer as a category that has something waiting.
               const isEmpty = count === 0 && !isSelected;
+              // UI audit 2026-12-12: hide empty categories instead of greying them out.
+              if (isEmpty) return null;
               return (
                 <button
                   key={cat}

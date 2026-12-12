@@ -114,6 +114,10 @@ function NgoDrivesBoard({ initialDrives, className = "" }: NgoDrivesSectionProps
   const visibleDrives = isMobile ? filteredDrives.slice(activePage, activePage + 1) : filteredDrives.slice(0, DRIVES_SHOWN);
   const moreCount = filteredDrives.length - visibleDrives.length;
 
+  // UI audit 2026-12-12: an empty "No open drives" block made the home page look
+  // inactive. Show the section only once there is at least one live drive.
+  if (noLiveDrives) return null;
+
   return (
     <>
     <section

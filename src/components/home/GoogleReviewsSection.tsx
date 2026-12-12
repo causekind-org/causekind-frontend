@@ -102,7 +102,7 @@ export function GoogleReviewsSection({ initial = null }: { initial?: GoogleRevie
           <ExternalLink className="w-3.5 h-3.5 text-stone-400 group-hover:text-stone-600 dark:group-hover:text-stone-300 transition-colors" />
         </a>
 
-        <p className="mt-4 text-sm text-stone-600 dark:text-stone-300 text-center"><LandingText>Up to 5 reviews, ordered by relevance by Google. </LandingText><a href={data.mapsUrl} target="_blank" rel="noopener noreferrer" className="underline"><LandingText>See all reviews</LandingText></a></p>
+        <p className="mt-4 text-sm text-stone-600 dark:text-stone-300 text-center"><LandingText>Gave or got help through CauseKind? Tell others on Google. </LandingText><a href={data.mapsUrl} target="_blank" rel="noopener noreferrer" className="underline"><LandingText>Write a review</LandingText></a></p>
         {data.attributions.map((attribution, index) => (
           <p key={index} className="text-sm text-stone-600 dark:text-stone-300">
             {attribution.providerUri ? <a href={attribution.providerUri} target="_blank" rel="noopener noreferrer">{attribution.provider}</a> : attribution.provider}

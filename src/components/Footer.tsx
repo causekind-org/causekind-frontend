@@ -49,7 +49,6 @@ export const FOOTER_LEGAL_LINKS = [
   { href: "/refund", label: "Refund & Cancellation Policy" },
   { href: "/razorpay", label: "Razorpay Policies" },
   { href: "/terms#payments", label: "Donation Policy" },
-  { href: "/terms#campaigns", label: "Campaign Policy (Coming Soon)" },
   { href: "/contact", label: "Contact Us" },
 ] as const;
 
