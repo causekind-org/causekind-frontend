@@ -14,6 +14,8 @@ export const LEAD_SOURCES = [
 
 export type LeadSource = (typeof LEAD_SOURCES)[number][0];
 
+export const roleLabel = (role: string) => (role === "DONOR" ? "Donor" : role === "NGO_PARTNER" ? "NGO" : "Donee");
+
 export function SourceBadge({ source }: { source: LeadSource }) {
   const [, label, colour] = LEAD_SOURCES.find((s) => s[0] === source)!;
   return <Badge className={colour}>{label}</Badge>;

@@ -5,13 +5,13 @@ import { crmFollowups, crmListLeads, type CrmLeadPage } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatIst, NextAction, OUTCOME_LABELS } from "./CrmContactsPanel";
-import { LEAD_SOURCES, SourceBadge, type LeadSource } from "./CrmSourceBadge";
+import { LEAD_SOURCES, roleLabel, SourceBadge, type LeadSource } from "./CrmSourceBadge";
 
-const TYPES = [["all", "Everyone"], ["DONOR", "Donors"], ["DONEE", "Donees"], ["GUEST", "Guests"], ["CHAT", "WhatsApp chat only"]];
+const TYPES = [["all", "Everyone"], ["DONOR", "Donors"], ["DONEE", "Donees"], ["NGO_PARTNER", "NGOs"], ["GUEST", "Guests"], ["CHAT", "WhatsApp chat only"]];
 
 /** Must match the stage names CrmLeadService sends. */
 const STAGES = ["Said hi", "Choosing a donation", "Filling donor details", "Filling help request", "Signed up",
-  "Payment unfinished", "Payment failed", "Offered an item", "Donated", "Request draft", "Under review", "Approved",
+  "Registration in progress", "Awaiting email check", "Needs information", "Rejected", "Payment unfinished", "Payment failed", "Offered an item", "Donated", "Request draft", "Under review", "Approved",
   "Matched", "Item received", "Request closed"];
 
 const RANGES = ["All time", "Today", "Yesterday", "Last 7 days", "Last 20 days", "Last 30 days", "This month"];
@@ -98,7 +98,7 @@ export function CrmLeadsPanel() {
   }, [filter, type, name, stage, range, page]);
 
   const stats: [string, number | null | undefined][] = [
-    ["Total leads", data?.counts.total], ["Donors", data?.counts.donors], ["Donees", data?.counts.donees],
+    ["Total leads", data?.counts.total], ["Donors", data?.counts.donors], ["Donees", data?.counts.donees], ["NGOs", data?.counts.ngos],
     ["Guests", data?.counts.guests], ["WhatsApp chat only", data?.counts.chats],
     ["Open follow-ups", followups],
   ];
@@ -115,7 +115,7 @@ export function CrmLeadsPanel() {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         {stats.map(([label, count]) => (
           <div key={label} className="rounded-lg border p-3">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
@@ -164,7 +164,7 @@ export function CrmLeadsPanel() {
                 </td>
                 <td className="px-3 py-2">{c.email ?? "—"}</td>
                 <td className="px-3 py-2"><SourceBadge source={c.source} /></td>
-                <td className="px-3 py-2">{c.role && <Badge variant="secondary">{c.role === "DONOR" ? "Donor" : "Donee"}</Badge>}
+                <td className="px-3 py-2">{c.role && <Badge variant="secondary">{roleLabel(c.role)}</Badge>}
                   {c.kind !== "ACCOUNT" && <Badge variant="outline" className="ml-1">{c.kind === "GUEST" ? "Guest" : "Chat only"}</Badge>}</td>
                 <td className="whitespace-nowrap px-3 py-2">{c.stage}</td>
                 <td className="px-3 py-2"><NextAction contact={c} /></td>

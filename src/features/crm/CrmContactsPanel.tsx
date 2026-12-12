@@ -13,12 +13,13 @@ import { Loader2, Phone } from "lucide-react";
 import { CrmContactBlade } from "./CrmContactBlade";
 import { CrmWorkSummary } from "./CrmWorkSummary";
 import { Dropdown } from "@/components/ui/glide-select";
-import { SourceBadge } from "./CrmSourceBadge";
+import { roleLabel, SourceBadge } from "./CrmSourceBadge";
 
 const ROLE_FILTERS: { label: string; value: CrmRole | null }[] = [
   { label: "All", value: null },
   { label: "Donors", value: "DONOR" },
   { label: "Donees", value: "DONEE" },
+  { label: "NGOs", value: "NGO_PARTNER" },
 ];
 
 export const OUTCOME_LABELS: Record<string, string> = {
@@ -226,7 +227,7 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
                     <p className="text-xs tabular-nums text-muted-foreground">{[c.phone, c.city].filter(Boolean).join(" · ")}</p>
                   </td>
                   <td className="px-3 py-2.5">
-                    <Badge variant="secondary">{c.role === "DONOR" ? "Donor" : "Donee"}</Badge>
+                    <Badge variant="secondary">{roleLabel(c.role)}</Badge>
                     {c.identityReview && <Badge variant="outline" className="ml-1">Check number</Badge>}
                   </td>
                   <td className="px-3 py-2.5"><SourceBadge source={c.source} /></td>

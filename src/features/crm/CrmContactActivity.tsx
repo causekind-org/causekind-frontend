@@ -111,6 +111,7 @@ export function CrmLogCallForm({ userId, role, assignedCallerId, onChanged }: {
             <option value="SUPPORT">Support</option>
             <option value="ONBOARDING">Onboarding</option>
             {role === "DONOR" && <option value="FUNDRAISING">Fundraising</option>}
+            {role === "NGO_PARTNER" && <option value="REGISTRATION">Registration help</option>}
           </Dropdown>
         </label>
         <label className="space-y-1 text-sm">Called by

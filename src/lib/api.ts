@@ -4361,9 +4361,9 @@ export function superAdminSetAdminPermissions(adminId: number, changes: AdminCap
 
 // ── Calling CRM ──────────────────────────────────────────────────────────────
 
-export type CrmRole = "DONOR" | "DONEE";
+export type CrmRole = "DONOR" | "DONEE" | "NGO_PARTNER";
 
-export type CrmCallPurpose = "SUPPORT" | "ONBOARDING" | "FUNDRAISING";
+export type CrmCallPurpose = "SUPPORT" | "ONBOARDING" | "FUNDRAISING" | "REGISTRATION";
 
 export type CrmContact = {
   userId: number;
@@ -4397,7 +4397,7 @@ export type CrmLead = {
 
 export type CrmLeadPage = {
   items: CrmLead[]; page: number; totalPages: number;
-  counts: { total: number; donors: number; donees: number; guests: number; chats: number };
+  counts: { total: number; donors: number; donees: number; ngos: number; guests: number; chats: number };
   bySource: Record<string, number>;
 };
 

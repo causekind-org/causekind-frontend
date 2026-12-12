@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { ArrowLeft, ChevronLeft, ChevronRight, Phone } from "lucide-react";
 import { CrmActivityLog, CrmLogCallForm } from "./CrmContactActivity";
 import { CrmGiving, CrmWhatsAppChat } from "./CrmContactExtras";
+import { roleLabel } from "./CrmSourceBadge";
 
 const OUTCOME_LABELS: Record<string, string> = {
   CONNECTED: "Connected", NO_ANSWER: "No answer", BUSY: "Busy",
@@ -81,7 +82,7 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged, positio
           <div className="min-w-0">
             <h1 className="text-xl font-semibold">{contact.fullName}</h1>
             <p className="text-sm text-muted-foreground">
-              {[contact.role === "DONOR" ? "Donor" : "Donee", contact.city].filter(Boolean).join(" · ")}
+              {[roleLabel(contact.role), contact.city].filter(Boolean).join(" · ")}
             </p>
             {contact.email && <p className="text-sm text-muted-foreground">{contact.email}</p>}
             <p className="text-xs text-muted-foreground">Registered {formatIst(contact.registeredAt)}</p>
@@ -101,7 +102,9 @@ export function CrmContactBlade({ contact, canManage, onBack, onChanged, positio
             </div>
           ))}
         </dl>
-        <p className="border-t pt-3 text-sm"><span className="text-muted-foreground">Donated: </span><b><CrmGiving userId={contact.userId} /></b></p>
+        {contact.role !== "NGO_PARTNER" && (
+          <p className="border-t pt-3 text-sm"><span className="text-muted-foreground">Donated: </span><b><CrmGiving userId={contact.userId} /></b></p>
+        )}
         {contact.identityReview && <p className="text-xs text-destructive">This number was reported as wrong.</p>}
       </section>
 
