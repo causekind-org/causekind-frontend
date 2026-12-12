@@ -3,6 +3,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getPublicItemRequests } from "@/lib/api";
 import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
 import Link from "next/link";
+import { Fragment } from "react";
+import { CITY_PAGES } from "@/lib/cityPages";
 import RequestsClient from "./RequestsClient";
 
 // Server wrapper so this route can carry its own metadata — a "use client"
@@ -82,6 +84,16 @@ export default async function Page({ params }: LocaleParams) {
               <Link href="/requests/category/electronics" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">electronics</Link>,{" "}
               <Link href="/requests/category/furniture" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">furniture</Link> and{" "}
               <Link href="/requests/category/relief" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">emergency help</Link>, and start with something you already own.
+            </p>
+            <p>
+              Giving in a big city? See how it works in{" "}
+              {CITY_PAGES.map((c, i) => (
+                <Fragment key={c.slug}>
+                  {i > 0 && (i === CITY_PAGES.length - 1 ? " or " : ", ")}
+                  <Link href={`/requests/city/${c.slug}`} className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">{c.name}</Link>
+                </Fragment>
+              ))}
+              .
             </p>
           </SahasIntroCard>
         </div>

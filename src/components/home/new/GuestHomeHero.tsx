@@ -65,7 +65,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
             <LandingText>The things you need are</LandingText>
             <em><LandingText>nearby.</LandingText></em>
           </> : <>
-          <span className={styles.line}><LandingText>Give your</LandingText>{" "}
+          <span className={styles.line}><LandingText>Donate your</LandingText>{" "}
             <RotatingText
               texts={HERO_ITEMS}
               effect="slide"
@@ -86,7 +86,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
         <p className={styles.summary}>
           {isDonee
             ? <LandingText>Post what you need. Our team checks it once, and a donor near you offers it. Free, always.</LandingText>
-            : <LandingText>People share what they need, and we check each one. You give the item in person, they confirm it with a code, and you get a certificate. It is always free.</LandingText>}
+            : <LandingText>People across India share what they need, and we check each one. Donate clothes, books and other old things in person: they confirm it with a code, and you get a certificate. It is always free.</LandingText>}
         </p>
         <div className={styles.buttons}>
           {isDonee ? (
@@ -106,7 +106,8 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
           <source media="(min-width: 1100px) and (prefers-reduced-motion: no-preference)" srcSet="/images/causekind-hands-meet.webp" />
           <source media="(min-width: 1100px)" srcSet="/images/causekind-hands-held.webp" />
           {/* eslint-disable-next-line @next/next/no-img-element -- next/image would strip the animation */}
-          <img src="/images/causekind-helping-hands.webp" alt="" />
+          {/* High priority: the hero picture is the largest element on phones (LCP). */}
+          <img src="/images/causekind-helping-hands.webp" alt="" fetchPriority="high" />
         </picture>
       </div>
 

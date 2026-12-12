@@ -17,7 +17,7 @@ const PHOTOS = ["/images/stories/education.webp", "/images/stories/clothing.webp
 
 const give: Card = {
   href: "/requests", icon: Gift, title: "Give an item",
-  text: "Have something you no longer use? See who needs it near you and hand it over yourself.",
+  text: "Have old clothes, books or toys you no longer use? Donate them in kind to someone near you and hand them over yourself.",
   photos: PHOTOS, foot: ["See what people need"],
 };
 const money: Card | null = FEATURES.fundraising

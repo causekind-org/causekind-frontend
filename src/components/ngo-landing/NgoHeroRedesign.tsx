@@ -257,6 +257,9 @@ export function NgoHeroRedesign({ status }: { status: NgoStatusData }) {
                       }`}
                     >
                       {word}
+                      {/* A real space so the heading text reads "Where trusted NGOs…" for search
+                          engines; a trailing space in an inline-block is not drawn, so nothing moves. */}
+                      {i < headingWords.length - 1 ? " " : null}
                     </motion.span>
                   </span>
                 );

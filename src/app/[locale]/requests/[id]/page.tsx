@@ -11,7 +11,7 @@ import HelpAction from "./HelpAction";
 import RetryButton from "./RetryButton";
 
 import { UiText, useUiText } from "@/components/UiText";
-import { capTitle } from "@/lib/requestTitle";
+import { capTitle, capTitleWithCity } from "@/lib/requestTitle";
 import { CategoryName } from "@/components/CategoryName";
 type Props = {
   params: Promise<{ id: string; locale: string }>;
@@ -65,7 +65,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // unknown requesterType falls on the private side.
   const indexable = res.req.requesterType === "NGO";
   return {
-    title: capTitle(res.req.title),
+    // NGO requests (indexable) name the town; a person's request keeps the item only.
+    title: indexable ? capTitleWithCity(res.req.title, res.req.city) : capTitle(res.req.title),
     // NGO requests are indexable, so each gets its own description (who needs
     // what, where) instead of one shared sentence with only the city swapped.
     description: indexable

@@ -11,3 +11,15 @@ export function capTitle(title: string, max = 60 - TITLE_SUFFIX.length): string 
   const space = cut.lastIndexOf(" ");
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.\-–—]+$/, "")}…`;
 }
+
+/**
+ * "<item> in <town>" for the <title>, still within the 48-character budget: the
+ * item is cut first so the town survives. The town is the first part of the
+ * free-text city (before a comma), used only when it is short and plain.
+ */
+export function capTitleWithCity(title: string, city?: string | null): string {
+  const town = (city ?? "").split(",")[0].replace(/\s+/g, " ").trim();
+  if (!town || town.length > 20 || !/^[\p{L} .'-]+$/u.test(town)) return capTitle(title);
+  const room = 60 - TITLE_SUFFIX.length - (town.length + 4);
+  return `${capTitle(title, room)} in ${town}`;
+}

@@ -133,7 +133,59 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
+  // Live campaign pages (/sahas/<slug>). Paused ones show "not available" and
+  // are noindex, so they are left out.
+  if (FEATURES.sahas) {
+    for (const slug of await publicCampaignSlugs()) {
+      sitemapEntries.push({
+        url: `${baseUrl}/sahas/${slug}`,
+        lastModified: STATIC_LASTMOD,
+        changeFrequency: 'weekly',
+        priority: 0.6,
+      });
+    }
+  }
+
+  // Open NGO drives (/drives/<id>).
+  for (const id of await publicDriveIds()) {
+    sitemapEntries.push({
+      url: `${baseUrl}/drives/${id}`,
+      lastModified: STATIC_LASTMOD,
+      changeFrequency: 'weekly',
+      priority: 0.5,
+    });
+  }
+
   return sitemapEntries;
+}
+
+async function publicCampaignSlugs(): Promise<string[]> {
+  try {
+    const res = await fetch(`${SITEMAP_API}/api/v1/sahas/campaigns`, { next: { revalidate: 3600 } });
+    if (!res.ok) return [];
+    const body = (await res.json()) as unknown;
+    if (!Array.isArray(body)) return [];
+    return body
+      .filter((c): c is { slug: string; phase?: string } => !!c && typeof c === 'object' && typeof (c as { slug?: unknown }).slug === 'string')
+      .filter((c) => c.phase !== 'PAUSED' && /^[a-z0-9-]+$/.test(c.slug))
+      .map((c) => c.slug);
+  } catch {
+    return [];
+  }
+}
+
+async function publicDriveIds(): Promise<number[]> {
+  try {
+    const res = await fetch(`${SITEMAP_API}/api/v1/drives`, { next: { revalidate: 3600 } });
+    if (!res.ok) return [];
+    const body = (await res.json()) as unknown;
+    if (!Array.isArray(body)) return [];
+    return body
+      .map((d) => (d && typeof d === 'object' ? (d as { id?: unknown }).id : undefined))
+      .filter((id): id is number => Number.isInteger(id));
+  } catch {
+    return [];
+  }
 }
 
 const SITEMAP_API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { NgoLandingView } from "@/components/ngo-landing/NgoLandingView";
 
 export const metadata: Metadata = {
-  title: "Donate to Verified NGOs in India",
+  // The page is for NGOs joining CauseKind, so the title speaks to them.
+  title: "For NGOs: Get Verified and Reach Donors",
   description:
-    "Find verified NGOs near you and across India. Donate items or money to legally checked NGOs, with proof of delivery for every donation.",
+    "Register your NGO on CauseKind, get a verified badge and post drives for the items you need. Donors near you offer them, with proof of every handover.",
   alternates: { canonical: "/ngo" },
 };
 

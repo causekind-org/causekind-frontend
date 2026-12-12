@@ -79,7 +79,7 @@ function SahasCampaign() {
     <div className="min-h-screen bg-[#FBF7F2] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-16 dark:bg-zinc-950 dark:text-stone-100">
       <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 pt-6 sm:px-6 sm:pt-8">
         <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-9">
-          <SahasGallery cover={c.imageUrl} coverAlt={c.coverAltText} page={data.page} />
+          <SahasGallery cover={c.imageUrl} coverAlt={c.coverAltText} page={data.page} title={c.title} />
           <div className="flex min-w-0 flex-col gap-4">
           <div className="flex min-w-0 flex-col gap-3">
             <nav aria-label={ui("Breadcrumb")} className="text-sm text-[#6B5A4E] dark:text-stone-400">
