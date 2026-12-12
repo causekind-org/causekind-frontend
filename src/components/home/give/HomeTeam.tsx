@@ -12,9 +12,10 @@ type Member = { name: string; role: string; photo: string | null };
 
 export const TEAM: Member[] = [
   { name: "Gaurav Yadav", role: "Full Stack Developer", photo: "/images/team/gaurav-yadav.webp" },
-  { name: "Prachi Madane", role: "Full Stack Developer", photo: "/images/team/prachi.webp" },
+  { name: "Sushil Motiray", role: "Full Stack Developer", photo: "/images/team/sushil-motiray.webp" },
   { name: "Atharva Raorane", role: "Marketing & Frontend Developer", photo: "/images/team/atharva-raorane.webp" },
-  { name: "Name", role: "Role", photo: null },
+  { name: "Prachi Madane", role: "Full Stack Developer", photo: "/images/team/prachi.webp" },
+  { name: "Varun Soni", role: "Frontend Developer", photo: "/images/team/varun-soni.webp" },
 ];
 
 export function HomeTeam() {
@@ -30,7 +31,7 @@ export function HomeTeam() {
         </p>
       </div>
 
-      <ul className="-mx-5 mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 lg:mt-16 lg:grid-cols-4">
+      <ul className="-mx-5 mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 lg:mt-16 lg:grid-cols-5">
         {TEAM.map((m, i) => (
           <li key={i} className="group w-[72%] shrink-0 snap-start sm:w-auto">
             <div className="relative aspect-[4/5] w-full">
