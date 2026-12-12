@@ -41,7 +41,7 @@ export const FEATURES: {
   bottomBlur: false,
   ngoRegistration: process.env.NEXT_PUBLIC_NGO_ENABLED === "true",
   ngoDrives: process.env.NEXT_PUBLIC_NGO_DRIVES !== "false",
-  cinematicLanding: true,
+  cinematicLanding: false, // off 2026-12-12 (UI audit): 13,000px scroll, page jump when it ends
   fundraising: process.env.NEXT_PUBLIC_FUNDRAISING_ENABLED === "true",
   sahas: process.env.NEXT_PUBLIC_SAHAS_ENABLED === "true",
   newHome: process.env.NEXT_PUBLIC_NEW_HOME !== "false",

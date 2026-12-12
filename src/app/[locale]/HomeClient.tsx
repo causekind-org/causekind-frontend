@@ -94,13 +94,23 @@ import { CategoryName } from "@/components/CategoryName";
 
 // Width/role-gated sections do not need to compile/download in every visitor's
 // initial homepage chunk. Their existing viewport/auth guards select the chunk.
-const HowItWorksDesktop = dynamic(() => import("@/components/home/desktop/HowItWorksDesktop").then(m => m.HowItWorksDesktop));
-const TrustSafetySection = dynamic(() => import("@/components/home/TrustSafetySection").then(m => m.TrustSafetySection));
-const HomeTeam = dynamic(() => import("@/components/home/give/HomeTeam").then(m => m.HomeTeam));
-const FoundersNoteSection = dynamic(() => import("@/components/home/FoundersNoteSection").then(m => m.FoundersNoteSection));
-const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then(m => m.GoogleReviewsSection));
-const RoleHome = dynamic(() => import("@/components/home/RoleHome").then(m => m.RoleHome));
-const NgoLandingView = dynamic(() => import("@/components/ngo-landing/NgoLandingView").then(m => m.NgoLandingView));
+/**
+ * Shown while a lazily loaded section's code downloads. Without a `loading`
+ * fallback, next/dynamic suspends up to the route's loading.tsx and the WHOLE
+ * page is briefly swapped for "Loading…": the page shrinks, the browser jumps
+ * the scroll, and it reads as a flicker (found 2026-12-12).
+ */
+function SectionSpace() {
+  return <div aria-hidden className="min-h-[40vh]" />;
+}
+
+const HowItWorksDesktop = dynamic(() => import("@/components/home/desktop/HowItWorksDesktop").then(m => m.HowItWorksDesktop), { loading: SectionSpace });
+const TrustSafetySection = dynamic(() => import("@/components/home/TrustSafetySection").then(m => m.TrustSafetySection), { loading: SectionSpace });
+const HomeTeam = dynamic(() => import("@/components/home/give/HomeTeam").then(m => m.HomeTeam), { loading: SectionSpace });
+const FoundersNoteSection = dynamic(() => import("@/components/home/FoundersNoteSection").then(m => m.FoundersNoteSection), { loading: SectionSpace });
+const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then(m => m.GoogleReviewsSection), { loading: SectionSpace });
+const RoleHome = dynamic(() => import("@/components/home/RoleHome").then(m => m.RoleHome), { loading: SectionSpace });
+const NgoLandingView = dynamic(() => import("@/components/ngo-landing/NgoLandingView").then(m => m.NgoLandingView), { loading: SectionSpace });
 
 
 
