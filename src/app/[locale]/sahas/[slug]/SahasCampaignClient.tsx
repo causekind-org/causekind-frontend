@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { captureUtm } from "@/features/scan-donation/tracking";
 import { notFound, useParams } from "next/navigation";
+import dynamic from "next/dynamic";
 import { useLocale } from "next-intl";
 import Link from "@/components/AppLink";
 import { FEATURES } from "@/lib/features";
@@ -10,7 +11,14 @@ import { ApiError, sahasCampaigns, type SahasCampaignDetail, type SahasItemLine 
 import { UiText, useUiText } from "@/components/UiText";
 import { PageSkeleton } from "@/components/skeletons";
 import { MAIN_DONATE_ID, SahasDonors, SahasFloatingDonate, SahasGallery, SahasHeroTiles, SahasPageSections, SahasStory } from "@/features/sahas/SahasCampaignSections";
+import { SecretSantaDress, isSecretSanta } from "@/features/sahas/secretSanta";
+import { santaLetters, santaShopGifts } from "@/features/sahas/secretSantaLetters";
 import { Chip, ItemsBar, PhaseChip, SAHAS_NAME, SahasSurplus, formatDate, itemTotals, serif } from "@/features/sahas/sahasUi";
+
+/** Only the Secret Santa campaign downloads this. */
+const SecretSantaLetters = dynamic(() => import("@/features/sahas/SantaLettersSlider").then((m) => m.SecretSantaLetters), { ssr: false });
+const SantaGiftShop = dynamic(() => import("@/features/sahas/SantaGiftShop").then((m) => m.SantaGiftShop), { ssr: false });
+const SantaVolunteer = dynamic(() => import("@/features/sahas/SantaVolunteer").then((m) => m.SantaVolunteer), { ssr: false });
 
 /** The /sahas/[slug] campaign page (design board HF · Campaign detail). Rendered by page.tsx, which adds the title, description and canonical. */
 export default function SahasCampaignPage() {
@@ -74,10 +82,16 @@ function SahasCampaign() {
   const open = c.phase === "OPEN";
   const dates = [formatDate(c.startDate, locale), formatDate(c.endDate, locale)].filter(Boolean).join(" – ");
   const firstOpen = items.find((i) => i.quantityLeft > 0);
+  const santa = isSecretSanta(c.slug);
+  const Dress = santa ? SecretSantaDress : Fragment;
+  const letters = santa ? santaLetters(data.page) : [];
+  const gifts = santa ? santaShopGifts(data.page) : [];
+  const takingMoney = c.collectsMoney && data.moneyOpen && (c.amountRaised ?? 0) < (c.targetAmount ?? 0);
 
   return (
-    <div className="min-h-screen bg-[#FBF7F2] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-16 dark:bg-zinc-950 dark:text-stone-100">
-      <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 pt-6 sm:px-6 sm:pt-8">
+    <div className={`${santa ? "ck-santa overflow-x-clip " : ""}min-h-screen bg-[#FBF7F2] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-16 dark:bg-zinc-950 dark:text-stone-100`}>
+      <div className={`mx-auto flex max-w-6xl flex-col gap-14 px-4 sm:px-6 ${santa ? "" : "pt-6 sm:pt-8"}`}>
+        <Dress>
         <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-9">
           <SahasGallery cover={c.imageUrl} coverAlt={c.coverAltText} page={data.page} title={c.title} />
           <div className="flex min-w-0 flex-col gap-4">
@@ -137,6 +151,11 @@ function SahasCampaign() {
           </aside>
           </div>
         </section>
+        </Dress>
+
+        {/* The children's letters come straight after the top, ahead of the story. */}
+        {letters.length > 0 && <SecretSantaLetters letters={letters} title={data.page?.proofTitle ?? null} intro={data.page?.proofIntro ?? null}
+            donateHref={takingMoney ? `/sahas/${c.slug}/donate` : null} />}
 
         <div className={`grid grid-cols-1 items-start gap-10 ${data.donors ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
           <div className="flex min-w-0 flex-col gap-9">
@@ -219,9 +238,12 @@ function SahasCampaign() {
           {data.donors && <SahasDonors donors={data.donors} />}
         </div>
 
-        <SahasPageSections page={data.page} slug={c.slug} title={c.title} />
+        <SahasPageSections page={data.page} slug={c.slug} title={c.title}
+          proof={letters.length > 0 ? <></> : undefined}
+          help={gifts.length > 0 ? <><SantaGiftShop gifts={gifts} title={data.page?.helpTitle ?? null} note={data.page?.helpNote ?? null}
+            donateHref={takingMoney ? `/sahas/${c.slug}/donate` : null} /><SantaVolunteer /></> : undefined} />
       </div>
-      {c.collectsMoney && data.moneyOpen && (c.amountRaised ?? 0) < (c.targetAmount ?? 0) && <SahasFloatingDonate slug={c.slug} />}
+      {takingMoney && <SahasFloatingDonate slug={c.slug} />}
 
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, Heart, Loader2, MailCheck, MessageCircle } from "lucide-react";
+import { SantaMessage } from "@/features/sahas/SantaMessage";
 import { UiText, useUiText } from "@/components/UiText";
 import { SAHAS_NAME, serif } from "@/features/sahas/sahasUi";
 
@@ -21,7 +22,7 @@ const action = "flex min-h-[48px] items-center justify-center gap-2 rounded-xl p
 const rise = (seconds: number) => ({ animationDelay: `${seconds}s` });
 
 /** The screen a donor sees once the payment is confirmed. */
-export function SahasThankYou({ donorName, amount, tip, title, imageUrl, imageAlt, shareUrl, docs, popup, leave }: {
+export function SahasThankYou({ donorName, amount, tip, title, imageUrl, imageAlt, shareUrl, docs, popup, leave, onMessage }: {
   donorName: string;
   amount: number;
   tip: number;
@@ -33,6 +34,8 @@ export function SahasThankYou({ donorName, amount, tip, title, imageUrl, imageAl
   docs: SahasDocs | null;
   popup: boolean;
   leave: React.ReactNode;
+  /** Set on campaigns where the donor may write a note to the children. */
+  onMessage?: (text: string) => Promise<void>;
 }) {
   const ui = useUiText();
   const first = donorName.trim().split(/\s+/)[0];
@@ -75,6 +78,8 @@ export function SahasThankYou({ donorName, amount, tip, title, imageUrl, imageAl
             {tip > 0 && <p className="m-0 mt-0.5 text-xs text-[#6B5A4E] dark:text-stone-400">+ ₹{tip.toLocaleString("en-IN")} <UiText>support to CauseKind</UiText></p>}
           </div>
         </div>
+
+        {onMessage && <div className="ck-thanks-rise w-full" style={rise(0.4)}><SantaMessage onSend={onMessage} /></div>}
 
         <div className="ck-thanks-rise flex w-full flex-col gap-2" style={rise(0.45)}>
           {docs?.certificate ? <>

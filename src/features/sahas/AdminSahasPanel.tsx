@@ -638,14 +638,14 @@ function Payments({ campaignId, target, onError }: { campaignId: number; target:
       {surplus > 0 && <p className="m-0 text-sm font-semibold text-[#7a3410] dark:text-[#c45520]">{`Surplus ₹${surplus.toLocaleString("en-IN")} above the ₹${target!.toLocaleString("en-IN")} target`}</p>}
       <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
         <table className="w-full min-w-[640px] border-collapse text-sm">
-          <thead><tr className="text-left text-xs text-stone-500"><th className="p-3">Ref</th><th className="p-3">Donor</th><th className="p-3">Amount</th><th className="p-3">Fee</th><th className="p-3">Payment</th><th className="p-3">Documents</th><th className="p-3">Date</th></tr></thead>
+          <thead><tr className="text-left text-xs text-stone-500"><th className="p-3">Ref</th><th className="p-3">Donor</th><th className="p-3">Amount</th><th className="p-3">Fee</th><th className="p-3">Payment</th><th className="p-3">Documents</th><th className="p-3">Date</th><th className="p-3">Message for the children</th></tr></thead>
           <tbody>
-            {rows?.length === 0 && <tr><td colSpan={7} className="p-4 text-stone-500">No donations yet.</td></tr>}
+            {rows?.length === 0 && <tr><td colSpan={8} className="p-4 text-stone-500">No donations yet.</td></tr>}
             {rows?.map((r) => (
               <tr key={r.id} className="border-t border-stone-100 dark:border-zinc-800">
                 <td className="p-3">#{r.id}</td><td className="p-3">{r.donor}{r.anonymous ? " (hidden publicly)" : ""}</td>
                 <td className="p-3">₹{r.amount.toLocaleString("en-IN")}</td><td className="p-3">₹{(r.platformFee ?? 0).toLocaleString("en-IN")}</td>
-                <td className="p-3">{r.status}</td><td className="p-3">{r.documentsStatus ?? "—"}</td><td className="p-3">{r.createdAt.slice(0, 10)}</td>
+                <td className="p-3">{r.status}</td><td className="p-3">{r.documentsStatus ?? "—"}</td><td className="p-3">{r.createdAt.slice(0, 10)}</td><td className="min-w-[200px] whitespace-pre-line p-3 [overflow-wrap:anywhere]">{r.childMessage ?? "—"}</td>
               </tr>
             ))}
           </tbody>

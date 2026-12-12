@@ -190,7 +190,7 @@ export function AdminSahasPageContent({ campaignId, onChanged, onError }: { camp
         {line("proofIntro", "Intro", true)}
         <Rows title="Stats (up to 6)" rows={p.stats ?? []} cols={statCols} blank={stat} max={6} onChange={(stats) => patch({ stats })} />
         {line("videosTitle", "Videos heading")}
-        <MediaRows title="Videos" kind="video" rows={p.videos ?? []} max={8} campaignId={campaignId} onChange={(videos) => patch({ videos })} onError={onError} />
+        <MediaRows title="Videos" kind="video" rows={p.videos ?? []} max={12} campaignId={campaignId} onChange={(videos) => patch({ videos })} onError={onError} />
       </>)}
       {section("How your contribution helps", <>
         {line("helpTitle", "Heading")}

@@ -323,11 +323,11 @@ export function SahasFloatingDonate({ slug }: { slug: string }) {
   );
 }
 
-export function SahasPageSections({ page, slug, title }: { page: Page; slug: string; title: string | null }) {
+export function SahasPageSections({ page, slug, title, proof, help }: { page: Page; slug: string; title: string | null; /** Shown in place of the photos and videos section. */ proof?: React.ReactNode; /** Shown in place of the amounts list. */ help?: React.ReactNode }) {
   if (!page) return null;
   return <>
-    <Proof page={page} title={title} />
-    <Help page={page} />
+    {proof ?? <Proof page={page} title={title} />}
+    {help ?? <Help page={page} />}
     <Trust page={page} />
     <More page={page} slug={slug} />
     <Share page={page} title={title} />

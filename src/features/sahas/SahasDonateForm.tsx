@@ -10,6 +10,7 @@ import { ApiError, sahasCampaigns, type SahasCampaignDetail } from "@/lib/api";
 import { UiText, useUiText } from "@/components/UiText";
 import { PageSkeleton } from "@/components/skeletons";
 import { SAHAS_NAME, formatDate, serif } from "@/features/sahas/sahasUi";
+import { isSecretSanta } from "@/features/sahas/secretSanta";
 import { SahasThankYou, type SahasDocs } from "@/features/sahas/SahasThankYou";
 import { loadRazorpayCheckout } from "@/lib/razorpayLoader";
 import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
@@ -42,11 +43,19 @@ export type SahasBundle = { value: number; text: string };
 export function bundlesOf(d: SahasCampaignDetail | null | undefined): SahasBundle[] {
   const unit = unitOf(d?.card);
   const hasMin = (d?.card.minDonationAmount ?? 0) > 0;
+  // Secret Santa shows its gift amounts as plain buttons, without the gifts' names.
+  if (d && isSecretSanta(d.card.slug)) return [];
   if (!d || (!BUNDLE_CAMPAIGNS.has(d.card.slug) && unit === null && !hasMin)) return [];
   const min = minOf(d.card);
   return (d.page?.tiers ?? [])
     .map((t) => ({ value: Number((t.amount ?? "").replace(/\D/g, "")), text: (t.text ?? "").trim() }))
     .filter((b) => Number.isSafeInteger(b.value) && b.value >= min && fitsUnit(b.value, unit));
+}
+/** The Secret Santa gift prices, as amount buttons. */
+export function giftAmountsOf(d: SahasCampaignDetail | null | undefined): number[] {
+  if (!d || !isSecretSanta(d.card.slug)) return [];
+  const values = (d.page?.tiers ?? []).map((t) => Number((t.amount ?? "").replace(/\D/g, ""))).filter((n) => Number.isSafeInteger(n) && n > 0);
+  return [...new Set(values)].sort((a, b) => a - b);
 }
 const TIPS = [0, 30, 50, 100];
 const FEE_PERCENT = 5;
@@ -83,15 +92,22 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   const [result, setResult] = useState<Result | null>(null);
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [docs, setDocs] = useState<SahasDocs | null>(null);
+  const [paid, setPaid] = useState<{ id: number; token: string } | null>(null);
 
+  const popup = !!onClose;
   useEffect(() => {
     sahasCampaigns.detail(slug).then((d) => {
       setData(d);
       // The first bundle that still fits is picked for the donor; they can change it.
       const left = Math.max(0, (d.card.targetAmount ?? 0) - (d.card.amountRaised ?? 0));
       const first = bundlesOf(d).find((b) => b.value <= left);
+      const gift = giftAmountsOf(d).find((n) => n >= minOf(d.card) && n <= left && fitsUnit(n, unitOf(d.card)));
       const unit = unitOf(d.card);
-      if (first) setAmount(String(first.value));
+      // A link such as ?amount=700 (a gift on the Secret Santa page) comes first; the donor can still change it.
+      const asked = popup ? 0 : Number(new URLSearchParams(window.location.search).get("amount"));
+      if (Number.isSafeInteger(asked) && asked >= minOf(d.card) && asked <= left && fitsUnit(asked, unit)) setAmount(String(asked));
+      else if (first) setAmount(String(first.value));
+      else if (gift) setAmount(String(gift));
       else if (unit !== null && unit <= left) setAmount(String(unit));
       // The home page's amount card links here with ?amount=501&hide=1.
       const q = new URLSearchParams(window.location.search);
@@ -99,7 +115,7 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
       if (/^[1-9]\d{0,6}$/.test(a)) setAmount(a);
       if (q.get("hide") === "1") setAnonymous(true);
     }).catch(() => setData(null));
-  }, [slug]);
+  }, [slug, popup]);
   const tracked = useRef(false);
   useEffect(() => () => { if (poll.current) clearTimeout(poll.current); }, []);
 
@@ -145,7 +161,8 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   // Quick amounts: small ones above the page's amounts list, the multiples of one unit, or the usual presets.
   // The small amounts belong to the campaigns listed in BUNDLE_CAMPAIGNS only.
   const smallOnes = BUNDLE_CAMPAIGNS.has(c.slug) ? SMALL : [];
-  const quick = (bundles.length ? smallOnes : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
+  const gifts = giftAmountsOf(data);
+  const quick = (bundles.length ? smallOnes : gifts.length ? gifts : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
     .filter((p) => p >= min && fitsUnit(p, unit) && p <= remaining);
   // The smallest gift is only mentioned to someone who goes below it.
   const amountError = amount === "" ? null : value < min ? (min > MIN ? `${ui("Please give")} ₹${min.toLocaleString("en-IN")} ${ui("or more.")}` : ui("Enter an amount of ₹1 or more."))
@@ -183,6 +200,7 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
         panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search),
       });
       const token = start.panUploadToken ?? "";
+      setPaid({ id: start.donationId, token });
       const order = await sahasCampaigns.donationCheckout(start.donationId, token);
       trackInitiateCheckout(value);
       new window.Razorpay({
@@ -203,7 +221,8 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
   if (result === "success") {
     return <SahasThankYou donorName={user?.fullName ?? name} amount={value} tip={tipValue} title={c.title}
       imageUrl={c.imageUrl} imageAlt={c.coverAltText ?? ""} shareUrl={`${window.location.origin}/sahas/${slug}`}
-      docs={docs} popup={!!onClose} leave={leave} />;
+      docs={docs} popup={!!onClose} leave={leave}
+      onMessage={paid && isSecretSanta(slug) ? (text) => sahasCampaigns.donationMessage(paid.id, paid.token, text) : undefined} />;
   }
 
   if (result) {
@@ -232,7 +251,7 @@ export function SahasDonateForm({ slug, onClose }: { slug: string; onClose?: () 
     {stepHead}
     {step === 0 && <>
     <section className={box}>
-      {quick.length > 0 && <div className={`grid gap-2 ${bundles.length ? "grid-cols-4" : "grid-cols-3"}`}>
+      {quick.length > 0 && <div className={`grid gap-2 ${bundles.length ? "grid-cols-4" : gifts.length ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
         {quick.map((p) => (
           <button key={p} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
             className={`min-h-[44px] rounded-[10px] border font-semibold ${value === p ? "border-[#1F140D] bg-[#1F140D] text-white dark:border-stone-100 dark:bg-stone-100 dark:text-zinc-950" : "border-[#CDBBA8] bg-white dark:bg-zinc-900"}`}>₹{p.toLocaleString("en-IN")}</button>
