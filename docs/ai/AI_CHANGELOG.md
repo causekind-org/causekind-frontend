@@ -381,3 +381,16 @@ Pre-existing state recorded by the audit (uncommitted on branch
 ## 2026-10-31 — Fundraiser cards: constant shape
 
 - Photo fills a fixed frame whatever its size; chip, title and organiser keep fixed rows, Donate sits at the foot.
+
+## 2026-12-12 — New home: "Open needs" in-kind board
+
+- `src/components/home/give/HomeNeeds.tsx` (new, + `HomeNeeds.test.tsx`): the public in-kind requests in the give/* look. Chip, heading and "See all needs" ring link; category tabs with a sliding pill (only categories that have needs, only from 4 needs up); cards with the category paper-cut illustration (`/images/categories/<slug>-v3.webp`, or the request photo when there is one), Urgent and category chips, "N needed", "Waiting N days", and "Give this" (offer form for donors, log in first for guests). The whole card opens `/requests/{id}`.
+- Layout by count: 5 = bento (newest need tall on the left; order is newest first), 4 = one row (two below 1200px), 3 = one row, 2 = two wide cards, 1 = one card; phones (<640) swipe one row. Footer band: "List an item" and "See N more needs" / "Browse all needs".
+- Styles appended to `give.module.css` (block "6. Open needs"). Mounted in `HomeClient.tsx` after `HomeWhatWeDo`, not for donees. Renders nothing while the board is empty.
+- Hover pass (same day): each card is "picked up" with a mouse. It tilts toward the pointer on a spring and rises; the illustration drifts the other way inside a bleeding frame (`.needPic`); glare and a role-colour spotlight follow the pointer (CSS vars `--mx`/`--my` from motion values, no re-renders); the orange thread draws round the edge (`.needThread`, Framer `pathLength`, also the keyboard focus cue); "Give this" is magnetic with a sliding arrow; the other cards dim (`.needGrid:has(> .needOn)`). Cards are dealt in with a slight turn. Touch never sets the hover state; reduced motion gets the still card.
+- Descriptions removed (same day): no hover note, no description on the large card.
+
+## 2026-12-12 — Fix: page jumped while scrolling
+
+- `LoadWhenNear` mounts `next/dynamic` sections mid-scroll; they suspend while their code downloads, and with no Suspense boundary React fell back to `app/[locale]/loading.tsx`, hiding the whole home page (height ~12,000px → ~1,350px). The browser clamped the scroll and the visitor was thrown elsewhere on the page. `LoadWhenNear` now wraps its children in `<Suspense>` with a placeholder of the same `minHeight`; the phone tail in `HomeClient.tsx` (`mobileTailReady`) gets its own `<Suspense fallback={null}>` for the same reason.
+- Scrolling row (same day): more than 4 needs become one sideways row (up to 12; 4 per view on wide screens, 3, 2, then 84% on phones) with snap scrolling, prev/next arrows that disable at the ends, and a progress bar. The bento/large card is gone; up to 4 keep the grid. "See N more needs" counts past 12.

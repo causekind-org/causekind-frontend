@@ -24,7 +24,7 @@ import { LandingText, LandingAttributes, useLandingTranslation } from "@/compone
  *   4. Mobile layout (still inline — ~200 lines — a future task can extract it too)
  */
 
-import React, { useEffect, useState, useMemo, useRef } from "react";
+import React, { Suspense, useEffect, useState, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import { isNgoRole } from "@/lib/isNgoRole";
 import Image from "next/image";
@@ -85,6 +85,7 @@ import { LiveNeedsSection } from "@/components/home/LiveNeedsSection";
 import { NgoDrivesSection } from "@/features/ngo-drives/components/NgoDrivesSection";
 import { HomeFundraisers } from "@/components/home/HomeFundraisers";
 import { HomeWhatWeDo } from "@/components/home/give/HomeWhatWeDo";
+import { HomeNeeds } from "@/components/home/give/HomeNeeds";
 import { HomeCampaignStrip } from "@/components/home/give/HomeCampaignStrip";
 import { HomeFundraiserStories } from "@/components/home/give/HomeFundraiserStories";
 import { HomeChooseAmount } from "@/components/home/give/HomeChooseAmount";
@@ -367,6 +368,8 @@ export default function HomeClient({
           {/* Original June 2026 phone animation, back in place of the five-step scroll story (owner, 2026-12-09). */}
           <div id="how-it-works" className="scroll-mt-24"><PhoneAnimationSection audience={homeAudience} /></div>
           <HomeWhatWeDo audience={homeAudience} />
+          {/* In-kind needs board, right after "Give an item" (2026-12-12). Donees are shown no one else's needs. */}
+          {homeAudience !== "donee" && <HomeNeeds requests={initialPublicRequests} audience={homeAudience} />}
           {/* Owner, 2026-12-11: the quick donate card first, then CauseKind campaigns and fundraisers. Not for donees. */}
           {homeAudience !== "donee" && <><HomeChooseAmount /><HomeCampaignStrip /><HomeFundraiserStories /></>}
           {homeAudience !== "donee" && <NewHomeDrives />}
@@ -599,7 +602,10 @@ export default function HomeClient({
           the bottom dock), so the column's own 44px gap and top pad drop out
           there rather than stacking on top of it. */}
       {isDesktop === false && <div ref={mobileTailRef} data-mobile-tail-ready={mobileTailReady} className="lg:hidden relative min-h-screen px-5 flex flex-col gap-11 max-md:gap-0 overflow-x-clip pt-11 max-md:pt-0 bg-[#fbf9f4] dark:bg-zinc-950">
-        {mobileTailReady && <>
+        {/* Own Suspense boundary: the tail mounts mid-scroll and its sections are
+            next/dynamic. Without one, React fell back to loading.tsx and hid the
+            whole page while their code downloaded, throwing the scroll (2026-12-12). */}
+        {mobileTailReady && <Suspense fallback={null}><>
 
         {/* Mobile stats ticker — Dark mode fix: bg stays terracotta, text white.
 
@@ -725,7 +731,7 @@ export default function HomeClient({
           </div>
         )}
 
-        </>}
+        </></Suspense>}
       </div>}
       {/* Volunteer call to action, right before Contact us (owner, 2026-12-11). */}
       {useNewHome && <HomeVolunteer />}
