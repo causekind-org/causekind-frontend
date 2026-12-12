@@ -136,6 +136,9 @@ export default async function CityPage({ params }: Params) {
             {city.intro.map((p) => (
               <p key={p.slice(0, 32)} className="text-base leading-[1.6] text-stone-700 dark:text-stone-300 break-words">{p}</p>
             ))}
+            <p className="text-base leading-[1.6] text-stone-700 dark:text-stone-300 break-words">
+              Donate clothes online on CauseKind in {city.name}, then hand them over in person: no courier, and no pickup to wait for.
+            </p>
           </div>
         </section>
 
