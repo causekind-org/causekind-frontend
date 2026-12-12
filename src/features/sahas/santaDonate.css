@@ -1,0 +1,108 @@
+/* Secret Santa donate page only: a full winter-night background around the form. */
+.cksd-page {
+  position: relative;
+  isolation: isolate;
+  background-color: #0f3d2e !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120' viewBox='0 0 300 120'%3E%3Cg fill='%230a2b20'%3E%3Cpath d='M40 20l26 40h-12l20 30h-14l22 30H-8l22-30H0l20-30H8z'/%3E%3Cpath d='M150 0l32 50h-14l24 36h-16l26 34H98l26-34h-16l24-36h-14z'/%3E%3Cpath d='M250 30l22 34h-10l18 26h-12l20 30h-76l20-30h-12l18-26h-10z'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23ffe7a3'%3E%3Cpath d='M40 30l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2z' opacity='.5'/%3E%3Cpath d='M200 110l1 3 3 1-3 1-1 3-1-3-3-1 3-1z' opacity='.4'/%3E%3Cpath d='M110 210l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2z' opacity='.45'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgb(255 210 120 / 0.16), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, #0a2b20, transparent 70%),
+    linear-gradient(180deg, #145a42 0%, #0f3d2e 45%, #0b2f23 100%);
+  background-size: 300px 120px, 260px 260px, auto, auto, auto;
+  background-position: 0 100%, 0 0, 0 0, 0 0, 0 0;
+  background-repeat: repeat-x, repeat, no-repeat, no-repeat, no-repeat;
+  padding-bottom: 7rem !important;
+  color: #fffaf0 !important;
+}
+/* String lights along the top: bulbs that glow in turn. */
+.cksd-page::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 46px; z-index: -1; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='46' viewBox='0 0 120 46'%3E%3Cpath d='M0 6 Q60 26 120 6' fill='none' stroke='%231d4a36' stroke-width='2.2'/%3E%3Cg%3E%3Cpath d='M28 14v5' stroke='%231d4a36' stroke-width='2'/%3E%3Crect x='24.5' y='18' width='7' height='5' rx='1.2' fill='%23c9a24a'/%3E%3Cpath d='M28 22c5 4 6 10 0 16c-6-6-5-12 0-16z' fill='%23ff6b5e'/%3E%3Cpath d='M26.5 26c1.5-1 2.5-1 3 0' stroke='%23fff' stroke-opacity='.7' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg%3E%3Cpath d='M60 16v5' stroke='%231d4a36' stroke-width='2'/%3E%3Crect x='56.5' y='20' width='7' height='5' rx='1.2' fill='%23c9a24a'/%3E%3Cpath d='M60 24c5 4 6 10 0 16c-6-6-5-12 0-16z' fill='%23ffd166'/%3E%3Cpath d='M58.5 28c1.5-1 2.5-1 3 0' stroke='%23fff' stroke-opacity='.7' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3Cg%3E%3Cpath d='M92 14v5' stroke='%231d4a36' stroke-width='2'/%3E%3Crect x='88.5' y='18' width='7' height='5' rx='1.2' fill='%23c9a24a'/%3E%3Cpath d='M92 22c5 4 6 10 0 16c-6-6-5-12 0-16z' fill='%2379c7f2'/%3E%3Cpath d='M90.5 26c1.5-1 2.5-1 3 0' stroke='%23fff' stroke-opacity='.7' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 46px repeat-x;
+  filter: drop-shadow(0 0 6px rgb(255 214 120 / 0.55));
+  animation: cksd-glow 2.4s ease-in-out infinite alternate;
+}
+/* Gently falling snow, two layers at different speeds. */
+.cksd-page::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='30' r='2.2' opacity='.7'/%3E%3Ccircle cx='120' cy='80' r='1.6' opacity='.55'/%3E%3Ccircle cx='190' cy='150' r='2.4' opacity='.65'/%3E%3Ccircle cx='70' cy='190' r='1.5' opacity='.5'/%3E%3Ccircle cx='160' cy='20' r='1.8' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 220px 220px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='50' cy='90' r='3' opacity='.45'/%3E%3Ccircle cx='250' cy='40' r='2.6' opacity='.4'/%3E%3Ccircle cx='180' cy='240' r='3.2' opacity='.42'/%3E%3Ccircle cx='290' cy='290' r='2.4' opacity='.35'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 320px 320px;
+  animation: cksd-snow 22s linear infinite;
+}
+@keyframes cksd-glow { from { filter: drop-shadow(0 0 3px rgb(255 214 120 / 0.35)); opacity: 0.85; } to { filter: drop-shadow(0 0 9px rgb(255 214 120 / 0.75)); opacity: 1; } }
+@keyframes cksd-snow { from { background-position: 0 0, 0 0; } to { background-position: 40px 220px, -60px 320px; } }
+/* Each step's cards rise in softly. */
+.cksd-page > div > * { animation: cksd-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cksd-page > div > :nth-child(2) { animation-delay: 0.05s; }
+.cksd-page > div > :nth-child(3) { animation-delay: 0.1s; }
+.cksd-page > div > :nth-child(4) { animation-delay: 0.15s; }
+.cksd-page > div > :nth-child(5) { animation-delay: 0.2s; }
+.cksd-page > div > :nth-child(n + 6) { animation-delay: 0.25s; }
+@keyframes cksd-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.ck-santa .cksd-gift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.ck-santa .cksd-gift:hover { transform: translateY(-3px); box-shadow: 0 10px 20px -12px rgb(0 0 0 / 0.5); }
+.ck-santa .cksd-gift[aria-pressed="true"] .cksd-toys svg { animation: cksd-bob 1.8s ease-in-out infinite; }
+@keyframes cksd-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+/* Words that sit straight on the night sky turn light; the white form cards keep dark text. */
+.cksd-page > div > :is(a, h1) { color: #fffaf0 !important; }
+.cksd-page > div > h1 { text-shadow: 0 3px 16px rgb(0 0 0 / 0.35); }
+.cksd-page > div > p { color: #cfe0d6 !important; }
+.cksd-page > div > section { color: #1f140d; }
+.cksd-page > div > div { color: #fffaf0; }
+.cksd-page > div > div button:not([class*="from-"]) { border-color: rgb(233 196 106 / 0.6); color: #fffaf0; }
+.cksd-page > div > section { box-shadow: 0 0 0 2px rgb(233 196 106 / 0.45), 0 18px 34px -20px rgb(0 0 0 / 0.6); }
+@media (prefers-reduced-motion: reduce) {
+  .cksd-page::before, .cksd-page::after, .cksd-page > div > *, .ck-santa .cksd-gift[aria-pressed="true"] .cksd-toys svg { animation: none; }
+}
+@media (min-width: 1024px) { .cksd-page > div { max-width: 46rem; } }
+
+/* Gift buttons: the price with the gift(s) it buys. */
+.ck-santa .cksd-gift { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; min-height: 72px; padding: 0.5rem; text-align: center; }
+.ck-santa .cksd-gift small { font-size: 0.75rem; font-weight: 500; line-height: 1.25; opacity: 0.8; }
+
+/* The gift's picture on its button: small on phones, larger on wider screens. */
+.ck-santa .cksd-toys { display: flex; justify-content: center; align-items: flex-end; height: 48px; margin-bottom: 0.15rem; }
+.ck-santa .cksd-toys svg { height: 100%; width: auto; }
+.ck-santa .cksd-toys svg + svg { margin-inline-start: -10px; }
+.ck-santa .cksd-gift[aria-pressed="true"] .cksd-toys { filter: drop-shadow(0 0 10px rgb(255 217 138 / 0.55)); }
+@media (min-width: 640px) {
+  .ck-santa .cksd-gift { min-height: 150px; padding: 0.75rem 0.5rem; }
+  .ck-santa .cksd-toys { height: 84px; }
+  .ck-santa .cksd-price { font-size: 1.15rem; }
+}
+
+
+
+/* Compact top: heading and step on one line, and less space between blocks. */
+.cksd-page { padding-top: 2.75rem !important; }
+.cksd-page > div { gap: 0.9rem !important; }
+.cksd-step p { color: #e9c46a !important; text-align: end; white-space: nowrap; padding-bottom: 0.35rem; }
+.cksd-page > div > div:has(> .cksd-step) h1 { color: #fffaf0; text-shadow: 0 3px 16px rgb(0 0 0 / 0.35); }
+.cksd-page > div > section { padding: 1rem 1.1rem; }
+
+/* You pay and Continue / Pay: in the page flow on phones; on desktop they stay on screen. */
+.cksd-footer {
+  padding: 0.75rem 1rem; border-radius: 1rem;
+  background: rgb(10 43 32 / 0.88); backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px rgb(233 196 106 / 0.45), 0 -10px 30px -12px rgb(0 0 0 / 0.6);
+  color: #fffaf0;
+}
+.cksd-footer section { background: transparent !important; padding: 0 !important; color: #fffaf0 !important; }
+.cksd-footer :is(p, span) { color: #cfe0d6 !important; }
+.cksd-footer .flex.justify-between span { color: #fffaf0 !important; }
+.cksd-footer button:not([class*="from-"]) { border-color: rgb(233 196 106 / 0.6); color: #fffaf0; }
+
+@media (min-width: 640px) {
+  .ck-santa .cksd-gift { min-height: 128px; }
+  .ck-santa .cksd-toys { height: 68px; }
+}
+
+@media (min-width: 1024px) {
+  .cksd-footer { position: sticky; bottom: 0.75rem; z-index: 5; }
+}
+
+/* The night background fills the whole screen down to the footer, with no light strip below a short step. */
+main:has(.cksd-page) { display: flex; flex-direction: column; }
+.ck-santa:has(> .cksd-page) { flex: 1 0 auto; display: flex; flex-direction: column; }
+.cksd-page { flex: 1 0 auto; }

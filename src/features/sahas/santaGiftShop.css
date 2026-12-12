@@ -14,6 +14,13 @@
 .ckg-shelf{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));row-gap:14px}
 .ckg-shelf>li{display:flex}
 .ckg-item{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;color:inherit;text-decoration:none}
+/* A brass rail along the top, with a lamp hanging from it over each gift. */
+.ckg-shelf{position:relative;padding-top:30px}
+.ckg-shelf::before{content:"";position:absolute;top:4px;left:18px;right:18px;height:7px;border-radius:4px;background:linear-gradient(#f6dc94,#c9973f 55%,#7e5718);box-shadow:0 3px 6px #0006}
+.ckg-shelf::after{content:"";position:absolute;top:1px;left:12px;right:12px;height:13px;pointer-events:none;background:radial-gradient(circle 6px,#d9ab52 92%,#0000) 0 0/13px 13px no-repeat,radial-gradient(circle 6px,#d9ab52 92%,#0000) 100% 0/13px 13px no-repeat}
+.ckg-lamp{position:absolute;z-index:2;top:-22px;left:50%;width:40px;height:22px;margin-left:-20px;pointer-events:none}
+.ckg-lamp::before{content:"";position:absolute;top:0;left:50%;width:4px;height:10px;margin-left:-2px;border-radius:2px;background:linear-gradient(90deg,#7e5718,#f0cf82,#7e5718)}
+.ckg-lamp::after{content:"";position:absolute;bottom:0;left:0;right:0;height:13px;background:linear-gradient(90deg,#1d2a25,#4c5a54 45%,#1d2a25);clip-path:polygon(28% 0,72% 0,100% 100%,0 100%);border-radius:3px 3px 0 0}
 /* A warm lamp over each gift. */
 .ckg-spot{position:absolute;top:0;left:50%;width:min(210px,100%);height:230px;transform:translateX(-50%);background:linear-gradient(#ffe9a866,#ffd97a26 70%,#0000);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
 .ckg-spot::before{content:"";position:absolute;top:0;left:50%;width:30px;height:8px;margin-left:-15px;border-radius:0 0 15px 15px;background:#ffe9a8}
@@ -30,6 +37,6 @@
 .ckg-item:focus-visible{outline:3px solid #f2c14e;outline-offset:-4px}
 .ckg-note{margin:26px 20px 0;text-align:center;font-size:17px;color:#e3efe8}
 @media(min-width:640px) and (max-width:1000px){.ckg-shelf[data-count="5"]{grid-template-columns:repeat(6,minmax(0,1fr))}.ckg-shelf[data-count="5"]>li{grid-column:span 2}.ckg-shelf[data-count="5"]>li:nth-child(n+4){grid-column:span 3}}
-@media(max-width:639px){.ckg-awning{margin-inline:-6px}.ckg-window{border-width:8px}.ckg-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}.ckg-shelf>li:last-child:nth-child(odd){grid-column:span 2}.ckg-toy{height:158px;margin-top:22px;margin-bottom:-10px}.ckg-spot{height:172px}.ckg-tag b{font-size:27px}.ckg-tag span{font-size:15px}}
+@media(max-width:639px){.ckg-shelf::before,.ckg-shelf::after{display:none}.ckg-shelf{padding-top:24px}.ckg-shelf>li{position:relative}.ckg-lamp{top:-22px}.ckg-awning{margin-inline:-6px}.ckg-window{border-width:8px}.ckg-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}.ckg-shelf>li:last-child:nth-child(odd){grid-column:span 2}.ckg-toy{height:158px;margin-top:22px;margin-bottom:-10px}.ckg-spot{height:172px}.ckg-tag b{font-size:27px}.ckg-tag span{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.ckg-tag{animation:none}.ckg-toy{transition:none}}
 .ck-santa:has(.ck-santa-still) .ckg-tag{animation-play-state:paused}

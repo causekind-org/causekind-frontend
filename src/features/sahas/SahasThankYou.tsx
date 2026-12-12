@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Download, Heart, Loader2, MailCheck, MessageCircle } from "lucide-react";
 import { SantaMessage } from "@/features/sahas/SantaMessage";
 import { UiText, useUiText } from "@/components/UiText";
@@ -38,6 +39,13 @@ export function SahasThankYou({ donorName, amount, tip, title, imageUrl, imageAl
   onMessage?: (text: string) => Promise<void>;
 }) {
   const ui = useUiText();
+  const [letterOpen, setLetterOpen] = useState(true);
+  useEffect(() => {
+    if (!onMessage || !letterOpen) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setLetterOpen(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onMessage, letterOpen]);
   const first = donorName.trim().split(/\s+/)[0];
   const share = `https://wa.me/?text=${encodeURIComponent(`${ui("I just donated on CauseKind. Join me in supporting")} “${title}”: ${shareUrl}`)}`;
   const inApp = typeof navigator !== "undefined" && /FBAN|FBAV|Instagram/.test(navigator.userAgent);
@@ -79,7 +87,6 @@ export function SahasThankYou({ donorName, amount, tip, title, imageUrl, imageAl
           </div>
         </div>
 
-        {onMessage && <div className="ck-thanks-rise w-full" style={rise(0.4)}><SantaMessage onSend={onMessage} /></div>}
 
         <div className="ck-thanks-rise flex w-full flex-col gap-2" style={rise(0.45)}>
           {docs?.certificate ? <>
@@ -103,6 +110,14 @@ export function SahasThankYou({ donorName, amount, tip, title, imageUrl, imageAl
           <div className="flex min-h-[44px] items-center justify-center [&>*]:self-center">{leave}</div>
         </div>
       </div>
+
+      {onMessage && letterOpen && (
+        <div role="dialog" aria-modal="true" aria-label={ui("Message for the children")}
+          onClick={(e) => { if (e.target === e.currentTarget) setLetterOpen(false); }}
+          className="ck-thanks-modal fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" style={{ animationDelay: "1.2s" }}>
+          <div className="ck-thanks-rise w-full max-w-md" style={rise(1.2)}><SantaMessage onSend={onMessage} onClose={() => setLetterOpen(false)} /></div>
+        </div>
+      )}
     </div>
   );
 }

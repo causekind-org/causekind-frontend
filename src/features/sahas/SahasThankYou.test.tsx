@@ -35,7 +35,6 @@ describe("SahasThankYou", () => {
     expect(screen.queryByText("Write a small message for the children")).toBeNull();
     unmount();
     render(<SahasThankYou {...base} docs={null} onMessage={onMessage} />);
-    fireEvent.click(screen.getByRole("button", { name: "Write a small message for the children" }));
     fireEvent.change(screen.getByLabelText("Write a small message for the children"), { target: { value: " Merry Christmas! " } });
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     expect(await screen.findByText(/Your message is posted/)).toBeTruthy();
