@@ -600,3 +600,6 @@
   .foldActions { gap: 10px 18px; margin-top: 14px; }
   .foldActions .solid { min-height: 44px; padding: 0 22px; }
 }
+
+/* Swipe areas hold the touch hint (SwipeHint), which is positioned against them. */
+.deckStack, .flow { position: relative; }

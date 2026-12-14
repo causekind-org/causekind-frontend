@@ -1,5 +1,6 @@
 "use client";
 
+import { SwipeHint } from "@/components/home/SwipeHint";
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
@@ -129,6 +130,7 @@ function Strip({ cards }: { cards: SahasCampaignCard[] }) {
             </motion.div>
           );
         })}
+        {n > 1 && <SwipeHint />}
       </motion.div>
 
       {n > 1 && (

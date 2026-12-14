@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { useReducedMotion } from "framer-motion";
 import { UserRound } from "lucide-react";
+import { SwipeHint } from "@/components/home/SwipeHint";
 
 /**
  * "Meet our team" — sits right below the founder's note on the new home.
@@ -22,9 +25,9 @@ export const TEAM: Member[] = [
 
 /**
  * Phones: the team as a filmstrip (owner's pick, 2026-12-12): full portrait cards,
- * slightly tilted, drifting by in an endless strip with name and role under
- * each. Hover or touch pauses it; reduced motion keeps it still. The strip is
- * the team twice over, so the loop has no seam (the copy is aria-hidden).
+ * slightly tilted, in an endless strip with name and role under each. It drifts by
+ * itself and can be swiped either way (2026-12-14); a touch pauses the drift.
+ * Reduced motion: no drift, still swipeable.
  */
 export function HomeTeam() {
   return <><TeamFilmstrip /><TeamGrid /></>;
@@ -65,7 +68,53 @@ function TeamGrid() {
 
 /** Phones (< 768px): the filmstrip. */
 function TeamFilmstrip() {
-  const reel = [...TEAM, ...TEAM];
+  // Three copies of the team, so a swipe either way never reaches an end: the
+  // strip starts on the middle copy and jumps back by one copy's width at the edges.
+  const reel = [...TEAM, ...TEAM, ...TEAM];
+  const strip = useRef<HTMLDivElement>(null);
+  const resumeAt = useRef(0);
+  const reduced = !!useReducedMotion();
+
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const copy = () => el.scrollWidth / 3;
+    el.scrollLeft = copy();
+    // Keep the scroll position inside the middle copy (the jump is invisible: identical content).
+    const wrap = () => {
+      const c = copy();
+      if (el.scrollLeft < c * 0.5) el.scrollLeft += c;
+      else if (el.scrollLeft > c * 1.5) el.scrollLeft -= c;
+    };
+    // Drift slowly on its own; a touch pauses it until 2.5 s after the finger lifts.
+    let raf = 0, last = 0, carry = 0;
+    const tick = (t: number) => {
+      if (last && !reduced && t > resumeAt.current) {
+        carry += (t - last) * 0.03; // ~30 px a second
+        const step = Math.floor(carry);
+        if (step) { el.scrollLeft += step; carry -= step; wrap(); }
+      }
+      last = t;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const hold = () => { resumeAt.current = Number.POSITIVE_INFINITY; };
+    const release = () => { resumeAt.current = performance.now() + 2500; };
+    el.addEventListener("pointerdown", hold);
+    el.addEventListener("touchstart", hold, { passive: true });
+    window.addEventListener("pointerup", release);
+    el.addEventListener("touchend", release);
+    el.addEventListener("scroll", wrap, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointerdown", hold);
+      el.removeEventListener("touchstart", hold);
+      window.removeEventListener("pointerup", release);
+      el.removeEventListener("touchend", release);
+      el.removeEventListener("scroll", wrap);
+    };
+  }, [reduced]);
+
   return (
     <section aria-labelledby="home-team-h" className="w-full overflow-hidden py-12 md:hidden">
       <div className="px-5 text-center">
@@ -77,25 +126,25 @@ function TeamFilmstrip() {
           The people who check every need and make sure your gift reaches the right hands.
         </p>
       </div>
-      <style>{`@keyframes ck-team-reel{to{transform:translateX(-50%)}}
-.ck-team-reel{animation:ck-team-reel 38s linear infinite}
-.ck-team-strip:hover .ck-team-reel,.ck-team-strip:active .ck-team-reel{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.ck-team-reel{animation:none}}`}</style>
-      <div className="ck-team-strip mt-10">
-        <ul className="ck-team-reel m-0 flex w-max list-none gap-5 p-0 px-2.5">
-          {reel.map((m, k) => (
-            <li key={k} aria-hidden={k >= TEAM.length || undefined} className="w-[200px] shrink-0 sm:w-[240px]" style={{ rotate: `${k % 2 ? 1.5 : -1.5}deg` }}>
-              <div className="aspect-[3/4] overflow-hidden rounded-[24px] bg-stone-300 shadow-[0_20px_40px_-28px_rgb(40_25_10/0.6)] dark:bg-zinc-800">
-                {m.photo
-                  // eslint-disable-next-line @next/next/no-img-element -- small local photos
-                  ? <img src={m.photo} alt={k < TEAM.length ? m.name : ""} loading="lazy" draggable={false} className="h-full w-full object-cover" style={{ objectPosition: m.focus ?? "50% 25%" }} />
-                  : <span className="grid h-full w-full place-items-center text-stone-400"><UserRound className="h-1/3 w-1/3" strokeWidth={1.2} aria-hidden /></span>}
-              </div>
-              <h3 className="mt-3 text-center font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">{m.name}</h3>
-              <p className="text-center text-xs text-stone-500 dark:text-stone-400">{m.role}</p>
-            </li>
-          ))}
-        </ul>
+      {/* Swipe it, or let it drift; touching pauses the drift. */}
+      <div className="relative mt-10">
+        <div ref={strip} className="overflow-x-auto overscroll-x-contain pb-4 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="m-0 flex w-max list-none gap-5 p-0 px-2.5">
+            {reel.map((m, k) => (
+              <li key={k} aria-hidden={k < TEAM.length || k >= TEAM.length * 2 || undefined} className="w-[200px] shrink-0" style={{ rotate: `${k % 2 ? 1.5 : -1.5}deg` }}>
+                <div className="aspect-[3/4] overflow-hidden rounded-[24px] bg-stone-300 shadow-[0_20px_40px_-28px_rgb(40_25_10/0.6)] dark:bg-zinc-800">
+                  {m.photo
+                    // eslint-disable-next-line @next/next/no-img-element -- small local photos
+                    ? <img src={m.photo} alt={k >= TEAM.length && k < TEAM.length * 2 ? m.name : ""} loading="lazy" draggable={false} className="h-full w-full object-cover" style={{ objectPosition: m.focus ?? "50% 25%" }} />
+                    : <span className="grid h-full w-full place-items-center text-stone-400"><UserRound className="h-1/3 w-1/3" strokeWidth={1.2} aria-hidden /></span>}
+                </div>
+                <h3 className="mt-3 text-center font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">{m.name}</h3>
+                <p className="text-center text-xs text-stone-500 dark:text-stone-400">{m.role}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <SwipeHint />
       </div>
     </section>
   );

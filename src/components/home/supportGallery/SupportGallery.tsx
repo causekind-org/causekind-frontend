@@ -1,4 +1,5 @@
 "use client";
+import { SwipeHint } from "@/components/home/SwipeHint";
 import { LandingText, LandingAttributes } from "@/components/LandingTranslation";
 
 
@@ -457,12 +458,13 @@ function Pile({
             </button></LandingAttributes>
           );
         })}
+        <SwipeHint />
       </div></LandingAttributes>
 
       <div className={styles.mCaption} aria-live="polite">
         <div key={top.id}>
           <p className={`${styles.mono} text-[11px] text-[var(--sg-accent)]`}>
-            {two(active + 1)} · <CategoryName id={top.category} />
+            <CategoryName id={top.category} />
           </p>
           <p className={`${styles.serif} mt-1.5 text-[1.3rem] leading-snug`}><LandingText>{top.caption}</LandingText></p>
           {top.detail && <p className="mt-1.5 text-sm leading-relaxed text-[var(--sg-ink)]"><LandingText>{top.detail}</LandingText></p>}
@@ -479,7 +481,7 @@ function Pile({
               aria-label={`Photo ${two(i + 1)}: ${p.category}`}
               onClick={() => go(i)}
             >
-              {two(i + 1)}
+              {/* No number (owner, 2026-12-14): just the line, filled for the photo on top. */}
               <span className={styles.indexLine} aria-hidden />
             </button></LandingAttributes>
           </li>

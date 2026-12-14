@@ -1,5 +1,6 @@
 "use client";
 
+import { SwipeHint } from "@/components/home/SwipeHint";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import {
@@ -371,6 +372,7 @@ function NeedTickets({ needs, total, isDonor }: { needs: PublicItemRequest[]; to
         {needs.map((r, i) => (
           <Ticket key={r.id} r={r} i={i} pos={pos} centre={i === active} isDonor={isDonor} onPick={() => go(i)} />
         ))}
+        {n > 1 && <SwipeHint />}
       </motion.div>
 
       <div className={s.flowNav}>

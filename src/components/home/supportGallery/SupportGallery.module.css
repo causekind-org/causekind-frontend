@@ -580,3 +580,8 @@
     animation: none;
   }
 }
+
+/* Phone index without numbers (2026-12-14): every photo keeps a short faint line,
+   the one on top a full accent line, so the row still reads as "6, you are here". */
+.mIndexBtn .indexLine { transform: scaleX(0.5); opacity: 0.35; transition: transform 300ms ease, opacity 300ms ease; }
+.mIndexBtn[aria-current="true"] .indexLine { transform: scaleX(1); opacity: 1; }

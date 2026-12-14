@@ -452,3 +452,9 @@ Pre-existing state recorded by the audit (uncommitted on branch
 ## 2026-12-14 — Dropdown opened when a finger only scrolled over it (phones)
 
 - `components/ui/glide-select.tsx` (shared dropdown, used by the home Donate card, Contact us and other forms): the trigger opened on pointer-down, so a touch that started a scroll on it opened the menu. Touch and pen now open on a real tap (the click the browser fires only when the finger did not scroll); mouse keeps press-to-open (press-drag-release still picks). Checked with touch events on both home forms: scrolling over it leaves it closed, a tap opens it.
+
+## 2026-12-14 — Touch hint on swipe/tap sections (phones)
+
+- `components/home/SwipeHint.tsx` (owner picked the "pointer bubble" of six built styles): a tutorial hand in a white circle swings side to side ("Swipe to see more") or presses ("Tap to see the next"), once per section when half on screen, gone on the first touch of the area or after ~4 s, pointer-events none, z-index 300 so it sits above the Open needs coverflow tickets (z up to 100). Placed in What we do (deck), Open needs (coverflow), CauseKind campaigns (strip), Where does my support go (pile), NGO drives (stories, tap). `.deckStack, .flow` are position: relative for it. Phones only; none with reduced motion.
+- Team filmstrip (phones) is swipeable (2026-12-14): a native sideways scroll over three copies of the team (starts on the middle one, jumps by one copy at the edges, so it never ends either way), drifting ~30 px/s on its own via requestAnimationFrame; a touch pauses the drift until 2.5 s after release; reduced motion: no drift. Adds the "Swipe to see more" hint. Tested with touch events: drifts 61 px in 2 s, a swipe moved it 324 px, no drift while just released.
+- Where does my support go (phones, 2026-12-14): numbers removed under the photo pile (the "01 ·" before the category and the 01-06 index); the index keeps its tappable lines.

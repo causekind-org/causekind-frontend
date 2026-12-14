@@ -1,5 +1,6 @@
 "use client";
 
+import { SwipeHint } from "@/components/home/SwipeHint";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import Image from "next/image";
@@ -248,6 +249,8 @@ function DriveStories({ drives }: { drives: PublicNgoDrive[] }) {
       {/* Tap zones: left a third goes back, the rest goes on (as in stories). */}
       <button type="button" aria-label="Previous drive" className="absolute inset-y-0 left-0 z-10 w-1/3" onClick={() => tap(-1)} />
       <button type="button" aria-label="Next drive" className="absolute inset-y-0 right-0 z-10 w-2/3" onClick={() => tap(1)} />
+
+      {n > 1 && <SwipeHint kind="tap" />}
 
       {/* The drive itself. */}
       <AnimatePresence mode="wait" initial={false}>

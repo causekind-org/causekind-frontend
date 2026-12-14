@@ -1,5 +1,6 @@
 "use client";
 
+import { SwipeHint } from "@/components/home/SwipeHint";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
@@ -162,6 +163,7 @@ function Deck({ cards }: { cards: Card[] }) {
               else animate(topX, 0, SETTLE);
             }} />
         ))}
+        <SwipeHint />
       </div>
       <div className={s.deckNav}>
         <button type="button" aria-label={previous} onClick={back}><ChevronLeft size={20} aria-hidden="true" /></button>
