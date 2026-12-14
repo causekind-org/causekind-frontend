@@ -242,13 +242,13 @@ export function Footer({ role }: FooterProps) {
             <p className="font-bold text-white tracking-wider uppercase text-xs">
               {t("getSupport")}
             </p>
-            <ul className="space-y-2 text-[#D9CCBB] text-sm font-medium">
+            <ul className="md:space-y-2 text-[#D9CCBB] text-sm font-medium">
               {supportLinks.map((link) => (
                 <li key={link.label}>
                   {link.href && !link.disabled ? (
                     <Link
                       href={link.href}
-                      className="inline-block py-1 -my-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
+                      className="flex min-h-10 items-center md:inline-block md:min-h-0 md:py-1 md:-my-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
                     >
                       {label(link.label)}
                     </Link>
@@ -271,7 +271,7 @@ export function Footer({ role }: FooterProps) {
             <p className="font-bold text-white tracking-wider uppercase text-xs">
               {t("trust")}
             </p>
-            <ul className="space-y-2.5 text-[#D9CCBB] text-sm font-medium">
+            <ul className="md:space-y-2.5 text-[#D9CCBB] text-sm font-medium">
               <li className="flex items-start gap-2">
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#B4541A]" aria-hidden="true" />
                 <span>{t("adminVerifiedFull")}</span>

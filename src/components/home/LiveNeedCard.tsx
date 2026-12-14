@@ -145,7 +145,7 @@ export function LiveNeedCard({
           <div className="flex min-w-0 flex-[9999_1_auto] items-center">
             <Link
               href={viewHref}
-              className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-stone-800 dark:text-stone-200 hover:underline"
+              className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] text-stone-800 dark:text-stone-200 hover:underline"
             >
               <span><LandingText><UiText>See details</UiText></LandingText></span>
               <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

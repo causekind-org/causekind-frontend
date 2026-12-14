@@ -1111,7 +1111,7 @@ function RegisterContent() {
                   // `prev`, not `v` — `v` is the validation controller in this
                   // scope and shadowing it here is a trap for the next edit.
                   onClick={() => setShowPassword(prev => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-2 -m-2 dark:hover:text-stone-300 transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

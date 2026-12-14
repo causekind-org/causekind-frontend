@@ -180,7 +180,7 @@ function BlogListingContent() {
             </p>
           </div>
           <Link
-            className="font-bold text-xs md:text-sm text-[#b04a15] dark:text-orange-400 flex items-center gap-1 hover:underline mt-auto group/link"
+            className="font-bold text-xs md:text-sm text-[#b04a15] dark:text-orange-400 flex items-center gap-1 relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:underline mt-auto group/link"
             href="/requests"
           >
             {t("viewInKindNeeds")}
@@ -699,14 +699,14 @@ function BlogListingContent() {
                 <button
                   id="tips-prev"
                   onClick={() => goToTip((tipIndex - 1 + insiderTips.length) % insiderTips.length)}
-                  className="p-2 border border-stone-200 dark:border-stone-850 rounded-full hover:bg-stone-50 dark:hover:bg-stone-900 hover:border-orange-500/40 transition-all text-stone-600 dark:text-stone-400 hover:text-[#b04a15] cursor-pointer active:scale-90"
+                  className="inline-flex items-center justify-center min-h-10 min-w-10 p-2 border border-stone-200 dark:border-stone-850 rounded-full hover:bg-stone-50 dark:hover:bg-stone-900 hover:border-orange-500/40 transition-all text-stone-600 dark:text-stone-400 hover:text-[#b04a15] cursor-pointer active:scale-90"
                 >
                   ←
                 </button>
                 <button
                   id="tips-next"
                   onClick={() => goToTip((tipIndex + 1) % insiderTips.length)}
-                  className="p-2 border border-stone-200 dark:border-stone-850 rounded-full hover:bg-stone-50 dark:hover:bg-stone-900 hover:border-orange-500/40 transition-all text-stone-600 dark:text-stone-400 hover:text-[#b04a15] cursor-pointer active:scale-90"
+                  className="inline-flex items-center justify-center min-h-10 min-w-10 p-2 border border-stone-200 dark:border-stone-850 rounded-full hover:bg-stone-50 dark:hover:bg-stone-900 hover:border-orange-500/40 transition-all text-stone-600 dark:text-stone-400 hover:text-[#b04a15] cursor-pointer active:scale-90"
                 >
                   →
                 </button>
@@ -764,7 +764,7 @@ function BlogListingContent() {
                 type="button"
                 onClick={() => goToTip(i)}
                 aria-label={`Go to tip ${i + 1}`}
-                className="group flex h-6 min-w-6 cursor-pointer items-center justify-center px-[3px]"
+                className="group flex h-10 min-w-10 cursor-pointer items-center justify-center px-[3px]"
               >
                 <span
                   aria-hidden

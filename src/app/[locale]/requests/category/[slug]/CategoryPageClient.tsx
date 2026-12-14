@@ -146,7 +146,7 @@ export default function CategoryPageClient({ cat }: Props) {
       <motion.div initial={false}>
         <Link
           href="/requests"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-stone-500 transition-colors hover:text-[var(--ck-role-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] rounded dark:text-stone-400"
+          className="inline-flex items-center gap-1.5 relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] text-sm font-semibold text-stone-500 transition-colors hover:text-[var(--ck-role-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] rounded dark:text-stone-400"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <UiText>All needs</UiText>
