@@ -127,6 +127,8 @@ export function GlideSelect({
   const [host, setHost] = useState<HTMLElement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  /** Set by a touch/pen pointer-down; the click that follows (a real tap) opens the menu. */
+  const tapRef = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
@@ -454,7 +456,20 @@ export function GlideSelect({
         className={`glide-select__trigger${triggerClassName ? ` ${triggerClassName}` : ""}`}
         onPointerDown={(e) => {
           if (e.button !== 0 || disabled) return;
+          // Touch and pen open on a real tap (onClick below), never on touch-down:
+          // a finger that starts a scroll on the trigger used to open the menu
+          // (2026-12-14). Mouse keeps press-to-open, so press-drag-release still picks.
+          if (e.pointerType === "touch" || e.pointerType === "pen") { tapRef.current = true; return; }
           e.preventDefault();
+          e.currentTarget.focus({ preventScroll: true });
+          if (phase === "open") close("pop");
+          else open(false);
+        }}
+        onClick={(e) => {
+          // Only the tap that a touch/pen pointer-down handed over; the browser
+          // fires no click when the finger scrolled instead of tapping.
+          if (!tapRef.current || disabled) return;
+          tapRef.current = false;
           e.currentTarget.focus({ preventScroll: true });
           if (phase === "open") close("pop");
           else open(false);

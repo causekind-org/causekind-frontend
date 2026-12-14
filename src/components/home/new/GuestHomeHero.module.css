@@ -403,7 +403,8 @@
   .hero {
     grid-template: "intro" auto "art" auto "cards" auto / minmax(0, 1fr);
     gap: 0;
-    padding: 28px 18px 36px;
+    /* Top: room for the Sahas byline (36px) under the header. */
+    padding: 64px 18px 36px;
   }
 
   /* Headline */

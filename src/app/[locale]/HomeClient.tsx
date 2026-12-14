@@ -65,6 +65,7 @@ import { toast } from "@/lib/toast";
 // ── Extracted section components ─────────────────────────────────────────────
 import { HeroSection } from "@/components/home/HeroSection";
 import { SahasInitiativeBadge } from "@/components/home/SahasInitiativeBadge";
+import { SahasByline } from "@/components/home/SahasByline";
 import { HomeSahasCampaigns } from "@/components/home/HomeSahasCampaigns";
 import { AboutTwoWays } from "@/components/home/AboutTwoWays";
 import { HeroFilm } from "@/components/cinematic/HeroFilm";
@@ -362,6 +363,8 @@ export default function HomeClient({
       <RakshaBandhanIntro />
       {/* Bottom-left "An initiative by Sahas Charitable Trust" note, home page only. */}
       {!showGivingHome && <SahasInitiativeBadge />}
+      {/* Phones: "An initiative by Sahas Charitable Trust" as a byline under the header (owner, 2026-12-14). */}
+      <SahasByline />
 
       <IndependenceDayStrip />
       <RakshaBandhanStrip />

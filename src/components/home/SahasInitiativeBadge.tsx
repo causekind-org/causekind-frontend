@@ -13,7 +13,7 @@ const DISMISS_KEY = "ck-sahas-initiative-dismissed";
  * page loads and stays fixed while the visitor scrolls. The cross hides it
  * for the rest of the visit (sessionStorage), so it comes back on a later
  * visit. Mounted only in HomeClient, so it never shows on other pages.
- * On phones it sits above the bottom tab bar.
+ * Desktop and tablet only: phones show SahasByline under the header (2026-12-14).
  */
 export function SahasInitiativeBadge() {
   const [shown, setShown] = useState(false);
@@ -40,7 +40,7 @@ export function SahasInitiativeBadge() {
       aria-label="CauseKind and Sahas Charitable Trust"
       aria-hidden={!shown}
       inert={!shown ? true : undefined}
-      className={`fixed left-3 right-3 z-40 flex items-center sm:right-auto sm:max-w-[calc(100vw-2.5rem)] gap-2.5 rounded-xl border border-stone-200 bg-white/95 py-2 pl-2.5 pr-1.5 text-stone-800 shadow-[0_10px_28px_-10px_rgba(28,25,23,0.35)] backdrop-blur-sm transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-stone-100 sm:left-5 bottom-[calc(var(--ck-bottom-chrome,0px)+1rem)] lg:bottom-5 ${
+      className={`fixed left-3 right-3 z-40 flex max-md:hidden items-center sm:right-auto sm:max-w-[calc(100vw-2.5rem)] gap-2.5 rounded-xl border border-stone-200 bg-white/95 py-2 pl-2.5 pr-1.5 text-stone-800 shadow-[0_10px_28px_-10px_rgba(28,25,23,0.35)] backdrop-blur-sm transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-stone-100 sm:left-5 bottom-[calc(var(--ck-bottom-chrome,0px)+1rem)] lg:bottom-5 ${
         shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"
       }`}
     >
