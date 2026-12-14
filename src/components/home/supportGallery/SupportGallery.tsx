@@ -391,7 +391,7 @@ function Pile({
 
   return (
     <div ref={rootRef}>
-
+      <span className="md:hidden"><LandingText>Where your support goes</LandingText></span>
       <h2 className={`${styles.mTitle} mt-3`}>
         <span><LandingText>From our</LandingText></span>
         <span><LandingText>community</LandingText></span>

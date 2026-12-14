@@ -11,7 +11,9 @@ import { formatINR } from "@/features/fundraising/ui";
 import { Cover, EASE, RingLink, line, lines } from "./bits";
 import s from "./give.module.css";
 
-const SHOWN = 5;
+const SHOWN = 7;
+/** Phones list this many; the rest are behind "See all fundraisers". */
+const PHONE_ROWS = 5;
 const DWELL_MS = 5000;
 
 /**
@@ -26,8 +28,21 @@ export function HomeFundraiserStories() {
     fundraisers.live().then((c) => { if (live) setCards((c ?? []).slice(0, SHOWN)); }).catch(() => {});
     return () => { live = false; };
   }, []);
-  return cards.length ? <StoryList cards={cards} /> : null;
+  // Dev only: with no live fundraisers, sample ones so the design can be seen.
+  // Never shown on staging or production.
+  const shown = cards.length ? cards : process.env.NODE_ENV !== "production" ? PREVIEW_FUNDRAISERS : [];
+  return shown.length ? <StoryList cards={shown} /> : null;
 }
+
+const PREVIEW_FUNDRAISERS: FundraiserCard[] = [
+  { id: -1, title: "Knee surgery for Asha", coverUrl: "/images/money-donation/healthcare.webp", location: "Virar, Maharashtra", raised: 62400, target: 90000 },
+  { id: -2, title: "College fees for Imran", coverUrl: "/images/money-donation/education.webp", location: "Vasai, Maharashtra", raised: 18000, target: 45000 },
+  { id: -3, title: "Heart care for Raju", coverUrl: "/images/medical-2.webp", location: "Nalasopara, Maharashtra", raised: 35500, target: 60000 },
+  { id: -4, title: "A sewing machine for Meena's tailoring", coverUrl: "/images/money-donation/empowerment.webp", location: "Palghar, Maharashtra", raised: 9200, target: 14000 },
+  { id: -5, title: "Rations for the Pawar family this winter", coverUrl: "/images/money-donation/nutrition.webp", location: "Boisar, Maharashtra", raised: 4100, target: 12000 },
+  { id: -6, title: "School books and bag for Kavya", coverUrl: "/images/stories/education.webp", location: "Vasai Road, Maharashtra", raised: 2600, target: 3500 },
+  { id: -7, title: "Rebuilding a roof after the rains", coverUrl: "/images/money-donation/community.webp", location: "Dahanu, Maharashtra", raised: 21000, target: 75000 },
+].map((c) => ({ coverAltText: null, category: null, organiser: null, endDate: null, donationCount: 0, ...c }));
 
 function StoryList({ cards }: { cards: FundraiserCard[] }) {
   const n = cards.length;
@@ -65,13 +80,16 @@ function StoryList({ cards }: { cards: FundraiserCard[] }) {
             const on = i === at;
             const pct = c.target ? Math.min(100, Math.round((c.raised / c.target) * 100)) : null;
             return (
-              <li key={c.id} className={`${s.row} ${on ? s.rowOn : ""}`}
+              <li key={c.id} className={`${s.row} ${on ? s.rowOn : ""} ${i >= PHONE_ROWS ? s.rowExtra : ""}`}
                 // Real mouse movement only: rows slide under a still pointer when one opens.
                 onPointerMove={(e) => { if (!on && e.pointerType === "mouse" && (e.movementX || e.movementY)) setAt(i); }}>
                 <h3>
                   <button type="button" className={s.rowTop} aria-expanded={on} aria-controls={`home-fundraiser-${c.id}`} onClick={() => { setAt(i); setPaused(true); }}>
+                    {/* Phones: a small round photo, and a thin progress line under the name. */}
+                    <span className={s.rowThumb} aria-hidden="true"><Cover src={c.coverUrl} alt="" /></span>
                     <span className={s.rowName}>
                       <b>{c.title && <TranslatedText text={c.title} />}</b>
+                      {pct !== null && <span className={s.rowLine} aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>}
                       <small>{c.location ? <TranslatedText text={c.location} /> : <LandingText>Checked by the CauseKind team</LandingText>}</small>
                     </span>
                     <span className={s.rowSum}>{formatINR(c.raised)}<small><LandingText>raised</LandingText></small></span>

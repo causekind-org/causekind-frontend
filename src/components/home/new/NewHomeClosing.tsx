@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import Image from "next/image";
 import { ArrowRight, Award, Heart, Lock, ShieldCheck } from "lucide-react";
 import Link from "@/components/AppLink";
@@ -67,7 +68,7 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
   return (
     <section
       aria-labelledby="new-drives-h"
-      className="mx-auto w-full max-w-[1440px] px-4 py-14 sm:px-6 lg:px-10 lg:py-20"
+      className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-20"
     >
       <span className="text-xs font-extrabold uppercase tracking-[0.14em]" style={{ color: NGO }}>
         <LandingText>NGO drives</LandingText>
@@ -87,6 +88,9 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
         </LandingText>
       </p>
 
+      {/* Phones: the drives as stories (one card, auto-advancing). */}
+      {loaded && <DriveStories drives={drives.slice(0, 6)} />}
+
       {!loaded ? (
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-hidden>
           {[0, 1, 2].map((k) => (
@@ -94,7 +98,8 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
           ))}
         </div>
       ) : (
-        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        // Tablets and up: the cards in one row (no card left alone on a second row). Phones: hidden, see DriveStories.
+        <div className={`mt-8 hidden gap-4 md:grid ${drives.length >= 3 ? "md:grid-cols-3" : drives.length === 2 ? "md:grid-cols-2" : "md:max-w-md md:grid-cols-1"}`}>
           {/* Card look after the owner's reference (2026-12-11): photo inset in a white card, serif title,
               short story, "N raised of M goal", bar, then supporters and a category tag. */}
           {drives.slice(0, 3).map((d) => {
@@ -116,7 +121,7 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
                   )}
                 </div>
                 <div className="flex flex-1 flex-col px-1 pb-1 pt-5">
-                  <h3 className="line-clamp-2 font-serif text-[1.4rem] font-medium leading-snug text-stone-900 dark:text-stone-50">
+                  <h3 className="line-clamp-2 font-serif text-[1.15rem] font-medium leading-snug lg:text-[1.4rem] text-stone-900 dark:text-stone-50">
                     <TranslatedText text={d.title} />
                   </h3>
                   {story && (
@@ -133,10 +138,13 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
                   <span className="mt-2.5 block h-2 overflow-hidden rounded-full bg-stone-200 dark:bg-zinc-800" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-label={`${p}%`}>
                     <span className="block h-full rounded-full" style={{ width: `${p}%`, background: NGO }} />
                   </span>
-                  <div className="mt-4 flex items-center justify-between gap-3 font-serif text-sm text-stone-600 dark:text-stone-300">
-                    <span className="inline-flex items-center gap-2">
-                      <Heart size={18} fill="#e05a6d" stroke="none" aria-hidden />
-                      {people > 0 ? <>{people.toLocaleString("en-IN")} <LandingText>{people === 1 ? "Supporter" : "Supporters"}</LandingText></> : <LandingText>Be the first supporter</LandingText>}
+                  <div className="mt-4 flex items-center justify-between gap-2 font-serif text-[13px] text-stone-600 lg:gap-3 lg:text-sm dark:text-stone-300">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap lg:gap-2">
+                      <Heart size={18} fill="#e05a6d" stroke="none" className="shrink-0" aria-hidden />
+                      {/* Tablet cards are narrow: the number alone (♥ 41) or "Be the first"; full words from lg. */}
+                      <span className="truncate">{people > 0
+                        ? <>{people.toLocaleString("en-IN")}<span className="hidden lg:inline"> <LandingText>{people === 1 ? "Supporter" : "Supporters"}</LandingText></span></>
+                        : <><span className="lg:hidden"><LandingText>Be the first</LandingText></span><span className="hidden lg:inline"><LandingText>Be the first supporter</LandingText></span></>}</span>
                     </span>
                     <span className="shrink-0 rounded-full border border-stone-400/70 px-2.5 py-0.5 text-[13px] dark:border-zinc-600">
                       <CategoryName id={d.category} />
@@ -156,6 +164,131 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
         </Link>
       </p>
     </section>
+  );
+}
+
+/** Facts a drive card shows, shared by the cards and the stories. */
+function driveFacts(d: PublicNgoDrive) {
+  const img = ("coverPhotoUrl" in d ? d.coverPhotoUrl : d.referencePhotoUrl) ?? d.photoUrls?.[0] ?? null;
+  const done = d.quantityPledged ?? 0;
+  const p = d.quantityNeeded > 0 ? Math.min(100, Math.round((done / d.quantityNeeded) * 100)) : 0;
+  const story = d.tagline || d.description || d.whoFor || d.ngoOrganizationName || "";
+  return { img, done, p, story, people: d.donorCount ?? 0 };
+}
+
+/** How long each drive plays before the next one. */
+const STORY_MS = 5200;
+
+/**
+ * Phones (< 768px), owner 2026-12-12: live NGO drives as stories. One tall photo
+ * card; segmented bars along the top fill as each drive plays, then it moves on.
+ * Each photo starts in the section's black-and-white, blooms into colour and
+ * slowly zooms while it plays. Tap the right or left side for next or previous;
+ * press and hold to pause. Plays only while on screen; reduced motion: no
+ * autoplay, no zoom. One card tall whatever the number of drives.
+ */
+function DriveStories({ drives }: { drives: PublicNgoDrive[] }) {
+  const n = drives.length;
+  const [at, setAt] = useState(0);
+  const [held, setHeld] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  const inView = useInView(card, { amount: 0.6 });
+  const reduced = !!useReducedMotion();
+  const fill = useMotionValue(0);
+  const pressedAt = useRef(0);
+
+  const go = (i: number) => { fill.set(0); setAt(((i % n) + n) % n); };
+
+  useEffect(() => {
+    if (!inView || held || reduced || n < 2) return;
+    const left = 1 - fill.get();
+    const run = animate(fill, 1, {
+      duration: (left * STORY_MS) / 1000, ease: "linear",
+      onComplete: () => { fill.set(0); setAt((a) => (a + 1) % n); },
+    });
+    return () => run.stop();
+  }, [at, inView, held, reduced, n, fill]);
+
+  if (!n) return null;
+  const d = drives[at];
+  const f = driveFacts(d);
+  // A long press pauses; only a short tap moves on.
+  const tap = (dir: 1 | -1) => { if (Date.now() - pressedAt.current < 280) go(at + dir); };
+
+  return (
+    <div ref={card} className="relative mt-6 aspect-[4/5] w-full select-none overflow-hidden rounded-[28px] bg-stone-900 shadow-[0_30px_60px_-34px_rgb(30_60_40/0.6)] md:hidden"
+      role="region" aria-roledescription="carousel" aria-label="NGO drives"
+      onPointerDown={() => { pressedAt.current = Date.now(); setHeld(true); }}
+      onPointerUp={() => setHeld(false)} onPointerCancel={() => setHeld(false)} onPointerLeave={() => setHeld(false)}
+      onContextMenu={(e) => e.preventDefault()}>
+      {/* Photos: all mounted, the current one on top; it blooms into colour and slowly zooms. */}
+      {drives.map((x, i) => {
+        const src = driveFacts(x).img;
+        const on = i === at;
+        return (
+          <motion.div key={x.id} className="absolute inset-0" initial={false}
+            animate={{ opacity: on ? 1 : 0, scale: on && !reduced ? 1.09 : 1 }}
+            transition={{ opacity: { duration: 0.5 }, scale: { duration: on ? STORY_MS / 1000 + 0.6 : 0.5, ease: "linear" } }}>
+            {src && <Image src={src} alt="" fill sizes="100vw" draggable={false}
+              className={`object-cover transition-[filter] duration-[1400ms] ease-out ${on ? "grayscale-0" : "grayscale"}`} />}
+          </motion.div>
+        );
+      })}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgb(0_0_0/0.45),transparent_22%,transparent_42%,rgb(10_14_12/0.9)_78%)]" />
+
+      {/* Bars: done, playing, to come. */}
+      <div className="absolute inset-x-3 top-3 z-20 flex gap-1.5" aria-hidden>
+        {drives.map((x, i) => <StoryBar key={x.id} state={i < at ? 1 : i > at ? 0 : reduced ? 1 : fill} />)}
+      </div>
+      <div className="pointer-events-none absolute inset-x-4 top-7 z-20 flex items-center justify-between text-[12px] font-semibold text-white">
+        <span className="rounded-full bg-white/20 px-2.5 py-1 backdrop-blur-[2px]"><CategoryName id={d.category} /></span>
+        <span>{at + 1} / {n}</span>
+      </div>
+
+      {/* Tap zones: left a third goes back, the rest goes on (as in stories). */}
+      <button type="button" aria-label="Previous drive" className="absolute inset-y-0 left-0 z-10 w-1/3" onClick={() => tap(-1)} />
+      <button type="button" aria-label="Next drive" className="absolute inset-y-0 right-0 z-10 w-2/3" onClick={() => tap(1)} />
+
+      {/* The drive itself. */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={d.id} className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-5 text-white" aria-live="polite"
+          initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: reduced ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="font-serif text-[1.65rem] font-medium leading-tight"><TranslatedText text={d.title} /></h3>
+          {f.story && <p className="mt-1.5 line-clamp-2 text-sm text-white/80"><TranslatedText text={f.story} /></p>}
+          <p className="mt-3.5 flex items-baseline gap-2 font-serif text-sm text-white/85">
+            <b className="text-xl font-semibold text-white">{f.done.toLocaleString("en-IN")}</b>
+            <span><LandingText>pledged of</LandingText> {d.quantityNeeded.toLocaleString("en-IN")} {d.unit}</span>
+          </p>
+          <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/25" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={f.p} aria-label={`${f.p}%`}>
+            <motion.span className="block h-full rounded-full bg-[#6fd3a4]" initial={{ width: 0 }} animate={{ width: `${f.p}%` }}
+              transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }} />
+          </span>
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2 text-sm text-white/90">
+              <Heart size={17} fill="#ff7a8c" stroke="none" aria-hidden />
+              {f.people > 0 ? <>{f.people.toLocaleString("en-IN")} <LandingText>{f.people === 1 ? "Supporter" : "Supporters"}</LandingText></> : <LandingText>Be the first supporter</LandingText>}
+            </span>
+            <Link href={`/drives/${d.id}`} draggable={false}
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-5 text-sm font-bold text-stone-900 no-underline active:scale-95">
+              <LandingText>Pledge</LandingText> <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function StoryBar({ state }: { state: number | MotionValue<number> }) {
+  const still = useMotionValue(typeof state === "number" ? state : 0);
+  const v = typeof state === "number" ? still : state;
+  if (typeof state === "number" && still.get() !== state) still.set(state);
+  const width = useTransform(v, (x) => `${x * 100}%`);
+  return (
+    <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35">
+      <motion.span className="block h-full rounded-full bg-white" style={{ width }} />
+    </span>
   );
 }
 
@@ -273,10 +406,11 @@ export function NewHomeFinalCta({ isLoggedIn, audience = "guest" }: { isLoggedIn
   // Signed-in donees get their own closing card in the navy role colour (owner, 2026-12-08).
   if (audience === "donee") {
     return (
-      <section className="mx-auto w-full max-w-[1440px] px-4 pb-16 sm:px-6 lg:px-10">
+      <section className="mx-auto w-full max-w-[1440px] px-4 pb-10 sm:px-6 sm:pb-16 lg:px-10">
         <div className="grid items-end gap-8 rounded-3xl bg-[#0d1522] p-7 text-white sm:p-12 lg:grid-cols-[1.2fr_0.8fr]">
           <div>
-            <h2 className="text-3xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl">
+            <span className="md:hidden"><LandingText>Get started</LandingText></span>
+          <h2 className="text-3xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl">
               <LandingText>Tell donors near you</LandingText>{" "}
               <span className="font-serif font-medium italic text-[var(--ck-role-highlight)]"><LandingText>what would help.</LandingText></span>
             </h2>
@@ -297,9 +431,10 @@ export function NewHomeFinalCta({ isLoggedIn, audience = "guest" }: { isLoggedIn
   }
 
   return (
-    <section className="mx-auto w-full max-w-[1440px] px-4 pb-16 sm:px-6 lg:px-10">
+    <section className="mx-auto w-full max-w-[1440px] px-4 pb-10 sm:px-6 sm:pb-16 lg:px-10">
       <div className="grid items-end gap-8 rounded-3xl bg-[#0e1311] p-7 text-white sm:p-12 lg:grid-cols-[1.2fr_0.8fr]">
         <div>
+          <span className="md:hidden"><LandingText>Get started</LandingText></span>
           <h2 className="text-3xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl">
             <LandingText>Someone near you is waiting for</LandingText>{" "}
             <span className="font-serif font-medium italic text-[var(--ck-role-highlight)]">

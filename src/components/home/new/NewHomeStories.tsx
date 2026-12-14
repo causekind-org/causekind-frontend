@@ -16,7 +16,7 @@ import { getReviews, type GoogleReviewsData } from "@/data/googleReviews";
 
 
 export function NewHomeStories({ initialReviews }: { initialReviews: GoogleReviewsData | null }) {
-  const [reviews, setReviews] = useState<GoogleReviewsData | null>(initialReviews);
+  let [reviews, setReviews] = useState<GoogleReviewsData | null>(initialReviews);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -26,13 +26,17 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
     return () => ac.abort();
   }, [initialReviews]);
 
-  const list = (reviews?.reviews ?? []).filter((r) => r.text?.trim());
+  // Dev only: with no reviews loaded, sample ones so the design can be seen.
+  // Never shown on staging or production.
+  const preview = process.env.NODE_ENV !== "production" && !(reviews?.reviews ?? []).some((r) => r.text?.trim());
+  if (preview && !reviews?.reviews?.length) reviews = PREVIEW_REVIEWS;
+  const list = (preview ? PREVIEW_REVIEWS.reviews : reviews?.reviews ?? []).filter((r) => r.text?.trim());
   if (!list.length) return null;
 
   return (
     <section
       aria-labelledby="new-stories-h"
-      className="mx-auto w-full max-w-[1200px] border-t border-stone-200/80 px-4 py-12 sm:px-6 lg:px-10 lg:py-16 dark:border-zinc-800"
+      className="mx-auto w-full max-w-[1200px] border-t border-stone-200/80 px-5 py-11 sm:px-6 sm:py-12 lg:px-10 lg:py-16 dark:border-zinc-800"
     >
       {/* Big rating hero (owner, 2026-12-09, idea 4): the score on the left,
           reviews drifting slowly upward on the right. Hover/focus pauses;
@@ -41,7 +45,7 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
 .ck-rv-track{animation:ck-rv-up var(--ck-rv-dur,40s) linear infinite}
 .ck-rv-col:hover .ck-rv-track,.ck-rv-col:focus-within .ck-rv-track{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.ck-rv-track{animation:none}}`}</style>
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
+      <div className="grid items-center gap-7 sm:gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-[0.14em]" style={{ color: "var(--ck-role-accent)" }}>
             <LandingText>What people say</LandingText>
@@ -56,9 +60,9 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
             </span>
           </h2>
           {reviews && reviews.totalReviews > 0 && (
-            <div className="mt-8">
+            <div className="mt-5 sm:mt-8">
               <div className="flex items-end gap-4">
-                <b className="text-[96px] font-extrabold leading-[0.85] tracking-[-0.05em] text-stone-900 sm:text-[128px] dark:text-stone-50">
+                <b className="text-[64px] font-extrabold sm:text-[96px] leading-[0.85] tracking-[-0.05em] text-stone-900 sm:text-[128px] dark:text-stone-50">
                   {reviews.overallRating.toFixed(1)}
                 </b>
                 <div className="pb-2">
@@ -89,7 +93,7 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
 
         {list.length > 0 && (
           <div
-            className="ck-rv-col relative h-[380px] overflow-hidden sm:h-[440px]"
+            className="ck-rv-col relative h-[340px] overflow-hidden sm:h-[440px]"
             style={{
               WebkitMaskImage: "linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)",
               maskImage: "linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)",
@@ -101,7 +105,7 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
                 <figure
                   key={`${r.id}-${i}`}
                   aria-hidden={i >= list.length || undefined}
-                  className="m-0 mb-3 rounded-2xl border border-stone-200 bg-white px-5 py-4 dark:border-zinc-800 dark:bg-zinc-900"
+                  className="m-0 mb-3 rounded-[22px] border border-stone-200 bg-white px-5 py-4 shadow-[0_12px_26px_-22px_rgb(60_35_15/0.4)] dark:border-zinc-800 dark:bg-zinc-900"
                 >
                   <figcaption className="flex items-center gap-2.5">
                     <Avatar r={r} size={32} />
@@ -141,3 +145,16 @@ function Avatar({ r, size }: { r: { name: string; avatarUrl?: string | null }; s
     </span>
   );
 }
+
+const PREVIEW_REVIEWS: GoogleReviewsData = {
+  overallRating: 4.9, totalReviews: 7, mapsUrl: "", attributions: [],
+  reviews: [
+    { id: "p1", name: "Sneha Patil", rating: 5, date: "2 weeks ago", text: "I gave my son's old school bag and books to a girl in Vasai. We met near the station, she confirmed with the code and I got a certificate the same evening. So simple." },
+    { id: "p2", name: "Rohan Mehta", rating: 5, date: "a month ago", text: "Finally a place where I can see exactly who my old clothes are going to. The team checked the request before I offered anything." },
+    { id: "p3", name: "Anjali Desai", rating: 5, date: "3 weeks ago", text: "Donated a study table to a college student. The chat kept our numbers private and the handover took ten minutes." },
+    { id: "p4", name: "Farhan Shaikh", rating: 4, date: "a month ago", text: "Good idea and easy to use. I would love to see more needs in my area, but the ones I found were real and well explained." },
+    { id: "p5", name: "Priya Nair", rating: 5, date: "2 months ago", text: "We pledged blankets to an NGO drive and later saw photos of them reaching families. That made my day." },
+    { id: "p6", name: "Kiran Joshi", rating: 5, date: "a week ago", text: "My parents had a cupboard full of things nobody used. Now three families nearby have them. Thank you CauseKind." },
+    { id: "p7", name: "Meera Kulkarni", rating: 5, date: "5 days ago", text: "The volunteers were kind and helpful. Giving felt personal, not like dropping things in a box." },
+  ],
+};

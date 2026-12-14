@@ -389,3 +389,138 @@
 /* Cards sit a little up from the bottom; donee cards sit higher, clear of the Sahas badge (owner, 2026-12-10). */
 @media (min-width: 1100px) { .cards { margin-bottom: clamp(20px, 4vh, 40px); } }
 @media (min-width: 1100px) { .donee .cards { margin-bottom: clamp(48px, 8vh, 80px); } }
+
+/* ── Phones (< 768px), owner 2026-12-12: the same hero, composed for a narrow screen.
+   Desktop and tablet rules above are untouched; everything here is phone-only.
+   - Headline: four lines, not six. The orange half becomes a smaller second voice.
+   - Hands: shown whole (the portrait cut-out was cropped into a short landscape
+     box, so the sleeves ended in hard edges). Turned so the two arms reach in from
+     the left and right screen edges and meet over a centred circle.
+   - The handwritten note and the top-givers pill sit on the picture as annotations,
+     instead of floating in an empty band and hiding behind the bottom dock.
+   - The three ways to give become full-width rows (thumbnail, title, detail, arrow). */
+@media (max-width: 767px) {
+  .hero {
+    grid-template: "intro" auto "art" auto "cards" auto / minmax(0, 1fr);
+    gap: 0;
+    padding: 28px 18px 36px;
+  }
+
+  /* Headline */
+  .intro h1 {
+    max-width: none;
+    font-size: clamp(2.35rem, 10.4vw, 2.95rem);
+    line-height: 1;
+    letter-spacing: -.045em;
+  }
+  .intro em {
+    max-width: 17ch;
+    margin-top: .42em;
+    font-size: .6em;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -.03em;
+  }
+  .summary { max-width: 38ch; margin-top: 14px; font-size: .94rem; line-height: 1.55; }
+
+  /* Actions: one full-width Donate, the walkthrough link centred under it. */
+  .buttons { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 20px; }
+  .hero .donate { display: flex; justify-content: center; width: 100%; min-height: 54px; font-size: 1rem; border-radius: 999px; }
+  .walkthrough { align-self: center; gap: 10px; min-height: 44px; font-size: .86rem; }
+  .walkthrough > span { width: 38px; height: 38px; border-width: 1.5px; }
+
+  /* Hands: a full-bleed stage, arms bleeding off both screen edges. */
+  .art {
+    position: relative;
+    z-index: 0;
+    width: auto;
+    max-width: none;
+    margin: 8px -18px 0;
+    aspect-ratio: 1.12;
+    overflow: hidden;
+  }
+  .art::before {
+    top: 50%;
+    left: 50%;
+    width: min(74%, 300px);
+    translate: -50% -50%;
+    animation: heroCircleIn .9s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .art img {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: 72%;
+    height: auto;
+    aspect-ratio: 747 / 1120;
+    object-fit: contain;
+    translate: -50% -50%;
+    rotate: 48deg;
+    scale: 1.46;
+    filter: drop-shadow(0 18px 22px rgb(60 35 15 / .22));
+    animation: heroHandsIn 1.1s cubic-bezier(.22, 1, .36, 1) .1s both;
+  }
+
+  /* The note and the givers pill live on the picture. */
+  .categories {
+    position: relative;
+    z-index: 1;
+    grid-area: art;
+    align-self: stretch;
+    justify-self: stretch;
+    margin: 8px 0 0;
+    pointer-events: none;
+  }
+  .categories > * { pointer-events: auto; }
+  .categories .note {
+    position: absolute;
+    top: 4%;
+    left: 0;
+    margin: 0;
+    color: color-mix(in srgb, var(--orange) 78%, transparent);
+    font-size: 1.7rem;
+    transform: rotate(-9deg);
+  }
+  .categories .giving,
+  .categories > .proof {
+    position: absolute;
+    right: 0;
+    bottom: 3%;
+    margin: 0;
+    translate: none;
+  }
+  .categories .proof { box-shadow: 0 14px 30px -18px rgb(60 35 15 / .5); }
+
+  /* Ways to give: rows. */
+  .cards { flex-direction: column; flex-wrap: nowrap; gap: 10px; margin-top: 18px; }
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    max-width: none;
+    padding: 8px 14px 8px 8px;
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgb(60 35 15 / .05), 0 14px 30px -24px rgb(60 35 15 / .45);
+  }
+  .card:active { scale: .985; }
+  .cardPhoto { flex: none; width: 66px; aspect-ratio: 1; border-radius: 14px; }
+  .cardBody { flex: 1; min-width: 0; padding: 0 30px 0 0; }
+  .cardBody strong { font-size: .95rem; }
+  .cardBody small { margin-top: 2px; font-size: .8rem; }
+  .cardIcon { display: none; }
+  .cardArrow { top: 50%; right: 0; translate: 0 -50%; }
+}
+
+@keyframes heroHandsIn {
+  from { opacity: 0; rotate: 62deg; scale: 1.18; }
+}
+@keyframes heroCircleIn {
+  from { opacity: 0; scale: .82; }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .art::before, .art img { animation: none; }
+}
+@media (max-width: 767px) { :global(.dark) .card { box-shadow: none; } }
+/* Narrowest phones: the note stays clear of the child's wrist. */
+@media (max-width: 374px) { .categories .note { top: 1%; font-size: 1.45rem; } }

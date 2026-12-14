@@ -2072,7 +2072,7 @@ function driveDoneEntry(o: DonationOffer, labels: DriveDoneLabels) {
   const tag = published ? labels.proofPublished : labels.certificateIssued;
   return {
     key: `d${o.id}`,
-    at: Date.parse(when ?? "") || 0,
+    at: historyTime(when),
     text: [o.requestTitle, o.requestCity, "donated ngo drive certificate", distributed, "issued"].join(" "),
     node: (
       <DriveHistoryCard
@@ -2121,6 +2121,11 @@ function DonorHistorySection({ offers, fulfilledItems, matches, pastMatches, onC
   // One single-select chip row: All · Donee · NGO drives · Completed · Closed / Cancelled.
   const [filter, setFilter] = useState<"all" | "donee" | "drive" | "completed" | "closed">("all");
   const [query, setQuery] = useState("");
+  // Newest first unless the donor picks another order.
+  const [sort, setSort] = useState<HistorySort>("newest");
+  const [method, setMethod] = useState<HistoryMethod>("all");
+  const [period, setPeriod] = useState<HistoryPeriod>("all");
+  const [issuesOnly, setIssuesOnly] = useState(false);
 
   const entries = useMemo(() => {
     const driveLabels: DriveDoneLabels = {
@@ -2161,7 +2166,7 @@ function DonorHistorySection({ offers, fulfilledItems, matches, pastMatches, onC
           offerId: o.id,
           redonationNotice: o.redonationNotice ?? null,
           deliveryNote,
-          at: Date.parse(o.closedAt ?? o.createdAt ?? "") || 0,
+          at: historyTime(o.closedAt ?? o.createdAt),
           isCompleted: true,
           statusTone: "completed" as const,
           statusLabel: "Completed",
@@ -2197,7 +2202,7 @@ function DonorHistorySection({ offers, fulfilledItems, matches, pastMatches, onC
         key: `l${item.id}`,
         offerId: undefined,
         redonationNotice: undefined,
-        at: Date.parse(when ?? "") || 0,
+        at: historyTime(when),
         isCompleted: true,
         statusTone: "completed" as const,
         statusLabel: "Delivered",
@@ -2231,7 +2236,7 @@ function DonorHistorySection({ offers, fulfilledItems, matches, pastMatches, onC
           return {
             kind: "drive" as const,
             key: `c${o.id}`,
-            at: Date.parse(o.closedAt ?? o.createdAt ?? "") || 0,
+            at: historyTime(o.closedAt ?? o.createdAt),
             isCompleted: false,
             statusTone: "declined" as const,
             text: [o.requestTitle, o.requestCity, o.status.replace(/_/g, " "), o.rejectionReason].filter(Boolean).join(" "),
@@ -2249,7 +2254,7 @@ function DonorHistorySection({ offers, fulfilledItems, matches, pastMatches, onC
           key: `c${o.id}`,
           offerId: o.id,
           redonationNotice: o.redonationNotice ?? null,
-          at: Date.parse(o.closedAt ?? o.createdAt ?? "") || 0,
+          at: historyTime(o.closedAt ?? o.createdAt),
           isCompleted: false,
           statusTone: (o.status === "DONEE_DECLINED" ? "declined" : "closed") as "declined" | "closed",
           statusLabel: meta.label,
@@ -2318,14 +2323,28 @@ function DonorHistorySection({ offers, fulfilledItems, matches, pastMatches, onC
   }, [offers, fulfilledItems, matches, pastMatches, dt]);
 
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const since = period === "all" ? 0
+    : period === "30d" ? Date.now() - 30 * 86_400_000
+    : period === "6m" ? Date.now() - 182 * 86_400_000
+    : new Date(new Date().getFullYear(), 0, 1).getTime();
+  /** An open issue on a purchase, or our team inviting the donor to help complete the request. */
+  const hasOpenIssue = (e: (typeof entries)[number]) =>
+    ("deliveryNote" in e && e.deliveryNote?.tone === "pending") || ("redonationNotice" in e && e.redonationNotice?.status === "ACTIVE");
   const filtered = entries.filter(e => {
     const matchesFilter = filter === "all" ? true : filter === "completed" ? e.isCompleted
       : filter === "closed" ? !e.isCompleted : e.kind === filter;
     if (!matchesFilter) return false;
+    if (method !== "all" && historyMethod(e) !== method) return false;
+    if (since && e.at < since) return false;
+    if (issuesOnly && !hasOpenIssue(e)) return false;
     if (words.length === 0) return true;
     const t = e.text.toLowerCase();
     return words.every(w => t.includes(w));
-  });
+  }).sort((a, b) => sort === "oldest" ? a.at - b.at
+    : sort === "title" ? String(a.title ?? "").localeCompare(String(b.title ?? ""), undefined, { sensitivity: "base" }) || b.at - a.at
+    : b.at - a.at);
+  const refined = method !== "all" || period !== "all" || issuesOnly || sort !== "newest";
+  const methodsPresent = new Set(entries.map(historyMethod));
 
   const filterOptions: FilterOption<"all" | "donee" | "drive" | "completed" | "closed">[] = [
     { key: "all", label: ui("All"), count: entries.length },
@@ -2357,6 +2376,7 @@ function DonorHistorySection({ offers, fulfilledItems, matches, pastMatches, onC
     focusedOffer.current = focusOfferId ?? null;
     setQuery("");
     setFilter("all");
+    setMethod("all"); setPeriod("all"); setIssuesOnly(false);
     setHighlightKey(focusKey);
     const raf = requestAnimationFrame(() => document.getElementById(`history-entry-${focusKey}`)?.scrollIntoView?.({ behavior: "smooth", block: "center" }));
     const timer = setTimeout(() => setHighlightKey(null), 3000);
@@ -2394,6 +2414,51 @@ function DonorHistorySection({ offers, fulfilledItems, matches, pastMatches, onC
             idPrefix="donor-history-filter"
           />
         )}
+        {entries.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-end gap-2.5" data-testid="donor-history-refine">
+            <label className="flex flex-col gap-1 text-2xs font-bold uppercase tracking-wide text-stone-500">
+              <UiText>Sort</UiText>
+              <select value={sort} onChange={e => setSort(e.target.value as HistorySort)} aria-label={ui("Sort donation history")}
+                className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-sm font-semibold normal-case tracking-normal text-stone-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-200">
+                <option value="newest">{ui("Newest first")}</option>
+                <option value="oldest">{ui("Oldest first")}</option>
+                <option value="title">{ui("Request A–Z")}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-2xs font-bold uppercase tracking-wide text-stone-500">
+              <UiText>Method</UiText>
+              <select value={method} onChange={e => setMethod(e.target.value as HistoryMethod)} aria-label={ui("Filter by delivery method")}
+                className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-sm font-semibold normal-case tracking-normal text-stone-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-200">
+                <option value="all">{ui("All methods")}</option>
+                {methodsPresent.has("direct") && <option value="direct">{ui("Direct delivery")}</option>}
+                {methodsPresent.has("buy") && <option value="buy">{ui("Buy & handover")}</option>}
+                {methodsPresent.has("inperson") && <option value="inperson">{ui("In-person handover")}</option>}
+                {methodsPresent.has("matched") && <option value="matched">{ui("Matched need")}</option>}
+                {methodsPresent.has("drive") && <option value="drive">{ui("NGO drive")}</option>}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-2xs font-bold uppercase tracking-wide text-stone-500">
+              <UiText>When</UiText>
+              <select value={period} onChange={e => setPeriod(e.target.value as HistoryPeriod)} aria-label={ui("Filter by date")}
+                className="h-10 rounded-xl border border-stone-200 bg-white px-3 text-sm font-semibold normal-case tracking-normal text-stone-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-200">
+                <option value="all">{ui("All time")}</option>
+                <option value="30d">{ui("Last 30 days")}</option>
+                <option value="6m">{ui("Last 6 months")}</option>
+                <option value="year">{ui("This year")}</option>
+              </select>
+            </label>
+            <label className="flex h-10 items-center gap-2 rounded-xl border border-stone-200 px-3 text-sm font-semibold text-stone-700 dark:border-zinc-700 dark:text-stone-300">
+              <input type="checkbox" className="size-4" checked={issuesOnly} onChange={e => setIssuesOnly(e.target.checked)} />
+              <UiText>Has an open issue</UiText>
+            </label>
+            {refined && (
+              <button type="button" onClick={() => { setSort("newest"); setMethod("all"); setPeriod("all"); setIssuesOnly(false); }}
+                className="h-10 px-1 text-sm font-semibold text-[var(--ck-role-accent)] hover:underline">
+                <UiText>Reset</UiText>
+              </button>
+            )}
+          </div>
+        )}
       </CardHeader>
       <CardContent className="space-y-3 pt-3 sm:pt-4">
         {entries.length === 0 ? (
@@ -2401,7 +2466,7 @@ function DonorHistorySection({ offers, fulfilledItems, matches, pastMatches, onC
         ) : filtered.length === 0 ? (
           <p className="py-6 text-center text-sm text-stone-500">
             {dt("nothingMatches", { query: query.trim() || filter })}{" "}
-            <button type="button" onClick={() => { setQuery(""); setFilter("all"); }} className="font-semibold text-[var(--ck-role-accent)] hover:underline"><UiText>Clear filters</UiText></button>
+            <button type="button" onClick={() => { setQuery(""); setFilter("all"); setMethod("all"); setPeriod("all"); setIssuesOnly(false); }} className="font-semibold text-[var(--ck-role-accent)] hover:underline"><UiText>Clear filters</UiText></button>
           </p>
         ) : (
           filtered.map(e => (
@@ -2815,7 +2880,28 @@ function pastMatchLabel(status: string, viewer: MatchViewer): { label: string; t
 
 /** When the match ended — receipt for a delivered one, else when it closed. */
 const matchEndedAt = (m: ItemMatch) =>
-  new Date((MATCH_RECEIVED_STATUSES.has(m.status) ? m.doneeConfirmedAt : null) ?? m.closedAt ?? m.createdAt).getTime();
+  historyTime((MATCH_RECEIVED_STATUSES.has(m.status) ? m.doneeConfirmedAt : null) ?? m.closedAt ?? m.createdAt);
+
+/** A server timestamp as epoch ms for sorting history; 0 when missing, so undated rows sink. */
+function historyTime(value: string | null | undefined): number {
+  const t = serverDate(value ?? null).getTime();
+  return Number.isFinite(t) ? t : 0;
+}
+
+type HistorySort = "newest" | "oldest" | "title";
+type HistoryMethod = "all" | "direct" | "buy" | "inperson" | "matched" | "drive";
+type HistoryPeriod = "all" | "30d" | "6m" | "year";
+
+/** The delivery method a history entry was given, as a filter key. */
+function historyMethod(e: { kind: string; methodLabel?: string | null }): HistoryMethod {
+  if (e.kind === "drive") return "drive";
+  switch (e.methodLabel) {
+    case "Direct delivery": return "direct";
+    case "Buy & handover": return "buy";
+    case "Matched need": return "matched";
+    default: return "inperson";
+  }
+}
 
 /** One finished match as a history row: what, for whom, when, how it ended, why. */
 function PastMatchRow({ m, viewer }: { m: ItemMatch; viewer: MatchViewer }) {

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import {
-  AnimatePresence, MotionConfig, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform,
-  type MotionStyle, type Variants,
+  AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform,
+  type MotionStyle, type MotionValue, type Variants,
 } from "framer-motion";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Lock, MapPin } from "lucide-react";
 import Link from "@/components/AppLink";
@@ -124,6 +124,9 @@ export function HomeNeeds({ requests, audience }: { requests: PublicItemRequest[
             </AnimatePresence>
           </motion.div>
         )}
+
+        {/* Phones (< 640px): the same needs as tickets (CSS shows one view or the other). */}
+        <NeedTickets key={category} needs={pool.slice(0, ROW_MAX)} total={pool.length} isDonor={isDonor} />
 
         <div className={s.needsMore}>
           <div>
@@ -325,12 +328,120 @@ function Magnetic({ children, off }: { children: ReactNode; off: boolean }) {
   );
 }
 
+/**
+ * Phones (owner, 2026-12-12): a 3D coverflow of big paper tickets. One ticket sits
+ * in the centre (large illustration, the need, a tear-off stub with the quantity
+ * and Give); the others fan out on both sides, turned away, smaller and dimmer.
+ * Swipe and the whole fan follows the finger, then snaps to the nearest ticket;
+ * tap a side ticket to bring it forward; or use the arrows. The height is one
+ * ticket however many needs there are (up to ROW_MAX here, then "See all").
+ * Positions come from one motion value, so a swipe never re-renders.
+ */
+function NeedTickets({ needs, total, isDonor }: { needs: PublicItemRequest[]; total: number; isDonor: boolean }) {
+  const n = needs.length;
+  const [active, setActive] = useState(0);
+  const pos = useMotionValue(0);
+  const reduced = !!useReducedMotion();
+  const stage = useRef<HTMLDivElement>(null);
+  const start = useRef(0);
+  const panned = useRef(false);
+  const previous = useLandingTranslation("Previous need");
+  const next = useLandingTranslation("Next need");
+
+  const clamp = (v: number) => Math.max(0, Math.min(n - 1, v));
+  const go = useCallback((t: number) => {
+    const to = Math.max(0, Math.min(n - 1, t));
+    setActive(to);
+    if (reduced) pos.set(to);
+    else animate(pos, to, { type: "spring", stiffness: 230, damping: 30 });
+  }, [n, reduced, pos]);
+  // The width one swipe step covers: a centre ticket's width.
+  const step = () => (stage.current?.offsetWidth ?? 320) * 0.62;
+
+  return (
+    <div className={s.tickets}>
+      <motion.div ref={stage} className={s.flow} role="region" aria-roledescription="carousel" aria-label="Open needs, swipe the tickets"
+        onPanStart={() => { start.current = pos.get(); panned.current = true; }}
+        onPan={(_, info) => { pos.set(Math.max(-0.35, Math.min(n - 0.65, start.current - info.offset.x / step()))); }}
+        onPanEnd={(_, info) => {
+          go(Math.round(clamp(start.current - info.offset.x / step() - info.velocity.x / (step() * 5))));
+          setTimeout(() => { panned.current = false; }, 0);
+        }}
+        onClickCapture={(e) => { if (panned.current) { e.preventDefault(); e.stopPropagation(); } }}>
+        {needs.map((r, i) => (
+          <Ticket key={r.id} r={r} i={i} pos={pos} centre={i === active} isDonor={isDonor} onPick={() => go(i)} />
+        ))}
+      </motion.div>
+
+      <div className={s.flowNav}>
+        <button type="button" aria-label={previous} disabled={active === 0} onClick={() => go(active - 1)}><ChevronLeft size={20} aria-hidden="true" /></button>
+        <span className={s.flowCount} aria-live="polite"><b>{active + 1}</b> / {n}</span>
+        <button type="button" aria-label={next} disabled={active === n - 1} onClick={() => go(active + 1)}><ChevronRight size={20} aria-hidden="true" /></button>
+      </div>
+      <Link href="/requests" className={s.ticketMore}>
+        {total > n
+          ? <><LandingText>See all</LandingText> {total} <LandingText>needs</LandingText></>
+          : <LandingText>See all needs</LandingText>}
+        <ArrowRight size={17} aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
+
+function Ticket({ r, i, pos, centre, isDonor, onPick }: {
+  r: PublicItemRequest; i: number; pos: MotionValue<number>; centre: boolean; isDonor: boolean; onPick: () => void;
+}) {
+  const urgent = r.emergency || r.urgency === "CRITICAL";
+  const who = r.requesterType === "NGO" ? r.organizationName : r.doneeFirstName;
+  const days = waitingDays(r.createdAt);
+  const offerHref = isDonor ? `/requests/${r.id}/offer` : loginUrlFor(`/requests/${r.id}/offer`);
+  // d: how many places this ticket is from the centre (fractional mid-swipe).
+  const x = useTransform(pos, (p) => `${Math.max(-3, Math.min(3, i - p)) * 56}%`);
+  const rotateY = useTransform(pos, (p) => Math.max(-1.4, Math.min(1.4, i - p)) * -30);
+  const scale = useTransform(pos, (p) => 1 - Math.min(Math.abs(i - p), 2) * 0.13);
+  const opacity = useTransform(pos, (p) => (Math.abs(i - p) > 2.3 ? 0 : 1));
+  const zIndex = useTransform(pos, (p) => 100 - Math.round(Math.abs(i - p) * 10));
+  const dim = useTransform(pos, (p) => Math.min(Math.abs(i - p), 1) * 0.42);
+
+  return (
+    <motion.div className={s.ticketWrap} style={{ x, rotateY, scale, opacity, zIndex }} aria-hidden={centre ? undefined : true}
+      // A side ticket comes forward instead of opening.
+      onClickCapture={(e) => { if (!centre) { e.preventDefault(); e.stopPropagation(); onPick(); } }}>
+      <div className={s.ticket}>
+        <div className={s.ticketArt}>
+          <NeedPicture r={r} sizes="80vw" />
+          {urgent && <span className={s.needUrgent}><i aria-hidden="true" /><LandingText>Urgent</LandingText></span>}
+          <span className={s.needCat}><CategoryName id={r.category} /></span>
+        </div>
+        <div className={s.ticketBody}>
+          <h3><Link href={`/requests/${r.id}`} className={s.needLink} tabIndex={centre ? undefined : -1} draggable={false}><TranslatedText text={r.title} /></Link></h3>
+          <p className={s.ticketMeta}>
+            <MapPin size={15} aria-hidden="true" />
+            <span><TranslatedText text={r.city} />{who && <> · <LandingText>For</LandingText> {who}</>}</span>
+          </p>
+          <small suppressHydrationWarning>
+            {days === null ? "\u00a0" : days === 0 ? <LandingText>Posted today</LandingText> : <><LandingText>Waiting</LandingText> {days} <LandingText>{days === 1 ? "day" : "days"}</LandingText></>}
+          </small>
+        </div>
+        <div className={s.ticketStub}>
+          <span><b>{r.quantity}</b> <LandingText>needed</LandingText></span>
+          <Link href={offerHref} className={s.ticketGive} tabIndex={centre ? undefined : -1} draggable={false}>
+            {!isDonor && <Lock size={15} aria-hidden="true" />}
+            <LandingText>Give this</LandingText>
+          </Link>
+        </div>
+        <motion.span className={s.ticketDim} style={{ opacity: dim }} aria-hidden="true" />
+      </div>
+    </motion.div>
+  );
+}
+
 /** The request's own photo when it has one; otherwise, or if it fails, the category illustration. */
-function NeedPicture({ r }: { r: PublicItemRequest }) {
+function NeedPicture({ r, sizes = "(min-width: 900px) 360px, 84vw" }: { r: PublicItemRequest; sizes?: string }) {
   const [broken, setBroken] = useState(false);
   if (r.imageUrl && !broken) {
     // eslint-disable-next-line @next/next/no-img-element -- uploaded photos come from signed links
     return <img src={r.imageUrl} alt="" loading="lazy" onError={() => setBroken(true)} />;
   }
-  return <Image src={art(r.category)} alt="" fill sizes="(min-width: 900px) 360px, 84vw" />;
+  return <Image src={art(r.category)} alt="" fill sizes={sizes} />;
 }
