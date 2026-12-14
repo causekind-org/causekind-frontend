@@ -1,13 +1,13 @@
 "use client";
 
 /*
- * Phones: a one-time hint on sections you use by touch (owner's pick, 2026-12-14:
+ * Phones: a hint on sections you use by touch (owner's pick, 2026-12-14:
  * the "pointer bubble" of six styles). A tutorial hand in a white circle swings
  * side to side (swipe) or presses (tap), with "Swipe to see more" / "Tap to see
  * the next" under it.
  *
  * Put it as the last child of the swipe/tap area; the area must be
- * position: relative. It shows once the area is half on screen, goes away as soon
+ * position: relative. It shows each time the area is half on screen, goes away as soon
  * as the visitor touches the area or after a few seconds, and never blocks touches
  * (pointer-events: none). It sits above every card in the area (the Open needs
  * coverflow stacks its tickets up to z-index 100). Phones only; none with reduced motion.
@@ -21,21 +21,22 @@ const SHOW_MS = 4200;
 
 export function SwipeHint({ kind = "swipe" }: { kind?: "swipe" | "tap" }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { amount: 0.5, once: true });
+  const inView = useInView(ref, { amount: 0.5 });
   const reduced = !!useReducedMotion();
   const [on, setOn] = useState(false);
-  const [done, setDone] = useState(false);
 
-  // Show once in view; hide on the first touch of the area, or after SHOW_MS.
+  // Every time the area comes into view (owner, 2026-12-14: not just the first
+  // time): show it, then hide on a touch of the area or after SHOW_MS. Leaving
+  // the view re-arms it for the next visit.
   useEffect(() => {
-    if (!inView || done || reduced) return;
+    if (!inView || reduced) { setOn(false); return; }
     const area = ref.current?.parentElement;
     const start = window.setTimeout(() => setOn(true), 500);
-    const stop = window.setTimeout(() => { setOn(false); setDone(true); }, 500 + SHOW_MS);
-    const touched = () => { setOn(false); setDone(true); };
+    const stop = window.setTimeout(() => setOn(false), 500 + SHOW_MS);
+    const touched = () => { window.clearTimeout(start); setOn(false); };
     area?.addEventListener("pointerdown", touched, { once: true });
     return () => { window.clearTimeout(start); window.clearTimeout(stop); area?.removeEventListener("pointerdown", touched); };
-  }, [inView, done, reduced]);
+  }, [inView, reduced]);
 
   const swipe = kind === "swipe";
   return (
