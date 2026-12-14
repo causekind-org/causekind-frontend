@@ -207,7 +207,7 @@ export function Footer({ role }: FooterProps) {
           {/* Column 1: Brand */}
           <div className="col-span-2 md:col-span-1 flex flex-col items-center text-center md:items-start md:text-left space-y-3.5">
             <Link href="/" className="inline-block" aria-label={t("homeAria")}>
-              <div className="inline-flex items-center bg-white px-3 py-1.5 rounded-xl [&_*]:dark:text-[#120c04]! [&_.ck-logo-kind-shimmer]:text-[#B4541A]!">
+              <div className="inline-flex items-center [&_.text-stone-900]:text-[#F7EFE4]! [&_.ck-logo-kind-shimmer]:text-[#E8894A]!">
                 <CareNestLogo size="lg" seasonal={false} />
               </div>
             </Link>
