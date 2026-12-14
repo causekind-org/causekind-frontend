@@ -23,6 +23,9 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 // new category automatically shows up here — no manual list to maintain.
 const ALL_CATEGORIES = "All";
 
+/** Posts shown at first and added per "See more stories" tap (the featured post counts as one). */
+const BLOG_PAGE_SIZE = 12;
+
 /** "X AGO" from a real timestamp (ms). Unknown time gives "RECENTLY". */
 function timeAgo(at: number | null, now: number): string {
   if (at == null || Number.isNaN(at)) return "RECENTLY";
@@ -232,6 +235,14 @@ function BlogListingContent() {
   const filteredPosts = searchQuery.trim() === ""
     ? categoryScopedPosts
     : searchBlogPosts(categoryScopedPosts, searchQuery);
+
+  // UI audit: all posts on one page made it ~14,000px tall (22,800px on phones).
+  // Show a batch at a time; a new category or search starts again from the top.
+  const pagingKey = `${selectedCategory}\u0000${searchQuery}`;
+  const [paging, setPaging] = useState({ key: pagingKey, count: BLOG_PAGE_SIZE });
+  const visibleCount = paging.key === pagingKey ? paging.count : BLOG_PAGE_SIZE;
+  const showMorePosts = () => setPaging({ key: pagingKey, count: visibleCount + BLOG_PAGE_SIZE });
+  const hasMorePosts = filteredPosts.length > visibleCount;
 
   // Instant-results dropdown: always searches the full catalog (ignores the
   // active category pill) so typing surfaces a result no matter what's
@@ -578,7 +589,7 @@ function BlogListingContent() {
           the page-wide decorative marquee (rendered once, near the top of
           this component) can peek through the gaps between them. */}
       {filteredPosts.length > 1 && (() => {
-        const remainingPosts = filteredPosts.slice(1);
+        const remainingPosts = filteredPosts.slice(1, visibleCount);
 
         // Bento rhythm instead of a uniform grid: every 4th card is a
         // "large" tile (2 columns, taller banner image, bigger type) but
@@ -649,13 +660,24 @@ function BlogListingContent() {
 
       {/* See more — transitional cue into the rest of the journal */}
       <div className="flex justify-center mt-10">
-        <a
-          href="#insider-tips"
-          className="group inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-stone-500 dark:text-stone-400 hover:text-[#b04a15] dark:hover:text-orange-400 transition-colors"
-        >
-          {t("seeMore")}
-          <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
-        </a>
+        {hasMorePosts ? (
+          <button
+            type="button"
+            onClick={showMorePosts}
+            className="group inline-flex min-h-11 items-center gap-2 rounded-full border border-stone-300 dark:border-stone-700 px-6 text-xs font-bold uppercase tracking-widest text-stone-700 dark:text-stone-300 hover:border-[#b04a15] hover:text-[#b04a15] dark:hover:text-orange-400 transition-colors cursor-pointer"
+          >
+            {t("seeMore")}
+            <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-y-0.5">↓</span>
+          </button>
+        ) : (
+          <a
+            href="#insider-tips"
+            className="group inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-stone-500 dark:text-stone-400 hover:text-[#b04a15] dark:hover:text-orange-400 transition-colors"
+          >
+            {t("seeMore")}
+            <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-1">→</span>
+          </a>
+        )}
       </div>
     </section>
 
