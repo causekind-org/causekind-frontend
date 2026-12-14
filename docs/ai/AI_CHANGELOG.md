@@ -443,3 +443,8 @@ Pre-existing state recorded by the audit (uncommitted on branch
 ## 2026-12-14 — One heading style for every home section on phones
 
 - `styles.css` (< 768px, `.ck-home-page section h2`): every section heading is Plus Jakarta Sans 800, ~28px, -0.03em, left-aligned, no serif/italic accents (accent colour kept); the element right above it becomes one accent pill label (light on the Contact photo). Was five fonts at 20-53px, half centred. Phone-only labels added where missing: "How it works", "Where your support goes" (gallery, whose stacked title now flows on one line), "Get started" (final CTA). Founder note eyebrow restyled to the pill (`FoundersNoteMobile.module.css`). Credits (all widths): "The people behind CauseKind" named two organisations, so it is now label "Our partners" + heading "Made possible by"; the team keeps "The people behind CauseKind". Font chosen with the ui-ux-pro-max skill: it suggested rounded friendly faces for charities; kept the already-loaded Plus Jakarta Sans (same warm, rounded character; the site uses one font pair).
+
+## 2026-12-14 — "An initiative by Sahas Charitable Trust" on phones
+
+- `SahasByline.tsx` (new, mounted in HomeClient for every home): below 768px a byline under the header, warm accent band, Sahas logo on a white disc, "An initiative by **Sahas Charitable Trust**"; shown at the top and on scroll up, hidden while scrolling down; a light sheen crosses it each time it returns (not with reduced motion). Owner picked it from four built options (seal, moments, byline, page curl). `SahasInitiativeBadge` is now desktop/tablet only, so phones never show both.
+- Byline: dark-mode band (accent mixed into #15100c); the phone hero gets 64px top padding so the band never covers its heading.
