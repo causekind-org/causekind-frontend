@@ -29,6 +29,7 @@ const NEW_POSTS = [
   { slug: "where-to-donate-stationery-india", keyword: "where to donate stationery", date: "2026-11-30" },
   { slug: "where-to-donate-old-toys-india", keyword: "where to donate old toys", date: "2026-11-30" },
   { slug: "how-to-donate-old-shoes-india", keyword: "donate old shoes", date: "2026-11-30" },
+  { slug: "causekind-volunteers-sahas-charitable-trust", keyword: "CauseKind volunteers", date: "2026-12-14" },
 ];
 
 const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");

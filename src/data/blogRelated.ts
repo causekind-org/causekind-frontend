@@ -20,6 +20,7 @@ export const BLOG_RELATED: Record<string, { category?: string; posts: string[] }
   "the-ripple-effect-of-opportunity": { category: "education", posts: ["how-to-donate-books-india", "donating-laptops-to-students-india", "how-to-help-ngo-without-money-india"] },
   "how-to-donate-blankets-india": { category: "relief", posts: ["what-to-donate-each-month-india", "monsoon-giving-most-neglected-season", "how-to-organise-item-donation-drive-india"] },
   "how-to-donate-to-verified-ngo-online-india": { posts: ["how-to-verify-ngo-before-donating-india", "sahas-charitable-trust-campaigns", "check-fundraisers-in-india-before-you-give"] },
+  "causekind-volunteers-sahas-charitable-trust": { posts: ["sahas-charitable-trust-campaigns", "how-to-help-ngo-without-money-india", "how-to-donate-blankets-india"] },
   "sahas-charitable-trust-campaigns": { posts: ["decoding-section-80g", "how-to-donate-to-verified-ngo-online-india", "monetary-versus-in-kind-donation-india"] },
   "register-your-ngo-on-causekind-india": { posts: ["how-to-organise-item-donation-drive-india", "how-to-verify-ngo-before-donating-india", "how-to-help-ngo-without-money-india"] },
   "check-fundraisers-in-india-before-you-give": { posts: ["how-to-verify-ngo-before-donating-india", "how-to-donate-to-verified-ngo-online-india", "monetary-versus-in-kind-donation-india"] },
