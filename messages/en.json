@@ -5721,5 +5721,230 @@
       "electronics": "Working phones, laptops and appliances someone can still use.",
       "sports": "Sports gear, cycles and fitness equipment for kids and adults."
     }
+  },
+  "categoryGuide": {
+    "medical-aid": {
+      "tagline": "Help for moving around, resting and staying healthy.",
+      "intro": "Medical needs cannot wait. A wheelchair that comes three weeks late means someone stayed at home for three weeks. Condition matters most here: a walking aid that breaks when used is worse than none.",
+      "goodToDonate": [
+        "Wheelchairs, walkers and crutches with all parts",
+        "Hospital beds and air mattresses",
+        "Nebulisers, BP machines and sugar test machines that still work",
+        "Hearing aids, spectacles and ramps",
+        "Unopened, not expired items like adult diapers or bandages"
+      ],
+      "avoid": [
+        "Any medicines. We are not allowed to pass these on",
+        "Opened or expired items",
+        "Items with cracked frames, stuck wheels or missing safety straps",
+        "Anything a doctor must fit, like used shoe inserts"
+      ],
+      "preparation": [
+        "Wipe every part that touches the skin",
+        "Test the folding, brakes and wheels with real weight",
+        "Give the charger, user guide and any spare parts",
+        "Take photos from three sides, including any damage",
+        "Say clearly what does not work"
+      ],
+      "guideCard": "Give medical items with care. People use these every day to move, rest and check their health, so safety matters most here. When you list an item, write its model, size and how old it is. Say if it needs batteries or a charger, or has a weight limit. Give the user guide if you have it. Clean every part that touches the body, check that it works, and say honestly if anything is worn or repaired."
+    },
+    "education": {
+      "tagline": "Books, stationery and things needed for school.",
+      "intro": "Most school needs come at the start of the school year and before exams. A school bag in June is worth more than the same bag in October. Match the syllabus and class if you can. The right book for the wrong board helps nobody.",
+      "goodToDonate": [
+        "Textbooks and guides for this year's syllabus",
+        "New notebooks, pens, geometry boxes and art things",
+        "School bags with working zips and good straps",
+        "Uniforms in common sizes, washed and ironed",
+        "Calculators, drawing boards and lab things",
+        "Story books and reference books in any language"
+      ],
+      "avoid": [
+        "Textbooks from an old syllabus or a different board",
+        "Books with lots of marking, missing pages or filled-in exercises",
+        "Half-used notebooks and dry pens",
+        "Uniforms with a school logo that will not match"
+      ],
+      "preparation": [
+        "Write the board, subject and class on every textbook",
+        "Rub out pencil marks, and say if there is ink writing",
+        "Keep sets together so they arrive complete",
+        "Check that nothing personal is written inside"
+      ],
+      "guideCard": "A student with the right books at the start of the school year can keep up in class. Before you give, read the request and match it: the class, subject, board and language all matter. Put books together by class or subject, say how many you have, and say if workbooks or guides are included. A clear photo of the covers helps the family check it is the right book. Wipe everything and check for loose pages."
+    },
+    "livelihood": {
+      "tagline": "Tools that help someone earn money.",
+      "intro": "These gifts last the longest. A sewing machine is not a one-time gift. It is money coming in every month for years. These requests are usually exact, because the person already knows the work and knows which tool is missing.",
+      "goodToDonate": [
+        "Sewing machines and tailoring tools",
+        "Hand tools and power tools for carpentry, building or repair",
+        "Strong kitchen tools for food sellers",
+        "Carts, crates and weighing scales for small shops",
+        "Working laptops for online or typing work",
+        "Salon, embroidery and craft tools"
+      ],
+      "avoid": [
+        "Tools missing a blade, part or attachment needed to use them",
+        "Machines needing a part that is no longer made",
+        "Power tools with damaged wires or missing guards",
+        "Light home tools when the request is clearly for daily work"
+      ],
+      "preparation": [
+        "Run the machine once and say how it worked",
+        "Give all blades, belts, spools and attachments you have",
+        "Give the user guide, or the model number",
+        "Get it repaired if it needs only a small fix"
+      ],
+      "guideCard": "The right tool can help someone earn every month for years. Read the request carefully: people asking for work tools usually know exactly what they need. Write the brand, model and age, and say how well it works. Give every part and attachment, and the user guide or model number. If a small repair is needed, say so, or fix it if you can."
+    },
+    "relief": {
+      "tagline": "Basic things for families going through an emergency.",
+      "intro": "These requests come from families who have lost most of what they had, in a flood, a fire, losing their home or a sudden illness. Speed matters more than quality here. A clean blanket today is worth more than a great one next month.",
+      "goodToDonate": [
+        "Blankets, bedsheets, towels and mats",
+        "Tarpaulins, mosquito nets and basic shelter things",
+        "Cooking pots, stoves and water containers",
+        "Torches, batteries, power banks and solar lamps",
+        "Sealed hygiene items like soap, sanitary pads and toothbrushes",
+        "Strong footwear and clothes for the weather"
+      ],
+      "avoid": [
+        "Food that goes bad, or home-cooked food",
+        "Anything damp, with fungus, or kept in a flooded place",
+        "Single fragile things that may break on the way",
+        "Used personal hygiene items of any kind"
+      ],
+      "preparation": [
+        "Wash and fully dry cloth items. Damp bedding grows fungus",
+        "Pack in one sealed, waterproof bag, not loose pieces",
+        "Write what is inside so it does not need to be opened",
+        "Reply quickly. Emergency needs cannot wait"
+      ],
+      "guideCard": "Families in an emergency need simple, useful things quickly. A clean blanket today is better than a perfect one next month. Read the request and give what is asked for. Wash and dry everything, pack it in one strong, waterproof bag, and write what is inside. Reply quickly. Emergency needs cannot wait."
+    },
+    "household": {
+      "tagline": "Everyday things that make a room a home.",
+      "intro": "These requests often come after moving house, a marriage or a first home. They are simple and useful: something to cook in, something to sleep on, something to keep things in.",
+      "goodToDonate": [
+        "Pots, pressure cookers, utensils and spoons",
+        "Bedsheets, pillows, curtains and floor mats",
+        "Storage boxes, shelves and racks",
+        "Fans, irons, mixers and other small appliances that work",
+        "Buckets, mops and cleaning things"
+      ],
+      "avoid": [
+        "Chipped or cracked plates and non-stick pans with peeling coating",
+        "Pillows and mattresses with stains or a bad smell",
+        "Appliances that spark, trip the switch or get too hot",
+        "Sets with missing pieces, sent without saying so"
+      ],
+      "preparation": [
+        "Wash and dry everything that touches food",
+        "Switch on each appliance and let it run for a few minutes",
+        "Count the pieces in a set and write the number",
+        "Wrap anything that can break"
+      ],
+      "guideCard": "Household things help families set up and run a home. Give items that are clean, complete and working. Say how many pieces are in a set and if anything is missing. Wash everything that touches food, and switch on appliances to check they work. Wrap anything that can break."
+    },
+    "furniture": {
+      "tagline": "Beds, chairs, tables and cupboards with many years left.",
+      "intro": "For furniture, moving it decides everything. Someone with no vehicle cannot take a big cupboard, however good it is. Say the size and weight clearly. A listing that says “two people can lift this” finds a match much faster.",
+      "goodToDonate": [
+        "Beds, cots and mattresses that are clean and strong",
+        "Chairs, tables and desks with all legs steady",
+        "Cupboards and shelves",
+        "Sofas with a strong frame and no stains",
+        "Flat-pack furniture with all its screws and fittings"
+      ],
+      "avoid": [
+        "Anything with termites, woodworm or insects",
+        "Board furniture damaged by water. It will break when moved",
+        "Mattresses with stains, tears or bed bugs",
+        "Glass tops with chips or cracks"
+      ],
+      "preparation": [
+        "Measure it and write the real size and weight",
+        "Take apart flat-pack furniture and keep the screws in a bag",
+        "Clean the cushions and check the seams and bottom",
+        "Say clearly if you can help load it"
+      ],
+      "guideCard": "Big items are hard to move, so be clear and honest. Write the real size and weight, and say if two people can lift it. Check it is strong, clean and free from insects or water damage. Take apart flat-pack furniture and keep the screws in a bag stuck to it. Say if you can help load it.",
+      "h1": "Donate Furniture Near You"
+    },
+    "clothing": {
+      "tagline": "Clean clothes for every age and season.",
+      "intro": "Clothes are given the most, and are often used just to empty a cupboard. Ask yourself honestly: would I wear this outside tomorrow? If not, it should go for recycling, not on CauseKind.",
+      "goodToDonate": [
+        "Everyday clothes in good condition, washed and folded",
+        "Clothes for children and babies, which are needed the most",
+        "Warm clothes for the season, like sweaters, jackets and shawls",
+        "Shoes with good soles, in pairs and tied together",
+        "Uniforms, work clothes and simple clothes in common sizes"
+      ],
+      "avoid": [
+        "Torn, stained, faded or stretched clothes",
+        "Underwear and swimwear, unless new and sealed",
+        "Single shoes, or shoes with worn-out soles",
+        "Season clothes sent months after the season"
+      ],
+      "preparation": [
+        "Wash and fully dry everything before listing",
+        "Sort by size and age, and write the sizes",
+        "Check every pocket",
+        "Pack folded in a sealed bag so nothing arrives creased or damp"
+      ],
+      "guideCard": "Give clothes you would happily wear yourself. Wash and dry everything, sort by size, and write the sizes in your listing. Check all pockets. Keep shoe pairs tied together. Pack clothes folded in a sealed bag so they arrive clean and dry.",
+      "h1": "Donate Clothes Near You"
+    },
+    "electronics": {
+      "tagline": "Working phones, laptops and appliances with life left.",
+      "intro": "Electronics have two risks: your personal data, and a device that stops working a week later. You can fix both in ten minutes. Reset it, test it, and give the charger.",
+      "goodToDonate": [
+        "Phones and tablets that charge well and are fully reset",
+        "Working laptops, with the charger",
+        "TVs, monitors and speakers that switch on properly",
+        "Kitchen appliances like mixers, kettles and induction stoves",
+        "Cables, chargers and adapters, clearly labelled"
+      ],
+      "avoid": [
+        "Devices still locked to your account. A locked phone is useless",
+        "Swollen, leaking or very weak batteries",
+        "Cracked screens, damaged wires or broken charging points",
+        "Anything not switched on for over a year, unless you say so"
+      ],
+      "preparation": [
+        "Save your data, sign out of every account, then reset it",
+        "Take out the SIM and memory cards, and check twice",
+        "Switch it on and write the real battery condition and any faults",
+        "Give the charger and cable. A laptop without one is only half a laptop"
+      ],
+      "guideCard": "A working device can help a student join online classes, help someone apply for jobs or keep a family in touch. Write the model, its age, how long the battery lasts and whether the charger is included. Add a clear photo of it switched on and say honestly what does not work. Before you give it, save your data, sign out of every account, reset it and clean it. A device still linked to your account cannot be used by anyone else."
+    },
+    "sports": {
+      "tagline": "Sports things, cycles and exercise items for kids and adults.",
+      "intro": "These requests come from schools, coaching groups and young players who have the skill but not the equipment. Size and safety matter most. Things a child has outgrown are perfect. Worn-out safety gear never is.",
+      "goodToDonate": [
+        "Bats, balls, rackets and team equipment that can still be used",
+        "Cycles with good brakes, straight wheels and filled tyres",
+        "Exercise things like dumbbells, mats and bands",
+        "Sports shoes and kit that are outgrown, not worn out",
+        "Carrom boards, chess sets and indoor games"
+      ],
+      "avoid": [
+        "Helmets and safety gear that have been hit hard. They do not protect twice",
+        "Cracked bats, broken rackets or old, cracked rubber",
+        "Cycles that need repairs costing more than the cycle",
+        "Anything that could hurt someone if it breaks while being used"
+      ],
+      "preparation": [
+        "Pump the tyres and test the brakes before listing a cycle",
+        "Clean the kit and write the size clearly",
+        "Check safety gear for small cracks, and be strict",
+        "Give pumps, covers, grips and any spare parts"
+      ],
+      "guideCard": "Sports things help young players, schools and coaching groups who have talent but no equipment. Check that everything is safe and the right size. Clean it and write the size clearly. Never give helmets or safety gear that has been hit hard, even if it looks fine. Pump the tyres and test the brakes on cycles.",
+      "h1": "Donate Sports Equipment Near You"
+    }
   }
 }
