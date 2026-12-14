@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Loader2, X } from "lucide-react";
 import type { CampaignFlowStatus, FundraisingStatus } from "@/lib/api";
 import type { SaTheme } from "@/components/super-admin/saTheme";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /** Super-admin console copy stays English (owner rule for admin surfaces). */
 
@@ -184,10 +185,10 @@ export function ConfirmDialog({
         {extra}
         <label className={`flex flex-col gap-1.5 text-[13px] font-medium ${t.text}`}>
           Reason (required)
-          <select value={reason} onChange={(e) => setReason(e.target.value)} className={`min-h-11 rounded-xl border px-3 text-xs ${t.input}`}>
+          <Dropdown value={reason} onChange={(e) => setReason(e.target.value)} className={`min-h-11 rounded-xl border px-3 text-xs ${t.input}`}>
             <option value="">Choose a reason…</option>
             {REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
+          </Dropdown>
         </label>
         <label className={`flex flex-col gap-1.5 text-[13px] font-medium ${t.text}`}>
           Details{reason === "Other" ? " (required)" : ""}

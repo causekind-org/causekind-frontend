@@ -17,6 +17,7 @@ import { AuditLogPanel } from "@/components/super-admin/AuditLogPanel";
 import { UserDirectoryPanel } from "@/components/super-admin/UserDirectoryPanel";
 import { TopbarSearch } from "@/components/super-admin/TopbarSearch";
 import { CrmStaffPanel } from "@/features/crm/CrmStaffPanel";
+import { WhatsAppStaffPanel } from "@/features/whatsapp-admin/WhatsAppStaffPanel";
 import { SaLoadError } from "@/components/super-admin/SaLoadError";
 import { OverviewInsights } from "@/components/super-admin/OverviewInsights";
 import { CasesPanel } from "@/components/super-admin/CasesPanel";
@@ -27,6 +28,7 @@ import { SignupBlocksPanel } from "@/components/super-admin/SignupBlocksPanel";
 import { OperationsPanel } from "@/components/super-admin/OperationsPanel";
 import { FundraisersPanel } from "@/components/super-admin/fundraisers/FundraisersPanel";
 import { MoneyPanel } from "@/components/super-admin/MoneyPanel";
+import { MonthlyGiftsPanel } from "@/components/super-admin/MonthlyGiftsPanel";
 import { MailCenterPanel } from "@/components/super-admin/MailCenterPanel";
 import { DonationDetailModal } from "@/components/super-admin/DonationDetailModal";
 import { DonationsPanel } from "@/components/super-admin/DonationsPanel";
@@ -347,6 +349,7 @@ const MATCH_COLS: Column[] = [
 
 const NAV = [
   { key: "crm-staff",     label: "CRM staff logins", icon: KeyRound, group: "Work", hint: "Logins for CRM call staff" },
+  { key: "whatsapp-staff", label: "WhatsApp admin logins", icon: KeyRound, group: "Work", hint: "Logins for the WhatsApp admin at /whatsapp-admin" },
   { key: "overview",      label: "Overview",    icon: LayoutDashboard, group: "Work", hint: "Platform counts at a glance — click a number to open it" },
   { key: "directory",     label: "Users",       icon: UserSearch, group: "Work", hint: "Find a user, see everything about them, or edit the user table" },
   { key: "ngos",          label: "NGOs",        icon: Building2, group: "Work", hint: "Every NGO with its full page, plus all drives, drive offers, past activity and profile changes" },
@@ -363,6 +366,7 @@ const NAV = [
   { key: "users",         label: "Users · Edit table", icon: Users, group: "Records", hint: "Edit user fields directly or add a user", sidebarHidden: true },
   { key: "campaigns",     label: "Campaigns",   icon: Megaphone, group: "Records", hint: "Raw campaign table" },
   { key: "donations",     label: "Donations",   icon: CreditCard, group: "Money", hint: "Every payment, and where the money went" },
+  { key: "monthly-gifts", label: "Monthly gifts", icon: HandCoins, group: "Money", hint: "Every monthly autopay gift" },
   // Second tab of Donations; own key so ?section=money links still work.
   { key: "money",         label: "Donations · Money split", icon: HandCoins, group: "Money", hint: "Money in, money back, and money sent out", sidebarHidden: true },
   { key: "item-requests", label: "Requests",    icon: ClipboardList, group: "Records", hint: "Raw in-kind request table" },
@@ -709,6 +713,7 @@ export default function SuperAdminPage() {
     switch (section) {
       case "overview":      return <OverviewSection th={th} onOpen={openFromOverview} />;
       case "crm-staff":     return <CrmStaffPanel />;
+      case "whatsapp-staff": return <WhatsAppStaffPanel />;
       case "directory":     return <UserDirectoryPanel initialUserId={focusUserId} isDark={isDark} />;
       case "cases":         return <CasesPanel isDark={isDark} />;
       case "interventions": return <InterventionsPanel initialTarget={focusIntervention} isDark={isDark} />;
@@ -718,6 +723,7 @@ export default function SuperAdminPage() {
       case "signup-blocks": return <SignupBlocksPanel isDark={isDark} />;
       case "operations": return <OperationsPanel isDark={isDark} />;
       case "fundraisers": return <FundraisersPanel isDark={isDark} />;
+      case "monthly-gifts": return <MonthlyGiftsPanel isDark={isDark} />;
       case "money":       return <MoneyPanel isDark={isDark} onOpenProfile={openUser} />;
       case "users":         return <EntityTable entity="users"         title="Edit table"    columns={USER_COLS}    filters={USER_FILTERS} compact hideTitle canCreate createColumns={USER_CREATE_COLS} isDark={isDark}
                               onView={(row) => router.push(`/admin/dashboard?journeyUser=${row.id}`)}

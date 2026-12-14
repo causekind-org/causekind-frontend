@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { refreshScrollTrigger } from "@/lib/gsapLoader";
 
 /**
@@ -53,9 +53,15 @@ export function LoadWhenNear({ name, children, minHeight, margin = "800px", id }
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
   }, [near]);
 
+  // Its own Suspense boundary, holding the same space (2026-12-12). The children
+  // are next/dynamic sections, and they suspend while their code downloads.
+  // Without a boundary here React fell back to the route's loading.tsx: the
+  // whole home page was hidden mid-scroll, the page shrank to ~1,350px, the
+  // browser clamped the scroll position, and the visitor was thrown to another
+  // part of the page when it came back.
   return (
     <div ref={ref} id={id} data-load-when-near={near ? "loaded" : "waiting"} style={near ? undefined : { minHeight }}>
-      {near ? children : null}
+      {near ? <Suspense fallback={<div aria-hidden="true" style={{ minHeight }} />}>{children}</Suspense> : null}
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { useRoleColors } from "@/hooks/useRoleColors";
 import { readNgoStatus, writeNgoStatus } from "@/lib/ngoStatusCache";
 import { getMyProfile, getMyMatches, getMyNgoApplication, getMyNgoDriveOffers, getNgoOverview, type UserProfile, type ItemMatch } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
+import { usesGivingHome } from "@/lib/givingHome";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/NotificationBell";
 import { RakshaBandhanNavAdornment } from "@/components/RakshaBandhanNavAdornment";
@@ -30,8 +31,8 @@ import { useTilt } from "@/hooks/useTilt";
 // Only rendered inside the open In-Kind panel; it uses framer-motion, so it is
 // loaded on demand to keep that library out of the shared header bundle.
 const DonateMegaMenu = dynamic(() => import("@/components/DonateMegaMenu"), { ssr: false });
-import { DonateNowButton } from "@/components/donate/DonateNowButton";
 import { openDonateChoice } from "@/components/donate/donateChoiceEvents";
+import { DonateNowButton } from "@/components/donate/DonateNowButton";
 import { DONATE_HREF } from "@/lib/donateScroll";
 import { isNgoRole } from "@/lib/isNgoRole";
 import { toast } from "@/lib/toast";
@@ -330,6 +331,7 @@ export function SiteHeader() {
   const router = useRouter();
   const pathname = usePathname();
   const [navPillReady, setNavPillReady] = useState(false);
+  const showGuestHomeNav = usesGivingHome(pathname, user);
   const markNavPillReady = useCallback(() => setNavPillReady(true), []);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // The CSS-only menu ships with the header so the first tap never waits for a chunk.
@@ -872,7 +874,7 @@ export function SiteHeader() {
         <LogoutConfirmDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen} onConfirm={confirmLogout} />
       )}
 
-      <header data-calm-header
+      <header data-calm-header data-guest-home-nav={showGuestHomeNav || undefined}
         ref={headerRef}
         data-home-hero={pathname === "/" && overMobileHero ? "top" : undefined}
         data-ngo-hero={pathname === "/" && overMobileHero && isNgoPartner ? "" : undefined}
@@ -927,7 +929,8 @@ export function SiteHeader() {
             <NotificationBell />
           </div>
           <Link href="/" className="flex items-center justify-center">
-            <CareNestLogo size="lg" hideIcon={true} />
+            {/* Icon shown on phones too (UI audit 2026-12-12: wordmark alone read as unbranded). */}
+            <CareNestLogo size="lg" />
           </Link>
           {/* With the bar gone there is nothing behind this button but the
               hero, so it brings its own surface: `glass-pill` is the same
@@ -953,13 +956,14 @@ export function SiteHeader() {
         </div>
 
         {/* Desktop Header */}
-        <div className="relative z-[1] hidden lg:flex w-full max-w-[1440px] mx-auto items-center justify-between py-5 px-10 lg:max-[1440px]:px-6 lg:max-[1440px]:gap-3">
+        <div className="ck-nav-desktop relative z-[1] hidden lg:flex w-full max-w-[1440px] mx-auto items-center justify-between py-5 px-10 lg:max-[1440px]:px-6 lg:max-[1440px]:gap-3">
           <Link href="/" className="flex items-center gap-2">
             <CareNestLogo />
           </Link>
 
           {/* Center navigation capsule */}
-          <nav className="glass-liquid hidden lg:flex flex-nowrap whitespace-nowrap items-center gap-1 lg:max-[1440px]:gap-0.5 bg-white/55 dark:bg-zinc-900/55 backdrop-blur-xl border border-white/60 dark:border-white/10 ring-1 ring-[#e5e2d5]/50 dark:ring-stone-800/60 rounded-full p-1 shadow-[0_4px_20px_-6px_rgba(28,25,23,0.12),inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[0_4px_20px_-6px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]">
+          {/* Home uses the normal nav links again (owner, 2026-12-09). */}
+          <nav className="ck-nav-links glass-liquid hidden lg:flex flex-nowrap whitespace-nowrap items-center gap-1 lg:max-[1440px]:gap-0.5 bg-white/55 dark:bg-zinc-900/55 backdrop-blur-xl border border-white/60 dark:border-white/10 ring-1 ring-[#e5e2d5]/50 dark:ring-stone-800/60 rounded-full p-1 shadow-[0_4px_20px_-6px_rgba(28,25,23,0.12),inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[0_4px_20px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.06)]">
             <NavGlassPill onReady={markNavPillReady} />
             {navLinks.map((link) => {
               // FAQ and Contact live inside the "About Us" dropdown on desktop
@@ -1136,14 +1140,7 @@ export function SiteHeader() {
               <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-stone-700 dark:text-stone-300" />
             </button>
 
-            {/* Deliberately NOT behind FEATURES.money. That flag postpones
-                monetary campaigns and the old /donate page; /donate/money is
-                live and takes real payments, so gating its only always-visible
-                entry point on the same flag hid a shipped feature. The old
-                Donate3DButton pointed at /donate — the Coming Soon screen. */}
-            {!isNgoDashboard && (
-              <DonateNowButton size="sm" label={ui("Donate")} showArrow={false} className="whitespace-nowrap" />
-            )}
+            {/* Navbar Donate pill removed (owner, 2026-12-08). Donate stays in the ☰ menu and on pages. */}
 
             {/* The NGO status pill is only ever for a signed-in NGO account. */}
             {isNgo && !(ngoApplicationState === "APPROVED" && ngoApprovedPillExpired) && (
@@ -1172,6 +1169,7 @@ export function SiteHeader() {
               <LoginNudgeBubble user={user} />
             </div>
             )}
+            {showGuestHomeNav && <DonateNowButton size="sm" showArrow={false} className="ck-guest-home-donate" />}
           </div>
         </div>
 
@@ -1408,7 +1406,7 @@ export function SiteHeader() {
             label: l.label,
             link: l.href,
             ariaLabel: l.label,
-            active: isActive(l.href.split(/[?#]/)[0]),
+            active: !l.href.includes("#") && isActive(l.href.split("?")[0]),
             // Donate opens the In-Kind / Money choice; the menu closes itself.
             ...(l.href === DONATE_HREF ? { onClick: openDonateChoice } : {}),
           })),

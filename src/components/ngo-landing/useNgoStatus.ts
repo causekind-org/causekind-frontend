@@ -4,7 +4,7 @@ import { readNgoStatus, writeNgoStatus } from "@/lib/ngoStatusCache";
 import { NGO_TOAST_STYLE } from "./ngoToastStyle";
 import { SLOW_REQUEST_MESSAGE, isSlowRequestError } from "@/lib/api";
 import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { errorIdOf } from "@/lib/errorId";
 import { useAuth } from "@/hooks/useAuth";
 import { getMyNgoApplication, getNgoDraft, getNgoOverview, type NgoOverview } from "@/lib/api";

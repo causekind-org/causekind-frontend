@@ -25,6 +25,7 @@ import {
   Quote, Link2, Unlink, Minus, RemoveFormatting, ImagePlus,
 } from "lucide-react";
 import { ImageLibraryDialog, type ImageInsert } from "./ImageLibraryDialog";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -189,22 +190,22 @@ export const RichEmailEditor = forwardRef<RichEmailEditorHandle, Props>(function
             <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-1 border-b p-1.5">
               <button type="button" className={tb} aria-label="Undo" title="Undo (Ctrl+Z)" onClick={() => e.chain().focus().undo().run()} disabled={!e.can().undo()}><Undo2 className="h-3.5 w-3.5" /></button>
               <button type="button" className={tb} aria-label="Redo" title="Redo (Ctrl+Y)" onClick={() => e.chain().focus().redo().run()} disabled={!e.can().redo()}><Redo2 className="h-3.5 w-3.5" /></button>
-              <select aria-label="Paragraph style" className={sel}
+              <Dropdown aria-label="Paragraph style" className={sel}
                 value={e.isActive("heading", { level: 1 }) ? "1" : e.isActive("heading", { level: 2 }) ? "2" : e.isActive("heading", { level: 3 }) ? "3" : e.isActive("heading", { level: 4 }) ? "4" : "p"}
                 onChange={(ev) => { const v = ev.target.value; if (v === "p") e.chain().focus().setParagraph().run(); else e.chain().focus().toggleHeading({ level: Number(v) as 1 | 2 | 3 | 4 }).run(); }}>
                 <option value="p">Normal</option><option value="1">Heading 1</option><option value="2">Heading 2</option>
                 <option value="3">Heading 3</option><option value="4">Small heading</option>
-              </select>
-              <select aria-label="Font" className={sel} value={(e.getAttributes("textStyle").fontFamily as string) ?? ""}
+              </Dropdown>
+              <Dropdown aria-label="Font" className={sel} value={(e.getAttributes("textStyle").fontFamily as string) ?? ""}
                 onChange={(ev) => (ev.target.value ? e.chain().focus().setFontFamily(ev.target.value).run() : e.chain().focus().unsetFontFamily().run())}>
                 <option value="">Font</option>
                 {FONT_FAMILIES.map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
-              <select aria-label="Font size" className={sel} value={(e.getAttributes("textStyle").fontSize as string) ?? ""}
+              </Dropdown>
+              <Dropdown aria-label="Font size" className={sel} value={(e.getAttributes("textStyle").fontSize as string) ?? ""}
                 onChange={(ev) => (ev.target.value ? e.chain().focus().setFontSize(ev.target.value).run() : e.chain().focus().unsetFontSize().run())}>
                 <option value="">Size</option>
                 {FONT_SIZES.map((s) => <option key={s} value={`${s}px`}>{s}</option>)}
-              </select>
+              </Dropdown>
               <button type="button" className={tb + on(e.isActive("bold"))} aria-label="Bold" aria-pressed={e.isActive("bold")} title="Bold (Ctrl+B)" onClick={() => e.chain().focus().toggleBold().run()}><Bold className="h-3.5 w-3.5" /></button>
               <button type="button" className={tb + on(e.isActive("italic"))} aria-label="Italic" aria-pressed={e.isActive("italic")} title="Italic (Ctrl+I)" onClick={() => e.chain().focus().toggleItalic().run()}><Italic className="h-3.5 w-3.5" /></button>
               <button type="button" className={tb + on(e.isActive("underline"))} aria-label="Underline" aria-pressed={e.isActive("underline")} title="Underline (Ctrl+U)" onClick={() => e.chain().focus().toggleUnderline().run()}><UIcon className="h-3.5 w-3.5" /></button>

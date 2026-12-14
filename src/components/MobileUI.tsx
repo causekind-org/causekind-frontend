@@ -12,6 +12,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale, useTranslations } from "next-intl";
 import { FEATURES } from "@/lib/features";
+import { usesGivingHome } from "@/lib/givingHome";
 import { buildSupportGmailUrl, DEFAULT_SUPPORT_GMAIL_URL } from "@/lib/utils";
 import { useDraggableBubble } from "@/hooks/useDraggableBubble";
 import { RequestNudge } from "@/components/RequestNudge";
@@ -591,7 +592,7 @@ export function FloatingSupportButton() {
         aria-label={open ? t("closeSupport") : t("openSupport")}
         style={bubblePosition ? { left: bubblePosition.x, top: bubblePosition.y, right: "auto", bottom: "auto" } : undefined}
         className={`floating-support-item fixed z-50 touch-none
-                   ${bubblePosition ? "" : "lg:bottom-8 lg:right-5"}
+                   ${bubblePosition ? "" : usesGivingHome(pathname, user) ? "lg:bottom-3 lg:right-4" : "lg:bottom-8 lg:right-5"}
                    ${dragging ? "cursor-grabbing" : "cursor-grab"}
                    ck-support-fab lg:w-13 lg:h-13 rounded-full
                    bg-[var(--ck-role-accent)]/65 backdrop-blur-md

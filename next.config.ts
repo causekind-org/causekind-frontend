@@ -123,7 +123,7 @@ const nextConfig: NextConfig = {
         "/sahas/:slug/give/:path*",
       ].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] })),
       ...[
-        "/:section(dashboard|profile|admin|super-admin|donee|crm|items|offers|matches|ngo-drive-offers|fundraising)/:path*",
+        "/:section(dashboard|profile|admin|super-admin|donee|crm|whatsapp-admin|items|offers|matches|ngo-drive-offers|fundraising)/:path*",
         "/ngo/:area(requests|drives|handovers)/:path*",
         "/requests/new",
         "/requests/:id/offer",

@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<object>()), ...api }));
 
 import { PartialDeliveryResolver } from "./PartialDeliveryResolver";
+import { pickOption } from "@/components/ui/glide-select.test-utils";
 
 /** The spec's example: 20 requested, 15 from others, donor X pledged 5, 3 arrived. */
 const purchase = (p: Partial<AdminPurchaseCase> = {}): AdminPurchaseCase => ({
@@ -117,7 +118,7 @@ describe("PartialDeliveryResolver", () => {
       await userEvent.click(screen.getByRole("radio", { name: /replacement delivered/ }));
       await userEvent.type(screen.getByLabelText(/Replacement quantity received/), "2");
       expect(screen.getByRole("alert").textContent).toMatch(/1 of the 2 will be counted/);
-      await userEvent.selectOptions(screen.getByLabelText(/Return pickup/), "SCHEDULED");
+      await pickOption(screen.getByLabelText(/Return pickup/), "SCHEDULED");
       await userEvent.type(screen.getByLabelText(/Admin note/), note);
       expect(screen.getByText(/when and how the pickup happens/)).toBeTruthy();
       await userEvent.type(screen.getByLabelText(/Pickup details for the donee/), "Courier collects on Friday 10am to 1pm");

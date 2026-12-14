@@ -15,6 +15,7 @@ import type { DriveOffer } from "./useNgoOffers";
 import { UiText, useUiText } from "@/components/UiText";
 import { useTranslations } from "next-intl";
 import { useDriveCopy } from "@/features/ngo-drives/driveCopy";
+import { Dropdown } from "@/components/ui/glide-select";
 export type OfferSort = "oldest" | "condition" | "distance" | "quantity";
 const SORTS: [OfferSort, string][] = [["oldest", "Oldest first"], ["condition", "Condition"], ["distance", "Distance"], ["quantity", "Quantity"]];
 const CONDITION_RANK = ["Unused", "Like New", "Good", "Fair", "Needs Minor Repair"];
@@ -113,10 +114,10 @@ export function OffersPanel({ offers, reload }: { offers: DriveOffer[]; reload: 
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-sm font-semibold text-stone-700 dark:text-stone-300"><UiText>Sort</UiText>
-          <select value={sort} onChange={(e) => setSort(e.target.value as OfferSort)} data-testid="offer-sort"
+          <Dropdown value={sort} onChange={(e) => setSort(e.target.value as OfferSort)} data-testid="offer-sort"
             className="min-h-9 rounded-lg border border-stone-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-950">
             {SORTS.map(([v, l]) => <option key={v} value={v}>{dc(l)}</option>)}
-          </select>
+          </Dropdown>
         </label>
         {picked.length > 0 && (
           <div className="flex flex-wrap items-center gap-2" data-testid="bulk-bar">

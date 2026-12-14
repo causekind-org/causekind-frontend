@@ -33,6 +33,7 @@ import { ArrowLeft, Eye, Loader2, ShieldAlert, Lock } from "lucide-react";
 import { UserDetailSections, UserDocumentsTab } from "./User360Documents";
 import { getNgoRegistration, type NgoRegistrationRow } from "@/lib/api";
 import { NgoProgressBadge } from "@/components/ngo/NgoRegistrationsPanel";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /** NGO sign-up progress under the name in the identity card. */
 function NgoProgressLine({ userId, isDark }: { userId: number; isDark: boolean }) {
@@ -308,13 +309,13 @@ function RestrictionBody({ r, t, meta }: { r: SaRestriction; t: SaTheme; meta: S
           )}
         </p>
         <span className={`text-[11px] ${t.dim}`}>
-          {r.expiresAt ? `until ${serverDate(r.expiresAt).toLocaleString()}` : "no end date"}
+          {r.expiresAt ? `until ${serverDate(r.expiresAt).toLocaleString("en-GB")}` : "no end date"}
         </span>
       </div>
       <p className={`mt-0.5 text-xs ${t.text}`}>{r.reason}</p>
       {r.internalNote && <p className={`mt-1 text-[11px] italic ${t.muted}`}>Internal: {r.internalNote}</p>}
       <p className={`mt-1 text-[11px] ${t.dim}`}>
-        by {r.createdBy} · {serverDate(r.createdAt).toLocaleString()}
+        by {r.createdBy} · {serverDate(r.createdAt).toLocaleString("en-GB")}
       </p>
     </>
   );
@@ -348,20 +349,20 @@ function AddRestrictionForm({
       <label className={`mb-1 block text-[11px] font-semibold uppercase tracking-wide ${t.dim}`}>
         What to block
       </label>
-      <select
+      <Dropdown
         value={type}
         onChange={(e) => setType(e.target.value as SaRestrictionType)}
         className={`w-full rounded-lg border px-2.5 py-1.5 text-xs ${t.input}`}
       >
         {meta.types.map((o) => <option key={o.name} value={o.name}>{o.label}</option>)}
-      </select>
+      </Dropdown>
       {/* What the type actually prevents, from the server. Names like
           CALL_REQUEST do not say whether they block making or receiving. */}
       {blocks && <p className={`mt-1 text-[11px] ${t.muted}`}>{blocks}</p>}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label className={`text-[11px] ${t.muted}`}>Applies to</label>
-        <select
+        <Dropdown
           value={scopeType}
           onChange={(e) => setScopeType(e.target.value as SaRestrictionScope)}
           className={`rounded-lg border px-2 py-1.5 text-xs ${t.input}`}
@@ -370,7 +371,7 @@ function AddRestrictionForm({
           {meta.scopes.filter((s) => s !== "PLATFORM").map((s) => (
             <option key={s} value={s}>One {s.toLowerCase()}</option>
           ))}
-        </select>
+        </Dropdown>
         {needsScopeId && (
           <input
             value={scopeId}
@@ -454,7 +455,7 @@ function IdentityHeader({ profile, t, isDark = true }: { profile: SaUserProfile;
           <h2 className={`text-lg font-bold ${t.heading}`}>{profile.fullName}</h2>
           <p className={`text-xs ${t.muted}`}>
             #{profile.id} · {profile.role ?? "—"} · {profile.city ?? "no city"}
-            {profile.registeredAt && ` · joined ${serverDate(profile.registeredAt).toLocaleDateString()}`}
+            {profile.registeredAt && ` · joined ${serverDate(profile.registeredAt).toLocaleDateString("en-GB")}`}
           </p>
           <p className={`mt-1 text-xs ${t.text}`}>
             {profile.email ?? "no email"} · {profile.phone ?? "no phone"}
@@ -491,9 +492,9 @@ function IdentityHeader({ profile, t, isDark = true }: { profile: SaUserProfile;
           <p className="font-semibold">{s.suspensionReason ?? "No reason recorded"}</p>
           <p className={`mt-1 ${t.muted}`}>
             By {s.suspendedByEmail ?? "unknown"}
-            {s.suspendedAt && ` on ${serverDate(s.suspendedAt).toLocaleString()}`}
+            {s.suspendedAt && ` on ${serverDate(s.suspendedAt).toLocaleString("en-GB")}`}
             {s.suspendedUntil
-              ? ` · until ${new Date(s.suspendedUntil).toLocaleString()}`
+              ? ` · until ${new Date(s.suspendedUntil).toLocaleString("en-GB")}`
               : " · no end date"}
           </p>
         </div>
@@ -514,7 +515,7 @@ function IdentityTab({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
         <Field label="Phone" value={profile.phone} t={t} />
         <Field
           label="Registered"
-          value={profile.registeredAt ? serverDate(profile.registeredAt).toLocaleString() : null}
+          value={profile.registeredAt ? serverDate(profile.registeredAt).toLocaleString("en-GB") : null}
           t={t}
         />
       </section>
@@ -528,7 +529,7 @@ function IdentityTab({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
         <Field label="Failed logins" value={String(s.failedLoginAttempts)} t={t} />
         <Field
           label="Lockout until"
-          value={s.lockoutUntil ? new Date(s.lockoutUntil).toLocaleString() : "—"}
+          value={s.lockoutUntil ? new Date(s.lockoutUntil).toLocaleString("en-GB") : "—"}
           t={t}
         />
         <Field label="Token version" value={String(s.tokenVersion)} t={t} />
@@ -596,14 +597,14 @@ function PanRevealCard({ userId, t, panOnFile, panPhotoOnFile }: {
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Dropdown
           value={field}
           onChange={(e) => setField(e.target.value as "PAN" | "PAN_PHOTO")}
           className={`rounded-lg border px-2.5 py-1.5 text-xs ${t.input}`}
         >
           {hasNumber && <option value="PAN">PAN number</option>}
           {hasPhoto && <option value="PAN_PHOTO">PAN photo</option>}
-        </select>
+        </Dropdown>
       </div>
 
       <textarea
@@ -741,7 +742,7 @@ function TimelineDays({ events, q, t }: { events: SaTimelineEvent[]; q: string; 
   if (list.length === 0) return <p className={`py-8 text-center text-sm ${t.muted}`}>No events match.</p>;
   const days: [string, SaTimelineEvent[]][] = [];
   list.forEach((e) => {
-    const d = new Date(e.at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    const d = new Date(e.at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
     const last = days[days.length - 1];
     if (last && last[0] === d) last[1].push(e); else days.push([d, [e]]);
   });
@@ -871,7 +872,7 @@ function RecordsTab({ userId, t, isDark, isNgo = false }: { userId: number; t: S
                   </td>
                   <td className={`px-3 py-2 text-xs ${t.muted}`}>{r.detail ?? "—"}</td>
                   <td className={`whitespace-nowrap px-3 py-2 text-xs tabular-nums ${t.muted}`}>
-                    {r.at ? new Date(r.at).toLocaleDateString() : "—"}
+                    {r.at ? new Date(r.at).toLocaleDateString("en-GB") : "—"}
                   </td>
                 </tr>
               ))}

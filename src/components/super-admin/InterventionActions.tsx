@@ -15,6 +15,7 @@ import {
   Ban, CheckCircle2, ClipboardList, Loader2, PauseCircle, PlayCircle,
   RefreshCw, Send, TriangleAlert, Upload, type LucideIcon,
 } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * The named domain actions, and why the unavailable ones are unavailable.
@@ -222,7 +223,7 @@ export function InterventionActions({
                         <p className={`text-xs font-bold ${t.text}`}>What to ask for</p>
                         {items.map((item, i) => (
                           <div key={i} className="flex gap-2">
-                            <select
+                            <Dropdown
                               value={item.itemType}
                               aria-label={`Item ${i + 1} type`}
                               onChange={(e) => {
@@ -235,7 +236,7 @@ export function InterventionActions({
                               {ITEM_TYPES.map((it) => (
                                 <option key={it} value={it}>{it}</option>
                               ))}
-                            </select>
+                            </Dropdown>
                             <input
                               value={item.label}
                               aria-label={`Item ${i + 1} label`}

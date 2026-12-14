@@ -21,6 +21,7 @@ import type { FundraisingCampaign } from "@/lib/api";
 import s from "./fundraising.module.css";
 
 import { UiText, useUiText } from "@/components/UiText";
+import { Dropdown } from "@/components/ui/glide-select";
 /**
  * F03–F07 + F13–F16 — the single fundraiser form (owner, 2026-10-27): four application steps,
  * then the public page (Your page, Your story, Privacy), then Review. One submit, one review.
@@ -290,13 +291,13 @@ function WhoNeedsHelp({ app, set, onBack, onNext }: { app: FundraisingApplicatio
             </div>
             <div className={s.grid2}>
               <div><label className={s.lbl} htmlFor="ag"><UiText>Their age</UiText> <FieldInfo localize k="ag" /></label>
-                <select id="ag" className={s.in} value={app.beneficiaryAgeRange ?? ""} onChange={(e) => set({ beneficiaryAgeRange: e.target.value })}>
+                <Dropdown id="ag" className={s.in} value={app.beneficiaryAgeRange ?? ""} onChange={(e) => set({ beneficiaryAgeRange: e.target.value })}>
                   <option value=""><UiText>Choose</UiText></option>{["Under 18", "18–39", "40–59", "60 or over"].map((o) => <option key={o} value={o}>{choiceLabel(o)}</option>)}
-                </select></div>
+                </Dropdown></div>
               <div><label className={s.lbl} htmlFor="rl"><UiText>Your relationship to them</UiText> <FieldInfo localize k="rl" /></label>
-                <select id="rl" className={s.in} value={app.relationship ?? ""} onChange={(e) => set({ relationship: e.target.value })}>
+                <Dropdown id="rl" className={s.in} value={app.relationship ?? ""} onChange={(e) => set({ relationship: e.target.value })}>
                   <option value=""><UiText>Choose</UiText></option>{["Parent", "Child", "Spouse", "Sibling", "Other relative", "Guardian", "Employee", "Friend", "Neighbour", "Community or workplace", "Other"].map((o) => <option key={o} value={o}>{choiceLabel(o)}</option>)}
-                </select></div>
+                </Dropdown></div>
             </div>
             <div><label className={s.lbl} htmlFor="au"><UiText>Why are you the right person to organise this?</UiText> <FieldInfo localize k="au" /></label><textarea id="au" className={s.in} rows={3} value={app.authorityExplanation ?? ""} onChange={(e) => set({ authorityExplanation: e.target.value })} maxLength={4000} style={{ resize: "vertical" }} /></div>
             <div style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "14px 16px", borderRadius: 10, background: "#eaf0f8" }}>

@@ -21,6 +21,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { NotificationsProvider } from "@/hooks/useNotifications";
 import { NeedProfileGateProvider } from "@/hooks/useNeedProfileGate";
 import { SiteHeader, SiteFooter } from "@/components/Navbar";
+import { LiveDonationTape } from "@/components/LiveDonationTape";
 import { MobileBottomNav, FloatingSupportButton } from "@/components/MobileUI";
 import { Toaster } from "sonner";
 import { SuperAdminRedirect } from "@/components/SuperAdminRedirect";
@@ -188,6 +189,7 @@ export default async function RootLayout({
                 >
                   <DeferredScrollProgress />
                   <HiddenOnVolunteerPage><SiteHeader /></HiddenOnVolunteerPage>
+                  <HiddenOnVolunteerPage><LiveDonationTape /></HiddenOnVolunteerPage>
                   {/* Pages are prerendered now, so a page that reads useSearchParams
                       without its own boundary would fail the build. This
                       catches those; only that page renders in the browser. */}
