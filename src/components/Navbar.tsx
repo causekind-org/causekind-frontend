@@ -1137,8 +1137,11 @@ export function SiteHeader() {
               </div>
             </button>
 
-            {/* Hamburger menu trigger */}
-            <button
+            {/* Hamburger menu trigger. Signed-out visitors already see every
+                destination in the nav pill and Log In, so the menu only
+                repeated it; signed-in users still need it for Dashboard and
+                My Profile. */}
+            {user && (<button
               onClick={() => setIsSidebarOpen(true)}
               className={iconBtnCls}
               aria-label={ui("Open workspace menu")}
@@ -1146,7 +1149,7 @@ export function SiteHeader() {
               {...tilt}
             >
               <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-stone-700 dark:text-stone-300" />
-            </button>
+            </button>)}
 
             {/* Navbar Donate pill removed (owner, 2026-12-08). Donate stays in the ☰ menu and on pages. */}
 
