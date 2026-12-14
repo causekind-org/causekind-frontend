@@ -5178,3 +5178,68 @@ header[data-guest-home-nav] .ck-guest-home-donate {
 .ck-guest-home-donate .ck-donate-ring,
 .ck-guest-home-donate .ck-donate-sheen { display: none; }
 .ck-guest-home-donate .ck-donate-heart { animation: none; }
+
+/* Home on phones (2026-12-12): `.ck-m-section` kept a dock-height bottom pad from
+   when every section filled a screen; stacked, that read as dead space between
+   sections. The page's own bottom padding still clears the dock. */
+@media (max-width: 767px) {
+  .ck-home-page .ck-m-section { padding-bottom: 2.5rem !important; }
+}
+
+/* ── One section-heading system on the home page, phones only (2026-12-14) ──
+   Owner: headings were in five fonts, 20-53px, half centred. Now every section
+   reads the same: a small accent pill label, then a left-aligned heading in the
+   site sans (Plus Jakarta Sans 800, ~28px, tight tracking). Accent words keep
+   their colour but lose serif/italic. The hero's h1 is untouched; desktop too. */
+@media (max-width: 767px) {
+  .ck-home-page section h2 {
+    font-family: var(--font-plus-jakarta-sans), sans-serif !important;
+    font-size: clamp(1.55rem, 7vw, 1.85rem) !important;
+    font-weight: 800 !important;
+    font-style: normal !important;
+    line-height: 1.12 !important;
+    letter-spacing: -0.03em !important;
+    text-transform: none !important;
+    text-align: left !important;
+    word-spacing: normal !important;
+    font-variation-settings: normal !important;
+  }
+  .ck-home-page section h2 :is(em, i, span) {
+    font-family: inherit !important;
+    font-style: normal !important;
+    font-weight: inherit !important;
+    font-size: inherit !important;
+  }
+  /* Words a section stacked one per line (the gallery title) flow as one heading. */
+  .ck-home-page section h2 > span { display: inline !important; }
+  .ck-home-page section h2[class*="mTitle"] > span:not(:last-child)::after { content: " "; }
+  /* On a photo (Contact us) the label is light. */
+  .ck-home-page #contact :is(span, p, div):has(+ h2) { background: rgb(255 255 255 / 0.2) !important; color: #fff !important; }
+  /* The heading's own block reads from the left. */
+  .ck-home-page section :has(> h2) {
+    text-align: left !important;
+    align-items: flex-start !important;
+  }
+  /* The label right above a heading becomes the one pill style. */
+  .ck-home-page section :is(span, p, div):has(+ h2) {
+    display: inline-block !important;
+    width: auto !important;
+    margin: 0 0 12px !important;
+    padding: 6px 12px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: color-mix(in srgb, var(--ck-role-accent, #b04a15) 13%, transparent) !important;
+    color: var(--ck-role-accent, #b04a15) !important;
+    font-family: var(--font-plus-jakarta-sans), sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    line-height: 1.3 !important;
+  }
+  .dark .ck-home-page section :is(span, p, div):has(+ h2),
+  .ck-home-page section :is(.bg-\[\#0e1311\], .bg-\[\#0d1522\]) :is(span, p, div):has(+ h2) {
+    background: rgb(255 255 255 / 0.14) !important;
+    color: var(--ck-role-highlight, #f0b97a) !important;
+  }
+}

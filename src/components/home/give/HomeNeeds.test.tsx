@@ -56,10 +56,21 @@ describe("HomeNeeds", () => {
 
   it("sends donors to the offer form and guests to log in first", () => {
     const { unmount } = render(<HomeNeeds requests={[need(7)]} audience="donor" />);
-    expect(screen.getByRole("link", { name: /Give this/ })).toHaveAttribute("href", "/requests/7/offer");
+    // Two copies of each need: the cards (tablet/desktop) and the phone tickets; CSS shows one.
+    const donorLinks = screen.getAllByRole("link", { name: /Give this/ });
+    expect(donorLinks).toHaveLength(2);
+    donorLinks.forEach((a) => expect(a).toHaveAttribute("href", "/requests/7/offer"));
     unmount();
     render(<HomeNeeds requests={[need(7)]} audience="guest" />);
-    expect(screen.getByRole("link", { name: /Give this/ }).getAttribute("href")).toMatch(/login.*requests%2F7%2Foffer/);
+    screen.getAllByRole("link", { name: /Give this/ }).forEach((a) => expect(a.getAttribute("href")).toMatch(/login.*requests%2F7%2Foffer/));
+  });
+
+  it("gives phones a coverflow of every shown need, one ticket tall", () => {
+    render(<HomeNeeds requests={Array.from({ length: 15 }, (_, i) => need(i + 1))} audience="donor" />);
+    const flow = screen.getByRole("region", { name: /swipe the tickets/ });
+    expect(flow.querySelectorAll("h3")).toHaveLength(12);
+    expect(screen.getByRole("button", { name: "Previous need" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: /See all 15 needs/ })).toHaveAttribute("href", "/requests");
   });
 
   it("filters by category, with only the categories that have needs", async () => {

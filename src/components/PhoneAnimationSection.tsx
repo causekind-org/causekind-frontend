@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import gsap from "gsap";
-import { animate, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Burst, FloatingObject, type DemoFlow, type Director } from "./phone-demo/parts";
 import { guestFlow } from "./phone-demo/guestFlow";
 import { donorFlow } from "./phone-demo/donorFlow";
@@ -20,6 +21,9 @@ const STEP_SECONDS = 4.6;
 /* Layout box around the phone, in pixels before zoom. */
 const STAGE_W = 420;
 const STAGE_H = 548;
+/* Where the phone body (with its side buttons) sits inside the stage. */
+const PHONE_LEFT = 102;
+const PHONE_RIGHT = 370;
 
 type Audience = "guest" | "donor" | "donee";
 const FLOWS: Record<Audience, DemoFlow> = { guest: guestFlow, donor: donorFlow, donee: doneeFlow };
@@ -106,6 +110,13 @@ function PhoneDemo({ audience }: { audience: Audience }) {
 
   const [step, setStep] = useState(0);
   const [phoneZoom, setPhoneZoom] = useState(1);
+  // Below 768px the phone sits beside its caption, cropped to its body, without the floating objects.
+  const [narrow, setNarrow] = useState(false);
+  const stepFrac = useMotionValue(0);
+  const n = flow.steps.length;
+  // The group ("Give money" / "Give items") the current step belongs to.
+  const group = flow.steps.slice(0, step + 1).reverse().find((s) => s.group)?.group;
+  const current = flow.steps[step];
 
   // The phone rises into view once, then leans a little toward the mouse.
   const riseY = useMotionValue(0);
@@ -113,10 +124,19 @@ function PhoneDemo({ audience }: { audience: Audience }) {
   const tiltX = useSpring(0, { stiffness: 60, damping: 18 });
   const tiltY = useSpring(0, { stiffness: 60, damping: 18 });
 
-  // Desktop: the phone is as tall as fits under the top menu. Mobile: a bit smaller, so the steps show below it.
+  // Desktop: as tall as fits under the top menu, but never wider than ~40% of the
+  // screen (at 1024px it pushed the floating hearts off the edge). Tablet: beside
+  // the steps, ~44% of the width. Phone: beside its caption.
   useEffect(() => {
-    const fit = () =>
-      setPhoneZoom(window.innerWidth >= 1024 ? Math.min(1.3, Math.max(0.85, (window.innerHeight - 168) / STAGE_H)) : 0.68);
+    const fit = () => {
+      const w = window.innerWidth;
+      setNarrow(w < 768);
+      // Phone: the body takes ~40% of the row, the caption the rest.
+      setPhoneZoom(w >= 1024
+        ? Math.min(1.3, Math.max(0.85, (window.innerHeight - 168) / STAGE_H), (w * (w < 1280 ? 0.34 : 0.4)) / STAGE_W)
+        : w >= 768 ? Math.min(0.9, (w * 0.44) / STAGE_W)
+        : Math.min(0.6, Math.max(0.46, ((w - 40) * 0.4) / (PHONE_RIGHT - PHONE_LEFT))));
+    };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
@@ -132,8 +152,11 @@ function PhoneDemo({ audience }: { audience: Audience }) {
     const ctx = gsap.context(() => { tl = buildTimeline(screens, flow); });
     tlRef.current = tl;
     tl.eventCallback("onUpdate", () => {
-      const i = Math.min(flow.steps.length - 1, Math.floor(tl.time() / STEP_SECONDS));
+      const t = tl.time();
+      const i = Math.min(flow.steps.length - 1, Math.floor(t / STEP_SECONDS));
       setStep(i); // React skips the render when the number is unchanged
+      // How far through this step: fills the phone view's progress segment, no re-render.
+      stepFrac.set(reduced ? 1 : Math.min(1, (t - i * STEP_SECONDS) / STEP_SECONDS));
     });
     if (reduced) {
       reducedRef.current = true;
@@ -160,7 +183,7 @@ function PhoneDemo({ audience }: { audience: Audience }) {
       risen.observe(screens);
     }
     return () => { seen.disconnect(); risen?.disconnect(); ctx.revert(); tl.kill(); tlRef.current = null; };
-  }, [flow, riseY, riseOpacity]);
+  }, [flow, riseY, riseOpacity, stepFrac]);
 
   // With motion turned off, jump to the moment the step's screen is fully filled in.
   const goTo = (i: number) => tlRef.current?.seek(i * STEP_SECONDS + (reducedRef.current ? STEP_SECONDS * 0.87 : 0), false);
@@ -182,17 +205,62 @@ function PhoneDemo({ audience }: { audience: Audience }) {
       style={audience === "donee" ? NAVY : RUST}
       onPointerMove={lean}
       onPointerLeave={straighten}
-      className="relative overflow-x-clip py-16 lg:flex lg:min-h-[100dvh] lg:flex-col lg:justify-center lg:pb-14 lg:pt-[104px]"
+      className="relative overflow-x-clip py-12 md:py-16 lg:flex lg:min-h-[100dvh] lg:flex-col lg:justify-center lg:pb-14 lg:pt-[104px]"
     >
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-6 lg:grid-cols-[minmax(0,540px)_auto] lg:justify-center lg:gap-x-28 lg:gap-y-5">
-        <div className="text-center lg:self-end lg:text-left">
-          <h2 id="see-it-work-h" className="text-3xl font-extrabold tracking-tight text-stone-900 dark:text-white sm:text-4xl">
+      {/* Phones: heading; then the phone and the words for its current step side by
+          side, like a captioned screenshot; then one slim row of step bars and arrows.
+          From 768px: the step list on the left, the phone on the right. */}
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-6 px-5 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-8 md:gap-y-5 md:px-6 lg:grid-cols-[minmax(0,460px)_auto] lg:justify-center lg:gap-x-16 xl:grid-cols-[minmax(0,540px)_auto] xl:gap-x-28">
+        <div className="col-span-2 text-center md:col-span-1 md:self-end md:text-left">
+          <span className="md:hidden">How it works</span>
+          <h2 id="see-it-work-h" className="text-2xl font-extrabold tracking-tight text-stone-900 dark:text-white sm:text-4xl">
             {flow.heading}
           </h2>
-          <p className="mt-2 text-base font-medium text-stone-600 dark:text-stone-400">{flow.sub}</p>
+          <p className="mt-1.5 text-sm font-medium text-stone-600 dark:text-stone-400 sm:mt-2 sm:text-base">{flow.sub}</p>
         </div>
 
-        <ol className="order-2 m-0 lg:min-h-[420px] list-none self-start p-0 lg:col-start-1 lg:row-start-2">
+        {/* Phones: the words for the step on screen, right beside the phone. */}
+        <div className="col-start-2 row-start-2 min-w-0 self-center md:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--pa)] dark:text-[var(--pa-dark)]">{group}</span>
+            <span className="text-xs font-semibold tabular-nums text-stone-400 dark:text-stone-500">{step + 1}/{n}</span>
+          </div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={step} className="mt-3" aria-live="polite"
+              initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}
+              transition={still ? { duration: 0 } : { duration: 0.35, ease: GLIDE }}>
+              <span className="flex size-9 items-center justify-center rounded-full bg-[var(--pa)] text-white dark:bg-[var(--pa-dark)] dark:text-stone-900">
+                <current.Icon className="size-4" aria-hidden />
+              </span>
+              <span className="mt-2.5 block text-[17px] font-bold leading-[1.25] text-stone-900 dark:text-white">{current.title}</span>
+              <span className="mt-1.5 block text-sm leading-[1.5] text-stone-600 dark:text-stone-400">{current.desc}</span>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Phones: every step as a bar (tap to jump; the current one fills in time
+            with the phone), with previous and next at the end of the row. */}
+        <div className="col-span-2 row-start-3 flex items-center gap-3 md:hidden">
+          <div className="flex flex-1 items-center gap-1.5">
+            {flow.steps.map((s, i) => (
+              <button key={s.title} type="button" onClick={() => goTo(i)} aria-label={`${i + 1}. ${s.title}`}
+                aria-current={i === step ? "step" : undefined} className="relative h-10 flex-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--pa)]">
+                <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-stone-200 dark:bg-zinc-800">
+                  <motion.span className="block h-full origin-left rounded-full bg-[var(--pa)] dark:bg-[var(--pa-dark)]"
+                    style={{ scaleX: i < step ? 1 : i === step ? stepFrac : 0 }} />
+                </span>
+              </button>
+            ))}
+          </div>
+          {[-1, 1].map((d) => (
+            <button key={d} type="button" onClick={() => goTo((step + d + n) % n)} aria-label={d < 0 ? "Previous step" : "Next step"}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-stone-200 text-stone-700 transition-colors hover:border-[var(--pa)] hover:bg-[var(--pa)] hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--pa)] dark:border-zinc-700 dark:text-stone-200">
+              {d < 0 ? <ChevronLeft className="size-[18px]" aria-hidden /> : <ChevronRight className="size-[18px]" aria-hidden />}
+            </button>
+          ))}
+        </div>
+
+        <ol className="order-2 m-0 hidden list-none self-start p-0 md:col-start-1 md:row-start-2 md:block lg:min-h-[420px]">
           {flow.steps.map((s, i) => {
             const on = i === step;
             return (
@@ -246,8 +314,11 @@ function PhoneDemo({ audience }: { audience: Audience }) {
         </ol>
 
         {/* Phone */}
-        <div className="relative order-1 flex justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <div ref={screensRef} aria-hidden className="pointer-events-none relative max-lg:mr-5" style={{ width: STAGE_W, height: STAGE_H, zoom: phoneZoom }}>
+        {/* Phones: left column, cropped to the phone's own body so it lines up with the
+            text; the stage box is wider than the phone (room for floating objects). */}
+        <div className="relative col-start-1 row-start-2 flex justify-center md:col-start-2 md:row-span-2 md:row-start-1">
+          <div ref={screensRef} aria-hidden className="pointer-events-none relative"
+            style={{ width: STAGE_W, height: STAGE_H, zoom: phoneZoom, ...(narrow ? { marginLeft: -PHONE_LEFT, marginRight: -(STAGE_W - PHONE_RIGHT) } : null) }}>
             {/* After effect: a soft wave of colour leaves the phone each time the step changes. */}
             {!still && (
               <motion.span
@@ -258,7 +329,7 @@ function PhoneDemo({ audience }: { audience: Audience }) {
                 transition={{ duration: 2.2, ease: "easeOut" }}
               />
             )}
-            {flow.objects.map((o, i) => o.back && <FloatingObject key={i} o={o} i={i} />)}
+            {!narrow && flow.objects.map((o, i) => o.back && <FloatingObject key={i} o={o} i={i} />)}
 
             {/* The phone (drawn in CSS) with the live screens inside. */}
             <motion.div className="absolute inset-0" style={{ y: riseY, opacity: riseOpacity, rotateX: tiltX, rotateY: tiltY, transformPerspective: 1200 }}>
@@ -310,7 +381,7 @@ function PhoneDemo({ audience }: { audience: Audience }) {
               </div>
             </motion.div>
 
-            {flow.objects.map((o, i) => !o.back && <FloatingObject key={i} o={o} i={i} />)}
+            {!narrow && flow.objects.map((o, i) => !o.back && <FloatingObject key={i} o={o} i={i} />)}
             {flow.bursts.map((b) => <Burst key={b.name} {...b} />)}
           </div>
         </div>

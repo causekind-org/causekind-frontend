@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { VolunteerPhone } from "./VolunteerPhone";
 import Image from "next/image";
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import Link from "@/components/AppLink";
@@ -57,8 +58,15 @@ export function HomeVolunteer() {
     else el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   }
 
+  const action = VOLUNTEER_PORTAL_HREF
+    ? <Link href={VOLUNTEER_PORTAL_HREF} className={s.solid}><LandingText>Volunteer now</LandingText></Link>
+    : <button type="button" className={s.solid} onClick={goToContact}><LandingText>Volunteer now</LandingText></button>;
+
   return (
-    <section ref={section} id="volunteer" className={`${s.root} ${s.vol}`} aria-labelledby="home-volunteer-h">
+    <>
+    {/* Phones: two moving rows of drive photos (VolunteerPhone); this section from 761px. */}
+    <VolunteerPhone photos={PHOTOS.map((p) => p.src)} action={action} />
+    <section ref={section} id="volunteer" className={`${s.root} ${s.vol} max-[760px]:hidden`} aria-labelledby="home-volunteer-h">
       {PHOTOS.map((p, i) => <Bubble key={p.src} p={p} i={i} progress={scrollYProgress} reduced={reduced} />)}
       <motion.div className={s.volInner} variants={lines} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.4 }}>
         <motion.span variants={line} className={s.chip}><LandingText>Take action</LandingText></motion.span>
@@ -72,5 +80,6 @@ export function HomeVolunteer() {
         </motion.div>
       </motion.div>
     </section>
+    </>
   );
 }
