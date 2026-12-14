@@ -513,8 +513,10 @@
   .cardArrow { top: 50%; right: 0; translate: 0 -50%; }
 }
 
+/* No opacity fade: the hands are the phone LCP element, and a fade from 0 held
+   Largest Contentful Paint back until the animation was well under way. */
 @keyframes heroHandsIn {
-  from { opacity: 0; rotate: 62deg; scale: 1.18; }
+  from { rotate: 62deg; scale: 1.18; }
 }
 @keyframes heroCircleIn {
   from { opacity: 0; scale: .82; }
