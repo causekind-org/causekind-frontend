@@ -83,7 +83,7 @@ export const MainButton = ({ children, tap }: { children: React.ReactNode; tap: 
 
 export const Photo = ({ src, className }: { src: string; className: string }) => (
   <div className={`relative overflow-hidden bg-stone-100 ${className}`}>
-    <Image src={src} alt="" fill sizes="340px" className="object-cover" />
+    <Image src={src} alt="" fill sizes="(max-width: 767px) 120px, 290px" className="object-cover" />
   </div>
 );
 
