@@ -68,7 +68,7 @@ export default async function Page({ params }: LocaleParams) {
       {/* Server-rendered explainer (owner-approved text, 23 Nov 2026): the
           page was thin (207 words). Same background and width as the page. */}
       <div className="bg-[#f2ede7] dark:bg-zinc-950">
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6 lg:pb-16">
+        <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-12 sm:px-10 lg:pb-16">
           <SahasIntroCard heading={{ id: "requests-how-heading", text: <UiText>How giving to a request works</UiText> }}>
             <p>
               <UiText>Every request here comes from a real person or a registered NGO, and our team checks it before anyone can see it. You see what is needed, how many, and the area, so you can give something that will really be used.</UiText>

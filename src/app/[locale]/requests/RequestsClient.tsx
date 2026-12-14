@@ -137,7 +137,7 @@ function RequestsHero() {
         <HandCoins className="h-40 w-40 text-white" />
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 py-10 sm:py-14 lg:py-16">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-10 py-10 sm:py-14 lg:py-16">
         <div className="max-w-2xl">
 
           {/* ── Left: headline ── */}
