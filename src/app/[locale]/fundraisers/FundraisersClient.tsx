@@ -73,7 +73,8 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
             return (
               <button key={c ?? "all"} type="button" aria-pressed={on} onClick={() => setCat(c)}
                 style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: "pointer", font: "inherit",
-                  border: on ? "1px solid #1f140c" : "1px solid #cfc3b6", background: on ? "#1f140c" : "#fff", color: on ? "#fff" : "#1f140c" }}>
+                  border: on ? "1px solid #b04a15" : "1px solid #cfc3b6", background: on ? "#b04a15" : "#fff", color: on ? "#fff" : "#1f140c" }}>
+                {/* Active chip in the site rust, matching /requests (UI audit: it was black). */}
                 {c ? categoryLabel(c) : ui("All", "fundraising category")}
               </button>
             );
