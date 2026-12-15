@@ -109,6 +109,10 @@ export function generateStaticParams() {
   return [{ locale: "en" }];
 }
 
+const API_ORIGIN = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080").origin; } catch { return null; }
+})();
+
 export default async function RootLayout({
   children,
   params,
@@ -139,6 +143,10 @@ export default async function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: ROLE_THEME_BOOT_SCRIPT }}
         />
+        {/* Warm the connection to the API before the first data request
+            (Lighthouse: ~150ms). use-credentials matches api.ts, whose
+            fetches send cookies; a plain preconnect would not be reused. */}
+        {API_ORIGIN && <link rel="preconnect" href={API_ORIGIN} crossOrigin="use-credentials" />}
         {/* No icon-font stylesheet here any more. The eight Material Symbols
             the blog reader used are inline SVGs in BlogPostClient.tsx
             (MaterialIcon), so no route pays for a third-party font request. */}

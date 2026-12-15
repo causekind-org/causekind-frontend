@@ -41,6 +41,9 @@ import {
 import { UiText, useUiText } from "@/components/UiText";
 export { readUrlAudience };
 
+/** Set once a visitor has seen the "Who would you like to help?" prompt. */
+const AUDIENCE_PROMPT_SEEN_KEY = "ck_requests_audience_prompt_seen";
+
 /*
   Both of these are split out of the guest's download, not just deferred.
 
@@ -134,7 +137,7 @@ function RequestsHero() {
         <HandCoins className="h-40 w-40 text-white" />
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 py-10 sm:py-14 lg:py-16">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-10 py-10 sm:py-14 lg:py-16">
         <div className="max-w-2xl">
 
           {/* ── Left: headline ── */}
@@ -566,9 +569,18 @@ export default function RequestsClient({
   const [audienceDialogOpen, setAudienceDialogOpen] = useState(false);
   const audienceAsked = useRef(false);
   const onDirectory = !user || (user.role !== "DONEE" && user.role !== "NGO" && user.role !== "NGO_PARTNER");
+  // UI audit (2026-12-14): it opened full-screen on every visit, before any need
+  // was visible. Now only on a visitor's first visit, and never when the link
+  // already picks an audience (?source= / ?type=). The toolbar tabs offer the same choice.
   useEffect(() => {
     if (isRestoring || !onDirectory || audienceAsked.current) return;
     audienceAsked.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("source") || params.has("type")) return;
+    try {
+      if (localStorage.getItem(AUDIENCE_PROMPT_SEEN_KEY) === "1") return;
+      localStorage.setItem(AUDIENCE_PROMPT_SEEN_KEY, "1");
+    } catch { /* storage blocked: still ask once on this visit */ }
     setAudienceDialogOpen(true);
   }, [isRestoring, onDirectory]);
 

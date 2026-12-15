@@ -1,4 +1,5 @@
 import { ContactPageClient } from "./ContactPageClient";
+import { HomeContact } from "@/components/home/give/HomeContact";
 
 export const metadata = {
   title: "Contact Us: Help With Donations and NGOs",
@@ -34,6 +35,8 @@ export default function ContactPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
       />
       <ContactPageClient />
+      {/* The homepage contact form, reused (UI audit: /contact had only email and phone). */}
+      <HomeContact />
     </>
   );
 }

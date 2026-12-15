@@ -14,6 +14,7 @@ export const BLOG_SLUGS: readonly string[] = [
   "monsoon-giving-most-neglected-season",
   "5-things-you-can-donate-right-now",
   "how-to-donate-to-verified-ngo-online-india",
+  "causekind-volunteers-sahas-charitable-trust",
   "sahas-charitable-trust-campaigns",
   "register-your-ngo-on-causekind-india",
   "check-fundraisers-in-india-before-you-give",

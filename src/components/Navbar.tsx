@@ -186,12 +186,20 @@ export function CareNestLogo({ size = "md", hideIcon = false, seasonal = true }:
 
 // ── Login nudge — a speech-bubble popover anchored to the navbar's Login
 // button (SpecularButton) itself, not a separate floating element. Shows
-// once per session, ~15s after load, only for logged-out visitors — and
+// once per visitor (UI audit, 2026-12-14: was once per session), ~15s after load, only for logged-out visitors — and
 // only where the button it points at actually renders (desktop).
 const LOGIN_NUDGE_DELAY_MS     = 15_000;
 const LOGIN_NUDGE_VISIBLE_MS   = 12_000;
 const LOGIN_NUDGE_EXIT_MS      = 300;
 const LOGIN_NUDGE_SESSION_KEY  = "ck_login_nudge_shown";
+
+/** Remembered in localStorage so a returning visitor is not nudged again. Storage errors count as "seen". */
+function loginNudgeSeen(): boolean {
+  try { return localStorage.getItem(LOGIN_NUDGE_SESSION_KEY) === "1" || sessionStorage.getItem(LOGIN_NUDGE_SESSION_KEY) === "1"; } catch { return true; }
+}
+function markLoginNudgeSeen() {
+  try { localStorage.setItem(LOGIN_NUDGE_SESSION_KEY, "1"); } catch { /* private mode: show again next time */ }
+}
 const LOGIN_NUDGE_SKIP_PATHS   = ["/login", "/register"];
 
 function LoginNudgeBubble({ user }: { user: AuthUser | null }) {
@@ -211,11 +219,11 @@ function LoginNudgeBubble({ user }: { user: AuthUser | null }) {
   useEffect(() => {
     if (user) return;
     if (typeof window === "undefined") return;
-    if (sessionStorage.getItem(LOGIN_NUDGE_SESSION_KEY) === "1") return;
+    if (loginNudgeSeen()) return;
 
     t1.current = setTimeout(() => {
       if (LOGIN_NUDGE_SKIP_PATHS.includes(pathnameRef.current ?? "")) return;
-      sessionStorage.setItem(LOGIN_NUDGE_SESSION_KEY, "1");
+      markLoginNudgeSeen();
       setVisible(true);
       requestAnimationFrame(() => requestAnimationFrame(() => setEntered(true)));
       t2.current = setTimeout(() => {

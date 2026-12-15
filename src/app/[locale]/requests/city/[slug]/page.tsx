@@ -87,10 +87,10 @@ export default async function CityPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionLd).replace(/</g, "\\u003c") }}
       />
-      <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6">
+      <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-6 sm:px-10">
         <Link
           href="/requests"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-stone-500 transition-colors hover:text-[var(--ck-role-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] rounded dark:text-stone-400"
+          className="inline-flex items-center gap-1.5 relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] text-sm font-semibold text-stone-500 transition-colors hover:text-[var(--ck-role-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] rounded dark:text-stone-400"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           All needs
@@ -141,6 +141,13 @@ export default async function CityPage({ params }: Params) {
             </p>
           </div>
         </section>
+
+        {city.faqs?.map((f) => (
+          <section key={f.question} className="mt-8">
+            <h2 className="mb-3 text-xl font-bold text-stone-900 dark:text-stone-100">{f.question}</h2>
+            <p className="text-base leading-[1.6] text-stone-700 dark:text-stone-300 break-words">{f.answer}</p>
+          </section>
+        ))}
 
         <div className="ck-cat-divider" aria-hidden="true" />
 

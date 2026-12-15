@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { FEATURES } from "@/lib/features";
 import { MapPin, Phone, Mail } from "lucide-react";
 import { SOCIAL_LINKS, type SocialLink } from "@/config/social";
+import { CITY_PAGES } from "@/lib/cityPages";
 import { useTranslations } from "next-intl";
 
 /**
@@ -206,7 +207,7 @@ export function Footer({ role }: FooterProps) {
           {/* Column 1: Brand */}
           <div className="col-span-2 md:col-span-1 flex flex-col items-center text-center md:items-start md:text-left space-y-3.5">
             <Link href="/" className="inline-block" aria-label={t("homeAria")}>
-              <div className="inline-flex items-center bg-white px-3 py-1.5 rounded-xl [&_*]:dark:text-[#120c04]! [&_.ck-logo-kind-shimmer]:text-[#B4541A]!">
+              <div className="inline-flex items-center [&_.text-stone-900]:text-[#F7EFE4]! [&_.ck-logo-kind-shimmer]:text-[#E8894A]!">
                 <CareNestLogo size="lg" seasonal={false} />
               </div>
             </Link>
@@ -241,13 +242,13 @@ export function Footer({ role }: FooterProps) {
             <p className="font-bold text-white tracking-wider uppercase text-xs">
               {t("getSupport")}
             </p>
-            <ul className="space-y-2 text-[#D9CCBB] text-sm font-medium">
+            <ul className="md:space-y-2 text-[#D9CCBB] text-sm font-medium">
               {supportLinks.map((link) => (
                 <li key={link.label}>
                   {link.href && !link.disabled ? (
                     <Link
                       href={link.href}
-                      className="inline-block py-1 -my-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
+                      className="flex min-h-10 items-center md:inline-block md:min-h-0 md:py-1 md:-my-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
                     >
                       {label(link.label)}
                     </Link>
@@ -270,7 +271,7 @@ export function Footer({ role }: FooterProps) {
             <p className="font-bold text-white tracking-wider uppercase text-xs">
               {t("trust")}
             </p>
-            <ul className="space-y-2.5 text-[#D9CCBB] text-sm font-medium">
+            <ul className="md:space-y-2.5 text-[#D9CCBB] text-sm font-medium">
               <li className="flex items-start gap-2">
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#B4541A]" aria-hidden="true" />
                 <span>{t("adminVerifiedFull")}</span>
@@ -340,6 +341,23 @@ export function Footer({ role }: FooterProps) {
             </div>
           </div>
         </div>
+
+        {/* City guide pages (UI audit: only category pages linked them). City names are proper nouns: not translated. */}
+        <nav aria-label={t("cities")} className="mt-8 text-sm">
+          <p className="font-bold text-white tracking-wider uppercase text-xs mb-2">{t("cities")}</p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[#D9CCBB] font-medium">
+            {CITY_PAGES.map((city) => (
+              <li key={city.slug}>
+                <Link
+                  href={`/requests/city/${city.slug}`}
+                  className="inline-flex min-h-11 md:min-h-0 items-center py-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
+                >
+                  {city.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
 
       {/* Divider above bottom bar */}

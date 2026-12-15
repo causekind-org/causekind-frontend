@@ -229,11 +229,14 @@ export function NgoHeroRedesign({ status }: { status: NgoStatusData }) {
         <div className="grid grid-cols-1 lg:grid-cols-1 gap-8 lg:gap-14 items-center lg:items-end max-md:gap-0">
           {/* Left Column (1.15fr) */}
           <div className="ck-ngo-hero-copy flex flex-col items-start z-10 lg:max-w-[560px] xl:max-w-[600px]">
-            {/* Status Chip */}
-            <div className="ck-ngo-hero-badge mb-6">
-              <NgoGlassStatusChip text={chipText} />
-              {isVerified && <span className="sr-only">Verified by CauseKind</span>}
-            </div>
+            {/* Status Chip: the NGO's own application status, so NGO accounts only.
+                UI audit (2026-12-14): logged-out visitors were shown "Not yet verified · ready to begin". */}
+            {viewer === "ngo" && (
+              <div className="ck-ngo-hero-badge mb-6">
+                <NgoGlassStatusChip text={chipText} />
+                {isVerified && <span className="sr-only">Verified by CauseKind</span>}
+              </div>
+            )}
 
             {/* Staggered Rising H1 */}
             <h1 className="ck-ngo-hero-title ngo-heading text-[clamp(44px,7vw,90px)] lg:text-[clamp(56px,5.6vw,92px)] text-white tracking-[-0.025em] lg:tracking-[-0.045em] leading-[1.05] lg:leading-[0.98] mb-5 lg:mb-7">

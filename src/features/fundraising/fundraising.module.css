@@ -27,6 +27,9 @@
 .serif { font-family: var(--font-source-serif-4), Georgia, serif; font-weight: 600; letter-spacing: -0.01em; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
 @media (max-width: 640px) { .wrap { padding: 0 16px; } }
+/* /fundraisers list: shares the site's common page edge (1280px, 40px gutter) with /faq, /requests and the category/city pages. */
+.wrapWide { max-width: 1280px; }
+@media (min-width: 641px) { .wrapWide { padding: 0 40px; } }
 
 .card { background: #fff; border: 1px solid var(--fr-line); border-radius: 12px; }
 .muted { color: var(--fr-muted); }
