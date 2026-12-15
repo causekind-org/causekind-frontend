@@ -24,6 +24,8 @@ export type CityPage = {
   seoDescription: string;
   tagline: string;
   intro: string[];
+  /** Search questions answered on the page, as H2 + short answer. */
+  faqs?: { question: string; answer: string }[];
   heroImage: string;
 };
 
@@ -86,6 +88,12 @@ export const CITY_PAGES: CityPage[] = [
       "NCR is spread across several cities, so CauseKind looks for requests within about 10 km of you first. A request in Noida might be closer to someone in East Delhi than one across town in Dwarka, and the app shows the distance on every request before you offer anything.",
       "There is no pickup service. You and the receiver agree a time and a safe public place in the app, or you can buy the item new and ship it to the address the receiver shares after accepting your offer. If you would rather give money, donations to Sahas Charitable Trust are 80G-eligible; item donations are not.",
     ],
+    faqs: [
+      { question: "Where Can I Donate Old Clothes Near Me?", answer: "Check the open requests in your city on CauseKind and offer your clean, wearable clothes to a verified person or NGO who has asked for them. Once your offer is accepted, you hand them over in person at a place you both agree." },
+      { question: "How Does Cloth Donation Online Work?", answer: "You list or offer your clothes online on CauseKind, and a verified person or NGO accepts what they need. The clothes themselves are handed over in person or, for a new item, shipped to the address shared with you." },
+      { question: "Is There Old Clothes Donation Pickup Near Me, Open Now?", answer: "CauseKind has no pickup service, but you can offer your old clothes online at any time to verified people and NGOs near you in Delhi NCR. Once your offer is accepted, you agree a time and a safe place to hand them over yourselves." },
+      { question: "Where Can I Give My Old Clothes for Money?", answer: "CauseKind does not buy old clothes: giving is free and you are not paid for the items. If your clothes are clean and wearable, you can give them to a verified person or NGO who has asked for them." },
+    ],
     heroImage: "/images/categories/livelihood-v3.webp",
   },
   {
@@ -130,6 +138,9 @@ export const CITY_PAGES: CityPage[] = [
       "Kolkata's neighbourhoods have a long habit of passing things on: school books to a younger cousin, a sari to a neighbour, a cycle to the next child in the lane. CauseKind keeps that habit going, connecting what you no longer use with a verified person or NGO who has asked for it.",
       "Requests here are not limited to the city itself. Howrah and the Hooghly district across the river are part of this page, and many needs come from smaller towns in West Bengal where the right item is harder to find. Each request shows its location, so you always know where your item is going.",
       "There is no pickup service. For a request near you, you and the receiver agree a time and a safe public place in the app. For one further away, you can buy the item new and ship it to the address the receiver shares after accepting. Donating money instead? Gifts to Sahas Charitable Trust are 80G-eligible; items are not.",
+    ],
+    faqs: [
+      { question: "Where Can I Donate Clothes in Kolkata?", answer: "You can donate clothes in Kolkata through CauseKind to a verified person or NGO who has asked for them. It is free to use and there is no pickup service, so you agree the handover yourselves." },
     ],
     heroImage: "/images/categories/relief-v3.webp",
   },
