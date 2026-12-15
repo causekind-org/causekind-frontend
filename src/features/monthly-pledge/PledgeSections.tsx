@@ -75,6 +75,7 @@ export function MonthlyMissions() {
                     // eslint-disable-next-line @next/next/no-img-element -- owner-supplied photos, any size
                     ? <img src={c.image} alt="" loading="lazy" />
                     : <span className={s.placeholder}><span><CauseIcon slug={c.slug} size={38} strokeWidth={1.6} /></span></span>}
+                  <span className={s.missionBadge} aria-hidden="true"><CauseIcon slug={c.slug} size={16} /></span>
                 </div>
                 <div className={s.missionBody}>
                   <h3><LandingText>{c.title}</LandingText></h3>

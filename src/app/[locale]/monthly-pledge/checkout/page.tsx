@@ -7,7 +7,7 @@ export const metadata = { title: "Your monthly pledge | CauseKind", robots: { in
 /** /monthly-pledge/checkout?cause=…&amount=… — details, consent and Razorpay autopay. */
 export default function MonthlyPledgeCheckoutPage() {
   return (
-    <div className={s.page}>
+    <div className={`${s.page} ${s.secure}`}>
       <Suspense fallback={null}><PledgeCheckout /></Suspense>
     </div>
   );

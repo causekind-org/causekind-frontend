@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BadgeCheck, Info } from "lucide-react";
 import { LandingText } from "@/components/LandingTranslation";
 import { inr, type PledgeCause } from "./causes";
-import { bandFor, storyFor, verifiedUnits } from "./causeStories";
+import { artSrc, bandFor, storyFor, verifiedUnits } from "./causeStories";
 import { CauseIcon } from "./CauseIcon";
 import s from "./pledge.module.css";
 
@@ -78,10 +78,13 @@ export function ImpactTiles({ cause, amount }: { cause: PledgeCause; amount: num
             </p>
           )}
           <ul className={s.tileGrid}>
-            {tier.supports.map(({ Icon, label }, i) => (
+            {tier.supports.map(({ art, label }, i) => (
               <motion.li key={label}
                 {...(reduced ? {} : { initial: { opacity: 0, y: 12, scale: 0.96 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { duration: 0.4, delay: 0.05 + i * 0.07, ease: EASE } })}>
-                <span className={s.tileArt} aria-hidden="true"><Icon size={34} /></span>
+                <span className={s.tileArt} aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- small static 3D object */}
+                  <img src={artSrc(art)} alt="" width={256} height={256} loading="lazy" decoding="async" />
+                </span>
                 <span className={s.tileLabel}><LandingText>{label}</LandingText></span>
               </motion.li>
             ))}

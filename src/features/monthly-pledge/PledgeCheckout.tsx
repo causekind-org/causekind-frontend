@@ -4,7 +4,7 @@ import { cloneElement, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Caveat } from "next/font/google";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, CalendarHeart, Heart, HeartHandshake, LoaderCircle, Lock, MailCheck } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarHeart, Heart, HeartHandshake, LoaderCircle, Lock, MailCheck, PauseCircle, ShieldCheck } from "lucide-react";
 import Link from "@/components/AppLink";
 import { GlideSelect } from "@/components/ui/glide-select";
 import { LandingText, useLandingTranslation } from "@/components/LandingTranslation";
@@ -146,7 +146,7 @@ export function PledgeCheckout() {
         key: start.razorpayKeyId, subscription_id: start.subscriptionId,
         name: "CauseKind", description: `Monthly pledge · ${inr(amount)}${tip ? ` + ${inr(tip)} CauseKind support` : ""} · ${cause.title}`.slice(0, 250),
         prefill: { name: name.trim(), email: email.trim(), contact: phoneDigits },
-        theme: { color: "#b04a15" },
+        theme: { color: "#1e6b50" },
         // The browser callback is not proof of payment; only the server (via Razorpay's webhook) marks the gift ACTIVE.
         handler: () => confirm(start.manageToken, { slug: cause.slug, title: cause.title, amount, tip, giftId: start.giftId }),
         modal: { ondismiss: () => setBusy(false) },
@@ -387,7 +387,12 @@ export function PledgeCheckout() {
             </button>
             {payError && <p className={s.error} role="alert">{payError}</p>}
             {tried && firstError && !payError && <p className={s.error} role="alert"><LandingText>Please fix the highlighted fields.</LandingText></p>}
-            <p className={s.fine}><Lock size={13} aria-hidden="true" /><LandingText>Payments go through Razorpay&apos;s secure gateway.</LandingText></p>
+            <ul className={s.trustRow}>
+              <li><ShieldCheck size={18} aria-hidden="true" /><span><LandingText>Secured by Razorpay</LandingText></span></li>
+              <li><BadgeCheck size={18} aria-hidden="true" /><span><LandingText>Verified NGOs</LandingText></span></li>
+              <li><PauseCircle size={18} aria-hidden="true" /><span><LandingText>Pause or stop any time</LandingText></span></li>
+            </ul>
+            <p className={s.fine}><Lock size={13} aria-hidden="true" /><LandingText>Card and bank details go only to Razorpay.</LandingText></p>
             <p className={s.whyMini}><CalendarHeart size={15} aria-hidden="true" /><span><LandingText>{story.whyMonthly}</LandingText></span></p>
           </>
         )}

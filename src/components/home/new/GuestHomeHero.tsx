@@ -93,7 +93,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
             <Link href="/requests/new" className={styles.ask}><LandingText>Post a need</LandingText><ArrowRight size={17} aria-hidden="true" /></Link>
           ) : <DonateNowButton size="lg" className={styles.donate} />}
           {!isDonee && FEATURES.sahas && (
-            <Link href="/monthly-pledge" className="inline-flex min-h-12 items-center justify-center rounded-full border border-current px-5 text-sm font-bold">
+            <Link href="/monthly-pledge" className={styles.pledge}>
               <LandingText>Pledge monthly for a cause</LandingText>
             </Link>
           )}

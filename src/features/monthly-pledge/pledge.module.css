@@ -73,7 +73,7 @@
 .preset small { font-size: .72em; font-weight: 600; opacity: .75; }
 .preset[aria-pressed="true"] { border-color: var(--ac); color: var(--on-ac); }
 .presetOn { position: absolute; z-index: -1; inset: -1.5px; border-radius: 14px; background: var(--ac); }
-.presetTag { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); padding: 3px 10px; border-radius: 999px; background: #1f7a4d; color: #fff; font-size: .66rem; font-weight: 800; letter-spacing: .02em; line-height: 1.3; white-space: nowrap; box-shadow: 0 4px 10px -4px rgba(0,0,0,.35); pointer-events: none; }
+.presetTag { position: absolute; top: 0; left: 50%; transform: translate(-50%, -55%); padding: 3px 10px; border-radius: 999px; background: var(--tag, #1f7a4d); color: #fff; font-size: .66rem; font-weight: 800; letter-spacing: .02em; line-height: 1.3; white-space: nowrap; box-shadow: 0 4px 10px -4px rgba(0,0,0,.35); pointer-events: none; }
 .custom { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 52px; padding: 0 16px; border: 1.5px solid var(--hair); border-radius: 14px; background: var(--card); transition: border-color .2s ease; }
 .custom:focus-within { border-color: var(--ac); }
 .custom > span { color: var(--muted); font-weight: 700; }
@@ -115,6 +115,7 @@
 .placeholder > span { display: grid; width: 84px; height: 84px; place-items: center; border-radius: 50%; background: var(--card); box-shadow: 0 16px 30px -18px rgb(60 30 10 / .5); transition: transform .5s var(--ease); }
 .mission:hover .placeholder > span { transform: scale(1.08) rotate(-6deg); }
 .badge { position: absolute; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: var(--card); color: var(--ink); font-size: .74rem; font-weight: 800; box-shadow: 0 6px 16px -8px rgb(0 0 0 / .35); }
+.missionBadge { display: none; }
 .missionBody { display: flex; flex: 1; flex-direction: column; padding: 18px 22px 20px; }
 .missionBody h3 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -.015em; }
 .missionBody p { flex: 1; margin: 6px 0 16px; color: var(--muted); font-size: .92rem; line-height: 1.55; }
@@ -207,11 +208,29 @@
   .panel { margin-top: -32px; padding: 26px 18px 30px; border-radius: 26px 26px 0 0; }
   .trust li { flex-direction: column; align-items: flex-start; gap: 6px; font-size: .76rem; }
   .preset small { display: none; }
-  /* Phones swipe the missions sideways so eight cards don't make the page long. */
-  .missionGrid { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 84%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px; }
-  .missionGrid::-webkit-scrollbar { display: none; }
-  .mission { scroll-snap-align: center; }
-  .mission:hover { transform: none; }
+  /* Phones (owner, 2026-12-15): an editorial photo mosaic instead of a sideways swipe. Two staggered
+     columns of photo tiles; the title sits on the photo; the whole tile is the link. */
+  .missions { padding: 44px 0 40px; }
+  .missionsHead p { font-size: .95rem; }
+  .missionGrid { display: block; columns: 2; column-gap: 10px; overflow: visible; }
+  .missionGrid + * { display: none; }
+  .mission { position: relative; display: flex; break-inside: avoid; margin: 0 0 10px; min-height: 0; border: 0; border-radius: 22px; aspect-ratio: 4 / 5; box-shadow: 0 18px 30px -22px rgb(60 30 10 / .55); isolation: isolate; }
+  /* Column 1 holds tiles 1-4, column 2 tiles 5-8: tall/short in opposite order so the columns interlock. */
+  .mission:nth-child(2), .mission:nth-child(4), .mission:nth-child(5), .mission:nth-child(7) { aspect-ratio: 1 / 1; }
+  .mission:hover { transform: none; box-shadow: 0 18px 30px -22px rgb(60 30 10 / .55); }
+  .mission:active { transform: scale(.98); }
+  .missionImg { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; }
+  .missionImg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(20 10 4 / 0) 35%, rgb(20 10 4 / .55) 62%, rgb(20 10 4 / .88) 100%); }
+  .missionBadge { position: absolute; top: 10px; left: 10px; z-index: 1; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .92); color: var(--ac); box-shadow: 0 6px 14px -6px rgb(0 0 0 / .4); }
+  .missionBody { justify-content: flex-end; width: 100%; padding: 12px 12px 12px 14px; color: #fff; }
+  .missionBody h3 { padding-right: 40px; font-size: .98rem; line-height: 1.2; letter-spacing: -.01em; text-shadow: 0 1px 10px rgb(0 0 0 / .35); }
+  .missionBody p { display: none; }
+  /* The button shrinks to a round arrow, and its ::after stretches over the tile so any tap opens the checkout. */
+  .missionBody .solid { position: absolute; right: 10px; bottom: 10px; width: 34px; min-height: 0; height: 34px; padding: 0; gap: 0; font-size: 0; box-shadow: none; }
+  .missionBody .solid svg { width: 16px; height: 16px; }
+  .missionBody .solid::after { content: ""; position: absolute; inset: -400px -400px -12px -400px; }
+  .mission { overflow: hidden; }
+  .missionBody .soon { position: relative; align-self: flex-start; margin-top: 6px; padding: 4px 10px; font-size: .7rem; }
   .fields { grid-template-columns: 1fr; }
   .impactInner .solid { width: 100%; }
 }
@@ -240,13 +259,13 @@
 .bannerShade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(95deg, rgb(28 16 8 / .9) 0%, rgb(28 16 8 / .72) 38%, rgb(28 16 8 / .2) 72%, rgb(176 74 21 / .1) 100%), linear-gradient(0deg, rgb(28 16 8 / .55), transparent 55%); }
 .bannerBody { width: min(640px, 100%); padding: clamp(24px, 3.4vw, 44px); }
 .bannerTag { display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 7px 14px; border: 1px solid rgb(255 255 255 / .22); border-radius: 999px; background: rgb(255 255 255 / .12); backdrop-filter: blur(8px); font-size: .8rem; font-weight: 700; }
-.bannerTag svg { color: #f0b97a; }
+.bannerTag svg { color: var(--glow, #f0b97a); }
 .banner h1 { margin: 16px 0 0; font-size: clamp(1.9rem, 3.6vw, 3rem); font-weight: 800; line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; }
 .bannerLine { margin: 12px 0 0; color: rgb(255 247 238 / .86); font-size: 1.02rem; line-height: 1.55; }
 .bannerJourney { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 4px; margin: 22px 0 0; padding: 0; list-style: none; }
 .bannerJourney li { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 700; }
-.bannerStep { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: #f0b97a; color: #3a1d0a; box-shadow: 0 0 0 4px rgb(240 185 122 / .22); }
-.bannerArrow { width: 28px; height: 2px; margin: 0 6px; background: repeating-linear-gradient(90deg, rgb(240 185 122 / .8) 0 5px, transparent 5px 10px); }
+.bannerStep { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--glow, #f0b97a); color: var(--glow-ink, #3a1d0a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--glow, #f0b97a) 25%, transparent); }
+.bannerArrow { width: 28px; height: 2px; margin: 0 6px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--glow, #f0b97a) 80%, transparent) 0 5px, transparent 5px 10px); }
 
 /* Impact tiles: what the amount can help with, as three small illustrations. */
 .tiles { margin-top: 18px; padding: 20px; border-radius: 24px; background: linear-gradient(160deg, var(--wash), color-mix(in srgb, var(--wash) 40%, var(--card))); }
@@ -254,11 +273,15 @@
 .tilesKicker b { color: var(--ac); }
 .tilesTitle { margin: 4px 0 0; font-size: 1.08rem; font-weight: 800; line-height: 1.3; letter-spacing: -.015em; }
 .tileGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
-.tileGrid li { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 10px 16px; border: 1px solid color-mix(in srgb, var(--ac) 14%, var(--hair)); border-radius: 20px; background: var(--card); text-align: center; transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
-.tileGrid li:hover { transform: translateY(-3px); box-shadow: 0 18px 30px -22px rgb(60 30 10 / .5); }
-.tileArt { position: relative; display: grid; width: 68px; height: 68px; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ck-role-highlight, #f0b97a) 55%, var(--card)), color-mix(in srgb, var(--ac) 14%, var(--card)) 70%); color: var(--ac); }
-.tileArt::after { content: ""; position: absolute; inset: -5px; border: 1.5px dashed color-mix(in srgb, var(--ac) 28%, transparent); border-radius: 50%; }
-.tileLabel { font-size: .84rem; font-weight: 700; line-height: 1.3; }
+.tileGrid li { display: flex; flex-direction: column; align-items: stretch; gap: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ac) 14%, var(--hair)); border-radius: 22px; background: var(--card); text-align: center; transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .25s ease; }
+.tileGrid li:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--ac) 35%, var(--hair)); box-shadow: 0 22px 34px -24px rgb(60 30 10 / .55); }
+/* The 3D object sits on a soft cream pad with a contact shadow, like a product shot. */
+.tileArt { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: radial-gradient(ellipse 70% 60% at 50% 45%, #fff 0%, color-mix(in srgb, var(--wash) 70%, #fff) 60%, var(--wash) 100%); }
+.tileArt::after { content: ""; position: absolute; left: 50%; bottom: 14%; width: 46%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(60 30 10 / .22), transparent); transform: translateX(-50%); }
+.tileArt img { position: relative; z-index: 1; width: 58%; height: auto; filter: drop-shadow(0 6px 8px rgb(60 30 10 / .14)); transition: transform .45s var(--ease); }
+.tileGrid li:hover .tileArt img { transform: translateY(-4px) scale(1.06) rotate(-3deg); }
+:global(.dark) .tileArt { background: radial-gradient(ellipse 70% 60% at 50% 45%, color-mix(in srgb, var(--ac) 16%, var(--card)), var(--card) 75%); }
+.tileLabel { display: flex; align-items: center; justify-content: center; min-height: 3.6em; padding: 10px 10px 12px; border-top: 1px solid color-mix(in srgb, var(--ac) 10%, var(--hair)); font-size: .86rem; font-weight: 700; line-height: 1.3; }
 .tileCount { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; padding: 12px 16px; border-radius: 18px; background: var(--ac); color: var(--on-ac); }
 .tileCount strong { font-size: 2rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
 .tileCount span { font-size: .92rem; font-weight: 700; }
@@ -303,14 +326,49 @@
   .bannerArrow { position: absolute; top: 18px; left: calc(50% + 26px); width: calc(100% - 44px); margin: 0; }
   .tiles { padding: 16px 14px; }
   .tileGrid { gap: 8px; }
-  .tileGrid li { padding: 14px 6px 12px; gap: 8px; }
-  .tileArt { width: 54px; height: 54px; }
-  .tileArt svg { width: 28px; height: 28px; }
-  .tileLabel { font-size: .74rem; }
+  .tileArt img { width: 66%; }
+  .tileLabel { padding: 8px 6px 10px; font-size: .74rem; }
   .doneRows > div { flex-direction: column; gap: 2px; }
   .doneRows dd { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bannerImg { animation: none; }
-  .tileGrid li { transition: none; }
+  .tileGrid li, .tileArt img { transition: none; }
+}
+
+/* ── Checkout "secure" palette (owner, 2026-12-15) ─────────────────────────────────
+   The payment page swaps the burnt-orange accent for a deep forest green: the colour people read
+   as safe and confirmed. Cream paper stays, so it still feels like CauseKind; orange survives as
+   a small brand accent (the "Most impactful" tag). Scoped to the checkout wrapper only. */
+.secure {
+  --ac: #1e6b50;
+  --ac-hover: #175a43;
+  --on-ac: #fff;
+  --wash: #e9f3ec;
+  --hair: #dfe6dc;
+  --ok: #1e6b50;
+  --tag: #b04a15;
+  --glow: #a9dcc1;
+  --glow-ink: #0f3b2b;
+}
+:global(.dark) .secure {
+  --ac: #7fd1a8;
+  --ac-hover: #a6e2c3;
+  --on-ac: #0c2219;
+  --wash: color-mix(in srgb, #7fd1a8 14%, #16120e);
+  --hair: #34413a;
+  --ok: #7fd1a8;
+  --tag: #e07a3c;
+  --glow: #7fd1a8;
+  --glow-ink: #0c2219;
+}
+.secure .bannerShade { background: linear-gradient(95deg, rgb(10 36 27 / .92) 0%, rgb(12 40 30 / .74) 38%, rgb(12 40 30 / .22) 72%, rgb(30 107 80 / .12) 100%), linear-gradient(0deg, rgb(10 36 27 / .55), transparent 55%); }
+.secure .banner { background: #0f2a20; }
+.secure .summary { border-color: color-mix(in srgb, var(--ac) 22%, var(--hair)); box-shadow: 0 30px 70px -44px rgb(15 59 43 / .45); }
+.secure .thanks { color: color-mix(in srgb, var(--ac) 85%, #000); }
+.trustRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0 0; padding: 12px 8px; border-radius: 16px; background: var(--wash); list-style: none; }
+.trustRow li { display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--ink); font-size: .72rem; font-weight: 700; line-height: 1.25; text-align: center; }
+.trustRow svg { color: var(--ac); }
+@media (max-width: 639px) {
+  .secure .bannerShade { background: linear-gradient(0deg, rgb(10 36 27 / .94) 0%, rgb(12 40 30 / .74) 55%, rgb(12 40 30 / .36) 100%); }
 }

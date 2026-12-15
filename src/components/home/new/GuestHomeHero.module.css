@@ -102,6 +102,12 @@
 
 .walkthrough:hover { color: var(--orange); }
 
+/* "Pledge monthly" secondary button: a solid white pill with an orange edge, so it stands off the cream hero. */
+.pledge { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; padding: 0 22px; border: 1.5px solid var(--orange); border-radius: 999px; background: #fff; color: var(--orange); font-size: .9rem; font-weight: 800; text-decoration: none; box-shadow: 0 10px 24px -14px rgb(120 50 10 / .55); transition: background-color .2s ease, color .2s ease, transform .2s ease; }
+.pledge:hover { background: var(--orange); color: #fff; transform: translateY(-1px); }
+:global(.dark) .pledge { background: rgb(255 255 255 / .08); color: #f0b97a; border-color: #f0b97a; }
+:global(.dark) .pledge:hover { background: #f0b97a; color: #1a1207; }
+
 .art {
   position: absolute;
   z-index: -1;
@@ -279,17 +285,17 @@
 /* Fit the whole hero (heading, cards, category list) in one screen on desktop. */
 @media (min-width: 1100px) {
   .hero {
-    grid-template: "intro . ." minmax(0, 1fr) "cards . categories" auto / minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .55fr);
-    height: calc(100svh - var(--ck-hero-offset, 128px));
-    min-height: 560px;
-    max-height: 900px;
+    /* The intro row may grow past one screen when the buttons wrap (e.g. the extra "Pledge monthly"
+       button), instead of letting them spill over the cards. */
+    grid-template: "intro . ." minmax(auto, 1fr) "cards . categories" auto / minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .55fr);
+    min-height: clamp(560px, calc(100svh - var(--ck-hero-offset, 128px)), 900px);
     gap: clamp(14px, 2.6vh, 32px) 24px;
     padding-top: clamp(24px, 5vh, 72px);
     padding-bottom: clamp(18px, 3.4vh, 38px);
   }
   .intro h1 { font-size: min(4vw, 6.8vh, 4.1rem); }
   .summary { margin-top: clamp(10px, 2.2vh, 22px); }
-  .buttons { margin-top: clamp(12px, 2.4vh, 24px); }
+  .buttons { margin-top: clamp(12px, 2.4vh, 24px); gap: 12px 18px; }
   .cardPhoto { aspect-ratio: auto; height: clamp(64px, 11vh, 120px); }
   .cardBody { padding-top: clamp(14px, 2.2vh, 20px); }
   .categories ul { gap: clamp(6px, 1.3vh, 13px); }

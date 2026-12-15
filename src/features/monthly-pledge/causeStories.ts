@@ -14,10 +14,13 @@ import { CAUSES, type CauseSlug } from "./causes";
  */
 
 /** Phosphor duotone icons: two-tone, so they read as small illustrations rather than line art. */
-export type ImpactItem = { Icon: IconType; label: string };
+export type ImpactItem = { Icon: IconType; label: string; art?: string };
+/** Support items carry a picture: a 3D object from Microsoft Fluent Emoji (MIT), in public/images/monthly-pledge/items. */
+export type SupportItem = ImpactItem & { art: string };
+export const artSrc = (art: string) => `/images/monthly-pledge/items/${art}.webp`;
 
 /** One amount band: the message and the three things the money can go towards. */
-export type AmountStory = { title: string; body: string; supports: [ImpactItem, ImpactItem, ImpactItem] };
+export type AmountStory = { title: string; body: string; supports: [SupportItem, SupportItem, SupportItem] };
 
 export type Band = 1000 | 3000 | 5000;
 
@@ -93,27 +96,27 @@ const S: Record<CauseSlug, Omit<CauseStory, "slug">> = {
         title: "Help make learning a little easier.",
         body: "Your support can help provide the everyday things a child needs to learn: notebooks, stationery and books.",
         supports: [
-          { Icon: PiPencilSimpleDuotone, label: "Notebooks and stationery" },
-          { Icon: PiBookOpenTextDuotone, label: "Books and learning materials" },
-          { Icon: PiChalkboardTeacherDuotone, label: "School essentials" },
+          { Icon: PiPencilSimpleDuotone, label: "Notebooks and stationery", art: "notebook" },
+          { Icon: PiBookOpenTextDuotone, label: "Books and learning materials", art: "books" },
+          { Icon: PiChalkboardTeacherDuotone, label: "School essentials", art: "backpack" },
         ],
       },
       3000: {
         title: "Help a child keep moving forward.",
         body: "Steady support through the school year helps learning carry on when money at home runs short, with materials and educational help that keep coming.",
         supports: [
-          { Icon: PiBookOpenTextDuotone, label: "Learning materials through the year" },
-          { Icon: PiUsersThreeDuotone, label: "After-school educational support" },
-          { Icon: PiReceiptDuotone, label: "School fees, where a programme covers them" },
+          { Icon: PiBookOpenTextDuotone, label: "Learning materials through the year", art: "open-book" },
+          { Icon: PiUsersThreeDuotone, label: "After-school educational support", art: "abacus" },
+          { Icon: PiReceiptDuotone, label: "School fees, where a programme covers them", art: "receipt" },
         ],
       },
       5000: {
         title: "Invest in a brighter tomorrow.",
         body: "Your contribution can help strengthen a child's access to learning, from fees and digital resources to a safe, steady place to study.",
         supports: [
-          { Icon: PiReceiptDuotone, label: "School fees, where a programme covers them" },
-          { Icon: PiLaptopDuotone, label: "Digital learning resources" },
-          { Icon: PiChalkboardTeacherDuotone, label: "A safe place to learn" },
+          { Icon: PiReceiptDuotone, label: "School fees, where a programme covers them", art: "receipt" },
+          { Icon: PiLaptopDuotone, label: "Digital learning resources", art: "laptop" },
+          { Icon: PiChalkboardTeacherDuotone, label: "A safe place to learn", art: "school" },
         ],
       },
     },
@@ -137,27 +140,27 @@ const S: Record<CauseSlug, Omit<CauseStory, "slug">> = {
         title: "Help make essential healthcare more accessible.",
         body: "Your support can help with essential medicines and preventive check-ups for families who find them hard to afford.",
         supports: [
-          { Icon: PiPillDuotone, label: "Essential medicines" },
-          { Icon: PiHeartbeatDuotone, label: "Preventive health check-ups" },
-          { Icon: PiPackageDuotone, label: "Basic healthcare supplies" },
+          { Icon: PiPillDuotone, label: "Essential medicines", art: "pill" },
+          { Icon: PiHeartbeatDuotone, label: "Preventive health check-ups", art: "stethoscope" },
+          { Icon: PiPackageDuotone, label: "Basic healthcare supplies", art: "adhesive-bandage" },
         ],
       },
       3000: {
         title: "Help a family access more consistent medical support.",
         body: "Many conditions need more than one visit. Steady support can help cover consultations, tests and the follow-ups that come after.",
         supports: [
-          { Icon: PiStethoscopeDuotone, label: "Doctor consultations" },
-          { Icon: PiMicroscopeDuotone, label: "Diagnostic tests" },
-          { Icon: PiPillDuotone, label: "Follow-up medicines" },
+          { Icon: PiStethoscopeDuotone, label: "Doctor consultations", art: "stethoscope" },
+          { Icon: PiMicroscopeDuotone, label: "Diagnostic tests", art: "microscope" },
+          { Icon: PiPillDuotone, label: "Follow-up medicines", art: "pill" },
         ],
       },
       5000: {
         title: "Stand beside someone through a difficult healthcare journey.",
         body: "Your contribution can help NGO partners support treatment costs and ongoing care, so a family can face hard days with a little more security.",
         supports: [
-          { Icon: PiHospitalDuotone, label: "Treatment assistance" },
-          { Icon: PiMicroscopeDuotone, label: "Diagnostic tests" },
-          { Icon: PiCalendarCheckDuotone, label: "Ongoing check-ups and care" },
+          { Icon: PiHospitalDuotone, label: "Treatment assistance", art: "hospital" },
+          { Icon: PiMicroscopeDuotone, label: "Diagnostic tests", art: "microscope" },
+          { Icon: PiCalendarCheckDuotone, label: "Ongoing check-ups and care", art: "spiral-calendar" },
         ],
       },
     },
@@ -182,27 +185,27 @@ const S: Record<CauseSlug, Omit<CauseStory, "slug">> = {
         title: "Help bring essential food support within reach.",
         body: "Your support can help provide rations and nutritious meals through community kitchens and NGO food programmes.",
         supports: [
-          { Icon: PiBowlFoodDuotone, label: "Nutritious meals" },
-          { Icon: PiGrainsDuotone, label: "Essential ration supplies" },
-          { Icon: PiCookingPotDuotone, label: "Community kitchens" },
+          { Icon: PiBowlFoodDuotone, label: "Nutritious meals", art: "curry-rice" },
+          { Icon: PiGrainsDuotone, label: "Essential ration supplies", art: "sheaf-of-rice" },
+          { Icon: PiCookingPotDuotone, label: "Community kitchens", art: "pot-of-food" },
         ],
       },
       3000: {
         title: "Help provide more consistent nourishment.",
         body: "Hunger doesn't take a month off. Steady support helps food programmes keep meals and rations coming on a regular schedule.",
         supports: [
-          { Icon: PiBasketDuotone, label: "Grocery and ration kits" },
-          { Icon: PiBowlFoodDuotone, label: "Regular meals" },
-          { Icon: PiCarrotDuotone, label: "Nutrition for children" },
+          { Icon: PiBasketDuotone, label: "Grocery and ration kits", art: "package" },
+          { Icon: PiBowlFoodDuotone, label: "Regular meals", art: "bowl-with-spoon" },
+          { Icon: PiCarrotDuotone, label: "Nutrition for children", art: "glass-of-milk" },
         ],
       },
       5000: {
         title: "Help strengthen food support for vulnerable families.",
         body: "Your contribution can help NGO partners reach more families and plan food support with fewer gaps between one delivery and the next.",
         supports: [
-          { Icon: PiBasketDuotone, label: "Family ration kits" },
-          { Icon: PiCookingPotDuotone, label: "Community kitchens" },
-          { Icon: PiCarrotDuotone, label: "Child nutrition programmes" },
+          { Icon: PiBasketDuotone, label: "Family ration kits", art: "sheaf-of-rice" },
+          { Icon: PiCookingPotDuotone, label: "Community kitchens", art: "pot-of-food" },
+          { Icon: PiCarrotDuotone, label: "Child nutrition programmes", art: "baby-bottle" },
         ],
       },
     },
@@ -226,27 +229,27 @@ const S: Record<CauseSlug, Omit<CauseStory, "slug">> = {
         title: "Help make everyday essentials easier to reach for an elder.",
         body: "Your support can help with nutritious meals, personal care supplies and essential medicines for senior citizens.",
         supports: [
-          { Icon: PiBowlFoodDuotone, label: "Nutritious meals" },
-          { Icon: PiBathtubDuotone, label: "Personal care supplies" },
-          { Icon: PiPillDuotone, label: "Essential medicines" },
+          { Icon: PiBowlFoodDuotone, label: "Nutritious meals", art: "curry-rice" },
+          { Icon: PiBathtubDuotone, label: "Personal care supplies", art: "soap" },
+          { Icon: PiPillDuotone, label: "Essential medicines", art: "pill" },
         ],
       },
       3000: {
         title: "Help support the everyday care and comfort of senior citizens.",
         body: "Care for an elder happens every day: a warm meal, the right medicine, someone checking in. Steady support helps NGOs keep that routine going.",
         supports: [
-          { Icon: PiHeartbeatDuotone, label: "Healthcare assistance" },
-          { Icon: PiBowlFoodDuotone, label: "Daily meals" },
-          { Icon: PiHandHeartDuotone, label: "Personal care" },
+          { Icon: PiHeartbeatDuotone, label: "Healthcare assistance", art: "stethoscope" },
+          { Icon: PiBowlFoodDuotone, label: "Daily meals", art: "bowl-with-spoon" },
+          { Icon: PiHandHeartDuotone, label: "Personal care", art: "lotion-bottle" },
         ],
       },
       5000: {
         title: "Help create more room for dignified, supported ageing.",
         body: "Your contribution can help NGO partners provide safe accommodation, regular health support and time together, the things that make a place feel like home.",
         supports: [
-          { Icon: PiHouseLineDuotone, label: "Safe accommodation" },
-          { Icon: PiHeartbeatDuotone, label: "Regular health support" },
-          { Icon: PiUsersThreeDuotone, label: "Companionship and activities" },
+          { Icon: PiHouseLineDuotone, label: "Safe accommodation", art: "house-with-garden" },
+          { Icon: PiHeartbeatDuotone, label: "Regular health support", art: "beating-heart" },
+          { Icon: PiUsersThreeDuotone, label: "Companionship and activities", art: "handshake" },
         ],
       },
     },
@@ -270,27 +273,27 @@ const S: Record<CauseSlug, Omit<CauseStory, "slug">> = {
         title: "Help make essential accessibility support more reachable.",
         body: "Your support can help NGO partners provide assistive devices and therapy that make everyday life easier to move through.",
         supports: [
-          { Icon: PiWheelchairDuotone, label: "Assistive devices" },
-          { Icon: PiHandDuotone, label: "Therapy sessions" },
-          { Icon: PiBookOpenTextDuotone, label: "Accessible learning materials" },
+          { Icon: PiWheelchairDuotone, label: "Assistive devices", art: "ear-with-hearing-aid" },
+          { Icon: PiHandDuotone, label: "Therapy sessions", art: "flexed-biceps" },
+          { Icon: PiBookOpenTextDuotone, label: "Accessible learning materials", art: "books" },
         ],
       },
       3000: {
         title: "Help support rehabilitation, learning or assistive care.",
         body: "Progress in therapy and learning builds through regular sessions. Steady support helps programmes plan them instead of stopping and starting.",
         supports: [
-          { Icon: PiHandDuotone, label: "Rehabilitation and therapy" },
-          { Icon: PiGraduationCapDuotone, label: "Special education" },
-          { Icon: PiWheelchairDuotone, label: "Mobility aids" },
+          { Icon: PiHandDuotone, label: "Rehabilitation and therapy", art: "flexed-biceps" },
+          { Icon: PiGraduationCapDuotone, label: "Special education", art: "graduation-cap" },
+          { Icon: PiWheelchairDuotone, label: "Mobility aids", art: "manual-wheelchair" },
         ],
       },
       5000: {
         title: "Help create more opportunities for independence and participation.",
         body: "Your contribution can help remove barriers through mobility aids, skills training and more accessible spaces.",
         supports: [
-          { Icon: PiWheelchairDuotone, label: "Mobility aids" },
-          { Icon: PiBriefcaseDuotone, label: "Skills and livelihood training" },
-          { Icon: PiDoorOpenDuotone, label: "Accessibility improvements" },
+          { Icon: PiWheelchairDuotone, label: "Mobility aids", art: "manual-wheelchair" },
+          { Icon: PiBriefcaseDuotone, label: "Skills and livelihood training", art: "toolbox" },
+          { Icon: PiDoorOpenDuotone, label: "Accessibility improvements", art: "door" },
         ],
       },
     },
@@ -314,27 +317,27 @@ const S: Record<CauseSlug, Omit<CauseStory, "slug">> = {
         title: "Help support a child's everyday essentials.",
         body: "Your support can help children's homes provide nutritious food, clothing and the small daily things a child needs.",
         supports: [
-          { Icon: PiCarrotDuotone, label: "Nutritious food" },
-          { Icon: PiTShirtDuotone, label: "Clothing" },
-          { Icon: PiPackageDuotone, label: "Everyday essentials" },
+          { Icon: PiCarrotDuotone, label: "Nutritious food", art: "red-apple" },
+          { Icon: PiTShirtDuotone, label: "Clothing", art: "t-shirt" },
+          { Icon: PiPackageDuotone, label: "Everyday essentials", art: "toothbrush" },
         ],
       },
       3000: {
         title: "Help provide more consistent care and support.",
         body: "Children feel safe when care is steady. Monthly support helps homes plan meals, schooling and health check-ups ahead of time.",
         supports: [
-          { Icon: PiBookOpenTextDuotone, label: "Schooling" },
-          { Icon: PiHeartbeatDuotone, label: "Healthcare" },
-          { Icon: PiBowlFoodDuotone, label: "Regular meals" },
+          { Icon: PiBookOpenTextDuotone, label: "Schooling", art: "backpack" },
+          { Icon: PiHeartbeatDuotone, label: "Healthcare", art: "stethoscope" },
+          { Icon: PiBowlFoodDuotone, label: "Regular meals", art: "bowl-with-spoon" },
         ],
       },
       5000: {
         title: "Help strengthen the support that gives children a safer place to grow.",
         body: "Your contribution can help NGO partners provide safe accommodation, counselling and education, the foundations of a stable childhood.",
         supports: [
-          { Icon: PiHouseLineDuotone, label: "Safe accommodation" },
-          { Icon: PiChatsCircleDuotone, label: "Counselling and emotional support" },
-          { Icon: PiGraduationCapDuotone, label: "Education" },
+          { Icon: PiHouseLineDuotone, label: "Safe accommodation", art: "house-with-garden" },
+          { Icon: PiChatsCircleDuotone, label: "Counselling and emotional support", art: "teddy-bear" },
+          { Icon: PiGraduationCapDuotone, label: "Education", art: "books" },
         ],
       },
     },
@@ -358,27 +361,27 @@ const S: Record<CauseSlug, Omit<CauseStory, "slug">> = {
         title: "Help make essential daily necessities more accessible.",
         body: "Your support can help provide ration kits, hygiene supplies and clothing to people without a stable home.",
         supports: [
-          { Icon: PiBasketDuotone, label: "Ration kits" },
-          { Icon: PiDropDuotone, label: "Hygiene supplies" },
-          { Icon: PiTShirtDuotone, label: "Clothing" },
+          { Icon: PiBasketDuotone, label: "Ration kits", art: "sheaf-of-rice" },
+          { Icon: PiDropDuotone, label: "Hygiene supplies", art: "soap" },
+          { Icon: PiTShirtDuotone, label: "Clothing", art: "t-shirt" },
         ],
       },
       3000: {
         title: "Help support more consistent basic-needs assistance.",
         body: "A blanket in winter, a meal, a safe place to sleep. Steady support helps outreach teams keep showing up, not just once.",
         supports: [
-          { Icon: PiBedDuotone, label: "Blankets and warm clothing" },
-          { Icon: PiTentDuotone, label: "Temporary shelter support" },
-          { Icon: PiBasketDuotone, label: "Regular ration support" },
+          { Icon: PiBedDuotone, label: "Blankets and warm clothing", art: "scarf" },
+          { Icon: PiTentDuotone, label: "Temporary shelter support", art: "tent" },
+          { Icon: PiBasketDuotone, label: "Regular ration support", art: "bread" },
         ],
       },
       5000: {
         title: "Help strengthen the support available to people rebuilding their lives.",
         body: "Your contribution can help NGO partners pair basic needs with shelter and livelihood help, a real first step towards stability.",
         supports: [
-          { Icon: PiTentDuotone, label: "Shelter support" },
-          { Icon: PiBriefcaseDuotone, label: "Rehabilitation and livelihood help" },
-          { Icon: PiPackageDuotone, label: "Essential supplies" },
+          { Icon: PiTentDuotone, label: "Shelter support", art: "hut" },
+          { Icon: PiBriefcaseDuotone, label: "Rehabilitation and livelihood help", art: "toolbox" },
+          { Icon: PiPackageDuotone, label: "Essential supplies", art: "package" },
         ],
       },
     },
@@ -402,27 +405,27 @@ const S: Record<CauseSlug, Omit<CauseStory, "slug">> = {
         title: "Help support essential food and care for rescued animals.",
         body: "Your support can help shelters and rescuers with food, basic medicines and everyday care.",
         supports: [
-          { Icon: PiBoneDuotone, label: "Animal food" },
-          { Icon: PiPillDuotone, label: "Basic medicines" },
-          { Icon: PiHouseLineDuotone, label: "Shelter upkeep" },
+          { Icon: PiBoneDuotone, label: "Animal food", art: "bone" },
+          { Icon: PiPillDuotone, label: "Basic medicines", art: "pill" },
+          { Icon: PiHouseLineDuotone, label: "Shelter upkeep", art: "house" },
         ],
       },
       3000: {
         title: "Help strengthen ongoing animal healthcare and welfare.",
         body: "Vaccination drives and vet visits work best on a schedule. Steady support helps rescuers plan them.",
         supports: [
-          { Icon: PiSyringeDuotone, label: "Vaccinations" },
-          { Icon: PiStethoscopeDuotone, label: "Veterinary consultations" },
-          { Icon: PiBoneDuotone, label: "Regular feeding" },
+          { Icon: PiSyringeDuotone, label: "Vaccinations", art: "syringe" },
+          { Icon: PiStethoscopeDuotone, label: "Veterinary consultations", art: "stethoscope" },
+          { Icon: PiBoneDuotone, label: "Regular feeding", art: "meat-on-bone" },
         ],
       },
       5000: {
         title: "Help support fuller rescue and rehabilitation work.",
         body: "Your contribution can help NGO partners rescue injured animals, run sterilisation programmes and care for them until they recover.",
         supports: [
-          { Icon: PiAmbulanceDuotone, label: "Rescue and transport" },
-          { Icon: PiHeartbeatDuotone, label: "Sterilisation programmes" },
-          { Icon: PiHouseLineDuotone, label: "Rehabilitation and shelter" },
+          { Icon: PiAmbulanceDuotone, label: "Rescue and transport", art: "ambulance" },
+          { Icon: PiHeartbeatDuotone, label: "Sterilisation programmes", art: "adhesive-bandage" },
+          { Icon: PiHouseLineDuotone, label: "Rehabilitation and shelter", art: "dog" },
         ],
       },
     },

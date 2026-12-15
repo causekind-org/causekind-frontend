@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CAUSES } from "./causes";
 import { STORIES, VERIFIED_IMPACT, bandFor, verifiedUnits, type CauseStory } from "./causeStories";
@@ -36,6 +38,12 @@ describe("cause stories", () => {
   it("avoids guilt, urgency and guarantees", () => {
     const banned = /\b(suffer|let (them|this child) down|last chance|hurry|only today|guarantee|saves? a life|before it'?s too late)\b/i;
     for (const c of CAUSES) for (const line of copyOf(STORIES[c.slug])) expect(line, c.slug).not.toMatch(banned);
+  });
+
+  it("has a picture file for every support item", () => {
+    for (const c of CAUSES) for (const a of Object.values(STORIES[c.slug].amounts)) for (const item of a.supports) {
+      expect(existsSync(join(process.cwd(), "public/images/monthly-pledge/items", `${item.art}.webp`)), `${c.slug}: ${item.label}`).toBe(true);
+    }
   });
 
   it("puts custom amounts in the nearest lower band", () => {
