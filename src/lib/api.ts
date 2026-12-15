@@ -135,6 +135,9 @@ const canUseRequestCache = () => typeof window !== "undefined";
 const IS_SERVER = typeof window === "undefined";
 const REQUEST_TIMEOUT_MS = IS_SERVER ? 8000 : 20000;
 
+/** Browser GETs only: the wait before each retry of a timed-out or dropped request. */
+export const GET_RETRY_DELAYS_MS = [1000, 3000];
+
 /** The message shown instead of a raw "signal timed out" / "Failed to fetch". */
 export const SLOW_REQUEST_MESSAGE = "This is taking longer than usual. Please try again.";
 
@@ -232,22 +235,24 @@ async function request<T>(
       credentials: "include",
       signal: fetchOptions.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    let res: Response;
-    try {
-      res = await send();
-    } catch (err) {
-      // A caller's own abort (unmount) is not a failure to retry or report.
-      if (fetchOptions.signal?.aborted) throw err;
-      if (!isTimeoutOrNetworkError(err)) throw err;
-      // A GET is safe to repeat: one retry covers a cold start or a dropped connection.
-      if (!isGet) throw slowRequestError();
+    let res: Response | undefined;
+    // A GET is safe to repeat: retries with a growing wait cover a cold start or
+    // a flaky mobile connection that drops for a few seconds. Writes are never
+    // repeated (a submit must not happen twice). Server renders get no retries:
+    // their tight budget exists so a slow fetch can't hold the HTML hostage.
+    const retryDelays = isGet && !IS_SERVER ? GET_RETRY_DELAYS_MS : [];
+    for (let attempt = 0; res === undefined; attempt++) {
       try {
         res = await send();
-      } catch (retryErr) {
-        if (fetchOptions.signal?.aborted || !isTimeoutOrNetworkError(retryErr)) throw retryErr;
-        throw slowRequestError();
+      } catch (err) {
+        // A caller's own abort (unmount) is not a failure to retry or report.
+        if (fetchOptions.signal?.aborted) throw err;
+        if (!isTimeoutOrNetworkError(err)) throw err;
+        if (attempt >= retryDelays.length) throw slowRequestError();
+        await new Promise(r => setTimeout(r, retryDelays[attempt]));
       }
     }
+    if (!res) throw slowRequestError();
 
     if (!res.ok) {
       if (res.status === 401) {
@@ -3292,15 +3297,92 @@ export function deleteListingVideo(listingId: number, mediaId: number) {
   return request<void>(`/api/v1/items/${listingId}/video/${mediaId}`, { method: "DELETE" });
 }
 
-export async function uploadOfferVideoBytes(slot: OfferVideoSlot, file: Blob) {
-  const res = await fetch(slot.uploadUrl, {
-    method: "PUT",
-    headers: { "Content-Type": slot.contentType },
-    body: file,
-  });
-  if (!res.ok) {
-    throw new Error(`Video upload failed (${res.status})`);
+/** Waits before each repeat attempt of a video PUT. Length = number of retries. */
+export const VIDEO_UPLOAD_RETRY_DELAYS_MS = [2000, 5000, 10000];
+
+/** Thrown by a video PUT: `retryable` is a dropped connection, a timeout or a 5xx. */
+class VideoUploadError extends Error {
+  constructor(message: string, readonly retryable: boolean) {
+    super(message);
+    this.name = "VideoUploadError";
   }
+}
+
+/**
+ * One PUT of the bytes, by XHR rather than fetch: fetch reports no upload
+ * progress, and on a slow mobile link a 60 s clip can take minutes, so a
+ * spinner with no number reads as a hang.
+ *
+ * <p>No overall timeout on purpose: a slow upload that keeps sending is fine.
+ * A stalled one (no bytes for 60 s) is aborted and counts as retryable.
+ */
+function putVideoOnce(slot: OfferVideoSlot, file: Blob, onProgress?: (fraction: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let stallTimer: ReturnType<typeof setTimeout> | undefined;
+    const STALL_MS = 60_000;
+    const armStall = () => {
+      clearTimeout(stallTimer);
+      stallTimer = setTimeout(() => xhr.abort(), STALL_MS);
+    };
+    xhr.open("PUT", slot.uploadUrl);
+    xhr.setRequestHeader("Content-Type", slot.contentType);
+    xhr.upload.onprogress = e => {
+      armStall();
+      if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      clearTimeout(stallTimer);
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new VideoUploadError(`Video upload failed (${xhr.status})`, xhr.status >= 500));
+    };
+    const fail = () => {
+      clearTimeout(stallTimer);
+      reject(new VideoUploadError("The connection dropped while uploading the video.", true));
+    };
+    xhr.onerror = fail;
+    xhr.onabort = fail;
+    armStall();
+    xhr.send(file);
+  });
+}
+
+/**
+ * PUTs the video to its presigned URL, retrying a dropped connection.
+ *
+ * <p>Repeating the PUT is safe: it overwrites the same S3 key, and nothing is
+ * finalized until it succeeds. A 4xx (expired URL, wrong type) is not retried.
+ * While the browser says it is offline, the next attempt waits for it to come
+ * back instead of burning a retry on a request that cannot leave the device.
+ */
+export async function uploadOfferVideoBytes(
+  slot: OfferVideoSlot,
+  file: Blob,
+  onProgress?: (fraction: number) => void,
+) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await putVideoOnce(slot, file, onProgress);
+      onProgress?.(1);
+      return;
+    } catch (err) {
+      const retryable = err instanceof VideoUploadError && err.retryable;
+      if (!retryable || attempt >= VIDEO_UPLOAD_RETRY_DELAYS_MS.length) {
+        throw retryable
+          ? new Error("We couldn't upload the video on this connection. Please try again when the signal is better.")
+          : err;
+      }
+      await waitForOnline();
+      await new Promise(r => setTimeout(r, VIDEO_UPLOAD_RETRY_DELAYS_MS[attempt]));
+      onProgress?.(0);
+    }
+  }
+}
+
+/** Resolves at once when online (or outside a browser); otherwise when the `online` event fires. */
+function waitForOnline(): Promise<void> {
+  if (typeof navigator === "undefined" || navigator.onLine !== false) return Promise.resolve();
+  return new Promise(resolve => window.addEventListener("online", () => resolve(), { once: true }));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

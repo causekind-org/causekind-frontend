@@ -50,6 +50,7 @@ import ClarityAnalytics from "@/components/ClarityAnalytics";
 import GoogleAnalyticsGated from "@/components/GoogleAnalyticsGated";
 import SiteTracking from "@/components/SiteTracking";
 import { SiteBottomBlur } from "@/components/SiteBottomBlur";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { RoleClickSpark } from "@/components/RoleClickSpark";
 import { RoleThemeBridge } from "@/components/RoleThemeBridge";
 import { ROLE_THEME_BOOT_SCRIPT } from "@/lib/roleTheme";
@@ -208,6 +209,7 @@ export default async function RootLayout({
                   <HiddenOnVolunteerPage><FloatingSupportButton /></HiddenOnVolunteerPage>
                   {/* Site-wide bottom fade — hidden on /admin & /super-admin. */}
                   <SiteBottomBlur />
+                  <OfflineBanner />
                   {/* top-center: bottom-left sat on the admin sidebar's Sign Out and the
                     mobile bottom nav; top corners hold the navbar's icons. The offset
                     clears the 3.5rem sticky header. */}
