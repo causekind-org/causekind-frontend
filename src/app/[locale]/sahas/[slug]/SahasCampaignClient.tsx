@@ -12,6 +12,8 @@ import { UiText, useUiText } from "@/components/UiText";
 import { PageSkeleton } from "@/components/skeletons";
 import { MAIN_DONATE_ID, SahasDonors, SahasFloatingDonate, SahasGallery, SahasHeroTiles, SahasPageSections, SahasStory } from "@/features/sahas/SahasCampaignSections";
 import { SecretSantaDress, isSecretSanta } from "@/features/sahas/secretSanta";
+import { SahasQuickDonate } from "@/features/sahas/SahasQuickDonate";
+import { SahasCampaignPoster } from "@/features/sahas/SahasCampaignPoster";
 import { santaLetters, santaShopGifts } from "@/features/sahas/secretSantaLetters";
 import { Chip, ItemsBar, PhaseChip, SAHAS_NAME, SahasSurplus, formatDate, itemTotals, serif } from "@/features/sahas/sahasUi";
 
@@ -87,6 +89,8 @@ function SahasCampaign() {
   const letters = santa ? santaLetters(data.page) : [];
   const gifts = santa ? santaShopGifts(data.page) : [];
   const takingMoney = c.collectsMoney && data.moneyOpen && (c.amountRaised ?? 0) < (c.targetAmount ?? 0);
+  // Every campaign but Secret Santa uses the poster layout (2026-12-15); Santa keeps its own dressed page below.
+  if (!santa) return <SahasCampaignPoster data={data} locale={locale} />;
 
   return (
     <div className={`${santa ? "ck-santa overflow-x-clip " : ""}min-h-screen bg-[#FBF7F2] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-16 dark:bg-zinc-950 dark:text-stone-100`}>
@@ -111,7 +115,7 @@ function SahasCampaign() {
 
           <aside aria-label={ui("Choose how to help")} className="flex w-full flex-col gap-4">
             {c.collectsMoney && (
-              <div className="flex flex-col gap-3">
+              <div className={santa ? "flex flex-col gap-3" : "flex flex-col gap-3 rounded-3xl border border-[#E3D6C8] bg-white p-5 shadow-[0_24px_50px_-34px_rgba(30,40,30,.45)] dark:border-zinc-800 dark:bg-zinc-900"}>
                 <h2 className="sr-only"><UiText>Donate money</UiText></h2>
                 <div className="flex items-baseline justify-between gap-3">
                   <b className="text-[26px] text-[#1F140D] dark:text-stone-100">₹{(c.amountRaised ?? 0).toLocaleString("en-IN")}</b>
@@ -121,7 +125,9 @@ function SahasCampaign() {
                 <ItemsBar needed={c.targetAmount ?? 0} pledged={0} received={c.amountRaised ?? 0} label={`₹${c.amountRaised ?? 0} / ₹${c.targetAmount ?? 0}`} />
                 <SahasHeroTiles endDate={c.endDate} open={open} page={data.page} />
                 {data.moneyOpen && (c.amountRaised ?? 0) < (c.targetAmount ?? 0) ? (
-                  <div id={MAIN_DONATE_ID}><Link href={`/sahas/${c.slug}/donate`} className="flex min-h-[48px] items-center justify-center rounded-xl bg-[#b04a15] px-5 text-[15px] font-semibold text-white no-underline hover:bg-[#9a3f10]"><UiText>Donate money</UiText></Link></div>
+                  <div id={MAIN_DONATE_ID}>{santa
+                    ? <Link href={`/sahas/${c.slug}/donate`} className="flex min-h-[48px] items-center justify-center rounded-xl bg-[#b04a15] px-5 text-[15px] font-semibold text-white no-underline hover:bg-[#9a3f10]"><UiText>Donate money</UiText></Link>
+                    : <SahasQuickDonate data={data} />}</div>
                 ) : <p className="m-0 rounded-xl bg-[#F7F1EA] p-3 text-sm dark:bg-zinc-800">{(c.targetAmount ?? 0) > 0 && (c.amountRaised ?? 0) >= (c.targetAmount ?? 0) ? <UiText>Target reached. Thank you.</UiText> : <UiText>Donations aren&apos;t open right now.</UiText>}</p>}
                 <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>Counts confirmed payments only.</UiText> {ui("Platform fee: 5% is deducted from your donation")}. <UiText>The rest goes to this campaign, through Sahas Charitable Trust.</UiText> <UiText>Donations can&apos;t be refunded.</UiText></p>
               </div>
