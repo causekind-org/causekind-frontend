@@ -142,6 +142,13 @@ export default async function CityPage({ params }: Params) {
           </div>
         </section>
 
+        {city.faqs?.map((f) => (
+          <section key={f.question} className="mt-8">
+            <h2 className="mb-3 text-xl font-bold text-stone-900 dark:text-stone-100">{f.question}</h2>
+            <p className="text-base leading-[1.6] text-stone-700 dark:text-stone-300 break-words">{f.answer}</p>
+          </section>
+        ))}
+
         <div className="ck-cat-divider" aria-hidden="true" />
 
         {/* Live requests, server-rendered. Never labelled as local unless they are. */}
