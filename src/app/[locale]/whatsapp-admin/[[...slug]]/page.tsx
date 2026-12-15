@@ -105,7 +105,7 @@ export default function WhatsAppAdminPage() {
           {view === "messages" && <WhatsAppMessageLogPanel isSuperAdmin={isSuperAdmin} />}
           {view === "templates" && <WhatsAppTemplatesPanel isSuperAdmin={isSuperAdmin} />}
           {view === "campaigns" && <WhatsAppCampaignsPanel isSuperAdmin={isSuperAdmin} />}
-          {view === "consent" && <WhatsAppConsentPanel />}
+          {view === "consent" && <WhatsAppConsentPanel isSuperAdmin={isSuperAdmin} />}
           {view === "reports" && <WhatsAppReportsPanel />}
         </div>
       )}

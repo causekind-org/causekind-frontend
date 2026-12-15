@@ -8817,6 +8817,8 @@ export async function waUploadCampaignImage(file: File): Promise<string> {
   if (!res.ok) throw new Error(await errorMessage(res, "Could not upload the picture."));
   return ((await res.json()) as { key: string }).key;
 }
+/** One-time: opt in everyone who wrote to the bot and has no saved choice. STOP is never undone. */
+export const waConsentCatchUp = () => request<{ optedIn: number }>(`${WA}/consents/catch-up`, { method: "POST" });
 export const waCampaigns = () => request<WhatsAppCampaign[]>(`${WA}/campaigns`);
 export const waCampaignAudiences = () => request<{ donors: number; donees: number; ngos: number; all: number }>(`${WA}/campaigns/audiences`);
 export const waCampaignDetail = (id: number) => request<WhatsAppCampaignDetail>(`${WA}/campaigns/${id}`);
