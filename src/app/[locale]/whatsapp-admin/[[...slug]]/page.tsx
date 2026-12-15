@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Box, FileText, HandCoins, Handshake, Flag, Headphones, Inbox, LayoutDashboard, UserPlus, ListChecks, RefreshCw, ScrollText } from "lucide-react";
+import { Box, Megaphone, FileText, HandCoins, Handshake, Flag, Headphones, Inbox, LayoutDashboard, UserPlus, ListChecks, RefreshCw, ScrollText } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { waBadges } from "@/lib/api";
 import { playWhatsAppHumanAlert, useWhatsAppHumanAlert } from "@/features/whatsapp-admin/useWhatsAppHumanAlert";
@@ -15,6 +15,7 @@ import { WhatsAppItemsHub } from "@/features/whatsapp-admin/WhatsAppItemsHub";
 import { WhatsAppMessageLogPanel } from "@/features/whatsapp-admin/WhatsAppMessageLogPanel";
 import { WhatsAppTemplatesPanel } from "@/features/whatsapp-admin/WhatsAppTemplatesPanel";
 import { WhatsAppConsentPanel } from "@/features/whatsapp-admin/WhatsAppConsentPanel";
+import { WhatsAppCampaignsPanel } from "@/features/whatsapp-admin/WhatsAppCampaignsPanel";
 import { WhatsAppReportsPanel } from "@/features/whatsapp-admin/WhatsAppReportsPanel";
 import { WhatsAppMatchingPanel } from "@/features/whatsapp-admin/WhatsAppMatchingPanel";
 import { WhatsAppSupportReportPanel } from "@/features/whatsapp-admin/WhatsAppSupportReportPanel";
@@ -31,18 +32,19 @@ const PAGES: Record<WhatsAppAdminView, { label: string; title: string; descripti
   human: { label: "Human help", title: "Talk to a human", description: "Who asked for a person, their query, and what the team did on the call.", icon: Headphones },
   messages: { label: "Messages", title: "Message history", description: "Every message we sent, with delivery status.", icon: ScrollText },
   templates: { label: "Templates", title: "Template library", description: "Our 12 Meta-approved templates and how they are doing.", icon: FileText },
+  campaigns: { label: "Campaigns", title: "Campaigns", description: "Send an approved template to people who agreed to hear from us. Slow, tested and approved first.", icon: Megaphone },
   consent: { label: "Consent", title: "Consent", description: "Who agreed to WhatsApp updates, and who said STOP.", icon: ListChecks },
   reports: { label: "Reported", title: "Reported numbers", description: "Numbers the team reported from the Inbox, with the reason.", icon: Flag },
   overview: { label: "Reports", title: "Overview", description: "Today's numbers and whether WhatsApp is set up.", icon: LayoutDashboard },
 };
-const ORDER: WhatsAppAdminView[] = ["inbox", "registrations", "items", "matching", "fundraisers", "human", "messages", "templates", "consent", "reports", "overview"];
+const ORDER: WhatsAppAdminView[] = ["inbox", "registrations", "items", "matching", "fundraisers", "human", "messages", "templates", "campaigns", "consent", "reports", "overview"];
 
 const BADGE_TABS: WhatsAppAdminView[] = ["inbox", "registrations", "items", "matching", "fundraisers", "human", "reports"];
 
 /** Each tab has its own address, e.g. /whatsapp-admin/registrations (owner, 2026-12-09). */
 const SLUG: Record<WhatsAppAdminView, string> = {
   inbox: "inbox", registrations: "registrations", items: "items", matching: "matching", fundraisers: "fundraisers",
-  human: "human-help", messages: "messages", templates: "templates", consent: "consent", reports: "reported", overview: "reports",
+  human: "human-help", messages: "messages", templates: "templates", campaigns: "campaigns", consent: "consent", reports: "reported", overview: "reports",
 };
 const VIEW_OF: Record<string, WhatsAppAdminView> = Object.fromEntries(
   Object.entries(SLUG).map(([v, s]) => [s, v as WhatsAppAdminView]));
@@ -102,7 +104,8 @@ export default function WhatsAppAdminPage() {
             : <WhatsAppFundraisersPanel />)}
           {view === "messages" && <WhatsAppMessageLogPanel isSuperAdmin={isSuperAdmin} />}
           {view === "templates" && <WhatsAppTemplatesPanel isSuperAdmin={isSuperAdmin} />}
-          {view === "consent" && <WhatsAppConsentPanel />}
+          {view === "campaigns" && <WhatsAppCampaignsPanel isSuperAdmin={isSuperAdmin} />}
+          {view === "consent" && <WhatsAppConsentPanel isSuperAdmin={isSuperAdmin} />}
           {view === "reports" && <WhatsAppReportsPanel />}
         </div>
       )}

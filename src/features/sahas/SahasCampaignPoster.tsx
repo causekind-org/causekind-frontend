@@ -1,0 +1,467 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, Gift, HandHeart, MapPin, Package, Quote, Share2, Truck, Users } from "lucide-react";
+import Link from "@/components/AppLink";
+import { UiText, useUiText } from "@/components/UiText";
+import type { SahasCampaignDetail, SahasItemLine } from "@/lib/api";
+import { MAIN_DONATE_ID, SahasFloatingDonate, SahasPageSections } from "@/features/sahas/SahasCampaignSections";
+import { SahasQuickDonate } from "@/features/sahas/SahasQuickDonate";
+import { SAHAS_NAME, formatDate, itemTotals, serif, usePhaseLabel } from "@/features/sahas/sahasUi";
+
+/**
+ * The full CauseKind campaign page, "poster" layout (owner, 2026-12-15: "make it best, surprise me").
+ * A cinematic photo banner with the title on it, a green donate card overlapping it, then a bento of
+ * tiles: the need, at a glance, items with progress rings, updates, a donor podium. Everything the old
+ * page showed is still here; Secret Santa keeps its own page. All motion stops with reduced motion.
+ */
+export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetail; locale: string }) {
+  const ui = useUiText();
+  const phaseLabel = usePhaseLabel();
+  const reduce = useReducedMotion();
+  const c = data.card;
+  const items = data.items;
+  const totals = itemTotals(items);
+  const open = c.phase === "OPEN";
+  const raised = c.amountRaised ?? 0;
+  const target = c.targetAmount ?? 0;
+  const takingMoney = c.collectsMoney && data.moneyOpen && raised < target;
+  const pct = target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0;
+  const [now] = useState(() => Date.now());
+  const daysLeft = open && c.endDate ? Math.max(0, Math.ceil((new Date(`${c.endDate}T23:59:59`).getTime() - now) / 86_400_000)) : null;
+  const place = [c.city, c.state].filter(Boolean).join(", ");
+  const dates = [formatDate(c.startDate, locale), formatDate(c.endDate, locale)].filter(Boolean).join(" – ");
+  const firstOpen = items.find((i) => i.quantityLeft > 0);
+
+  // Banner photos: the cover, then the admin's gallery; thumbnails crossfade the banner.
+  const photos = [
+    ...(c.imageUrl ? [{ url: c.imageUrl, alt: c.coverAltText || c.title }] : []),
+    ...(data.page?.gallery ?? []).filter((g) => g.url).map((g, i) => ({ url: g.url as string, alt: g.altText || g.caption || `${c.title}: photo ${i + 1}` })),
+  ];
+  const [shown, setShown] = useState(0);
+  const photo = photos[shown] ?? photos[0];
+
+  const heroStats = (data.page?.heroStats ?? []).filter((s) => s.value).map((s) => ({ value: s.value as string, label: s.label ?? "" }));
+  const donors = data.donors;
+  const reveal = (i = 0) => (reduce ? {} : {
+    initial: { opacity: 0, y: 26 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" },
+    transition: { duration: 0.55, delay: 0.06 * i, ease: [0.22, 1, 0.36, 1] as const },
+  });
+  const share = () => {
+    const url = window.location.href.split("?")[0];
+    if (navigator.share) navigator.share({ title: c.title, url }).catch(() => {});
+    else void navigator.clipboard?.writeText(url);
+  };
+  const dateFmt = (iso: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+
+  return (
+    <div className="min-h-screen bg-[#F6F2EA] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-20 dark:bg-zinc-950 dark:text-stone-100">
+      {/* ── Banner ─────────────────────────────────────── */}
+      <header className="relative isolate flex min-h-[420px] items-end overflow-hidden bg-gradient-to-br from-[#3b2418] via-[#24402f] to-[#12392b] text-white sm:min-h-[520px]">
+        <AnimatePresence initial={false}>
+          {photo && (
+            <motion.img key={photo.url} src={photo.url} alt={photo.alt}
+              className="absolute inset-0 -z-20 h-full w-full object-cover"
+              initial={reduce ? false : { opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1.02 }} exit={{ opacity: 0 }}
+              transition={{ opacity: { duration: 0.6 }, scale: { duration: 2.2, ease: [0.22, 1, 0.36, 1] } }} />
+          )}
+        </AnimatePresence>
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(14,9,5,.82)_0%,rgba(14,9,5,.42)_55%,rgba(14,9,5,.12)_100%),linear-gradient(180deg,transparent_45%,rgba(14,9,5,.6)_100%)]" />
+        {/* Soft light leaks that drift, for depth on wide screens. */}
+        {!reduce && <motion.span aria-hidden className="absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-[#2f9a6f]/25 blur-3xl"
+          animate={{ x: [0, -30, 0], y: [0, 20, 0] }} transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }} />}
+
+        <div className="mx-auto w-full max-w-[1480px] px-4 pb-10 pt-8 sm:px-8 lg:pb-16 lg:pe-[calc(2rem+440px+40px)]">
+          <motion.div className="flex flex-col gap-4" initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
+            <nav aria-label={ui("Breadcrumb")}>
+              <Link href="/sahas" className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-semibold text-white no-underline backdrop-blur-md transition-colors hover:bg-white/25">
+                <ArrowLeft size={15} aria-hidden /><UiText>CauseKind Campaigns</UiText></Link>
+            </nav>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold ${open ? "bg-[#a9dcc1] text-[#0f3b2b]" : c.phase === "PAUSED" ? "bg-[#FFF1DB] text-[#7A4A0B]" : "bg-white/90 text-[#2a1d14]"}`}>
+                {open && <span className="relative flex h-2 w-2"><span className={`absolute h-full w-full rounded-full bg-[#1e6b50] opacity-60 ${reduce ? "" : "animate-ping"}`} /><span className="relative h-2 w-2 rounded-full bg-[#1e6b50]" /></span>}
+                {phaseLabel(c.phase)}</span>
+              {c.collectsMoney && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#2a1d14]"><HandHeart size={14} aria-hidden /><UiText context="sahas contribution type">Money</UiText></span>}
+              {c.collectsItems && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#2a1d14]"><Package size={14} aria-hidden /><UiText context="sahas contribution type">Items</UiText></span>}
+              {place && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#2a1d14]"><MapPin size={14} aria-hidden />{place}</span>}
+              {data.page?.heroBadge && <span className="rounded-full bg-[#1e6b50] px-3 py-1 text-[13px] font-semibold text-white">{data.page.heroBadge}</span>}
+            </div>
+            <h1 className={`${serif} m-0 max-w-[20ch] text-[36px] leading-[1.04] [text-shadow:0_2px_24px_rgba(0,0,0,.35)] [text-wrap:balance] sm:text-[56px] lg:text-[64px]`}>{c.title}</h1>
+            <p className="m-0 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[17px] text-white/90">
+              <span className="inline-flex items-center gap-1.5"><BadgeCheck size={17} aria-hidden className="text-[#a9dcc1]" /><UiText>Organised by</UiText> <b className="text-white">{SAHAS_NAME}</b></span>
+              {dates && <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} aria-hidden />{dates}</span>}
+            </p>
+          </motion.div>
+          {photos.length > 1 && (
+            <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
+              {photos.map((p, i) => (
+                <button key={p.url} type="button" onClick={() => setShown(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
+                  className={`h-14 w-20 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 p-0 transition-all ${i === shown ? "scale-105 border-white" : "border-white/30 opacity-70 hover:opacity-100"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* ── Body ───────────────────────────────────────── */}
+      <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 items-start gap-6 px-4 pt-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10">
+        <aside aria-label={ui("Choose how to help")} className="relative z-10 flex flex-col gap-4 lg:sticky lg:top-[calc(var(--ck-nav-h,5rem)+16px)] lg:order-2 lg:-mt-[260px]">
+          {c.collectsMoney && <MoneyCard data={data} pct={pct} daysLeft={daysLeft} takingMoney={takingMoney} donorCount={donors?.count ?? null} />}
+          {c.collectsItems && (
+            <section className="flex flex-col gap-3 rounded-[28px] border border-[#E3D6C8] bg-white p-6 shadow-[0_30px_60px_-36px_rgba(30,40,30,.5)] dark:border-zinc-800 dark:bg-zinc-900">
+              <h2 className={`${serif} m-0 flex items-center gap-2 text-2xl`}><Gift size={22} aria-hidden className="text-[#1e6b50]" /><UiText>Give items</UiText></h2>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {([[totals.received, ui("received")], [totals.pledged, ui("pledged")], [totals.needed, ui("needed")]] as const).map(([v, l]) => (
+                  <div key={l} className="rounded-2xl bg-[#F6F2EA] py-2.5 dark:bg-zinc-950"><b className="block text-lg tabular-nums">{v}</b><span className="text-xs text-[#6B5A4E] dark:text-stone-400">{l}</span></div>
+                ))}
+              </div>
+              <SplitBar needed={totals.needed} pledged={totals.pledged} received={totals.received}
+                label={`${totals.received} ${ui("received")}, ${totals.pledged} ${ui("pledged")}, ${totals.needed} ${ui("needed")}`} />
+              <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>Light segment: pledged, not yet received.</UiText></p>
+              {open && firstOpen ? (
+                <Link href={`/sahas/${c.slug}/give/${firstOpen.driveId}`}
+                  className="group flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#1e6b50] px-5 text-base font-extrabold text-white no-underline transition-colors hover:bg-[#175a43]">
+                  <UiText>Give items</UiText><ArrowRight size={18} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              ) : (
+                <p className="m-0 rounded-2xl bg-[#F6F2EA] p-3 text-sm text-[#4A3B30] dark:bg-zinc-950 dark:text-stone-300">
+                  {c.phase === "UPCOMING" ? <UiText>This campaign isn&apos;t open yet.</UiText>
+                    : c.phase === "PAUSED" ? <UiText>This campaign is paused. New offers are on hold.</UiText>
+                      : c.phase === "CLOSED" ? <UiText>This campaign has closed.</UiText>
+                        : <UiText>Everything on the list is pledged. Thank you.</UiText>}
+                </p>
+              )}
+            </section>
+          )}
+          <button type="button" onClick={share}
+            className="flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-2xl border-[1.5px] border-[#D9C9B8] bg-white text-[15px] font-semibold text-[#1F140D] transition-colors hover:border-[#1e6b50] hover:text-[#1e6b50] dark:bg-zinc-900 dark:text-stone-100">
+            <Share2 size={17} aria-hidden /><UiText>Share this campaign</UiText>
+          </button>
+        </aside>
+
+        <div className="flex min-w-0 flex-col gap-5 lg:order-1">
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+            {data.description && (
+              <motion.section {...reveal()} id="need" className="relative scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <Quote aria-hidden className="absolute end-6 top-6 h-14 w-14 text-[#e9f3ec] dark:text-[#183a2d]" />
+                <p className="relative m-0 mb-3 text-xs font-extrabold uppercase tracking-[0.14em] text-[#1e6b50]"><UiText>The need</UiText></p>
+                <Story text={data.description} />
+              </motion.section>
+            )}
+
+            <motion.section {...reveal(1)} aria-label={ui("At a glance")} className={`flex flex-col gap-3 rounded-[26px] bg-gradient-to-br from-[#12392b] to-[#1e5a44] p-6 text-[#e8f3ec] ${data.description ? "md:col-span-2" : "md:col-span-6"}`}>
+              <p className="m-0 text-xs font-extrabold uppercase tracking-[0.14em] text-[#a9dcc1]"><UiText>At a glance</UiText></p>
+              <dl className="m-0 grid grid-cols-2 gap-x-4">
+                {([
+                  [ui("Organised by"), SAHAS_NAME],
+                  [ui("Location"), place || null],
+                  [ui("Dates"), dates || null],
+                  [ui("Status"), phaseLabel(c.phase)],
+                  ...(c.collectsMoney && target > 0 ? [[ui("Target"), `₹${target.toLocaleString("en-IN")}`]] : []),
+                  ...(daysLeft != null ? [[ui("days left"), String(daysLeft)]] : []),
+                ] as [string, string | null][]).filter(([, v]) => v).map(([k, v]) => (
+                  <div key={k} className="min-w-0 border-t border-white/15 py-2.5 [&:nth-child(-n+2)]:border-0 [&:nth-child(-n+2)]:pt-0">
+                    <dt className="text-xs text-[#e8f3ec]/70">{k}</dt><dd className="m-0 font-bold text-white">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </motion.section>
+
+            {heroStats.length > 0 && heroStats.map((s, i) => (
+              <motion.div {...reveal(i)} key={`${s.value}${s.label}`} className="flex flex-col justify-center rounded-[22px] border border-[#E3D6C8] bg-white p-5 md:col-span-2 dark:border-zinc-800 dark:bg-zinc-900">
+                <b className={`${serif} text-[30px] leading-none text-[#1e6b50]`}>{s.value}</b>
+                <span className="mt-1 text-sm text-[#4A3B30] dark:text-stone-300">{s.label}</span>
+              </motion.div>
+            ))}
+
+            {items.length > 0 && (
+              <motion.section {...reveal()} id="items" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 className={`${serif} m-0 text-[26px]`}><UiText>Items needed</UiText></h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {items.map((i) => <ItemCard key={i.driveId} i={i} slug={c.slug} open={open} />)}
+                </div>
+                <Handover items={items} />
+              </motion.section>
+            )}
+
+            {data.outcome && (
+              <motion.section {...reveal()} id="delivered" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-3 rounded-[26px] border border-[#CFE5D8] bg-[#F2F8F4] p-6 sm:p-8 md:col-span-6 dark:border-emerald-900 dark:bg-emerald-950/30">
+                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><BadgeCheck size={24} aria-hidden className="text-[#1e6b50]" /><UiText>What was delivered</UiText></h2>
+                {data.outcome.summary && <p className="m-0 whitespace-pre-line text-[16px] leading-relaxed ck-user-text">{data.outcome.summary}</p>}
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[420px] border-collapse text-sm">
+                    <thead><tr className="text-left text-xs uppercase tracking-[0.05em] text-[#24402F]">
+                      <th className="py-2 pe-3 font-semibold"><UiText>Item</UiText></th>
+                      <th className="py-2 pe-3 font-semibold"><UiText>Received</UiText></th>
+                      <th className="py-2 pe-3 font-semibold"><UiText>Handed out</UiText></th>
+                      <th className="py-2 font-semibold"><UiText>Left over</UiText></th>
+                    </tr></thead>
+                    <tbody>
+                      {data.outcome.lines.map((l) => (
+                        <tr key={l.driveId} className="border-t border-[#CFE5D8] dark:border-emerald-900">
+                          <td className="py-2 pe-3 font-semibold">{l.itemName}</td>
+                          <td className="py-2 pe-3">{l.received}</td>
+                          <td className="py-2 pe-3">{l.distributed ?? "—"}</td>
+                          <td className="py-2">{l.distributed == null ? "—" : l.received - l.distributed}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {data.outcome.leftoverNote && <p className="m-0 text-sm text-[#24402F] dark:text-emerald-200 ck-user-text">{data.outcome.leftoverNote}</p>}
+                {data.outcome.approvedAt && <p className="m-0 text-xs text-[#24402F] dark:text-emerald-300"><UiText>Checked and published by Sahas on</UiText> {dateFmt(data.outcome.approvedAt)}</p>}
+              </motion.section>
+            )}
+
+            {data.updates.length > 0 && (
+              <motion.section {...reveal()} id="updates" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 className={`${serif} m-0 text-[26px]`}><UiText>Updates</UiText></h2>
+                <ol className="m-0 flex list-none flex-col gap-5 border-s-2 border-[#a9dcc1] p-0 ps-5">
+                  {data.updates.map((u) => (
+                    <li key={u.id} className="relative">
+                      <span aria-hidden className="absolute -start-[27px] top-1.5 h-3 w-3 rounded-full border-[3px] border-white bg-[#1e6b50] dark:border-zinc-900" />
+                      <span className="text-xs text-[#6B5A4E] dark:text-stone-400">
+                        {u.publishedAt && dateFmt(u.publishedAt)}
+                        {u.correctedAt && <> · <UiText>corrected</UiText> {new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(u.correctedAt))}</>}
+                      </span>
+                      <b className="mt-0.5 block ck-user-text">{u.title}</b>
+                      <p className="m-0 mt-1 whitespace-pre-line text-sm text-[#4A3B30] dark:text-stone-300 ck-user-text">{u.body}</p>
+                    </li>
+                  ))}
+                </ol>
+              </motion.section>
+            )}
+
+            {donors && (
+              <motion.section {...reveal()} id="donors" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><Users size={22} aria-hidden className="text-[#1e6b50]" /><UiText>Donors</UiText>
+                  {donors.count > 0 && <span className="rounded-full bg-[#e9f3ec] px-2.5 py-0.5 text-sm font-bold text-[#1e6b50]">{donors.count}</span>}</h2>
+                <Donors donors={donors} />
+                <p className="m-0 text-[13px] leading-normal text-[#6B5A4E] dark:text-stone-400"><UiText>Only confirmed donations appear here. Tick “Don’t show my name publicly” when donating and you’ll show as Anonymous.</UiText></p>
+              </motion.section>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* The admin-edited sections: proof, amounts, trust, more campaigns, share, FAQs. */}
+      {data.page && (
+        <div className="mx-auto mt-14 flex w-full max-w-[1480px] flex-col gap-14 px-4 sm:px-8">
+          <SahasPageSections page={data.page} slug={c.slug} title={c.title} />
+        </div>
+      )}
+      {takingMoney && <SahasFloatingDonate slug={c.slug} green />}
+    </div>
+  );
+}
+
+/** The green donate card: raised so far counting up, a milestone bar, facts, then the one-tap amounts. */
+function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount }: { data: SahasCampaignDetail; pct: number; daysLeft: number | null; takingMoney: boolean; donorCount: number | null }) {
+  const ui = useUiText();
+  const reduce = useReducedMotion();
+  const c = data.card;
+  const raised = c.amountRaised ?? 0;
+  const target = c.targetAmount ?? 0;
+  const surplus = target > 0 ? raised - target : 0;
+  const facts: [string | number, string][] = [
+    [`${pct}%`, ui("funded")],
+    ...(donorCount != null ? [[donorCount, ui("donors")] as [number, string]] : []),
+    ...(daysLeft != null ? [[daysLeft, ui("days left")] as [number, string]] : []),
+  ];
+  return (
+    <section className="flex flex-col gap-4 rounded-[28px] border border-[#E3D6C8] bg-white p-6 shadow-[0_30px_60px_-34px_rgba(30,40,30,.55)] dark:border-zinc-800 dark:bg-zinc-900">
+      <h2 className="sr-only"><UiText>Donate money</UiText></h2>
+      <div>
+        <p className="m-0 text-[11.5px] font-extrabold uppercase tracking-[0.14em] text-[#6B5A4E] dark:text-stone-400"><UiText>Raised so far</UiText></p>
+        <b className="block text-[42px] font-extrabold leading-none tracking-tight tabular-nums"><CountUp value={raised} /></b>
+        <p className="m-0 mt-1 text-sm text-[#4A3B30] dark:text-stone-300">{ui("of")} ₹{target.toLocaleString("en-IN")}</p>
+        {surplus > 0 && <p className="m-0 mt-1 text-sm font-semibold text-[#1e6b50]"><UiText>Surplus</UiText> ₹{surplus.toLocaleString("en-IN")}</p>}
+      </div>
+      <div className="relative pt-8" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`₹${raised} / ₹${target}`}>
+        <motion.span className="absolute top-0 -translate-x-1/2 rounded-full bg-[#12392b] px-2.5 py-0.5 text-xs font-extrabold text-white tabular-nums after:absolute after:left-1/2 after:top-full after:-ml-[5px] after:border-[5px] after:border-transparent after:border-t-[#12392b]"
+          initial={reduce ? false : { left: "0%" }} animate={{ left: `${Math.min(92, Math.max(8, pct))}%` }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}>{pct}%</motion.span>
+        <div className="relative h-3 rounded-full bg-[#EFE7DE] dark:bg-zinc-800">
+          <motion.div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#1e6b50] to-[#2f9a6f]"
+            initial={reduce ? false : { width: 0 }} animate={{ width: `${Math.max(pct, raised > 0 ? 2 : 0)}%` }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }} />
+          {[25, 50, 75].map((m) => <span key={m} aria-hidden className="absolute top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/20" style={{ left: `${m}%` }} />)}
+        </div>
+      </div>
+      {facts.length > 0 && (
+        <div className="grid rounded-2xl border border-[#E3D6C8] dark:border-zinc-800" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>
+          {facts.map(([v, l], i) => (
+            <div key={l} className={`px-3 py-2.5 ${i ? "border-s border-[#E3D6C8] dark:border-zinc-800" : ""}`}><b className="block text-[17px] tabular-nums">{v}</b><span className="text-xs text-[#6B5A4E] dark:text-stone-400">{l}</span></div>
+          ))}
+        </div>
+      )}
+      {takingMoney
+        ? <div id={MAIN_DONATE_ID}><SahasQuickDonate data={data} /></div>
+        : <p className="m-0 rounded-2xl bg-[#F6F2EA] p-3 text-sm dark:bg-zinc-950">{target > 0 && raised >= target ? <UiText>Target reached. Thank you.</UiText> : <UiText>Donations aren&apos;t open right now.</UiText>}</p>}
+      <p className="m-0 text-xs leading-relaxed text-[#6B5A4E] dark:text-stone-400"><UiText>Counts confirmed payments only.</UiText> {ui("Platform fee: 5% is deducted from your donation")}. <UiText>The rest goes to this campaign, through Sahas Charitable Trust.</UiText> <UiText>Donations can&apos;t be refunded.</UiText></p>
+    </section>
+  );
+}
+
+/** Counts up from zero the first time it shows. */
+function CountUp({ value }: { value: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reduce) return;
+    const controls = animate(0, value, { duration: 1.4, ease: [0.22, 1, 0.36, 1], onUpdate: (n) => { el.textContent = `₹${Math.round(n).toLocaleString("en-IN")}`; } });
+    return () => controls.stop();
+  }, [value, reduce]);
+  return <span ref={ref}>₹{value.toLocaleString("en-IN")}</span>;
+}
+
+/** Received (solid) and pledged (light) on one bar, in green. */
+function SplitBar({ needed, pledged, received, label }: { needed: number; pledged: number; received: number; label: string }) {
+  const p = (n: number) => (needed > 0 ? Math.min(100, (n / needed) * 100) : 0);
+  const got = received > 0 ? Math.max(3, p(received)) : 0;
+  return (
+    <div role="img" aria-label={label} className="flex h-2.5 overflow-hidden rounded-full bg-[#EFE7DE] dark:bg-zinc-800">
+      <i className="block h-full bg-gradient-to-r from-[#1e6b50] to-[#2f9a6f]" style={{ width: `${got}%` }} />
+      <i className="block h-full bg-[#a9dcc1]" style={{ width: `${Math.min(100 - got, p(pledged))}%` }} />
+    </div>
+  );
+}
+
+/** One item as a card with a progress ring: received of needed, with what is still open. */
+function ItemCard({ i, slug, open }: { i: SahasItemLine; slug: string; open: boolean }) {
+  const ui = useUiText();
+  const done = i.quantityNeeded > 0 ? Math.min(100, Math.round(((i.quantityReceived + i.quantityPledged) / i.quantityNeeded) * 100)) : 0;
+  const got = i.quantityNeeded > 0 ? Math.min(100, (i.quantityReceived / i.quantityNeeded) * 100) : 0;
+  const ring = `conic-gradient(#1e6b50 0 ${got * 3.6}deg, #a9dcc1 ${got * 3.6}deg ${done * 3.6}deg, #EFE7DE ${done * 3.6}deg 360deg)`;
+  const canGive = open && i.quantityLeft > 0;
+  return (
+    <article className="flex flex-col gap-3 rounded-2xl border border-[#E3D6C8] bg-[#FCFAF7] p-4 transition-shadow hover:shadow-[0_14px_30px_-22px_rgba(30,40,30,.6)] dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="flex items-center gap-3">
+        <div aria-hidden className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full" style={{ background: ring }}>
+          <span className="absolute inset-[6px] rounded-full bg-[#FCFAF7] dark:bg-zinc-950" />
+          <b className="relative text-[13px] tabular-nums">{done}%</b>
+        </div>
+        <div className="min-w-0">
+          {canGive
+            ? <Link href={`/sahas/${slug}/give/${i.driveId}`} className="block font-bold text-[#1F140D] no-underline underline-offset-2 hover:underline dark:text-stone-100 ck-user-text">{i.itemName}</Link>
+            : <b className="block ck-user-text">{i.itemName}</b>}
+          {(i.itemCondition || i.unit) && <span className="text-xs text-[#6B5A4E] dark:text-stone-400">{[i.itemCondition, i.unit].filter(Boolean).join(" · ")}</span>}
+        </div>
+      </div>
+      <dl className="m-0 grid grid-cols-3 gap-1 text-center text-xs">
+        {([[i.quantityNeeded, ui("Needed")], [i.quantityPledged, ui("Pledged")], [i.quantityReceived, ui("Received")]] as const).map(([v, l]) => (
+          <div key={l} className="rounded-xl bg-white py-1.5 dark:bg-zinc-900"><dd className="m-0 text-[15px] font-bold tabular-nums">{v}</dd><dt className="text-[#6B5A4E] dark:text-stone-400">{l}</dt></div>
+        ))}
+      </dl>
+      <div className="mt-auto flex items-center gap-2">
+        <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${i.quantityLeft > 0 ? "bg-[#F3EEE8] text-[#4A3B30]" : "bg-[#E6F2EC] text-[#1E5B42]"}`}>
+          {i.quantityLeft > 0 ? `${i.quantityLeft} ${ui("left")}` : ui("Fully pledged")}</span>
+        {canGive && <Link href={`/sahas/${slug}/give/${i.driveId}`} aria-label={`${ui("Give items")}: ${i.itemName}`}
+          className="group ms-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-[1.5px] border-[#1e6b50] px-3.5 text-sm font-bold text-[#1e6b50] no-underline transition-colors hover:bg-[#1e6b50] hover:text-white">
+          <UiText>Give</UiText><ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" /></Link>}
+      </div>
+    </article>
+  );
+}
+
+/** Drop-off points and pickup areas, one card per distinct arrangement. */
+function Handover({ items }: { items: SahasItemLine[] }) {
+  const ui = useUiText();
+  const drops = [...new Set(items.filter((i) => i.handoverMode !== "PICKUP" && i.dropOffAddress).map((i) => `${i.dropOffAddress}${i.availableDays ? ` · ${i.availableDays}` : ""}`))];
+  const pickups = items.filter((i) => i.handoverMode !== "DROP_OFF" && i.pickupRadiusKm);
+  if (!drops.length && !pickups.length) return null;
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {drops.length > 0 && (
+        <div className="flex gap-3 rounded-2xl bg-[#e9f3ec] p-4 dark:bg-[#183a2d]">
+          <MapPin size={20} aria-hidden className="mt-0.5 shrink-0 text-[#1e6b50]" />
+          <div><b><UiText>Drop off</UiText></b>{drops.map((d) => <p key={d} className="m-0 mt-1 text-sm text-[#2E2219] dark:text-stone-300">{d}</p>)}</div>
+        </div>
+      )}
+      {pickups.length > 0 && (
+        <div className="flex gap-3 rounded-2xl bg-[#e9f3ec] p-4 dark:bg-[#183a2d]">
+          <Truck size={20} aria-hidden className="mt-0.5 shrink-0 text-[#1e6b50]" />
+          <div><b><UiText>Pickup</UiText></b>
+            {pickups.map((i) => (
+              <p key={i.driveId} className="m-0 mt-1 text-sm text-[#2E2219] dark:text-stone-300">
+                {i.itemName}: {ui("within")} {i.pickupRadiusKm} km{i.locationCity ? ` ${ui("of")} ${i.locationCity}` : ""}. <UiText>Sahas confirms a slot after review.</UiText>
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Top three on a podium, then the latest donors. */
+function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]> }) {
+  const ui = useUiText();
+  const name = (n: string | null) => n ?? ui("Anonymous");
+  const initials = (n: string | null) => (n ?? "A").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+  const tones = ["#1e6b50", "#b04a15", "#3d5a80"];
+  if (donors.count === 0) {
+    return <div className="rounded-2xl bg-[#e9f3ec] p-6 text-center dark:bg-[#183a2d]">
+      <b><UiText>Be the first to support this campaign</UiText></b>
+      <p className="m-0 mt-1 text-sm text-[#4A3B30] dark:text-stone-300"><UiText>Your name appears here once your payment is confirmed.</UiText></p>
+    </div>;
+  }
+  return (
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div>
+        <p className="m-0 mb-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#6B5A4E]"><UiText>Top donors</UiText></p>
+        <ol className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-3">
+          {donors.top.slice(0, 3).map((d, i) => (
+            <li key={i} className={`relative flex flex-col items-start gap-2 overflow-hidden rounded-2xl border p-4 ${i === 0 ? "border-[#bcd9c6] bg-gradient-to-br from-[#e9f3ec] to-white dark:from-[#183a2d] dark:to-zinc-900" : "border-[#E3D6C8] bg-[#FCFAF7] dark:border-zinc-800 dark:bg-zinc-950"}`}>
+              <span aria-hidden className="pointer-events-none absolute -bottom-5 end-2 text-[78px] font-black leading-none text-black/[.06] dark:text-white/[.06]">{i + 1}</span>
+              <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: tones[i] }}>{initials(d.name)}</span>
+              <span className="min-w-0 truncate text-sm font-semibold ck-user-text" style={{ maxWidth: "100%" }}><span className="sr-only">{`${ui("Rank")} ${i + 1}: `}</span>{name(d.name)}</span>
+              <b className="text-lg tabular-nums">₹{d.amount.toLocaleString("en-IN")}</b>
+            </li>
+          ))}
+        </ol>
+        {donors.top.length > 3 && (
+          <ol start={4} className="m-0 mt-2 list-none p-0">
+            {donors.top.slice(3).map((d, i) => (
+              <li key={i} className="flex items-center gap-2.5 border-b border-[#EFE7DE] py-2 text-sm last:border-0 dark:border-zinc-800">
+                <span className="w-5 font-bold text-[#6B5A4E] tabular-nums">{i + 4}</span>
+                <span className="min-w-0 flex-1 truncate ck-user-text">{name(d.name)}</span><b className="tabular-nums">₹{d.amount.toLocaleString("en-IN")}</b>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      {donors.recent.length > 0 && (
+        <div>
+          <p className="m-0 mb-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#6B5A4E]"><UiText>Recent donors</UiText></p>
+          <ul className="m-0 list-none rounded-2xl border border-[#E3D6C8] p-0 px-4 dark:border-zinc-800">
+            {donors.recent.map((d, i) => (
+              <li key={i} className="flex items-center justify-between gap-2.5 border-b border-[#EFE7DE] py-2.5 text-sm last:border-0 dark:border-zinc-800">
+                <span className="inline-flex min-w-0 items-center gap-2"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[#2f9a6f]" /><span className="truncate ck-user-text">{name(d.name)}</span></span>
+                <b className="text-[#1e6b50] tabular-nums">₹{d.amount.toLocaleString("en-IN")}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Long stories fold on phones with Read more; wider screens always show all of it. */
+function Story({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 500;
+  return <>
+    <p className={`relative m-0 whitespace-pre-line text-[18px] leading-[1.75] text-[#2E2219] dark:text-stone-200 ck-user-text ${long && !open ? "max-sm:line-clamp-[12]" : ""}`}>{text}</p>
+    {long && (
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative mt-2 min-h-[44px] cursor-pointer border-0 bg-transparent p-0 text-[15px] font-semibold text-[#1e6b50] sm:hidden">
+        {open ? <UiText>Read less</UiText> : <UiText>Read more</UiText>}
+      </button>
+    )}
+  </>;
+}

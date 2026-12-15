@@ -1,0 +1,151 @@
+/* Green "secure" palette across all three steps, as on the monthly-pledge checkout (owner, 2026-12-15). */
+/* Fundraiser donate page, amount step — restyled 2026-12-15 to match the
+   monthly-pledge checkout (presets that fill the amount box, support as a %). */
+.page { --ac: #1e6b50; --ac-hover: #175a43; --ok: #1e6b50; --wash: #e9f3ec; --ink: #1f140c; --muted: #6b5d52; --hair: #e3d9ce; --card: #fff; }
+:global(.dark) .page { --ink: #f3ece4; --muted: #b7aa9d; --hair: #3a332d; --card: #1c1916; --wash: #183a2d; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.step { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1px solid var(--hair); background: var(--card); font-size: 14px; font-weight: 600; color: var(--muted); }
+.step i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: #efe7de; color: var(--muted); }
+.stepOn { border-color: var(--ac); color: var(--ink); }
+.stepOn i { background: var(--ac); color: #fff; }
+.stepDone i { background: var(--ok); color: #fff; }
+
+.panel { display: flex; flex-direction: column; gap: 18px; padding: 26px; border-radius: 24px; background: var(--card); border: 1px solid var(--hair); box-shadow: 0 24px 50px -34px rgba(60, 35, 15, .45); }
+.label { font-weight: 700; color: var(--ink); }
+
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.preset { position: relative; isolation: isolate; min-height: 54px; padding: 0 6px; border: 1.5px solid var(--hair); border-radius: 14px; background: transparent;
+  color: var(--ink); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: border-color .2s ease, color .2s ease; }
+.preset:hover { border-color: color-mix(in srgb, var(--ac) 50%, var(--hair)); }
+.preset[aria-pressed="true"] { border-color: var(--ac); color: #fff; }
+.presetOn { position: absolute; z-index: -1; inset: -1.5px; border-radius: 14px; background: var(--ac); }
+@media (max-width: 520px) { .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* "₹ [amount]" box. */
+.amountBox { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 0 18px; border: 1.5px solid var(--hair); border-radius: 16px; background: var(--card); transition: border-color .15s, box-shadow .15s; }
+.amountBox:focus-within { border-color: var(--ac); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ac) 14%, transparent); }
+.amountBox[data-invalid="true"] { border-color: #b42318; }
+.amountBox span { font-size: 24px; font-weight: 800; color: var(--muted); }
+.amountBox input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 26px; font-weight: 800; color: var(--ink); }
+.amountBox small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.hint { font-size: 14px; color: var(--muted); }
+.hint strong { color: var(--ink); }
+
+/* Support CauseKind, same box as the pledge checkout. */
+.tipBox { padding: 16px 18px; border: 1.5px dashed color-mix(in srgb, var(--ac) 35%, var(--hair)); border-radius: 18px; background: color-mix(in srgb, var(--ac) 4%, var(--card)); display: flex; flex-direction: column; gap: 10px; }
+.tipRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tipHead { display: inline-flex; align-items: center; gap: 8px; color: var(--ac); }
+.tipHead b { color: var(--ink); font-size: 15px; }
+.tipHead small { color: var(--muted); font-size: 13px; }
+.tipSelect { flex: none; }
+.tipTrigger { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 1.5px solid color-mix(in srgb, var(--ac) 30%, var(--hair)); border-radius: 12px; background: var(--card); color: var(--ac); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.tipNote { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.tipBox .amountBox { min-height: 52px; }
+.tipBox .amountBox input { font-size: 18px; }
+.tipBox .amountBox span { font-size: 18px; }
+
+.total { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px; border-radius: 16px; background: var(--wash); color: var(--ink); font-weight: 700; }
+.total b { font-size: 22px; }
+.total small { display: block; font-weight: 500; font-size: 12.5px; color: var(--muted); }
+
+.next { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 28px; border: 0; border-radius: 16px; background: var(--ac); color: #fff; font: inherit; font-weight: 800; font-size: 17px; cursor: pointer;
+  box-shadow: 0 14px 26px -12px rgba(30, 107, 80, .75); transition: background .15s, transform .15s; }
+.next:hover { background: var(--ac-hover); transform: translateY(-1px); }
+.trust { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+.trust span { display: inline-flex; align-items: center; gap: 6px; }
+.trust svg { color: var(--ok); }
+
+.side { overflow: hidden; border-radius: 22px; background: var(--card); border: 1px solid var(--hair); box-shadow: 0 24px 50px -34px rgba(60, 35, 15, .45); }
+.side img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+.sideBody { padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.sideProg { height: 8px; border-radius: 99px; background: #efe7de; overflow: hidden; }
+.sideProg > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ok), #2f9a6f); }
+.next:disabled { background: #d9cfc5; color: #7a6d62; box-shadow: none; cursor: not-allowed; transform: none; }
+:global(.dark) .next:disabled { background: #3a332d; color: #a99b8e; }
+
+/* Leave prompt (same as the monthly-pledge StayPrompt). */
+.stayScrim { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(28, 20, 16, .55); backdrop-filter: blur(3px); }
+.stayCard { --ac: #1e6b50; --ac-hover: #175a43; --ink: #1f140c; --muted: #6b5d52; --card: #fff;
+  position: relative; width: min(440px, 100%); padding: 40px 28px 22px; border-radius: 24px; background: var(--card); color: var(--ink); text-align: center; box-shadow: 0 30px 80px -30px rgba(0,0,0,.45); }
+:global(.dark) .stayCard { --ink: #f3ece4; --muted: #b7aa9d; --card: #1c1916; }
+.stayCard h2 { margin: 18px 0 10px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+.stayCard p { margin: 0 0 24px; color: var(--muted); font-size: 15.5px; line-height: 1.6; }
+.stayCard p strong { color: var(--ink); }
+.stayIcon { display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: #e9f3ec; color: var(--ac); }
+.stayClose { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.stayClose:hover { background: rgba(0,0,0,.06); color: var(--ink); }
+.stayLeave { display: block; width: 100%; min-height: 48px; margin-top: 6px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.stayLeave:hover { color: var(--ink); text-decoration: underline; }
+
+.back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 7px 14px 7px 10px; border-radius: 999px; border: 1px solid var(--hair); background: var(--card);
+  font-size: 14px; font-weight: 600; text-decoration: none; color: var(--ink) !important; transition: border-color .15s, color .15s; }
+.back:hover { border-color: var(--ac); color: var(--ac) !important; }
+.back svg { transition: transform .15s; }
+.back:hover svg { transform: translateX(-2px); }
+
+/* ── Your details + Check and pay ─────────────────────────── */
+.sub { color: var(--muted); font-size: 15px; margin-top: -8px; }
+.panelHead { display: flex; align-items: center; gap: 12px; }
+.panelHead h2 { font-size: 18px; font-weight: 800; color: var(--ink); }
+.panelHead small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.panelIcon { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #e9f3ec; color: var(--ac); }
+.panelIconOk { background: var(--wash); color: var(--ok); }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+@media (max-width: 640px) { .fields { grid-template-columns: 1fr; } }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label { font-size: 14px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.input { width: 100%; min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--hair); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; transition: border-color .15s, box-shadow .15s; }
+.input:focus { outline: 0; border-color: var(--ac); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ac) 14%, transparent); }
+.input[aria-invalid="true"] { border-color: #b42318; }
+.input[readonly] { background: #f7f3ee; color: var(--muted); }
+:global(.dark) .input[readonly] { background: #24201c; }
+.badge { padding: 2px 8px; border-radius: 999px; background: #efe7de; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+.note { font-size: 13.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.note svg { color: var(--ok); flex: none; }
+
+.rules { list-style: none; margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--wash); display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--ink); }
+.rules li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+.rules svg { flex: none; margin-top: 2px; color: var(--ok); }
+.rulesTitle { font-size: 13.5px; font-weight: 800; color: var(--ok); }
+
+/* Checkbox rows as tappable cards. */
+.check { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border: 1.5px solid var(--hair); border-radius: 16px; background: var(--card); cursor: pointer; transition: border-color .15s, background .15s; }
+.check:hover { border-color: color-mix(in srgb, var(--ac) 45%, var(--hair)); }
+.check:has(input:checked) { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 5%, var(--card)); }
+.check input { width: 22px; height: 22px; margin-top: 1px; accent-color: var(--ac); flex: none; cursor: pointer; }
+.check strong { color: var(--ink); }
+.check small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+.actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.actions .next { flex: 1 1 220px; }
+.ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 22px; border: 1.5px solid var(--hair); border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+.ghost:hover { border-color: var(--ac); color: var(--ac); }
+.warn { padding: 12px 14px; border-radius: 12px; background: #fdf3e1; color: #4a3000; font-size: 14px; }
+
+/* Review: receipt ticket. */
+.ticket { background: var(--card); border: 1px solid var(--hair); border-radius: 24px; overflow: hidden; box-shadow: 0 24px 50px -34px rgba(60, 35, 15, .45); }
+.ticketTop { display: flex; gap: 14px; align-items: center; padding: 18px 22px; background: linear-gradient(135deg, #e9f3ec, var(--card)); }
+.ticketTop img { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; flex: none; }
+.ticketTop small { display: block; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ac); }
+.ticketTop strong { color: var(--ink); line-height: 1.3; }
+.rows { padding: 6px 22px; }
+.row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; font-size: 15px; color: var(--ink); }
+.row + .row { border-top: 1px dashed var(--hair); }
+.row > span:first-child { color: var(--muted); }
+.row > span:last-child { text-align: right; }
+.rowKey > span:last-child { font-weight: 800; color: var(--ok); }
+.tear { position: relative; border-top: 2px dashed var(--hair); margin: 0 16px; }
+.tear::before, .tear::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: #f8f5ef; border: 1px solid var(--hair); }
+.tear::before { left: -27px; } .tear::after { right: -27px; }
+:global(.dark) .tear::before, :global(.dark) .tear::after { background: #121010; }
+.ticketTotal { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 22px 20px; color: var(--ink); font-weight: 800; }
+.ticketTotal b { font-size: 28px; letter-spacing: -.01em; }
+.before { display: flex; gap: 14px; padding: 16px 18px; border-radius: 18px; background: var(--wash); color: var(--ink); font-size: 14px; line-height: 1.55; }
+.before > svg { flex: none; color: var(--ok); margin-top: 2px; }
+.before h2 { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.check strong { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Plain text links (e.g. "Log in") follow the green palette too. */
+.page.page a { color: var(--ac); }
+.page.page a:hover { color: var(--ac-hover); }

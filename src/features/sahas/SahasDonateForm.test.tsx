@@ -12,6 +12,8 @@ vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (k: 
 vi.mock("@/components/AppLink", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
+// The donate page asks before leaving and needs a router; the tests only render the form.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/skeletons", () => ({ PageSkeleton: () => <div>loading</div> }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/features/scan-donation/tracking", () => ({ captureUtm: vi.fn(), trackDonationSuccess: vi.fn(), trackInitiateCheckout: vi.fn(), trackSahasDonateStep: vi.fn() }));

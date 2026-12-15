@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
 import { WhatsAppSelect, WhatsAppTable } from "./WhatsAppAdminBits";
+import { WhatsAppMetaTemplates } from "./WhatsAppMetaTemplates";
 
-/** The 12 Meta-approved templates with delivery counts. Creating or editing templates stays in Meta. */
+/** Templates at Meta (see, create, delete) and the ones CauseKind sends, with delivery counts and a test send. */
 export function WhatsAppTemplatesPanel({ isSuperAdmin }: { isSuperAdmin: boolean }) {
   const [rows, setRows] = useState<WhatsAppTemplateStats[]>([]);
   const [name, setName] = useState("");
@@ -37,6 +38,8 @@ export function WhatsAppTemplatesPanel({ isSuperAdmin }: { isSuperAdmin: boolean
 
   return (
     <div className="space-y-6">
+      <WhatsAppMetaTemplates isSuperAdmin={isSuperAdmin} />
+      <div className="border-t pt-6"><h2 className="text-lg font-semibold">Sent by CauseKind: counts and test</h2><p className="text-sm text-[color:var(--st-text-2)]">How the templates our bot sends are doing, and a test send.</p></div>
       <WhatsAppTable head={["Template", "Values", "Sent", "Delivered", "Read", "Failed", "Waiting", "Skipped"]} empty={rows.length === 0}>
         {rows.map((t) => (
           <tr key={t.name} className="border-t">
