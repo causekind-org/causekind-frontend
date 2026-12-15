@@ -76,6 +76,9 @@ export function SahasHeroTiles({ endDate, open, page }: { endDate: string | null
 export function SahasDonors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]> }) {
   const ui = useUiText();
   const name = (d: SahasPublicDonor) => d.name ?? ui("Anonymous");
+  const [allRecent, setAllRecent] = useState(false);
+  const RECENT_LIMIT = 5;
+  const recent = allRecent ? donors.recent : donors.recent.slice(0, RECENT_LIMIT);
   return (
     <aside aria-label={ui("Donors")} className="flex min-w-0 flex-col gap-4">
       {donors.count === 0 ? (
@@ -99,12 +102,18 @@ export function SahasDonors({ donors }: { donors: NonNullable<SahasCampaignDetai
         <section className={`${card} p-5`}>
           <h2 className={`${serif} m-0 mb-2.5 text-xl`}><UiText>Recent donors</UiText></h2>
           <ul className="m-0 list-none p-0">
-            {donors.recent.map((d, i) => (
+            {recent.map((d, i) => (
               <li key={i} className="flex justify-between gap-2.5 py-1.5 text-sm">
                 <span className="min-w-0 truncate ck-user-text">{name(d)}</span><b className="text-[#b04a15]">{rupees(d.amount)}</b>
               </li>
             ))}
           </ul>
+          {donors.recent.length > RECENT_LIMIT && (
+            <button type="button" onClick={() => setAllRecent((v) => !v)} aria-expanded={allRecent}
+              className="mt-2 text-sm font-semibold text-[#b04a15] hover:underline">
+              {allRecent ? <UiText>Show less</UiText> : <>{ui("Show more")} ({donors.recent.length - RECENT_LIMIT})</>}
+            </button>
+          )}
         </section>
       </>}
       <p className="m-0 text-[13px] leading-normal text-[#6B5A4E] dark:text-stone-400"><UiText>Only confirmed donations appear here. Tick “Don’t show my name publicly” when donating and you’ll show as Anonymous.</UiText></p>
