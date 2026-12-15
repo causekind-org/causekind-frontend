@@ -4030,7 +4030,8 @@
     "phone_optional_62f01c5a": "फ़ोन (वैकल्पिक)",
     "support_causekind_1347a089": "CauseKind का समर्थन करें",
     "no_tip_16b3c20f": "कोई टिप नहीं",
-    "minimum_101_this_campaign_still_24b4fc03": "न्यूनतम ₹101। इस अभियान को अभी भी चाहिए"
+    "minimum_101_this_campaign_still_24b4fc03": "न्यूनतम ₹101। इस अभियान को अभी भी चाहिए",
+    "you_re_offline_what_you_49779260": "आप ऑफ़लाइन हैं। आपने जो लिखा है वह सुरक्षित है; कनेक्शन वापस आने पर हम आगे बढ़ेंगे।"
   },
   "fundraisersList": {
     "nothingMatches": "“{query}” से कुछ भी मेल नहीं खाता।",

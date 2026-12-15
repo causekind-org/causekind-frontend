@@ -4824,7 +4824,8 @@
     "your_uploaded_photo_c299dc1e": "Your uploaded photo",
     "your_verified_request_is_being_c93018d2": "Your verified request is being matched against donor items — new listings are checked as they arrive. Matches appear here and we''ll notify you.",
     "zero_fees_78391bdc": "Zero fees",
-    "zero_platform_fees_on_in_43495077": "Zero platform fees on in-kind donations. Every request is vetted to ensure your generosity makes an immediate impact."
+    "zero_platform_fees_on_in_43495077": "Zero platform fees on in-kind donations. Every request is vetted to ensure your generosity makes an immediate impact.",
+    "you_re_offline_what_you_49779260": "You're offline. What you've typed is kept; we'll carry on when the connection is back."
   },
   "listingPanel": {
     "qty": "Qty: {count}",
