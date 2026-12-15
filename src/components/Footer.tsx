@@ -343,7 +343,7 @@ export function Footer({ role }: FooterProps) {
         </div>
 
         {/* City guide pages (UI audit: only category pages linked them). City names are proper nouns: not translated. */}
-        <nav aria-label={t("cities")} className="mt-8 pt-6 border-t border-white/[0.08] text-sm">
+        <nav aria-label={t("cities")} className="mt-8 text-sm">
           <p className="font-bold text-white tracking-wider uppercase text-xs mb-2">{t("cities")}</p>
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[#D9CCBB] font-medium">
             {CITY_PAGES.map((city) => (
