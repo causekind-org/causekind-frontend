@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
+import { WhatsAppPictureInput } from "./WhatsAppPictureInput";
 
 const STATUS: Record<string, [string, "default" | "secondary" | "destructive"]> = {
   DRAFT: ["Draft", "secondary"], SCHEDULED: ["Scheduled", "secondary"], RUNNING: ["Sending", "default"],
@@ -42,6 +43,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
   const [open, setOpen] = useState<WhatsAppCampaignDetail | null>(null);
   const [testPhone, setTestPhone] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
   const [when_, setWhen] = useState("");
   const [dialog, setDialog] = useState<{ title: string; message: string; label: string; run: () => Promise<unknown> } | null>(null);
 
@@ -78,6 +80,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
     if (!form) return;
     setForm({ ...form, templateName: t?.name ?? "", language: t?.language ?? "en", headerImageKey: "", params: Array(blanks(t?.body ?? "")).fill("") });
     setPreview(null);
+    setFileName(null);
   }
 
   async function run<T>(fn: () => Promise<T>, ok?: (r: T) => string) {
@@ -150,26 +153,26 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
               <p className="whitespace-pre-wrap">{chosen.body}</p>
               {chosen.footer && <p className="mt-1 text-xs text-muted-foreground">{chosen.footer}</p>}
               {chosen.category === "MARKETING" && !`${chosen.footer ?? ""} ${chosen.buttons.join(" ")}`.toLowerCase().includes("stop") && (
-                <p className="mt-2 text-xs text-amber-700">Tip: marketing messages should tell people how to leave, for example a footer "Reply STOP to opt out".</p>
+                <p className="mt-2 text-xs text-amber-700">Tip: marketing messages should tell people how to leave, for example a footer &quot;Reply STOP to opt out&quot;.</p>
               )}
             </div>
           )}
           {chosen?.header === "[image]" && (
-            <div className="mt-3 space-y-2 text-sm">
-              <p className="font-medium">Picture on top (JPG or PNG, up to 5 MB)</p>
-              <input type="file" accept="image/jpeg,image/png" disabled={busy} onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                setBusy(true);
-                try {
-                  const key = await waUploadCampaignImage(f);
-                  setForm((x) => (x ? { ...x, headerImageKey: key } : x));
-                  setPreview(URL.createObjectURL(f));
-                } catch (err) {
-                  toast.error(err instanceof Error ? err.message : "Could not upload the picture.");
-                } finally { setBusy(false); }
-              }} />
-              {preview && form.headerImageKey && /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="Picture on top of the message" className="max-h-48 rounded-md border" />}
+            <div className="mt-3">
+              <WhatsAppPictureInput label="Picture on top of the message" hint="JPG or PNG, up to 5 MB. Required for this template."
+                uploaded={!!form.headerImageKey} previewUrl={preview} fileName={fileName} busy={busy}
+                onPick={async (f) => {
+                  setBusy(true);
+                  try {
+                    const key = await waUploadCampaignImage(f);
+                    setForm((x) => (x ? { ...x, headerImageKey: key } : x));
+                    setPreview(URL.createObjectURL(f));
+                    setFileName(f.name);
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "Could not upload the picture.");
+                  } finally { setBusy(false); }
+                }}
+                onClear={() => { setForm((x) => (x ? { ...x, headerImageKey: "" } : x)); setPreview(null); setFileName(null); }} />
             </div>
           )}
           {form.params.length > 0 && (

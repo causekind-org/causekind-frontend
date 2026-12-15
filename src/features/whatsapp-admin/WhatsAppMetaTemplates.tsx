@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Loader2, Plus, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronDown, Loader2, Plus, RefreshCw, Search } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
   waCreateTemplate, waDeleteTemplate, waMetaTemplates, waUploadCampaignImage, type WhatsAppMetaTemplate, type WhatsAppTemplateDraft,
@@ -11,29 +11,42 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
+import { WhatsAppPictureInput } from "./WhatsAppPictureInput";
 
 const EMPTY: WhatsAppTemplateDraft = { name: "", category: "MARKETING", language: "en", header: "", body: "", bodyExamples: [], footer: "", headerImageKey: "", buttons: [] };
 
 const STATUS_LABEL: Record<string, [string, "default" | "secondary" | "destructive"]> = {
-  APPROVED: ["Approved", "default"], PENDING: ["In review at Meta", "secondary"], REJECTED: ["Rejected", "destructive"],
+  APPROVED: ["Approved", "default"], PENDING: ["In review", "secondary"], REJECTED: ["Rejected", "destructive"],
   PAUSED: ["Paused by Meta", "destructive"], DISABLED: ["Disabled by Meta", "destructive"], IN_APPEAL: ["In appeal", "secondary"],
 };
 
 const area = "w-full rounded-md border bg-background px-3 py-2 text-sm";
+const select = "h-9 rounded-md border bg-background px-2 text-sm";
+const PAGE = 10;
 
 /** How many {{n}} blanks the text has. */
 function blanks(text: string) {
   return new Set([...text.matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1])).size;
 }
 
-/** Templates at Meta, live: see their status, create a new text template, delete one we do not send ourselves. */
+/** Templates at Meta, live: filter them, open one to read it, create a new one (form on top), delete one we do not send ourselves. */
 export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean }) {
   const [rows, setRows] = useState<WhatsAppMetaTemplate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<WhatsAppTemplateDraft | null>(null);
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [toDelete, setToDelete] = useState<WhatsAppMetaTemplate | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("ALL");
+  const [kind, setKind] = useState("ALL");
+  const [whose, setWhose] = useState("ALL");
+  const sig = [q, status, kind, whose].join("|");
+  const [paging, setPaging] = useState({ sig: "", n: PAGE });
+  const shown = paging.sig === sig ? paging.n : PAGE; // a new filter starts again from the first 10
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setError(null);
@@ -41,11 +54,36 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
   }, []);
   useEffect(load, [load]);
 
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return (rows ?? []).filter((t) =>
+      (status === "ALL" || t.status === status) &&
+      (kind === "ALL" || t.category === kind) &&
+      (whose === "ALL" || (whose === "OURS" ? t.usedByCode : !t.usedByCode)) &&
+      (!needle || t.name.toLowerCase().includes(needle) || (t.body ?? "").toLowerCase().includes(needle)));
+  }, [rows, q, status, kind, whose]);
+
   const set = (patch: Partial<WhatsAppTemplateDraft>) => setForm((f) => (f ? { ...f, ...patch } : f));
+
+  function closeForm() { setForm(null); setPreview(null); setFileName(null); }
 
   function onBody(body: string) {
     const n = blanks(body);
     setForm((f) => f && { ...f, body, bodyExamples: Array.from({ length: n }, (_, i) => f.bodyExamples[i] ?? "") });
+  }
+
+  async function pickPicture(file: File) {
+    setUploading(true);
+    try {
+      const key = await waUploadCampaignImage(file);
+      set({ headerImageKey: key });
+      setPreview(URL.createObjectURL(file));
+      setFileName(file.name);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not upload the picture.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function submit() {
@@ -54,8 +92,7 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
     try {
       const r = await waCreateTemplate(form);
       toast.success(`Sent to Meta (${r.status === "PENDING" ? "now in review, usually minutes to a day" : r.status}).`);
-      setForm(null);
-      setPreview(null);
+      closeForm();
       load();
     } catch (e) {
       toast.error(e instanceof Error && e.message ? e.message : "Could not create the template.");
@@ -64,11 +101,18 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
     }
   }
 
-  const copy = (t: WhatsAppMetaTemplate) => { setPreview(null); setForm({
-    ...EMPTY, name: `${t.name}_v2`, category: t.category === "UTILITY" ? "UTILITY" : "MARKETING", language: t.language,
-    header: t.header && !t.header.startsWith("[") ? t.header : "", body: t.body ?? "", footer: t.footer ?? "",
-    bodyExamples: Array.from({ length: blanks(t.body ?? "") }, () => ""),
-  }); };
+  const copy = (t: WhatsAppMetaTemplate) => {
+    setPreview(null);
+    setFileName(null);
+    setForm({
+      ...EMPTY, name: `${t.name}_v2`, category: t.category === "UTILITY" ? "UTILITY" : "MARKETING", language: t.language,
+      header: t.header && !t.header.startsWith("[") ? t.header : "", body: t.body ?? "", footer: t.footer ?? "",
+      bodyExamples: Array.from({ length: blanks(t.body ?? "") }, () => ""),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const visible = filtered.slice(0, shown);
 
   return (
     <div className="space-y-4">
@@ -85,53 +129,19 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => { setRows(null); load(); }}><RefreshCw className="size-3.5" /> Refresh</Button>
-          {isSuperAdmin && <Button size="sm" onClick={() => setForm({ ...EMPTY })}><Plus className="size-3.5" /> New template</Button>}
+          {isSuperAdmin && !form && <Button size="sm" onClick={() => setForm({ ...EMPTY })}><Plus className="size-3.5" /> New template</Button>}
         </div>
-      </div>
-
-      {error && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {rows === null && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Asking Meta…</p>}
-      {rows && rows.length === 0 && !error && <p className="text-sm text-muted-foreground">No templates found.</p>}
-
-      <div className="grid gap-3 md:grid-cols-2">
-        {rows?.map((t) => {
-          const [label, tone] = STATUS_LABEL[t.status] ?? [t.status, "secondary" as const];
-          return (
-            <GlassCard key={`${t.name}-${t.language}`} solid>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-semibold">{t.name}</span>
-                <Badge variant={tone}>{label}</Badge>
-                <Badge variant="secondary">{t.category === "MARKETING" ? "Marketing" : t.category === "UTILITY" ? "Utility" : t.category}</Badge>
-                <span className="text-xs text-muted-foreground">{t.language}</span>
-                {t.usedByCode && <Badge variant="secondary">Used by CauseKind</Badge>}
-              </div>
-              {t.header && <p className="mt-2 text-sm font-semibold">{t.header}</p>}
-              <p className="mt-1 whitespace-pre-wrap text-sm">{t.body}</p>
-              {t.footer && <p className="mt-1 text-xs text-muted-foreground">{t.footer}</p>}
-              {t.buttons.length > 0 && <p className="mt-2 text-xs">Buttons: {t.buttons.join(" · ")}</p>}
-              {t.rejectedReason && t.rejectedReason !== "NONE" && t.status === "REJECTED" && (
-                <p className="mt-2 text-xs text-red-700">Reason from Meta: {t.rejectedReason.replace(/_/g, " ").toLowerCase()}</p>
-              )}
-              {isSuperAdmin && (
-                <div className="mt-3 flex gap-2">
-                  <Button size="sm" variant="outline" onClick={() => copy(t)}>Use as a copy</Button>
-                  {!t.usedByCode && <Button size="sm" variant="outline" className="text-red-700" onClick={() => setToDelete(t)}>Delete</Button>}
-                </div>
-              )}
-            </GlassCard>
-          );
-        })}
       </div>
 
       {form && (
         <GlassCard solid>
-          <CardTitle title="New template" description="Text only for now. Use {{1}}, {{2}} for values like a name." />
+          <CardTitle title="New template" description="Use {{1}}, {{2}} for values like a name. Meta reviews it before it can be used." />
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="space-y-1 text-sm font-medium">Name
               <Input value={form.name} placeholder="thank_you_note" onChange={(e) => set({ name: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_") })} />
             </label>
             <label className="space-y-1 text-sm font-medium">Type
-              <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={form.category} onChange={(e) => set({ category: e.target.value })}>
+              <select className={`${select} w-full`} value={form.category} onChange={(e) => set({ category: e.target.value })}>
                 <option value="MARKETING">Marketing (offers, appeals, news)</option>
                 <option value="UTILITY">Utility (updates about something they did)</option>
               </select>
@@ -140,24 +150,14 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
               <Input value={form.language} onChange={(e) => set({ language: e.target.value })} />
             </label>
           </div>
-          <label className="mt-3 block space-y-1 text-sm font-medium">Header text (optional)
-            <Input value={form.header} maxLength={60} disabled={!!form.headerImageKey} onChange={(e) => set({ header: e.target.value })} />
-          </label>
-          <div className="mt-3 space-y-2 text-sm">
-            <p className="font-medium">Or a picture on top (JPG or PNG, up to 5 MB). Meta looks at this sample picture when it reviews the template.</p>
-            <input type="file" accept="image/jpeg,image/png" disabled={busy || !!form.header} onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              setBusy(true);
-              try {
-                set({ headerImageKey: await waUploadCampaignImage(f) });
-                setPreview(URL.createObjectURL(f));
-              } catch (err) {
-                toast.error(err instanceof Error ? err.message : "Could not upload the picture.");
-              } finally { setBusy(false); }
-            }} />
-            {preview && form.headerImageKey && /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="Sample picture" className="max-h-40 rounded-md border" />}
-            {form.headerImageKey && <Button size="sm" variant="ghost" onClick={() => { set({ headerImageKey: "" }); setPreview(null); }}>Remove picture</Button>}
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <label className="block space-y-1 text-sm font-medium">Header text (optional)
+              <Input value={form.header} maxLength={60} disabled={!!form.headerImageKey} placeholder="A short title on top"
+                onChange={(e) => set({ header: e.target.value })} />
+            </label>
+            <WhatsAppPictureInput label="Or a picture on top (optional)" hint="JPG or PNG, up to 5 MB. Meta reviews this as the sample."
+              uploaded={!!form.headerImageKey} previewUrl={preview} fileName={fileName} busy={uploading} disabled={!!form.header.trim()}
+              onPick={pickPicture} onClear={() => { set({ headerImageKey: "" }); setPreview(null); setFileName(null); }} />
           </div>
           <label className="mt-3 block space-y-1 text-sm font-medium">Message
             <textarea className={area} rows={5} maxLength={1024} value={form.body} onChange={(e) => onBody(e.target.value)}
@@ -180,7 +180,7 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
             <p className="text-sm font-medium">Buttons (optional, up to 3; do not mix quick replies with link or call buttons)</p>
             {form.buttons.map((b, i) => (
               <div key={i} className="flex flex-wrap gap-2">
-                <select className="h-9 rounded-md border bg-background px-2 text-sm" value={b.type}
+                <select className={select} value={b.type}
                   onChange={(e) => set({ buttons: form.buttons.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)) })}>
                   <option value="QUICK_REPLY">Quick reply</option><option value="URL">Link</option><option value="PHONE_NUMBER">Call</option>
                 </select>
@@ -199,12 +199,77 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
           </div>
 
           <div className="mt-4 flex gap-2">
-            <Button disabled={busy || !form.name || !form.body.trim() || form.bodyExamples.some((x) => !x.trim())} onClick={submit}>
+            <Button disabled={busy || uploading || !form.name || !form.body.trim() || form.bodyExamples.some((x) => !x.trim())} onClick={submit}>
               {busy && <Loader2 className="size-4 animate-spin" />} Send to Meta for approval
             </Button>
-            <Button variant="outline" disabled={busy} onClick={() => setForm(null)}>Cancel</Button>
+            <Button variant="outline" disabled={busy} onClick={closeForm}>Cancel</Button>
           </div>
         </GlassCard>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[12rem] flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+          <Input className="pl-8" placeholder="Search by name or words in the message" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <select className={select} aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="ALL">Any status</option><option value="APPROVED">Approved</option><option value="PENDING">In review</option>
+          <option value="REJECTED">Rejected</option><option value="PAUSED">Paused</option>
+        </select>
+        <select className={select} aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="ALL">Any type</option><option value="MARKETING">Marketing</option><option value="UTILITY">Utility</option>
+        </select>
+        <select className={select} aria-label="Whose" value={whose} onChange={(e) => setWhose(e.target.value)}>
+          <option value="ALL">All templates</option><option value="OURS">Used by CauseKind</option><option value="OTHER">Others (campaigns)</option>
+        </select>
+      </div>
+
+      {error && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {rows === null && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Asking Meta…</p>}
+      {rows && rows.length > 0 && <p className="text-xs text-muted-foreground">Showing {visible.length} of {filtered.length}{filtered.length !== rows.length ? ` (${rows.length} in total)` : ""}. Click a row to read it.</p>}
+      {rows && filtered.length === 0 && !error && <p className="text-sm text-muted-foreground">{rows.length === 0 ? "No templates found." : "No template matches these filters."}</p>}
+
+      {visible.length > 0 && (
+        <div className="divide-y overflow-hidden rounded-xl border bg-background">
+          {visible.map((t) => {
+            const key = `${t.name}-${t.language}`;
+            const [label, tone] = STATUS_LABEL[t.status] ?? [t.status, "secondary" as const];
+            const open = openKey === key;
+            return (
+              <div key={key}>
+                <button type="button" aria-expanded={open} onClick={() => setOpenKey(open ? null : key)}
+                  className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-left hover:bg-muted/40">
+                  <span className="min-w-0 flex-1 truncate font-mono text-xs font-semibold">{t.name}</span>
+                  <Badge variant={tone}>{label}</Badge>
+                  <span className="w-20 text-xs text-muted-foreground">{t.category === "MARKETING" ? "Marketing" : t.category === "UTILITY" ? "Utility" : t.category}</span>
+                  <span className="w-8 text-xs text-muted-foreground">{t.language}</span>
+                  {t.usedByCode && <Badge variant="secondary">Ours</Badge>}
+                  <ChevronDown className={`size-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+                </button>
+                {open && (
+                  <div className="space-y-1 bg-muted/20 px-3 pb-3 pt-1">
+                    {t.header && <p className="text-sm font-semibold">{t.header}</p>}
+                    <p className="whitespace-pre-wrap text-sm">{t.body}</p>
+                    {t.footer && <p className="text-xs text-muted-foreground">{t.footer}</p>}
+                    {t.buttons.length > 0 && <p className="text-xs">Buttons: {t.buttons.join(" · ")}</p>}
+                    {t.status === "REJECTED" && t.rejectedReason && t.rejectedReason !== "NONE" && (
+                      <p className="text-xs text-red-700">Reason from Meta: {t.rejectedReason.replace(/_/g, " ").toLowerCase()}</p>
+                    )}
+                    {isSuperAdmin && (
+                      <div className="flex gap-2 pt-2">
+                        <Button size="sm" variant="outline" onClick={() => copy(t)}>Use as a copy</Button>
+                        {!t.usedByCode && <Button size="sm" variant="outline" className="text-red-700" onClick={() => setToDelete(t)}>Delete</Button>}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {filtered.length > shown && (
+        <Button variant="outline" size="sm" onClick={() => setPaging({ sig, n: shown + PAGE })}>Show 10 more</Button>
       )}
     </div>
   );
