@@ -158,16 +158,6 @@
 /* Monthly giving (design only until autopay exists) */
 .amountCard { transition: box-shadow .5s var(--ease); }
 .amountMonthly { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ac) 35%, transparent), 0 40px 90px -40px color-mix(in srgb, var(--ac) 70%, transparent); }
-/* One-time | switch | Monthly. The switch turns green for monthly giving. */
-.often { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; margin: -4px auto 4px; }
-.often > button:not(.oftenSwitch) { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 2px; border: 0; background: none; color: color-mix(in srgb, var(--ink) 50%, transparent); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; transition: color .2s ease; }
-.often > button.oftenPicked { color: var(--ink); font-weight: 800; }
-.oftenHeart { color: #22a55a; }
-.oftenSwitch { position: relative; display: flex; align-items: center; width: 52px; height: 30px; padding: 3px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); cursor: pointer; transition: background .25s ease; }
-.oftenSwitch > span { width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .2); }
-.oftenSwitchOn { justify-content: flex-end; background: color-mix(in srgb, #22a55a 30%, transparent); }
-.oftenSwitchOn > span { background: #22a55a; }
-.oftenSwitch:focus-visible, .often > button:focus-visible { outline: 2px solid var(--ac); outline-offset: 3px; }
 .onceWrap { display: flex; flex-direction: column; }
 .onceWrap > .solid { min-height: 60px; margin-top: 4px; }
 .glow { min-height: 60px; margin-top: 4px; box-shadow: 0 14px 34px -14px var(--ac); }
@@ -263,6 +253,13 @@
 .volInner h2 { margin: 0; font-size: clamp(2.2rem, 5vw, 4.2rem); font-weight: 800; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
 .volInner p { margin: 0; max-width: 460px; color: var(--muted); font-size: 1rem; line-height: 1.6; }
 .volActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px 28px; margin-top: 8px; }
+.volPhoneActions { display: flex; flex-direction: column; align-items: center; justify-content: center; align-self: stretch; width: 100%; gap: 12px; margin-top: 8px; }
+/* The arrow is intentionally balanced with an equal empty space at the left, so
+   the words themselves—not the words-plus-arrow group—sit on the centreline. */
+.volPhoneActions .ringLink { display: grid; grid-template-columns: 52px auto 52px; align-items: center; justify-content: center; gap: 14px; width: 100%; }
+.volPhoneActions .ringLink::before { content: ""; grid-column: 1; width: 52px; height: 52px; }
+.volPhoneActions .ringLabel { grid-column: 2; }
+.volPhoneActions .ring { grid-column: 3; }
 .volBubble { position: absolute; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--card); box-shadow: 0 24px 50px -28px rgb(60 30 10 / .45); }
 .volBubble img { object-fit: cover; }
 @media (min-width: 640px) { .vol { width: calc(100% - 48px); } }
@@ -603,3 +600,12 @@
 
 /* Swipe areas hold the touch hint (SwipeHint), which is positioned against them. */
 .deckStack, .flow { position: relative; }
+
+/* Contact us on phones (2026-12-14): "Send message" never wraps; the button is
+   full width with its icon and words centred, and the reply note sits centred under it. */
+.white { white-space: nowrap; justify-content: center; }
+@media (max-width: 639px) {
+  .helpActions { flex-direction: column; align-items: stretch; gap: 10px; width: 100%; }
+  .helpActions .white { width: 100%; min-height: 52px; }
+  .helpActions small { text-align: center; }
+}

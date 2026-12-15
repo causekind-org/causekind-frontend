@@ -21,7 +21,7 @@ export const line: Variants = {
 export function RingLink({ href, children }: { href: string; children: string }) {
   return (
     <Link href={href} className={s.ringLink}>
-      <LandingText>{children}</LandingText>
+      <span className={s.ringLabel}><LandingText>{children}</LandingText></span>
       <span className={s.ring}><ArrowUpRight size={18} aria-hidden="true" /></span>
     </Link>
   );

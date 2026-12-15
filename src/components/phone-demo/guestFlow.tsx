@@ -17,7 +17,7 @@ function Tabs({ items }: { items?: boolean }) {
 }
 
 const FUNDRAISERS = [
-  { t: "College fees for Imran", raised: "₹18,000", goal: "₹45,000", pct: 40, photo: "/images/IMG on Home/(10).webp" },
+  { t: "College fees for Imran", raised: "₹18,000", goal: "₹45,000", pct: 40, photo: "/images/phone-demo/college-fees.webp" },
   { t: "Surgery for Asha's knee", raised: "₹62,400", goal: "₹90,000", pct: 69, photo: "/images/money-donation/healthcare.webp" },
   { t: "Heart care for Raju", raised: "₹35,500", goal: "₹60,000", pct: 59, photo: "/images/medical-2.webp" },
 ];
@@ -29,8 +29,8 @@ const NEEDS = [
 ];
 
 export const guestFlow: DemoFlow = {
-  heading: "See how your help works",
-  sub: "Give money or give items. Watch how each one works.",
+  heading: "Giving is easy. Here's how.",
+  sub: "Give money or give things you don't use. Just a few simple steps.",
   bursts: [{ name: "burst-paid", x: 235, y: 255 }, { name: "burst-cert", x: 235, y: 400 }],
   objects: [
   { step: 0, img: "heart", x: 436, y: 92, w: 112, at: 0.5, tilt: 14 },

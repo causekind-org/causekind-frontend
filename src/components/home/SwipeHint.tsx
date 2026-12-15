@@ -7,8 +7,8 @@
  * the next" under it.
  *
  * Put it as the last child of the swipe/tap area; the area must be
- * position: relative. It shows each time the area is half on screen, goes away as soon
- * as the visitor touches the area or after a few seconds, and never blocks touches
+ * position: relative. While the area is half on screen it shows for 3 s every 2 s,
+ * pauses while the visitor touches the area (back 3 s after the last touch), and never blocks touches
  * (pointer-events: none). It sits above every card in the area (the Open needs
  * coverflow stacks its tickets up to z-index 100). Phones only; none with reduced motion.
  */
@@ -17,7 +17,11 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-mot
 import { Pointer } from "lucide-react";
 import { LandingText } from "@/components/LandingTranslation";
 
-const SHOW_MS = 4200;
+const SHOW_MS = 3000;
+/** Pause between showings while the area stays on screen. */
+const GAP_MS = 2000;
+/** After a touch of the area, how long until the hint loops again. */
+const AFTER_TOUCH_MS = 3000;
 
 export function SwipeHint({ kind = "swipe" }: { kind?: "swipe" | "tap" }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -25,17 +29,19 @@ export function SwipeHint({ kind = "swipe" }: { kind?: "swipe" | "tap" }) {
   const reduced = !!useReducedMotion();
   const [on, setOn] = useState(false);
 
-  // Every time the area comes into view (owner, 2026-12-14: not just the first
-  // time): show it, then hide on a touch of the area or after SHOW_MS. Leaving
-  // the view re-arms it for the next visit.
+  // While the area is on screen (owner, 2026-12-14): show SHOW_MS, hide GAP_MS,
+  // again. A touch of the area hides it at once and pauses it; it comes back
+  // AFTER_TOUCH_MS after the last touch (owner: it should keep showing after a swipe).
   useEffect(() => {
     if (!inView || reduced) { setOn(false); return; }
     const area = ref.current?.parentElement;
-    const start = window.setTimeout(() => setOn(true), 500);
-    const stop = window.setTimeout(() => setOn(false), 500 + SHOW_MS);
-    const touched = () => { window.clearTimeout(start); setOn(false); };
-    area?.addEventListener("pointerdown", touched, { once: true });
-    return () => { window.clearTimeout(start); window.clearTimeout(stop); area?.removeEventListener("pointerdown", touched); };
+    let t = 0, live = true;
+    const show = () => { if (!live) return; setOn(true); t = window.setTimeout(hide, SHOW_MS); };
+    const hide = () => { setOn(false); if (live) t = window.setTimeout(show, GAP_MS); };
+    const touched = () => { window.clearTimeout(t); setOn(false); t = window.setTimeout(show, AFTER_TOUCH_MS); };
+    t = window.setTimeout(show, 500);
+    area?.addEventListener("pointerdown", touched);
+    return () => { live = false; window.clearTimeout(t); area?.removeEventListener("pointerdown", touched); setOn(false); };
   }, [inView, reduced]);
 
   const swipe = kind === "swipe";

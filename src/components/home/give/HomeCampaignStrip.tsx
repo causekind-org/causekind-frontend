@@ -18,7 +18,7 @@ import s from "./give.module.css";
 const DETAILS = 148;
 const GAP = 16;
 const SIDE = 0.76;
-const DWELL_MS = 5000;
+const DWELL_MS = 3000; // was 5000 (owner, 2026-12-14: move on sooner)
 
 /**
  * CauseKind campaigns as a photo strip: the middle one is big and in colour, the

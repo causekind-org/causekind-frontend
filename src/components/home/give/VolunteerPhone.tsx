@@ -40,7 +40,7 @@ export function VolunteerPhone({ photos, action }: { photos: string[]; action: R
         <p className="m-0 max-w-[30ch] text-[0.95rem] leading-relaxed text-[var(--muted)]">
           <LandingText>Give a few hours to pick up, sort or hand over things to people who need them.</LandingText>
         </p>
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-3 gap-x-5">
+        <div className={s.volPhoneActions}>
           {action}
           <RingLink href="/about">Learn more</RingLink>
         </div>

@@ -8032,6 +8032,8 @@ export const contactForm = {
 export type MonthlyGiftInput = {
   amount: number; fullName?: string; email?: string; mobileNumber?: string;
   anonymous?: boolean; panNumber?: string; address?: string; wants80g?: boolean;
+  /** Optional monthly support for CauseKind, charged on top and kept out of the campaign (V165). */
+  tipAmount?: number;
 };
 export type MonthlyGiftStart = { giftId: number; subscriptionId: string; razorpayKeyId: string; amount: number; manageToken: string };
 export type MonthlyGiftStatus = "CREATED" | "ACTIVE" | "PAUSED" | "CANCELLED" | "COMPLETED";

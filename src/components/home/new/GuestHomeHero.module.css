@@ -475,7 +475,7 @@
   .categories > * { pointer-events: auto; }
   .categories .note {
     position: absolute;
-    top: 4%;
+    top: -7%; /* up, clear of the hands (owner, 2026-12-14) */
     left: 0;
     margin: 0;
     color: color-mix(in srgb, var(--orange) 78%, transparent);
@@ -524,4 +524,4 @@
 }
 @media (max-width: 767px) { :global(.dark) .card { box-shadow: none; } }
 /* Narrowest phones: the note stays clear of the child's wrist. */
-@media (max-width: 374px) { .categories .note { top: 1%; font-size: 1.45rem; } }
+@media (max-width: 374px) { .categories .note { top: -9%; font-size: 1.45rem; } }

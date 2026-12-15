@@ -12,6 +12,7 @@ import { ApiError, fundraisers, monthlyGifts, sahasCampaigns } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { FEATURES } from "@/lib/features";
 import { EASE, RingLink, SectionHead } from "./bits";
+import { OftenSwitch } from "./OftenSwitch";
 import s from "./give.module.css";
 
 /** Something a visitor can give money to right now. `href` is its donate page. */
@@ -142,13 +143,7 @@ function AmountCard({ causes }: { causes: Cause[] }) {
           <h3><LandingText>Choose amount</LandingText></h3>
 
           {/* One-time | switch | Monthly (owner, 2026-12-11). The words are buttons too. */}
-          {monthlyCauses.length > 0 && <div className={s.often}>
-            <button type="button" className={monthly ? "" : s.oftenPicked} onClick={() => pickOften(false)}><LandingText>One-time donation</LandingText></button>
-            <button type="button" role="switch" aria-checked={monthly} aria-label={monthlyLabel} className={`${s.oftenSwitch} ${monthly ? s.oftenSwitchOn : ""}`} onClick={() => pickOften(!monthly)}>
-              <motion.span layout transition={{ type: "spring", stiffness: 520, damping: 34 }} />
-            </button>
-            <button type="button" className={monthly ? s.oftenPicked : ""} onClick={() => pickOften(true)}><LandingText>Monthly support</LandingText> <Heart size={13} fill="currentColor" className={s.oftenHeart} aria-hidden="true" /></button>
-          </div>}
+          {monthlyCauses.length > 0 && <OftenSwitch monthly={monthly} onPick={pickOften} />}
 
           <div className={s.causePick}>
             <GlideSelect className={s.pickRoot} triggerClassName={s.pickTrigger} ariaLabel={causeLabel} disabled={shown.length < 2}
