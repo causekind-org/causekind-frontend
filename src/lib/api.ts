@@ -8778,8 +8778,57 @@ export type WhatsAppTemplateStats = {
   name: string; paramCount: number; queued: number; sent: number; delivered: number; read: number; failed: number; skipped: number;
 };
 export const waTemplates = () => request<WhatsAppTemplateStats[]>(`${WA}/templates`);
+export type WhatsAppMetaTemplate = {
+  id: string | null; name: string; language: string; category: string; status: string; rejectedReason: string | null;
+  header: string | null; body: string | null; footer: string | null; buttons: string[]; usedByCode: boolean;
+};
+export type WhatsAppTemplateDraft = {
+  name: string; category: string; language: string; header: string; body: string; bodyExamples: string[]; footer: string; headerImageKey: string;
+  buttons: { type: string; text: string; url?: string; phone?: string }[];
+};
+/** Every template on our WhatsApp Business Account at Meta (live). */
+export const waMetaTemplates = () => request<WhatsAppMetaTemplate[]>(`${WA}/templates/meta`);
+export const waCreateTemplate = (draft: WhatsAppTemplateDraft) =>
+  request<{ status: string }>(`${WA}/templates/meta`, { method: "POST", body: JSON.stringify(draft) });
+export const waDeleteTemplate = (name: string) =>
+  request<void>(`${WA}/templates/meta/${encodeURIComponent(name)}`, { method: "DELETE" });
 export const waTestSend = (template: string, phone: string, params: string[]) =>
   request<{ status: string; outboxKey: string }>(`${WA}/templates/test-send`, { method: "POST", body: JSON.stringify({ template, phone, params }) });
+
+export type WhatsAppCampaign = {
+  id: number; name: string; templateName: string; language: string; audience: string; status: string; params: string[];
+  dailyLimit: number; gapSeconds: number; windowStart: string; windowEnd: string; scheduledAt: string | null;
+  testSentAt: string | null; approvedBy: string | null; pauseReason: string | null; hasImage: boolean; createdAt: string; finishedAt: string | null;
+  total: number; queued: number; sent: number; delivered: number; read: number; failed: number; skipped: number;
+};
+export type WhatsAppCampaignDraft = {
+  name: string; templateName: string; language: string; audience: string; customPhones: string; params: string[];
+  dailyLimit: number; gapSeconds: number; windowStart: string; windowEnd: string; headerImageKey: string;
+};
+export type WhatsAppCampaignDetail = {
+  campaign: WhatsAppCampaign;
+  recipients: { phoneMasked: string; status: string; deliveryStatus: string | null; error: string | null; sentAt: string | null }[];
+};
+/** Keeps a JPG or PNG (up to 5 MB) for a campaign or a template sample. Returns its storage key. */
+export async function waUploadCampaignImage(file: File): Promise<string> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch(`${BASE_URL}${WA}/campaigns/image`, { method: "POST", credentials: "include", body: fd });
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not upload the picture."));
+  return ((await res.json()) as { key: string }).key;
+}
+export const waCampaigns = () => request<WhatsAppCampaign[]>(`${WA}/campaigns`);
+export const waCampaignAudiences = () => request<{ donors: number; donees: number; ngos: number; all: number }>(`${WA}/campaigns/audiences`);
+export const waCampaignDetail = (id: number) => request<WhatsAppCampaignDetail>(`${WA}/campaigns/${id}`);
+export const waCreateCampaign = (draft: WhatsAppCampaignDraft) =>
+  request<WhatsAppCampaign>(`${WA}/campaigns`, { method: "POST", body: JSON.stringify(draft) });
+export const waTestCampaign = (id: number, phone: string) =>
+  request<WhatsAppCampaign>(`${WA}/campaigns/${id}/test`, { method: "POST", body: JSON.stringify({ phone }) });
+export const waApproveCampaign = (id: number, scheduledAt: string | null) =>
+  request<{ campaign: WhatsAppCampaign; queued: number; excluded: number }>(`${WA}/campaigns/${id}/approve`, { method: "POST", body: JSON.stringify({ scheduledAt }) });
+export const waCampaignAction = (id: number, action: "pause" | "resume" | "cancel") =>
+  request<WhatsAppCampaign>(`${WA}/campaigns/${id}/${action}`, { method: "POST" });
+export const waDeleteCampaign = (id: number) => request<void>(`${WA}/campaigns/${id}`, { method: "DELETE" });
 
 export type WhatsAppConsentRow = {
   id: number; phoneMasked: string; phone: string; userId: number | null; status: string; source: string;
