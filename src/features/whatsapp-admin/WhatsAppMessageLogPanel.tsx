@@ -6,7 +6,7 @@ import { toast } from "@/lib/toast";
 import { waMessage, waMessages, waRetry, whatsAppPages, type WhatsAppMessageDetail, type WhatsAppMessageRow } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { GlassCard, StatusBadge } from "@/components/staff/primitives";
-import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen } from "./WhatsAppAdminBits";
+import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen, waPhone } from "./WhatsAppAdminBits";
 
 /** Everything sent through the outbox: templates, replies, item updates. Super admins can retry a failed one. */
 export function WhatsAppMessageLogPanel({ isSuperAdmin }: { isSuperAdmin: boolean }) {
@@ -42,7 +42,7 @@ export function WhatsAppMessageLogPanel({ isSuperAdmin }: { isSuperAdmin: boolea
         {rows.map((m) => (
           <tr key={m.id} className="border-t align-top">
             <td className="px-3 py-2.5 whitespace-nowrap">{waWhen(m.createdAt)}</td>
-            <td className="px-3 py-2.5 font-mono text-xs">{m.phoneMasked}</td>
+            <td className="px-3 py-2.5 font-mono text-xs">{waPhone(m.phoneMasked)}</td>
             <td className="px-3 py-2.5">{m.templateName ?? m.kind.toLowerCase()}</td>
             <td className="px-3 py-2.5"><StatusBadge label={m.status} tone={waTone(m.status)} /></td>
             <td className="px-3 py-2.5">{m.deliveryStatus ?? "—"}</td>
@@ -60,7 +60,7 @@ export function WhatsAppMessageLogPanel({ isSuperAdmin }: { isSuperAdmin: boolea
       {detail && (
         <GlassCard solid>
           <div className="flex items-start justify-between">
-            <h2 className="text-lg font-semibold">Message #{detail.id} to +{detail.phone}</h2>
+            <h2 className="text-lg font-semibold">Message #{detail.id} to {waPhone(detail.phone)}</h2>
             <Button size="sm" variant="ghost" onClick={() => setDetail(null)}>Close</Button>
           </div>
           <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">

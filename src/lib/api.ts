@@ -135,6 +135,9 @@ const canUseRequestCache = () => typeof window !== "undefined";
 const IS_SERVER = typeof window === "undefined";
 const REQUEST_TIMEOUT_MS = IS_SERVER ? 8000 : 20000;
 
+/** Browser GETs only: the wait before each retry of a timed-out or dropped request. */
+export const GET_RETRY_DELAYS_MS = [1000, 3000];
+
 /** The message shown instead of a raw "signal timed out" / "Failed to fetch". */
 export const SLOW_REQUEST_MESSAGE = "This is taking longer than usual. Please try again.";
 
@@ -232,22 +235,24 @@ async function request<T>(
       credentials: "include",
       signal: fetchOptions.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    let res: Response;
-    try {
-      res = await send();
-    } catch (err) {
-      // A caller's own abort (unmount) is not a failure to retry or report.
-      if (fetchOptions.signal?.aborted) throw err;
-      if (!isTimeoutOrNetworkError(err)) throw err;
-      // A GET is safe to repeat: one retry covers a cold start or a dropped connection.
-      if (!isGet) throw slowRequestError();
+    let res: Response | undefined;
+    // A GET is safe to repeat: retries with a growing wait cover a cold start or
+    // a flaky mobile connection that drops for a few seconds. Writes are never
+    // repeated (a submit must not happen twice). Server renders get no retries:
+    // their tight budget exists so a slow fetch can't hold the HTML hostage.
+    const retryDelays = isGet && !IS_SERVER ? GET_RETRY_DELAYS_MS : [];
+    for (let attempt = 0; res === undefined; attempt++) {
       try {
         res = await send();
-      } catch (retryErr) {
-        if (fetchOptions.signal?.aborted || !isTimeoutOrNetworkError(retryErr)) throw retryErr;
-        throw slowRequestError();
+      } catch (err) {
+        // A caller's own abort (unmount) is not a failure to retry or report.
+        if (fetchOptions.signal?.aborted) throw err;
+        if (!isTimeoutOrNetworkError(err)) throw err;
+        if (attempt >= retryDelays.length) throw slowRequestError();
+        await new Promise(r => setTimeout(r, retryDelays[attempt]));
       }
     }
+    if (!res) throw slowRequestError();
 
     if (!res.ok) {
       if (res.status === 401) {
@@ -3292,15 +3297,92 @@ export function deleteListingVideo(listingId: number, mediaId: number) {
   return request<void>(`/api/v1/items/${listingId}/video/${mediaId}`, { method: "DELETE" });
 }
 
-export async function uploadOfferVideoBytes(slot: OfferVideoSlot, file: Blob) {
-  const res = await fetch(slot.uploadUrl, {
-    method: "PUT",
-    headers: { "Content-Type": slot.contentType },
-    body: file,
-  });
-  if (!res.ok) {
-    throw new Error(`Video upload failed (${res.status})`);
+/** Waits before each repeat attempt of a video PUT. Length = number of retries. */
+export const VIDEO_UPLOAD_RETRY_DELAYS_MS = [2000, 5000, 10000];
+
+/** Thrown by a video PUT: `retryable` is a dropped connection, a timeout or a 5xx. */
+class VideoUploadError extends Error {
+  constructor(message: string, readonly retryable: boolean) {
+    super(message);
+    this.name = "VideoUploadError";
   }
+}
+
+/**
+ * One PUT of the bytes, by XHR rather than fetch: fetch reports no upload
+ * progress, and on a slow mobile link a 60 s clip can take minutes, so a
+ * spinner with no number reads as a hang.
+ *
+ * <p>No overall timeout on purpose: a slow upload that keeps sending is fine.
+ * A stalled one (no bytes for 60 s) is aborted and counts as retryable.
+ */
+function putVideoOnce(slot: OfferVideoSlot, file: Blob, onProgress?: (fraction: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let stallTimer: ReturnType<typeof setTimeout> | undefined;
+    const STALL_MS = 60_000;
+    const armStall = () => {
+      clearTimeout(stallTimer);
+      stallTimer = setTimeout(() => xhr.abort(), STALL_MS);
+    };
+    xhr.open("PUT", slot.uploadUrl);
+    xhr.setRequestHeader("Content-Type", slot.contentType);
+    xhr.upload.onprogress = e => {
+      armStall();
+      if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      clearTimeout(stallTimer);
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new VideoUploadError(`Video upload failed (${xhr.status})`, xhr.status >= 500));
+    };
+    const fail = () => {
+      clearTimeout(stallTimer);
+      reject(new VideoUploadError("The connection dropped while uploading the video.", true));
+    };
+    xhr.onerror = fail;
+    xhr.onabort = fail;
+    armStall();
+    xhr.send(file);
+  });
+}
+
+/**
+ * PUTs the video to its presigned URL, retrying a dropped connection.
+ *
+ * <p>Repeating the PUT is safe: it overwrites the same S3 key, and nothing is
+ * finalized until it succeeds. A 4xx (expired URL, wrong type) is not retried.
+ * While the browser says it is offline, the next attempt waits for it to come
+ * back instead of burning a retry on a request that cannot leave the device.
+ */
+export async function uploadOfferVideoBytes(
+  slot: OfferVideoSlot,
+  file: Blob,
+  onProgress?: (fraction: number) => void,
+) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await putVideoOnce(slot, file, onProgress);
+      onProgress?.(1);
+      return;
+    } catch (err) {
+      const retryable = err instanceof VideoUploadError && err.retryable;
+      if (!retryable || attempt >= VIDEO_UPLOAD_RETRY_DELAYS_MS.length) {
+        throw retryable
+          ? new Error("We couldn't upload the video on this connection. Please try again when the signal is better.")
+          : err;
+      }
+      await waitForOnline();
+      await new Promise(r => setTimeout(r, VIDEO_UPLOAD_RETRY_DELAYS_MS[attempt]));
+      onProgress?.(0);
+    }
+  }
+}
+
+/** Resolves at once when online (or outside a browser); otherwise when the `online` event fires. */
+function waitForOnline(): Promise<void> {
+  if (typeof navigator === "undefined" || navigator.onLine !== false) return Promise.resolve();
+  return new Promise(resolve => window.addEventListener("online", () => resolve(), { once: true }));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -8778,8 +8860,63 @@ export type WhatsAppTemplateStats = {
   name: string; paramCount: number; queued: number; sent: number; delivered: number; read: number; failed: number; skipped: number;
 };
 export const waTemplates = () => request<WhatsAppTemplateStats[]>(`${WA}/templates`);
+export type WhatsAppMetaTemplate = {
+  id: string | null; name: string; language: string; category: string; status: string; rejectedReason: string | null;
+  header: string | null; body: string | null; footer: string | null; buttons: string[]; usedByCode: boolean;
+  buttonDetails: { type: string; text: string; url?: string | null; phone?: string | null }[]; bodyExamples: string[];
+};
+export type WhatsAppTemplateDraft = {
+  name: string; category: string; language: string; header: string; body: string; bodyExamples: string[]; footer: string; headerImageKey: string;
+  buttons: { type: string; text: string; url?: string; phone?: string }[];
+};
+/** Every template on our WhatsApp Business Account at Meta (live). */
+export const waMetaTemplates = () => request<WhatsAppMetaTemplate[]>(`${WA}/templates/meta`);
+export const waCreateTemplate = (draft: WhatsAppTemplateDraft) =>
+  request<{ status: string }>(`${WA}/templates/meta`, { method: "POST", body: JSON.stringify(draft) });
+/** Changes the text of an existing template and sends it back to Meta for review. */
+export const waEditTemplate = (id: string, draft: WhatsAppTemplateDraft) =>
+  request<{ status: string }>(`${WA}/templates/meta/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(draft) });
+export const waDeleteTemplate = (name: string) =>
+  request<void>(`${WA}/templates/meta/${encodeURIComponent(name)}`, { method: "DELETE" });
 export const waTestSend = (template: string, phone: string, params: string[]) =>
   request<{ status: string; outboxKey: string }>(`${WA}/templates/test-send`, { method: "POST", body: JSON.stringify({ template, phone, params }) });
+
+export type WhatsAppCampaign = {
+  id: number; name: string; templateName: string; language: string; audience: string; status: string; params: string[];
+  dailyLimit: number; gapSeconds: number; windowStart: string; windowEnd: string; scheduledAt: string | null;
+  testSentAt: string | null; approvedBy: string | null; pauseReason: string | null; hasImage: boolean; createdAt: string; finishedAt: string | null;
+  total: number; queued: number; sent: number; delivered: number; read: number; failed: number; skipped: number;
+};
+export type WhatsAppCampaignDraft = {
+  name: string; templateName: string; language: string; audience: string; customPhones: string; params: string[];
+  dailyLimit: number; gapSeconds: number; windowStart: string; windowEnd: string; headerImageKey: string;
+};
+export type WhatsAppCampaignDetail = {
+  campaign: WhatsAppCampaign;
+  recipients: { phoneMasked: string; status: string; deliveryStatus: string | null; error: string | null; sentAt: string | null }[];
+};
+/** Keeps a JPG or PNG (up to 5 MB) for a campaign or a template sample. Returns its storage key. */
+export async function waUploadCampaignImage(file: File): Promise<string> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch(`${BASE_URL}${WA}/campaigns/image`, { method: "POST", credentials: "include", body: fd });
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not upload the picture."));
+  return ((await res.json()) as { key: string }).key;
+}
+/** One-time: opt in everyone who wrote to the bot and has no saved choice. STOP is never undone. */
+export const waConsentCatchUp = () => request<{ optedIn: number }>(`${WA}/consents/catch-up`, { method: "POST" });
+export const waCampaigns = () => request<WhatsAppCampaign[]>(`${WA}/campaigns`);
+export const waCampaignAudiences = () => request<{ donors: number; donees: number; ngos: number; all: number }>(`${WA}/campaigns/audiences`);
+export const waCampaignDetail = (id: number) => request<WhatsAppCampaignDetail>(`${WA}/campaigns/${id}`);
+export const waCreateCampaign = (draft: WhatsAppCampaignDraft) =>
+  request<WhatsAppCampaign>(`${WA}/campaigns`, { method: "POST", body: JSON.stringify(draft) });
+export const waTestCampaign = (id: number, phone: string) =>
+  request<WhatsAppCampaign>(`${WA}/campaigns/${id}/test`, { method: "POST", body: JSON.stringify({ phone }) });
+export const waApproveCampaign = (id: number, scheduledAt: string | null) =>
+  request<{ campaign: WhatsAppCampaign; queued: number; excluded: number }>(`${WA}/campaigns/${id}/approve`, { method: "POST", body: JSON.stringify({ scheduledAt }) });
+export const waCampaignAction = (id: number, action: "pause" | "resume" | "cancel") =>
+  request<WhatsAppCampaign>(`${WA}/campaigns/${id}/${action}`, { method: "POST" });
+export const waDeleteCampaign = (id: number) => request<void>(`${WA}/campaigns/${id}`, { method: "DELETE" });
 
 export type WhatsAppConsentRow = {
   id: number; phoneMasked: string; phone: string; userId: number | null; status: string; source: string;
@@ -9120,3 +9257,9 @@ export function waRegistrationUploads(phone: string | null, userId: number | nul
 export function waSupportReport(status: "OPEN" | "CLOSED" | "ALL", page: number) {
   return request<WhatsAppCrmPage>(`/api/v1/admin/whatsapp/support-report?status=${status}&page=${page}`);
 }
+
+/**
+ * The shared staff-session client (cookie auth, cache, retries, error mapping) for feature
+ * modules that keep their own endpoint list, such as features/website-assessment.
+ */
+export { request as apiRequest, BASE_URL as API_BASE_URL };

@@ -8,7 +8,7 @@ import {
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/staff/primitives";
-import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waWhen } from "./WhatsAppAdminBits";
+import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waWhen, waPhone } from "./WhatsAppAdminBits";
 
 const REASON = Object.fromEntries(WA_REPORT_REASONS);
 
@@ -47,7 +47,7 @@ export function WhatsAppReportsPanel() {
       <WhatsAppTable head={["Phone", "Name", "Reason", "Details", "Reported by", "When", "Status", ""]} empty={rows.length === 0}>
         {rows.map((r) => (
           <tr key={r.id} className="border-t align-top">
-            <td className="px-3 py-2.5 font-mono text-xs">+{r.phone}</td>
+            <td className="px-3 py-2.5 font-mono text-xs">{waPhone(r.phone)}</td>
             <td className="px-3 py-2.5">{r.contactName ?? "—"}</td>
             <td className="px-3 py-2.5 font-medium">{REASON[r.reason] ?? r.reason}</td>
             <td className="max-w-[260px] whitespace-pre-wrap px-3 py-2.5 text-[13px]">{r.note ?? "—"}</td>

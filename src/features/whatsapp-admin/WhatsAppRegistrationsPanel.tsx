@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
+import { waPhone } from "./WhatsAppAdminBits";
 
 type Who = "ALL" | "DONOR" | "DONEE";
 
@@ -156,7 +157,7 @@ export function WhatsAppRegistrationsPanel() {
         <WhatsAppConfirmDialog
           title={`Delete ${toDelete.name}?`}
           message={`${toDelete.userId == null ? "Their WhatsApp record" : "Their CauseKind account and WhatsApp record"}${
-            toDelete.phone ? ` (+${toDelete.phone.replace(/^\+/, "")})` : ""} will be removed, with their chat, progress, items, requests and matches. This cannot be undone.`}
+            toDelete.phone ? ` (${waPhone(toDelete.phone)})` : ""} will be removed, with their chat, progress, items, requests and matches. This cannot be undone.`}
           confirmLabel="Yes, delete" onConfirm={() => remove(toDelete)} onClose={() => setToDelete(null)} />
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -213,7 +214,7 @@ export function WhatsAppRegistrationsPanel() {
                       onClick={() => setOpen(isOpen ? null : key)} title="Click to see photos and documents">
                       <td className="px-3 py-2.5">
                         <div className="truncate font-medium">{r.name ?? "Not given yet"}</div>
-                        <div className="truncate text-xs text-muted-foreground">{r.phone ? `+${r.phone}` : "—"}{r.city ? ` · ${r.city}` : ""}</div>
+                        <div className="truncate text-xs text-muted-foreground">{r.phone ? waPhone(r.phone) : "—"}{r.city ? ` · ${r.city}` : ""}</div>
                         {r.email && <div className="truncate text-xs text-muted-foreground" title={r.email}>{r.email}</div>}
                         {r.userId && <div className="text-xs text-muted-foreground">Account #{r.userId}</div>}
                       </td>

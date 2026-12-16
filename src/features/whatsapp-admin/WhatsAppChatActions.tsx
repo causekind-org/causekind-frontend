@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Archive, ArchiveRestore, Bot, Flag, Headset, Paperclip, Send, Trash2, X } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { waPhone } from "./WhatsAppAdminBits";
 import {
   WA_REPORT_REASONS, waArchiveChat, waDeleteChat, waOpenMatch, waReportChat, waSendChatAttachment, waSendChatTemplate,
   waTakeOverChat, waTemplates, type WhatsAppTemplateStats, type WhatsAppThread,
@@ -87,7 +88,7 @@ export function WhatsAppChatActions({ thread, onChanged, onDeleted }: {
       {dialog === "delete" && (
         <Modal title="Delete this chat?" onClose={() => setDialog(null)}>
           <p className="text-sm text-[#6b5a62]">
-            All messages with +{phone} and the bot&apos;s progress will be deleted. This cannot be undone.
+            All messages with {waPhone(phone)} and the bot&apos;s progress will be deleted. This cannot be undone.
             Donations, accounts and receipts are not affected. If this number has no account, its saved name and email are removed too.
           </p>
           {openMatch && (
@@ -131,7 +132,7 @@ function ReportDialog({ phone, onClose, onDone }: { phone: string; onClose: () =
 
   return (
     <Modal title="Report this number" onClose={onClose}>
-      <p className="mb-3 text-sm text-[#6b5a62]">Why are you reporting +{phone}?</p>
+      <p className="mb-3 text-sm text-[#6b5a62]">Why are you reporting {waPhone(phone)}?</p>
       <div className="space-y-2">
         {WA_REPORT_REASONS.map(([id, label]) => (
           <label key={id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-[#fbe3ec]">

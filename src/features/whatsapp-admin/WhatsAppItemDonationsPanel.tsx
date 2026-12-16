@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { GlassCard, StatusBadge } from "@/components/staff/primitives";
-import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen } from "./WhatsAppAdminBits";
+import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen, waPhone } from "./WhatsAppAdminBits";
 
 const STATUSES = ["NEW", "CONTACTED", "ACCEPTED", "RECEIVED", "REJECTED", "CLOSED"];
 const NOTIFY: Record<string, string> = {
@@ -70,7 +70,7 @@ export function WhatsAppItemDonationsPanel() {
           <tr key={r.id} className="cursor-pointer border-t hover:bg-slate-50" onClick={() => openItem(r.id)}>
             <td className="px-3 py-2.5 font-medium">{r.itemName}</td>
             <td className="px-3 py-2.5">{r.donorName}</td>
-            <td className="px-3 py-2.5 font-mono text-xs">{r.phoneMasked}</td>
+            <td className="px-3 py-2.5 font-mono text-xs">{waPhone(r.phoneMasked)}</td>
             <td className="px-3 py-2.5">{r.quantity}</td>
             <td className="px-3 py-2.5">{r.condition.replaceAll("_", " ").toLowerCase()}</td>
             <td className="px-3 py-2.5 whitespace-nowrap">{r.handoverChoice === "INVENTORY" ? "🏬 Send to CauseKind" : "🤝 Give directly"}</td>
@@ -87,7 +87,7 @@ export function WhatsAppItemDonationsPanel() {
             <div>
               <h2 className="text-lg font-semibold">{detail.itemName} × {detail.quantity}</h2>
               <p className="text-sm text-[color:var(--st-text-2)]">
-                {detail.donorName} · +{detail.phone} · {detail.donorEmail}{detail.donorCity ? ` · ${detail.donorCity}` : ""}
+                {detail.donorName} · {waPhone(detail.phone)} · {detail.donorEmail}{detail.donorCity ? ` · ${detail.donorCity}` : ""}
               </p>
             </div>
             <Button size="sm" variant="ghost" onClick={() => setDetail(null)}>Close</Button>
