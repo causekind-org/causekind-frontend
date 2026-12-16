@@ -84,7 +84,7 @@ export function FaqPageClient() {
 
       {/* ── Category selector — sliding indicator, not pills-as-cards ── */}
       <div className="border-b border-[#e5e2d5]/60 dark:border-zinc-800">
-        <div className="mx-auto max-w-4xl px-6 sm:px-10">
+        <div className="max-w-4xl ml-[max(0px,calc((100%-80rem)/2))] px-6 sm:px-10">
           <div className="relative flex gap-8 overflow-x-auto no-scrollbar">
             {categories.map((cat, i) => (
               <button
@@ -111,7 +111,7 @@ export function FaqPageClient() {
       </div>
 
       {/* ── Question list — numbered rows, grid-rows height animation, no cards ── */}
-      <div className="mx-auto max-w-4xl px-6 sm:px-10 py-16 sm:py-20">
+      <div className="max-w-4xl ml-[max(0px,calc((100%-80rem)/2))] px-6 sm:px-10 py-16 sm:py-20">
         {/* initial={false}: the first list is visible in the server HTML (it is
             the LCP text); only later tab switches fade in. */}
         <AnimatePresence mode="wait" initial={false}>
@@ -181,7 +181,7 @@ export function FaqPageClient() {
 
       {/* ── Closing CTA ── */}
       <Reveal className="border-t border-[#e5e2d5]/60 dark:border-zinc-800">
-        <div className="mx-auto max-w-4xl px-6 sm:px-10 py-16 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div className="max-w-4xl ml-[max(0px,calc((100%-80rem)/2))] px-6 sm:px-10 py-16 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl font-extrabold text-stone-900 dark:text-white">
               Still stuck?
