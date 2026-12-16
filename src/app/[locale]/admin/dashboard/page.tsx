@@ -26,6 +26,7 @@ import { useEntityUpdates } from "@/hooks/useEntityUpdates";
 import { OffersQueuePanel } from "../offers/OffersQueuePanel";
 import { HandoverPhotoLog } from "../HandoverPhotoLog";
 import { IssueLinkWatcher, IssuesPanel } from "../issues/IssuesPanel";
+import { WebsiteAssessmentPanel } from "@/features/website-assessment/admin/WebsiteAssessmentPanel";
 import { NotificationBell } from "@/components/NotificationBell";
 import { NgoReviewPanel } from "../ngos/NgoReviewPanel";
 import { NgoActivityModerationPanel } from "../ngos/NgoActivityModerationPanel";
@@ -49,7 +50,7 @@ import { FEATURES } from "@/lib/features";
 import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
 import { PageHeader } from "@/components/staff/primitives";
 import {
-  AlertTriangle, Bot, Building2, Check, ChevronDown, ChevronUp, ClipboardList, Clock, Gift, Handshake,
+  AlertTriangle, Bot, Bug, Building2, Check, ChevronDown, ChevronUp, ClipboardList, Clock, Gift, Handshake,
   Image as ImageIcon, Loader2, LogOut, MapPin, Megaphone, MessageSquare,
   Package, Phone, RefreshCw, Search, ShieldCheck, Tag, TrendingUp, Truck, UserRound, X,
   type LucideIcon,
@@ -58,7 +59,7 @@ import {
 import { DashboardSkeleton } from "@/components/skeletons";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
-type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas";
+type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas" | "website-assessment";
 
 /** Which AdminCapability (see backend AdminCapability enum) gates each tab —
  * used to hide tabs an admin has had revoked rather than just 403ing on click. */
@@ -91,6 +92,8 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   fundraising: "CAMPAIGNS",
   // Sahas campaigns (2026-11-03): same capability as the backend's sahas-campaigns segment.
   sahas: "CAMPAIGNS",
+  // QA and UI/UX testing of the website: same capability as the backend's website-assessment segment.
+  "website-assessment": "WEBSITE_ASSESSMENT",
 };
 /** ?tab= values that open an NGO tab (tab keys plus the longer names used in links). */
 const NGO_TAB_LINKS: Record<string, TabKey> = {
@@ -353,6 +356,9 @@ export default function AdminDashboardPage() {
   const selectTab = useCallback((key: TabKey) => {
     setTab(current => {
       if (current !== key) writeUrlParams({ q: null, app: null, status: null });
+      // Website Assessment keeps its place (mode, view, open assessment) in the URL, so a reload returns to it.
+      if (key === "website-assessment") writeUrlParams({ tab: "website-assessment" });
+      else if (current === "website-assessment") writeUrlParams({ tab: null, waMode: null, waView: null, waAssessment: null });
       return key;
     });
   }, []);
@@ -392,6 +398,8 @@ export default function AdminDashboardPage() {
       setNgoDeepLink(qs.get("application"));
     } else if (wanted && NGO_TAB_LINKS[wanted]) {
       setTab(NGO_TAB_LINKS[wanted]);
+    } else if (wanted === "website-assessment") {
+      setTab("website-assessment");
     } else if (wanted === "offers") {
       // ?tab=offers&view=purchases — the "Purchase to verify" bell.
       setTab("offers");
@@ -645,8 +653,10 @@ export default function AdminDashboardPage() {
   // wrong side of the mobile nav split below.
   const isDriveTab = tab === "ngo-drives" || tab === "drive-offers" || tab === "drive-proofs";
   const isReportTab = tab === "match-history" || tab === "handover-photos" || tab === "ai-logs"
-    || tab === "user-journey" || tab === "analytics" || tab === "fundraising" || tab === "sahas" || tab === "issues";
+    || tab === "user-journey" || tab === "analytics" || tab === "fundraising" || tab === "sahas" || tab === "issues"
+    || tab === "website-assessment";
   const showIssues = canSeeTab("issues");
+  const showWebsiteAssessment = canSeeTab("website-assessment");
 
   const TABS = [
     { key: "campaigns" as TabKey, label: "Campaigns",    count: campaigns.length,   icon: Megaphone,     color: "#c45520" },
@@ -681,6 +691,7 @@ export default function AdminDashboardPage() {
   ].filter(t => canSeeTab(t.key));
 
   const headerTitle = tab === "issues" ? "Issues"
+    : tab === "website-assessment" ? "Website Assessment"
     : tab === "ngo-applications" ? "NGO Applications"
     : tab === "ngo-drives" ? "NGO Drives"
     : tab === "drive-offers" ? "Drive Offers"
@@ -704,6 +715,8 @@ export default function AdminDashboardPage() {
 
   const headerSubtitle = tab === "issues"
     ? `${openIssues} open · every problem report and support case, with its full story`
+    : tab === "website-assessment"
+    ? "QA and UI/UX testing of the live website by invited and self-signed-up candidates"
     : tab === "ngo-applications"
     ? "Registration review, document checks and verification for NGOs joining CauseKind"
     : tab === "ngo-drives"
@@ -760,10 +773,16 @@ export default function AdminDashboardPage() {
         </StaffNavGroup>
       )}
 
-      {showIssues && (
+      {(showIssues || showWebsiteAssessment) && (
         <StaffNavGroup title="Support">
-          <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={tab === "issues"}
-            onClick={() => { selectTab("issues"); setIssueDeepLink(null); }} />
+          {showIssues && (
+            <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={tab === "issues"}
+              onClick={() => { selectTab("issues"); setIssueDeepLink(null); }} />
+          )}
+          {showWebsiteAssessment && (
+            <StaffNavItem label="Website Assessment" icon={Bug} active={tab === "website-assessment"}
+              onClick={() => selectTab("website-assessment")} />
+          )}
         </StaffNavGroup>
       )}
 
@@ -820,7 +839,7 @@ export default function AdminDashboardPage() {
         <PageHeader title={headerTitle} description={headerSubtitle} />
 
         {/* ── Cards feed ── */}
-        <div className={`${tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
+        <div className={`${tab === "website-assessment" ? "max-w-[1400px]" : tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
 
           {showIssues && (
             <Suspense fallback={null}><IssueLinkWatcher onOpen={openIssueLink} /></Suspense>
@@ -828,6 +847,9 @@ export default function AdminDashboardPage() {
 
           {/* ── ISSUES — every problem report and support case, read-only ── */}
           {tab === "issues" && <IssuesPanel issueKey={issueDeepLink} onOpenCount={setOpenIssues} />}
+
+          {/* ── WEBSITE ASSESSMENT — QA and UI/UX testing by candidates ── */}
+          {tab === "website-assessment" && <WebsiteAssessmentPanel />}
 
           {/* ── DONATION OFFERS TAB — reuses the same panel as the standalone /admin/offers page ── */}
           {tab === "offers" && <OffersQueuePanel />}

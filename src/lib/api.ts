@@ -9257,3 +9257,9 @@ export function waRegistrationUploads(phone: string | null, userId: number | nul
 export function waSupportReport(status: "OPEN" | "CLOSED" | "ALL", page: number) {
   return request<WhatsAppCrmPage>(`/api/v1/admin/whatsapp/support-report?status=${status}&page=${page}`);
 }
+
+/**
+ * The shared staff-session client (cookie auth, cache, retries, error mapping) for feature
+ * modules that keep their own endpoint list, such as features/website-assessment.
+ */
+export { request as apiRequest, BASE_URL as API_BASE_URL };

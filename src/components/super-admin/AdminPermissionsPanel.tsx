@@ -32,6 +32,10 @@ const CAPABILITY_GROUPS: { label: string; capabilities: string[] }[] = [
     capabilities: ["CRM_ACCESS", "CRM_MANAGE"],
   },
   {
+    label: "Website Assessment",
+    capabilities: ["WEBSITE_ASSESSMENT", "WEBSITE_ASSESSMENT_PROMPTS"],
+  },
+  {
     label: "Money",
     capabilities: ["PAYMENT_REVIEW"],
   },
@@ -53,6 +57,8 @@ const CAPABILITY_LABELS: Record<string, string> = {
   MATCH_INTERVENE: "Matches",
   CRM_ACCESS: "Call list",
   CRM_MANAGE: "Manage call list",
+  WEBSITE_ASSESSMENT: "QA & UI/UX testing",
+  WEBSITE_ASSESSMENT_PROMPTS: "Build fix prompts",
   USER_READ: "View users",
   USER_RESTRICT: "Restrict users",
   USER_SUSPEND: "Suspend users",
