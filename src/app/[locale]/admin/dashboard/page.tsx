@@ -769,7 +769,7 @@ export default function AdminDashboardPage() {
 
       {/* Always open (owner, 2026-11-20): no collapse toggle on the NGO group. */}
       {NGO_TABS.length > 0 && (
-        <StaffNavGroup title="NGO operations">
+        <StaffNavGroup title="NGO operations" collapsible={false}>
           {NGO_TABS.map(({ key, label, count, icon }) => (
             <StaffNavItem key={key} label={label} icon={icon} count={count} active={tab === key} onClick={() => selectTab(key)} />
           ))}
@@ -837,7 +837,7 @@ export default function AdminDashboardPage() {
           {tab === "ngo-applications" && <NgoReviewPanel initialApplicationId={ngoDeepLink} onDecision={loadNgoCount} />}
           {tab === "ngo-activities" && <NgoActivityModerationPanel onChange={loadDriveCounts} onCount={setActivitiesPending} />}
           {tab === "ngo-profile-changes" && <NgoProfileChangesPanel onChange={loadDriveCounts} />}
-          {tab === "ngo-registrations" && <NgoDirectoryPanel scope="admin" isDark />}
+          {tab === "ngo-registrations" && <NgoDirectoryPanel scope="admin" isDark={false} />}
 
           {/* ── NGO DRIVE QUEUES ── */}
           {tab === "ngo-drives" && <NgoDriveReviewPanel onChange={loadDriveCounts} />}
@@ -1404,7 +1404,7 @@ function AiLogCard({ assessment: a, expanded, onToggle }: {
             <p className="text-xs text-red-700"><span className="font-semibold">Safety: </span>{a.safetyWarnings}</p>
           )}
 
-          <p className="text-3xs text-stone-400 pt-1">Assessed {serverDate(a.createdAt).toLocaleString()}</p>
+          <p className="text-3xs text-stone-400 pt-1">Assessed {serverDate(a.createdAt).toLocaleString("en-GB")}</p>
         </div>
       )}
     </div>

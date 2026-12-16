@@ -45,7 +45,7 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
   useEffect(() => { if (FEATURES.fundraising) load(); }, [load]);
 
   if (!FEATURES.fundraising) {
-    return <div className={`${s.root} ${s.publicTheme}`}><div className={s.wrap} style={{ paddingTop: 64 }}><h1 className={s.serif} style={{ fontSize: 28 }}><UiText>Fundraisers aren&apos;t available yet</UiText></h1></div></div>;
+    return <div className={`${s.root} ${s.publicTheme}`}><div className={`${s.wrap} ${s.wrapWide}`} style={{ paddingTop: 64 }}><h1 className={s.serif} style={{ fontSize: 28 }}><UiText>Fundraisers aren&apos;t available yet</UiText></h1></div></div>;
   }
 
   const term = q.trim().toLowerCase();
@@ -53,7 +53,7 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
 
   return (
     <div className={`${s.root} ${s.publicTheme}`}>
-      <div className={s.wrap} style={{ paddingTop: 40, paddingBottom: 72, display: "flex", flexDirection: "column", gap: 24 }}>
+      <div className={`${s.wrap} ${s.wrapWide}`} style={{ paddingTop: 40, paddingBottom: 72, display: "flex", flexDirection: "column", gap: 24 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 720 }}>
           <h1 className={s.serif} style={{ fontSize: 40, lineHeight: 1.1 }}><UiText>Fundraisers</UiText></h1>
           <p className={s.muted}><UiText>Money for one person in need. Our team checks every fundraiser before anyone can see it.</UiText> <UiText>Looking to give items instead?</UiText> <Link href="/requests" className="underline underline-offset-2"><UiText>Donate items</UiText></Link></p>
@@ -73,7 +73,8 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
             return (
               <button key={c ?? "all"} type="button" aria-pressed={on} onClick={() => setCat(c)}
                 style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: "pointer", font: "inherit",
-                  border: on ? "1px solid #1f140c" : "1px solid #cfc3b6", background: on ? "#1f140c" : "#fff", color: on ? "#fff" : "#1f140c" }}>
+                  border: on ? "1px solid #b04a15" : "1px solid #cfc3b6", background: on ? "#b04a15" : "#fff", color: on ? "#fff" : "#1f140c" }}>
+                {/* Active chip in the site rust, matching /requests (UI audit: it was black). */}
                 {c ? categoryLabel(c) : ui("All", "fundraising category")}
               </button>
             );

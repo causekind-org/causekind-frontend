@@ -16,6 +16,7 @@ import {
 import { Copy, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { SEGMENT_LABEL, audienceKey, audienceColumns, errText } from "./shared";
 import { RichEmailEditor, type RichEmailEditorHandle } from "./RichEmailEditor";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const RULE_VARS = ["due_date", "days_left", "tag_label", "cta_url"];
 const BASE_VARS = ["name", "first_name", "email"];
@@ -154,9 +155,9 @@ function RuleEditor({ isDark, initial, segments, audiences, onClose }: {
         </div>
         <div className="grid gap-3 sm:grid-cols-4">
           <div><label className={label} htmlFor="ru-rep">Repeat</label>
-            <select id="ru-rep" className={field} value={r.repeatType} onChange={(e) => set({ repeatType: e.target.value as "MONTHLY" | "YEARLY" })}>
+            <Dropdown id="ru-rep" className={field} value={r.repeatType} onChange={(e) => set({ repeatType: e.target.value as "MONTHLY" | "YEARLY" })}>
               <option value="MONTHLY">Every month</option><option value="YEARLY">Every year</option>
-            </select></div>
+            </Dropdown></div>
           {r.repeatType === "MONTHLY" ? (
             <div><label className={label} htmlFor="ru-dom">Day of month</label>
               <input id="ru-dom" inputMode="numeric" className={field} value={r.dayOfMonth ?? ""} onChange={(e) => set({ dayOfMonth: Number(e.target.value.replace(/\D/g, "")) || null })} />
@@ -172,15 +173,15 @@ function RuleEditor({ isDark, initial, segments, audiences, onClose }: {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="ru-from">Send from</label>
-            <select id="ru-from" className={field} value={r.identityId ?? ""} onChange={(e) => set({ identityId: e.target.value ? Number(e.target.value) : null })}>
+            <Dropdown id="ru-from" className={field} value={r.identityId ?? ""} onChange={(e) => set({ identityId: e.target.value ? Number(e.target.value) : null })}>
               <option value="">CauseKind newsletter (default)</option>
               {senders.map((s) => <option key={s.id} value={s.id}>{s.displayName} &lt;{s.address}&gt;</option>)}
-            </select></div>
+            </Dropdown></div>
           <div><label className={label} htmlFor="ru-cta">Link for {"{{cta_url}}"} (optional)</label>
-            <select id="ru-cta" className={field} value={r.ctaUrl ?? ""} onChange={(e) => set({ ctaUrl: e.target.value })}>
+            <Dropdown id="ru-cta" className={field} value={r.ctaUrl ?? ""} onChange={(e) => set({ ctaUrl: e.target.value })}>
               <option value="">No link</option>
               {targets.map((x) => <option key={x.url} value={x.url}>{x.kind}: {x.title}</option>)}
-            </select></div>
+            </Dropdown></div>
         </div>
         <div><label className={label} htmlFor="ru-subj">Subject</label>
           <input id="ru-subj" ref={subjectRef} className={field} value={r.subject} maxLength={200} onFocus={() => setLastField("subject")} onChange={(e) => set({ subject: e.target.value })} /></div>

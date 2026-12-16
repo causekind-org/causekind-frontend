@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fundraising, superAdminFundraising, type FundraisingAdminApplication, type FundraisingStatus, type SaFrApplicationRow } from "@/lib/api";
 import type { SaTheme } from "@/components/super-admin/saTheme";
 import { APPLICATION_STATUS, ApplicationStatusPill, Card, Chip, ConfirmDialog, ErrorLine, Spinner, dateTime, errorText, inr, shortDate } from "./shared";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const CHIPS: { label: string; status?: FundraisingStatus }[] = [
   { label: "All" },
@@ -153,9 +154,9 @@ export function FrApplications({ t, focusId, onOpenCampaign }: { t: SaTheme; foc
         <ConfirmDialog t={t} title={`Change status of application #${a.id}`} primaryNotify="Notify the applicant"
           changes={[{ field: "Status", before: APPLICATION_STATUS[a.status]?.label ?? a.status, after: APPLICATION_STATUS[overrideTo]?.label ?? overrideTo }]}
           extra={<label className={`flex flex-col gap-1.5 text-[13px] font-medium ${t.text}`}>New status
-            <select value={overrideTo} onChange={(e) => setOverrideTo(e.target.value as FundraisingStatus)} className={`min-h-11 rounded-xl border px-3 text-xs ${t.input}`}>
+            <Dropdown value={overrideTo} onChange={(e) => setOverrideTo(e.target.value as FundraisingStatus)} className={`min-h-11 rounded-xl border px-3 text-xs ${t.input}`}>
               {OVERRIDE_TO.filter((s) => s !== a.status).map((s) => <option key={s} value={s}>{APPLICATION_STATUS[s].label}</option>)}
-            </select>
+            </Dropdown>
             <span className={`text-xs font-normal ${t.dim}`}>A forced change skips the normal review steps. To approve with a scope or ask questions, use the admin review page.</span>
           </label>}
           onCancel={() => setDialog(null)}

@@ -123,7 +123,7 @@ function TaskItem({ task, onDone }: { task: MyTask; onDone: (t: MyTask) => void 
 
       {task.dueAt && !task.overdue && (
         <p className="mt-1 text-xs text-muted-foreground">
-          {dt("replyBy", { date: serverDate(task.dueAt).toLocaleDateString() })}
+          {dt("replyBy", { date: serverDate(task.dueAt).toLocaleDateString("en-GB") })}
         </p>
       )}
 

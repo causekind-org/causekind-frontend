@@ -61,7 +61,7 @@ export function FaqPageClient() {
         <div className="relative mx-auto max-w-7xl px-6 sm:px-10">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-stone-400 hover:text-white text-xs font-semibold mb-8 transition-colors"
+            className="inline-flex items-center gap-1.5 relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] text-stone-400 hover:text-white text-xs font-semibold mb-8 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to home

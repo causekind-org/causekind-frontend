@@ -375,6 +375,40 @@ describe("donation history & fulfilled inventory", () => {
     expect(newer.compareDocumentPosition(older) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("sorts newest first by default, and filters by method, date and open issues", async () => {
+    mocks.offers.mockResolvedValue([
+      offer(201, "COMPLETED", { requestTitle: "Old notebooks", flowType: "WILL_PURCHASE", closedAt: iso(200 * DAY),
+        purchaseCommitment: { fulfilmentMethod: "DIRECT_DELIVERY" } }),
+      offer(202, "COMPLETED", { requestTitle: "Recent laptops", flowType: "WILL_PURCHASE", closedAt: iso(2 * DAY),
+        purchaseCommitment: { fulfilmentMethod: "BUY_AND_HAND_OVER" },
+        deliverySummary: { pledged: 5, received: 3, shortfall: 2, redelivered: null, issueStatus: "OPEN", outcome: "PARTIAL" } }),
+      offer(203, "COMPLETED", { requestTitle: "Middle chairs", closedAt: iso(20 * DAY) }),
+    ]);
+    render(<DashboardPage />);
+    await userEvent.click(await tab(/History/));
+    await openTab(/History/);
+    const titles = () => ["Recent laptops", "Middle chairs", "Old notebooks"]
+      .filter(t => screen.queryAllByText(t).length > 0)
+      .sort((a, b) => (screen.getAllByText(a)[0].compareDocumentPosition(screen.getAllByText(b)[0]) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    expect(titles()).toEqual(["Recent laptops", "Middle chairs", "Old notebooks"]);
+
+    await userEvent.selectOptions(screen.getByLabelText("Sort donation history"), "oldest");
+    expect(titles()).toEqual(["Old notebooks", "Middle chairs", "Recent laptops"]);
+
+    await userEvent.selectOptions(screen.getByLabelText("Filter by delivery method"), "direct");
+    expect(titles()).toEqual(["Old notebooks"]);
+    await userEvent.selectOptions(screen.getByLabelText("Filter by delivery method"), "all");
+
+    await userEvent.selectOptions(screen.getByLabelText("Filter by date"), "30d");
+    expect(titles()).toEqual(["Middle chairs", "Recent laptops"]);
+
+    await userEvent.click(screen.getByLabelText(/Has an open issue/));
+    expect(titles()).toEqual(["Recent laptops"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(titles()).toEqual(["Recent laptops", "Middle chairs", "Old notebooks"]);
+  });
+
   it("does NOT match by title if listingId is different or missing", async () => {
     mocks.listings.mockResolvedValue([listing(99, "FULFILLED", { title: "earbuds" })]);
     mocks.matches.mockResolvedValue([match(200, "COMPLETED", { listingId: 88, listingTitle: "earbuds" })]);

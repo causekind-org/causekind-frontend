@@ -5,6 +5,7 @@ import { superAdminMoney, type SaMoneyKind, type SaMoneyRow } from "@/lib/api";
 import { saTheme } from "@/components/super-admin/saTheme";
 import { Card, ErrorLine, Spinner, Stat, errorText, inr } from "./fundraisers/shared";
 import { AdCell, DonorCell, KINDS, NO_AD, PaymentDetailCard, dayOf, platformOf, when } from "./payments";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const SIZE = 50;
 
@@ -77,22 +78,22 @@ export function MoneyPanel({ isDark, onOpenProfile }: { isDark: boolean; onOpenP
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Source" className={sel} value={kind} onChange={(e) => { setKind(e.target.value as SaMoneyKind | ""); setTowards(""); }}>
+        <Dropdown aria-label="Source" className={sel} value={kind} onChange={(e) => { setKind(e.target.value as SaMoneyKind | ""); setTowards(""); }}>
           <option value="">All sources</option>
           {Object.entries(KINDS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-        </select>
-        <select aria-label="Campaign or fundraiser" className={`${sel} max-w-[240px]`} value={towards} onChange={(e) => setTowards(e.target.value)}>
+        </Dropdown>
+        <Dropdown aria-label="Campaign or fundraiser" className={`${sel} max-w-[240px]`} value={towards} onChange={(e) => setTowards(e.target.value)}>
           <option value="">All campaigns and fundraisers</option>
           {causes.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select aria-label="Money type" className={sel} value={part} onChange={(e) => setPart(e.target.value as Part)}>
+        </Dropdown>
+        <Dropdown aria-label="Money type" className={sel} value={part} onChange={(e) => setPart(e.target.value as Part)}>
           {PARTS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-        </select>
-        <select aria-label="Ad platform" className={sel} value={platform} onChange={(e) => setPlatform(e.target.value)}>
+        </Dropdown>
+        <Dropdown aria-label="Ad platform" className={sel} value={platform} onChange={(e) => setPlatform(e.target.value)}>
           <option value="">All ad platforms</option>
           {platforms.map((p) => <option key={p} value={p}>{p}</option>)}
           <option value={NO_AD}>{NO_AD}</option>
-        </select>
+        </Dropdown>
         <input aria-label="From date" type="date" className={sel} value={from} onChange={(e) => setFrom(e.target.value)} />
         <input aria-label="To date" type="date" className={sel} value={to} onChange={(e) => setTo(e.target.value)} />
         <input aria-label="Search donor" placeholder="Search donor, email, phone, payment ID or ad" className={`${sel} min-w-[240px] flex-1`} value={q} onChange={(e) => setQ(e.target.value)} />

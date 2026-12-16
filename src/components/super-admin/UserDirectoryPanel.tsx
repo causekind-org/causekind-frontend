@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Loader2, Search, CalendarDays, X } from "lucide-react";
 import type { DateRange } from "react-day-picker";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const ROLES = ["DONOR", "DONEE", "REPRESENTATIVE", "NGO_PARTNER", "ADMIN", "SUPER_ADMIN"];
 
@@ -128,16 +129,16 @@ export function UserDirectoryPanel({
           Search
         </button>
 
-        <select
+        <Dropdown
           value={filters.role ?? ""}
           onChange={(e) => setFilter({ role: e.target.value || undefined })}
           className={control}
         >
           <option value="">All roles</option>
           {ROLES.map((r) => <option key={r} value={r}>{r === "NGO_PARTNER" ? "NGO" : r}</option>)}
-        </select>
+        </Dropdown>
 
-        <select
+        <Dropdown
           value={filters.suspended === undefined ? "" : String(filters.suspended)}
           onChange={(e) =>
             setFilter({ suspended: e.target.value === "" ? undefined : e.target.value === "true" })
@@ -147,6 +148,17 @@ export function UserDirectoryPanel({
           <option value="">Any status</option>
           <option value="true">Suspended</option>
           <option value="false">Not suspended</option>
+        </Dropdown>
+
+        <select
+          aria-label="Signed up via"
+          value={filters.source ?? ""}
+          onChange={(e) => setFilter({ source: (e.target.value || undefined) as SaDirectoryFilters["source"] })}
+          className={control}
+        >
+          <option value="">Signed up: anywhere</option>
+          <option value="WHATSAPP">Signed up on WhatsApp</option>
+          <option value="WEBSITE">Signed up on website</option>
         </select>
 
         <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
@@ -218,6 +230,12 @@ export function UserDirectoryPanel({
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${t.badge}`}>
                       {u.role ?? "—"}
                     </span>
+                    {u.whatsapp && (
+                      <span title="Registered through the WhatsApp bot"
+                        className="ml-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                        WhatsApp
+                      </span>
+                    )}
                   </td>
                   <td className={`px-3 py-2 text-xs ${t.muted}`}>{u.city ?? "—"}</td>
                   <td className="px-3 py-2">
@@ -230,7 +248,7 @@ export function UserDirectoryPanel({
                     </span>
                   </td>
                   <td className={`whitespace-nowrap px-3 py-2 text-xs tabular-nums ${t.muted}`}>
-                    {u.registeredAt ? serverDate(u.registeredAt).toLocaleDateString() : "—"}
+                    {u.registeredAt ? serverDate(u.registeredAt).toLocaleDateString("en-GB") : "—"}
                   </td>
                 </tr>
               ))}

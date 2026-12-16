@@ -1339,6 +1339,31 @@ export async function getListingPhoneSession(token: string): Promise<ListingPhon
   return (await res.json()) as ListingPhoneSession;
 }
 
+export type WhatsAppBankView = {
+  reference: string; title: string | null; applicantName: string | null; amount: number | null;
+  accountLast4: string | null; ifsc: string | null; holderName: string | null;
+};
+
+async function waBankCall<T>(token: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE_URL}/api/v1/whatsapp-fundraiser-bank/${encodeURIComponent(token)}`, init);
+  if (!res.ok) {
+    let message = res.status === 429 ? "Too many tries. Please wait a minute and try again."
+      : "This link has expired. On WhatsApp, tap Receive help → Raise a fundraiser to get a new one.";
+    try { const b = await res.json(); if (typeof b?.message === "string" && b.message) message = b.message; } catch { /* keep default */ }
+    throw new Error(message);
+  }
+  return (await res.json()) as T;
+}
+
+/** Public (WhatsApp fundraiser bank link): the token is the permission. */
+export const getWhatsAppBank = (token: string) => waBankCall<WhatsAppBankView>(token);
+
+export const saveWhatsAppBank = (token: string, body: {
+  holderName: string; accountNumber: string; confirmAccountNumber: string; ifsc: string; upi: string;
+}) => waBankCall<{ reference: string; submitted: boolean }>(token, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+});
+
 /** Public: adds one photo to the linked draft from the phone. */
 export async function uploadListingPhonePhoto(token: string, file: File): Promise<ListingPhoto> {
   const fd = new FormData();
@@ -4336,17 +4361,17 @@ export function superAdminSetAdminPermissions(adminId: number, changes: AdminCap
 
 // ── Calling CRM ──────────────────────────────────────────────────────────────
 
-export type CrmRole = "DONOR" | "DONEE";
+export type CrmRole = "DONOR" | "DONEE" | "NGO_PARTNER";
 
-export type CrmCallPurpose = "SUPPORT" | "ONBOARDING" | "FUNDRAISING";
+export type CrmCallPurpose = "SUPPORT" | "ONBOARDING" | "FUNDRAISING" | "REGISTRATION";
 
 export type CrmContact = {
   userId: number;
   fullName: string;
   role: CrmRole;
   city: string | null;
-  maskedPhone: string | null;
-  maskedEmail: string | null;
+  phone: string | null;
+  email: string | null;
   registeredAt: string;
   hasRequest: boolean;
   ownerUserId: number | null;
@@ -4360,12 +4385,36 @@ export type CrmContact = {
   lastCallAt: string | null;
   lastCallerName: string | null;
   nextFollowUpAt: string | null;
+  source: "whatsapp" | "website";
 };
+
+export type CrmLead = {
+  key: string; cameAt: string; name: string | null; phone: string | null; email: string | null; city: string | null;
+  source: CrmContact["source"]; role: CrmRole | null; kind: "ACCOUNT" | "GUEST" | "CHAT";
+  hasRequest: boolean; doNotCall: boolean; nextFollowUpAt: string | null;
+  lastCallOutcome: string | null; lastCallAt: string | null; assignedCallerName: string | null; stage: string;
+};
+
+export type CrmLeadPage = {
+  items: CrmLead[]; page: number; totalPages: number;
+  counts: { total: number; donors: number; donees: number; ngos: number; guests: number; chats: number };
+  bySource: Record<string, number>;
+};
+
+export function crmListLeads(filters: { type: string; source: string; search: string; stage: string; page: number;
+  from?: string; to?: string }) {
+  const params = new URLSearchParams({ type: filters.type, source: filters.source, search: filters.search,
+    stage: filters.stage, page: String(filters.page) });
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  return request<CrmLeadPage>(`/api/v1/admin/crm/leads?${params}`);
+}
 
 export type CrmStaff = { id: number; fullName: string };
 
 export function crmListContacts(filters: {
   role: CrmRole | null; name: string; noRequest: boolean; unassigned: boolean; page: number;
+  source?: string; newest?: boolean; size?: number; callerId?: number; dueOnly?: boolean; joinedDays?: number;
 }) {
   const params = new URLSearchParams({
     name: filters.name,
@@ -4374,6 +4423,12 @@ export function crmListContacts(filters: {
     page: String(filters.page),
   });
   if (filters.role) params.set("role", filters.role);
+  if (filters.source) params.set("source", filters.source);
+  if (filters.newest) params.set("newest", "true");
+  if (filters.size) params.set("size", String(filters.size));
+  if (filters.callerId) params.set("callerId", String(filters.callerId));
+  if (filters.dueOnly) params.set("dueOnly", "true");
+  if (filters.joinedDays) params.set("joinedDays", String(filters.joinedDays));
   return request<SaPage<CrmContact>>(`/api/v1/admin/crm/contacts?${params}`);
 }
 
@@ -4460,6 +4515,16 @@ export function crmFollowups() {
 
 export function crmCloseFollowup(id: number, action: "done" | "cancel") {
   return request<void>(`/api/v1/admin/crm/followups/${id}/${action}`, { method: "POST" });
+}
+
+export function crmGiving(userId: number) {
+  return request<{ total: number; count: number }>(`/api/v1/admin/crm/contacts/${userId}/giving`);
+}
+
+/** The WhatsApp inbox thread; the server allows it only for staff with WhatsApp access. */
+export function crmWhatsAppThread(phone: string) {
+  return request<{ messages: { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string }[] }>(
+    `/api/v1/admin/whatsapp/conversations/${phone}`);
 }
 
 export function crmReport(team: boolean) {
@@ -4591,6 +4656,8 @@ export type SaUserSummary = {
   active: boolean;
   suspended: boolean;
   registeredAt: string | null;
+  /** The WhatsApp bot created this account. */
+  whatsapp?: boolean;
 };
 
 export type SaAccountState = {
@@ -4658,6 +4725,8 @@ export type SaDirectoryFilters = {
   /** Inclusive, `yyyy-MM-dd`, matched against `registeredAt`. */
   registeredFrom?: string;
   registeredTo?: string;
+  /** "Signed up via": WHATSAPP or WEBSITE; empty = both. */
+  source?: "WHATSAPP" | "WEBSITE";
 };
 
 /**
@@ -4673,6 +4742,7 @@ export function superAdminDirectory(filters: SaDirectoryFilters = {}, page = 0, 
   if (filters.active !== undefined) params.set("active", String(filters.active));
   if (filters.registeredFrom) params.set("registeredFrom", filters.registeredFrom);
   if (filters.registeredTo) params.set("registeredTo", filters.registeredTo);
+  if (filters.source) params.set("source", filters.source);
   return request<SaPage<SaUserSummary>>(`/api/v1/super-admin/directory?${params.toString()}`);
 }
 
@@ -7427,19 +7497,23 @@ export function uploadDonationPanPhoto(donationId: number, file: File, guestToke
     });
 }
 
+export type TopDonor = { name: string; total: number; donations: number };
+
 export const fundraisers = {
   live: (category?: FundraisingCategory) =>
     request<FundraiserCard[]>(`/api/v1/fundraising/public/campaigns${category ? `?category=${category}` : ""}`, { silent401: true }),
   detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true }),
+  /** Home "Community giving" card (2026-12-09): donors by total given across all fundraisers, biggest first. */
+  topDonors: (limit = 5) => request<TopDonor[]>(`/api/v1/fundraising/public/campaigns/top-donors?limit=${limit}`, { silent401: true }),
   /** Donor-only: asks Razorpay directly when the webhook is late (or never comes, e.g. localhost). */
   checkDonation: (donationId: number, guestToken?: string | null) => guestToken
     ? request<Donation>(`/api/v1/donations/guest/${donationId}/check`, { method: "POST", headers: { "X-Donation-Token": guestToken }, silent401: true })
     : request<Donation>(`/api/v1/donations/${donationId}/check`, { method: "POST" }),
   /** Same Razorpay order endpoint as legacy campaigns, plus "Hide my name". */
-  donate: (campaignId: number, amount: number, anonymous: boolean, tax?: { panNumber: string; address: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
+  donate: (campaignId: number, amount: number, anonymous: boolean, tax?: { panNumber?: string; address?: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
     request<FundraiserDonationStart>("/api/v1/donations", { method: "POST", body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...(tax ?? {}), utm: adTags() }) }),
   /** The same donation without an account: the name and email come from the form, and the reply carries its token. */
-  donateAsGuest: (campaignId: number, amount: number, anonymous: boolean, guest: { fullName: string; email: string; mobileNumber: string }, tax?: { panNumber: string; address: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
+  donateAsGuest: (campaignId: number, amount: number, anonymous: boolean, guest: { fullName: string; email: string; mobileNumber: string }, tax?: { panNumber?: string; address?: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
     request<FundraiserDonationStart>("/api/v1/donations/guest", { method: "POST", silent401: true, body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...guest, ...(tax ?? {}), utm: adTags() }) }),
   /** Fixes the donation's documents on the server and returns the payment details. Idempotent: same order every time. */
   checkout: (donationId: number, guestToken?: string | null) => guestToken
@@ -7945,6 +8019,46 @@ export const sahasCampaigns = {
   /** A plain link, because in-app browsers ignore downloads made from page memory. The token opens this one document, briefly. */
   donationFileUrl: (id: number, kind: "certificate" | "receipt", linkToken: string) =>
     `${BASE_URL}/api/v1/sahas/campaigns/donations/${id}/file/${kind}?t=${encodeURIComponent(linkToken)}`,
+};
+
+// ── Contact form (home page, 2026-12-10) ─────────────────────────────────────
+export type ContactTopic = "GENERAL" | "GIVE_ITEMS" | "REQUEST_ITEMS" | "HANDOVER" | "SAHAS" | "MONTHLY" | "FUNDRAISERS" | "PAYMENTS" | "NGO" | "VOLUNTEER" | "ACCOUNT" | "OTHER";
+export const contactForm = {
+  send: (body: { name: string; email: string; phone?: string; topic: ContactTopic; message: string; website?: string }) =>
+    request<void>("/api/v1/contact", { method: "POST", body: JSON.stringify(body), silent401: true }),
+};
+
+// ── Monthly giving (autopay, 2026-12-10) ─────────────────────────────────────
+export type MonthlyGiftInput = {
+  amount: number; fullName?: string; email?: string; mobileNumber?: string;
+  anonymous?: boolean; panNumber?: string; address?: string; wants80g?: boolean;
+  /** Optional monthly support for CauseKind, charged on top and kept out of the campaign (V165). */
+  tipAmount?: number;
+};
+export type MonthlyGiftStart = { giftId: number; subscriptionId: string; razorpayKeyId: string; amount: number; manageToken: string };
+export type MonthlyGiftStatus = "CREATED" | "ACTIVE" | "PAUSED" | "CANCELLED" | "COMPLETED";
+export type MonthlyGiftView = {
+  id: number; campaignId: number; campaignTitle: string; amount: number; status: MonthlyGiftStatus;
+  chargesCount: number; totalGiven: number; nextChargeAt: string | null; createdAt: string;
+  endedAt: string | null; endReason: string | null;
+};
+export type MonthlyGiftAdminRow = {
+  id: number; donor: string; email: string; guest: boolean; campaignId: number; campaignTitle: string;
+  amount: number; status: MonthlyGiftStatus; chargesCount: number; totalGiven: number;
+  subscriptionId: string | null; createdAt: string;
+};
+const tokenHeader = (token?: string | null): Record<string, string> => (token ? { "X-Manage-Token": token } : {});
+export const monthlyGifts = {
+  start: (campaignId: number, body: MonthlyGiftInput) =>
+    request<MonthlyGiftStart>(`/api/v1/sahas/campaigns/${campaignId}/monthly`, { method: "POST", body: JSON.stringify(body), silent401: true }),
+  mine: () => request<MonthlyGiftView[]>("/api/v1/monthly-gifts/mine"),
+  view: (id: number, token: string) =>
+    request<MonthlyGiftView>(`/api/v1/monthly-gifts/${id}`, { headers: tokenHeader(token), silent401: true }),
+  act: (id: number, action: "pause" | "resume" | "cancel", token?: string | null) =>
+    request<MonthlyGiftView>(`/api/v1/monthly-gifts/${id}/${action}`, { method: "POST", headers: tokenHeader(token), silent401: !!token }),
+  adminList: (status = "", page = 0) =>
+    request<{ content: MonthlyGiftAdminRow[]; totalElements: number }>(
+      `/api/v1/super-admin/monthly-gifts?page=${page}&size=50${status ? `&status=${status}` : ""}`),
 };
 
 // ── Sahas campaigns admin (Phase D2, 2026-11-03): /api/v1/admin/sahas-campaigns ──
@@ -8622,6 +8736,190 @@ export const mcSystemLog = (p: { category: string; status: string; q: string; pa
 export const mcTestTransport = (email: string) => mcPost<{ sentTo: string }>("/system/test-transport", { email });
 export const mcProcessDue = () => mcPost<{ started: boolean }>("/system/process-due");
 
+// ---------------------------------------------------------------------------
+// WhatsApp admin (/whatsapp-admin): /api/v1/admin/whatsapp and its staff logins
+// ---------------------------------------------------------------------------
+
+/** Spring page; newer Spring sends totals under `page`. */
+export type WhatsAppPage<T> = {
+  content: T[];
+  totalElements?: number;
+  totalPages?: number;
+  page?: { totalElements: number; totalPages: number; number: number; size: number };
+};
+export const whatsAppTotal = (p: WhatsAppPage<unknown>) => p.page?.totalElements ?? p.totalElements ?? p.content.length;
+export const whatsAppPages = (p: WhatsAppPage<unknown>) => p.page?.totalPages ?? p.totalPages ?? 1;
+
+const WA = "/api/v1/admin/whatsapp";
+const waQuery = (p: Record<string, string | number | boolean | undefined>) =>
+  new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
+
+export type WhatsAppStaffAccount = { id: number; fullName: string; loginId: string; phone: string; active: boolean };
+export const superAdminWhatsAppStaff = () => request<WhatsAppStaffAccount[]>("/api/v1/super-admin/whatsapp-staff");
+export const superAdminCreateWhatsAppStaff = (data: { fullName: string; loginId: string; phone: string; password: string }) =>
+  request<WhatsAppStaffAccount>("/api/v1/super-admin/whatsapp-staff", { method: "POST", body: JSON.stringify(data) });
+export const superAdminResetWhatsAppStaffPassword = (id: number, password: string) =>
+  request<void>(`/api/v1/super-admin/whatsapp-staff/${id}/password`, { method: "POST", body: JSON.stringify({ password }) });
+export const superAdminSetWhatsAppStaffActive = (id: number, active: boolean) =>
+  request<void>(`/api/v1/super-admin/whatsapp-staff/${id}/${active ? "enable" : "disable"}`, { method: "POST" });
+
+export type WhatsAppHealth = {
+  enabled: boolean; sendingReady: boolean; apiVersion: string; phoneNumberSet: boolean; webhookSecretSet: boolean;
+  flowsMode: string; donorFlowSet: boolean; itemFlowSet: boolean; allowlistSize: number; paymentsEnabled: boolean;
+  lastIncomingAt: string | null;
+};
+export type WhatsAppOverview = {
+  incomingToday: number; outgoingToday: number; failedLast7Days: number; waitingToSend: number; newItemDonations: number;
+  openSupportRequests: number; optedIn: number; optedOut: number; health: WhatsAppHealth;
+};
+export const waOverview = () => request<WhatsAppOverview>(`${WA}/overview`);
+
+export type WhatsAppTemplateStats = {
+  name: string; paramCount: number; queued: number; sent: number; delivered: number; read: number; failed: number; skipped: number;
+};
+export const waTemplates = () => request<WhatsAppTemplateStats[]>(`${WA}/templates`);
+export const waTestSend = (template: string, phone: string, params: string[]) =>
+  request<{ status: string; outboxKey: string }>(`${WA}/templates/test-send`, { method: "POST", body: JSON.stringify({ template, phone, params }) });
+
+export type WhatsAppConsentRow = {
+  id: number; phoneMasked: string; phone: string; userId: number | null; status: string; source: string;
+  optedInAt: string | null; optedOutAt: string | null; updatedAt: string;
+};
+export const waConsents = (p: { status?: string; q?: string; page?: number }) =>
+  request<WhatsAppPage<WhatsAppConsentRow>>(`${WA}/consents?${waQuery({ ...p, size: 50 })}`);
+
+export type WhatsAppConversationRow = {
+  accountId?: number | null;
+  accountRole?: string | null;
+  phone: string; phoneMasked: string; name: string | null; lastMessage: string | null; lastDirection: "IN" | "OUT";
+  lastAt: string; waiting: boolean; windowOpen: boolean; openSupport: boolean; archived: boolean; takenOverBy: string | null;
+  /** Delivery of the last message we sent: sent, delivered, read or failed[:code]. */
+  lastStatus?: string | null;
+};
+export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string; photoUrl?: string | null;
+  /** A video sent on WhatsApp: short-lived signed link for the Inbox player. */
+  videoUrl?: string | null;
+  /** Delivery of an outgoing message: sent, delivered, read or failed[:code]. */
+  status?: string | null };
+export type WhatsAppThread = {
+  phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
+  accountId: number | null; accountRole: string | null; messages: WhatsAppChatLine[];
+  archived: boolean; takenOverBy: string | null; takenOverAt: string | null; email: string | null; city: string | null;
+};
+export const waConversations = (p: { q?: string; waiting?: boolean; archived?: boolean; page?: number }) =>
+  request<WhatsAppPage<WhatsAppConversationRow>>(`${WA}/conversations?${waQuery({ ...p, size: 30 })}`);
+export const waThread = (phone: string) => request<WhatsAppThread>(`${WA}/conversations/${encodeURIComponent(phone)}`);
+export const waReply = (phone: string, text: string) =>
+  request<{ status: string }>(`${WA}/reply`, { method: "POST", body: JSON.stringify({ phone, text }) });
+export const waCloseSupport = (id: number) => request<unknown>(`${WA}/support-requests/${id}/close`, { method: "POST" });
+
+/* Chat actions at the top of each Inbox chat. */
+const waChat = (phone: string) => `${WA}/conversations/${encodeURIComponent(phone)}`;
+export const waArchiveChat = (phone: string, on: boolean) =>
+  request<unknown>(`${waChat(phone)}/archive`, { method: "POST", body: JSON.stringify({ on }) });
+export const waTakeOverChat = (phone: string, on: boolean) =>
+  request<unknown>(`${waChat(phone)}/take-over`, { method: "POST", body: JSON.stringify({ on }) });
+export const waDeleteChat = (phone: string) => request<void>(waChat(phone), { method: "DELETE" });
+/** New things per tab since it was last opened: {tab: epoch ms} in, {tab: count} out. */
+export const waBadges = (seen: Record<string, string>) =>
+  request<Record<string, number>>(`${WA}/badges?${new URLSearchParams(seen)}`);
+export const waRemoveRegistration = (phone: string) =>
+  request<void>(`${WA}/registrations/person/${encodeURIComponent(phone)}`, { method: "DELETE" });
+/** Super admin: delete an account WhatsApp created (refused when it has donation records). */
+export const waRemoveAccount = (userId: number) =>
+  request<void>(`${WA}/registrations/account/${userId}`, { method: "DELETE" });
+export const waOpenMatch = (phone: string) => request<{ open: boolean }>(`${waChat(phone)}/open-match`);
+export const WA_REPORT_REASONS: [string, string][] = [
+  ["SPAM", "Spam or repeated messages"], ["ABUSIVE", "Abusive or rude language"], ["FAKE_REQUEST", "Fake request for help"],
+  ["FRAUD", "Fraud or asking for money"], ["OTHER", "Something else"],
+];
+export const waReportChat = (phone: string, reason: string, note: string) =>
+  request<unknown>(`${waChat(phone)}/report`, { method: "POST", body: JSON.stringify({ reason, note }) });
+export const waSendChatTemplate = (phone: string, template: string, params: string[]) =>
+  request<{ status: string }>(`${waChat(phone)}/template`, { method: "POST", body: JSON.stringify({ template, params }) });
+/** Photo, video or document; WhatsApp allows it only within 24 hours of the person's last message. */
+export async function waSendChatAttachment(phone: string, file: File, caption: string): Promise<void> {
+  const fd = new FormData();
+  fd.append("file", file);
+  if (caption.trim()) fd.append("caption", caption.trim());
+  invalidateRequestCache();
+  const res = await fetch(`${BASE_URL}${waChat(phone)}/attachment`, { method: "POST", body: fd, credentials: "include" });
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not send the file."));
+}
+
+export type WhatsAppReportRow = {
+  id: number; phone: string; phoneMasked: string; contactName: string | null; reason: string; note: string | null;
+  status: "OPEN" | "REVIEWED"; reportedBy: string; createdAt: string; reviewedAt: string | null; reviewedBy: string | null;
+};
+export const waReports = (p: { status?: string; page?: number }) =>
+  request<WhatsAppPage<WhatsAppReportRow>>(`${WA}/reports?${waQuery({ ...p, size: 30 })}`);
+export const waReviewReport = (id: number) => request<WhatsAppReportRow>(`${WA}/reports/${id}/review`, { method: "POST" });
+
+export type WhatsAppItemSummary = {
+  id: number; phoneMasked: string; donorName: string; itemName: string; quantity: number; condition: string;
+  handoverChoice: string; status: string; createdAt: string;
+};
+export type WhatsAppItemDetail = {
+  id: number; phone: string; userId: number | null; donorName: string; donorEmail: string; donorCity: string | null;
+  itemName: string; condition: string; description: string | null; quantity: number; handoverChoice: string; status: string;
+  adminNote: string | null; handledBy: string | null; createdAt: string; updatedAt: string; closedAt: string | null;
+  photoUrls: string[]; windowOpen: boolean; windowClosesAt: string | null;
+};
+export const waItems = (p: { status?: string; q?: string; page?: number }) =>
+  request<WhatsAppPage<WhatsAppItemSummary>>(`${WA}/item-donations?${waQuery({ ...p, size: 20 })}`);
+export const waItem = (id: number) => request<WhatsAppItemDetail>(`${WA}/item-donations/${id}`);
+export const waUpdateItem = (id: number, body: { status?: string; adminNote?: string }) =>
+  request<{ item: WhatsAppItemDetail; donorNotification: string }>(`${WA}/item-donations/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+
+export type WhatsAppStockItem = {
+  id: number; itemName: string; condition: string | null; quantity: number; available: number;
+  donorName: string | null; donorCity: string | null; handoverChoice: string | null; status: string; updatedAt: string | null;
+};
+export type WhatsAppOpenRequest = {
+  id: number; title: string; category: string | null; quantity: number; remaining: number; urgency: string | null;
+  city: string | null; doneeName: string | null; status: string; verified: boolean; createdAt: string | null;
+  doneeUserId: number | null; doneePhone: string | null; reason: string | null;
+  doneePaysCourier?: boolean | null;
+};
+export type WhatsAppMatchType = "INVENTORY" | "DIRECT";
+export type WhatsAppMatch = {
+  id: number; matchType: WhatsAppMatchType; itemDonationId: number; itemName: string | null; donorName: string | null;
+  donorPhone: string | null; requestId: number; requestTitle: string | null; doneeName: string | null; doneePhone: string;
+  quantity: number; status: string; handover: "COURIER" | "DROPOFF" | null; courierPaidBy: "DONOR" | "DONEE" | null;
+  distanceKm: number | null; dropoffAt: string | null; replyDeadline: string | null;
+  deliveryAddress: string | null; courierName: string | null; trackingNumber: string | null; receivedPhotoUrl: string | null;
+  cancelReason: string | null; certificateNumber: string | null; assignedBy: string; createdAt: string; updatedAt: string; shippedAt: string | null;
+  deliveredAt: string | null; messageSent: boolean;
+  doneePaysCourier?: boolean | null; donorOffersCourier?: boolean | null;
+};
+const WA_MATCH = `${WA}/matching`;
+export const waMatchStock = (type: WhatsAppMatchType) => request<WhatsAppStockItem[]>(`${WA_MATCH}/stock?type=${type}`);
+export const waMatchRequests = () => request<WhatsAppOpenRequest[]>(`${WA_MATCH}/requests`);
+export const waApproveRequest = (id: number) =>
+  request<void>(`${WA_MATCH}/requests/${id}/approve`, { method: "POST" });
+export const waRejectRequest = (id: number, reason: string) =>
+  request<void>(`${WA_MATCH}/requests/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) });
+export const waMatches = () => request<WhatsAppMatch[]>(`${WA_MATCH}/matches`);
+export const waAssignMatch = (body: { itemDonationId: number; requestId: number; quantity: number }) =>
+  request<WhatsAppMatch>(`${WA_MATCH}/matches`, { method: "POST", body: JSON.stringify(body) });
+export const waShipMatch = (id: number, body: { courierName: string; trackingNumber: string }) =>
+  request<WhatsAppMatch>(`${WA_MATCH}/matches/${id}/ship`, { method: "POST", body: JSON.stringify(body) });
+export const waDropoffMatch = (id: number, at: string) =>
+  request<WhatsAppMatch>(`${WA_MATCH}/matches/${id}/dropoff`, { method: "POST", body: JSON.stringify({ at }) });
+export const waCancelMatch = (id: number, reason: string) =>
+  request<WhatsAppMatch>(`${WA_MATCH}/matches/${id}/cancel`, { method: "POST", body: JSON.stringify({ reason }) });
+
+export type WhatsAppMessageRow = {
+  id: number; phoneMasked: string; kind: string; templateName: string | null; status: string; attempts: number;
+  deliveryStatus: string | null; error: string | null; createdAt: string; updatedAt: string;
+};
+export type WhatsAppMessageDetail = WhatsAppMessageRow & {
+  phone: string; idempotencyKey: string; params: string | null; body: string | null; nextAttemptAt: string | null; wamid: string | null;
+};
+export const waMessages = (p: { status?: string; page?: number }) =>
+  request<WhatsAppPage<WhatsAppMessageRow>>(`${WA}/messages?${waQuery({ ...p, size: 50 })}`);
+export const waMessage = (id: number) => request<WhatsAppMessageDetail>(`${WA}/messages/${id}`);
+export const waRetry = (id: number) => request<WhatsAppMessageRow>(`${WA}/messages/${id}/retry`, { method: "POST" });
 // ── Super Admin: blocked emails and email domains (no new signups) ───────────
 
 export interface SaSignupBlock {
@@ -8744,4 +9042,81 @@ export function getNgoDirectory(scope: "admin" | "super-admin") {
 
 export function getNgoDetail(scope: "admin" | "super-admin", userId: number) {
   return request<NgoDetail>(`/api/v1/${scope}/ngo-registrations/${userId}/detail`);
+}
+
+// ── CRM → WhatsApp "Talk to a human" requests (with their call log, V160) ──
+
+export const WA_CALL_OUTCOMES: { value: string; label: string }[] = [
+  { value: "CONNECTED", label: "Connected" },
+  { value: "NOT_PICKED_UP", label: "Not picked up" },
+  { value: "BUSY", label: "Busy" },
+  { value: "SWITCHED_OFF", label: "Switched off" },
+  { value: "WRONG_NUMBER", label: "Wrong number" },
+  { value: "CALLBACK", label: "Call back later" },
+];
+
+export type WhatsAppSupportCall = {
+  id: number; outcome: string; query: string | null; resolution: string | null; actorEmail: string; at: string;
+};
+export type WhatsAppCrmRequest = {
+  id: number; phone: string; name: string | null; email: string | null; city: string | null;
+  lastMessage: string | null; status: "OPEN" | "CLOSED"; createdAt: string; closedAt: string | null; closedBy: string | null;
+  calls: WhatsAppSupportCall[];
+};
+export type WhatsAppCrmPage = { content: WhatsAppCrmRequest[]; page: number; totalPages: number; totalElements: number };
+
+export function crmWhatsAppRequests(status: "OPEN" | "CLOSED" | "ALL", page: number) {
+  return request<WhatsAppCrmPage>(`/api/v1/admin/crm/whatsapp/requests?status=${status}&page=${page}`);
+}
+
+export function crmWhatsAppLogCall(id: number, body: { outcome: string; query: string; resolution: string; markDone: boolean }) {
+  return request<WhatsAppCrmRequest>(`/api/v1/admin/crm/whatsapp/requests/${id}/calls`, { method: "POST", body: JSON.stringify(body) });
+}
+
+export function crmWhatsAppClose(id: number) {
+  return request<void>(`/api/v1/admin/crm/whatsapp/requests/${id}/close`, { method: "POST" });
+}
+
+/** WhatsApp admin: the same requests and calls as a read-only report (phones masked). */
+export type WhatsAppRegistrationRow = {
+  type: "DONOR" | "DONEE"; name: string | null; phone: string | null; email: string | null; city: string | null;
+  userId: number | null; status: string; statusLabel: string; currentStep: string | null;
+  registeredAt: string | null; lastActiveAt: string | null;
+};
+export type WhatsAppRegistrationPage = {
+  content: WhatsAppRegistrationRow[]; page: number; totalPages: number; totalElements: number; counts: Record<string, number>;
+};
+export type WhatsAppFundraiserRow = {
+  id: number; reference: string; status: string | null; applicantName: string | null; phone: string | null;
+  email: string | null; category: string | null; forSelf: boolean; beneficiaryName: string | null;
+  relationship: string | null; whatHappened: string | null; amount: number | null; urgency: string | null;
+  createdAt: string | null; progress: string | null;
+};
+/** Donee account check (2026-12-09). notice: SENT, WINDOW_CLOSED, NO_PHONE or FAILED. */
+export const waVerifyDonee = (userId: number) =>
+  request<{ notice: string }>(`${WA}/registrations/donees/${userId}/verify`, { method: "POST" });
+/** `again`: uploads the bot should ask for again (VIDEO, ID, ADDRESS, SELFIE). */
+export const waRejectDonee = (userId: number, reason: string, again: string[] = []) =>
+  request<{ notice: string }>(`${WA}/registrations/donees/${userId}/reject`, { method: "POST", body: JSON.stringify({ reason, again }) });
+export const waFundraisers = () => request<WhatsAppFundraiserRow[]>(`/api/v1/admin/whatsapp/fundraisers`);
+
+export function waRegistrations(type: "ALL" | "DONOR" | "DONEE", status: string, q: string, page: number) {
+  const p = new URLSearchParams({ type, status, page: String(page) });
+  if (q.trim()) p.set("q", q.trim());
+  return request<WhatsAppRegistrationPage>(`/api/v1/admin/whatsapp/registrations?${p.toString()}`);
+}
+
+export type WhatsAppUpload = {
+  group: string; label: string; kind: "image" | "video" | "file"; url: string | null; at: string | null;
+  aiVerified: boolean | null; aiConfidence: number | null; aiNote: string | null;
+};
+export function waRegistrationUploads(phone: string | null, userId: number | null) {
+  const p = new URLSearchParams();
+  if (phone) p.set("phone", phone);
+  if (userId != null) p.set("userId", String(userId));
+  return request<WhatsAppUpload[]>(`/api/v1/admin/whatsapp/registrations/uploads?${p.toString()}`);
+}
+
+export function waSupportReport(status: "OPEN" | "CLOSED" | "ALL", page: number) {
+  return request<WhatsAppCrmPage>(`/api/v1/admin/whatsapp/support-report?status=${status}&page=${page}`);
 }

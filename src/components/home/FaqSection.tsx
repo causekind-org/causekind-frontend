@@ -23,7 +23,7 @@ interface FaqItem {
   answer: string;
 }
 
-const FAQ_ITEMS: FaqItem[] = [
+export const FAQ_ITEMS: FaqItem[] = [
   {
     id: "faq-free",
     question: "Is CauseKind free?",

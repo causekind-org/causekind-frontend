@@ -2,6 +2,20 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, vi } from "vitest";
 import { cleanup, configure } from "@testing-library/react";
 
+// Node 25+ ships its own Web Storage on globalThis. Without --localstorage-file it
+// is undefined, and it hides jsdom's working localStorage/sessionStorage, so every
+// suite that touches storage failed on Node 26. Point both back at jsdom's.
+// No-op on Node 22, where jsdom's storage is already the global one.
+{
+  const jsdomWindow = (globalThis as { jsdom?: { window: Window } }).jsdom?.window;
+  for (const name of ["localStorage", "sessionStorage"] as const) {
+    const storage = jsdomWindow?.[name];
+    if (storage && globalThis[name] !== storage) {
+      Object.defineProperty(globalThis, name, { value: storage, configurable: true, writable: true });
+    }
+  }
+}
+
 // Under full-suite load a findBy*/waitFor can need more than RTL's 1 s default.
 configure({ asyncUtilTimeout: 8000 });
 

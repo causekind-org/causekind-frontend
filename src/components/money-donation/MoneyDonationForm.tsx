@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { useRouter } from '@/hooks/useAppRouter';
-import { toast } from 'sonner';
+import { toast } from "@/lib/toast";
 import { trackDonate } from '@/lib/metaEvents';
 import {
   trackDonationStarted,

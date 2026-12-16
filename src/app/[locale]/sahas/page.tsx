@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SahasHubClient from "./SahasHubClient";
 import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
+import { UiText } from "@/components/UiText";
 
 // Server wrapper so the page has its own title, description and canonical.
 export const metadata: Metadata = {
@@ -33,22 +34,22 @@ export default function SahasHubPage() {
         intro={
           <SahasIntroCard>
             <p className="m-0">
-              These campaigns are run by Sahas Charitable Trust. CauseKind was started by Sahas, so the campaigns are shown here under the CauseKind name. Sahas is a registered charity in Palghar, Maharashtra. It helps poor children and families with school, health and daily needs.
+              <UiText>These campaigns are run by Sahas Charitable Trust. CauseKind was started by Sahas, so the campaigns are shown here under the CauseKind name. Sahas is a registered charity in Palghar, Maharashtra. It helps poor children and families with school, health and daily needs.</UiText>
             </p>
             <p className="m-0">
-              You can help in two ways: give the items on a campaign&apos;s list, or donate money safely by UPI, card, net banking or wallet. Your money goes to Sahas Charitable Trust, which has 12A and 80G approval. Every donor gets a thank-you certificate by email. For an 80G tax receipt, tick the box on the donation form and add your PAN and address.
+              <UiText>You can help in two ways: give the items on a campaign&apos;s list, or donate money safely by UPI, card, net banking or wallet. Your money goes to Sahas Charitable Trust, which has 12A and 80G approval. Every donor gets a thank-you certificate by email. For an 80G tax receipt, tick the box on the donation form and add your PAN and address.</UiText>
             </p>
           </SahasIntroCard>
         }
         // Planned text from Thin-Pages-Text-Drafts (Audit Report 6, 26 Nov 2026):
         // the hub was still thin (271 words).
         outro={
-          <SahasIntroCard heading={{ id: "sahas-how-heading", text: "How CauseKind campaigns work" }}>
+          <SahasIntroCard heading={{ id: "sahas-how-heading", text: <UiText>How CauseKind campaigns work</UiText> }}>
             <p className="m-0">
-              Each campaign shows what Sahas needs right now, how much is needed, and the last date. Active campaigns are open now. Upcoming ones will open soon. Completed ones show what was done.
+              <UiText>Each campaign shows what Sahas needs right now, how much is needed, and the last date. Active campaigns are open now. Upcoming ones will open soon. Completed ones show what was done.</UiText>
             </p>
             <p className="m-0">
-              You can give items from the list, or donate money safely by UPI, card, net banking or wallet. Every donor gets a thank-you certificate by email. Money donations can get an 80G tax receipt: tick the box and add your PAN and address on the donation form.
+              <UiText>You can give items from the list, or donate money safely by UPI, card, net banking or wallet. Every donor gets a thank-you certificate by email. Money donations can get an 80G tax receipt: tick the box and add your PAN and address on the donation form.</UiText>
             </p>
           </SahasIntroCard>
         }

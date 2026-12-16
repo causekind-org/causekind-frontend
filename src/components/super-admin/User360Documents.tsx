@@ -13,7 +13,7 @@ import type { SaTheme } from "@/components/super-admin/saTheme";
 import { SaLoadError } from "./SaLoadError";
 
 function when(at: string | null) {
-  return at ? serverDate(at).toLocaleString() : "date unknown";
+  return at ? serverDate(at).toLocaleString("en-GB") : "date unknown";
 }
 
 /**

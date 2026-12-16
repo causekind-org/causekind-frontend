@@ -489,7 +489,7 @@ function NewRequestForm() {
   const resumeDraftId = searchParams.get("draftId");
   const [needProfile,setNeedProfile] = useState<DoneeNeedProfile | null>(null);
   const [profileError,setProfileError] = useState("");
-  const profileLink = "/profile/need-details?next=" + encodeURIComponent("/requests/new" + (resumeDraftId && /^\d+$/.test(resumeDraftId) ? "?draftId=" + resumeDraftId : ""));
+  const profileLink = "/profile/need-details?next=" + encodeURIComponent("/requests/new" + (resumeDraftId && /^\d+$/.test(resumeDraftId) ? "?draftId=" + resumeDraftId : searchParams.size ? "?" + searchParams.toString() : ""));
   /*
     A 404 means this server has no need-profile endpoint at all, and that must
     open the wizard rather than bar it.
@@ -546,10 +546,11 @@ function NewRequestForm() {
 
   // Step 1 — need details
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
+  // The home page's "Get help" form links here with ?category=&urgency=.
+  const [category, setCategory] = useState<string>(() => CATEGORIES.find((c) => c === searchParams.get("category")) ?? "");
   // "" while the field is being cleared, so backspace can empty it.
   const [quantity, setQuantity] = useState<number | "">(1);
-  const [urgency, setUrgency] = useState("NORMAL");
+  const [urgency, setUrgency] = useState(() => ["HIGH", "CRITICAL"].find((u) => u === searchParams.get("urgency")) ?? "NORMAL");
   const [description, setDescription] = useState("");
   const [isEmergency, setIsEmergency] = useState(false);
   const [emergencyNature, setEmergencyNature] = useState("");

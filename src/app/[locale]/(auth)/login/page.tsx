@@ -273,7 +273,7 @@ function LoginContent() {
             <label htmlFor="password" className={LABEL}>{t("password")}</label>
             <Link
               href="/forgot-password"
-              className="text-xs font-semibold text-[#b04a15] dark:text-[#e07b3a] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b04a15] rounded-sm"
+              className="text-xs font-semibold text-[#b04a15] dark:text-[#e07b3a] underline-offset-2 hover:underlin relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']e focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b04a15] rounded-sm"
             >
               {t("forgotPassword")}
             </Link>

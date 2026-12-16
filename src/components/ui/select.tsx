@@ -1,261 +1,119 @@
 "use client";
 
+/**
+ * Select — same API as the old shadcn/Radix select (Select, SelectTrigger,
+ * SelectValue, SelectContent, SelectItem, …) but rendered with GlideSelect
+ * (React Bits "Glide Select", owner 2026-12-08: every dropdown uses it).
+ *
+ * <Select> reads its children once: the SelectTrigger's className / size /
+ * variant, the SelectValue placeholder, and every SelectItem (value, label,
+ * disabled). The other parts are markers and render nothing on their own.
+ * The previous Radix implementation is in git history (before this change).
+ */
+
 import * as React from "react";
-import * as SelectPrimitive from "@radix-ui/react-select";
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { GlideSelect, type GlideOption } from "@/components/ui/glide-select";
 
-function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />;
-}
+type Marker<P> = ((props: P) => null) & { __ck: string };
+const marker = <P,>(name: string) => {
+  const C = (() => null) as unknown as Marker<P>;
+  C.__ck = name;
+  (C as unknown as { displayName: string }).displayName = name;
+  return C;
+};
 
-function SelectGroup(
-  props: React.ComponentProps<typeof SelectPrimitive.Group>
-) {
-  return <SelectPrimitive.Group data-slot="select-group" {...props} />;
-}
-
-function SelectValue(
-  props: React.ComponentProps<typeof SelectPrimitive.Value>
-) {
-  return <SelectPrimitive.Value data-slot="select-value" {...props} />;
-}
-
-interface SelectTriggerProps extends React.ComponentProps<typeof SelectPrimitive.Trigger> {
+interface SelectTriggerProps extends Omit<React.ComponentProps<"button">, "value"> {
   size?: "sm" | "default";
   variant?: "default" | "wizard";
 }
+interface SelectItemProps extends Omit<React.ComponentProps<"div">, "value"> {
+  value: string;
+  disabled?: boolean;
+  textValue?: string;
+}
 
-function SelectTrigger({
-  className,
-  size = "default",
-  variant = "default",
+const SelectTrigger = marker<SelectTriggerProps>("SelectTrigger");
+const SelectValue = marker<{ placeholder?: React.ReactNode; children?: React.ReactNode; className?: string }>("SelectValue");
+const SelectContent = marker<{ children?: React.ReactNode; className?: string; position?: string; align?: string; side?: string; sideOffset?: number }>("SelectContent");
+const SelectItem = marker<SelectItemProps>("SelectItem");
+const SelectGroup = marker<{ children?: React.ReactNode }>("SelectGroup");
+const SelectLabel = marker<{ children?: React.ReactNode; className?: string }>("SelectLabel");
+const SelectSeparator = marker<{ className?: string }>("SelectSeparator");
+const SelectScrollUpButton = marker<{ className?: string }>("SelectScrollUpButton");
+const SelectScrollDownButton = marker<{ className?: string }>("SelectScrollDownButton");
+
+const nameOf = (el: React.ReactElement) => (el.type as { __ck?: string })?.__ck;
+
+function walk(
+  children: React.ReactNode,
+  acc: { trigger?: SelectTriggerProps; placeholder?: React.ReactNode; items: GlideOption[] },
+) {
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return;
+    const n = nameOf(child);
+    const p = child.props as Record<string, unknown> & { children?: React.ReactNode };
+    if (n === "SelectTrigger") {
+      acc.trigger = p as unknown as SelectTriggerProps;
+      walk(p.children, acc);
+    } else if (n === "SelectValue") {
+      acc.placeholder = p.placeholder as React.ReactNode;
+    } else if (n === "SelectItem") {
+      acc.items.push({ value: String(p.value), label: p.children, disabled: Boolean(p.disabled) });
+    } else if (p.children) {
+      walk(p.children, acc);
+    }
+  });
+}
+
+const BASE =
+  "flex w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm whitespace-nowrap shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30";
+const WIZARD =
+  "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-900 outline-none focus-visible:border-ngo-700 focus-visible:ring-2 focus-visible:ring-ngo-700/40 aria-[invalid=true]:border-red-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-100";
+
+function Select({
+  value,
+  defaultValue,
+  onValueChange,
+  disabled,
+  name,
+  required,
   children,
-  ...props
-}: SelectTriggerProps) {
-  if (variant === "wizard") {
-    return (
-      <SelectPrimitive.Trigger
-        data-slot="select-trigger"
-        data-variant="wizard"
-        className={cn(
-          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-900 transition-colors cursor-pointer outline-none",
-          "placeholder:text-stone-400 data-[placeholder]:text-stone-400",
-          "focus-visible:border-ngo-700 focus-visible:ring-2 focus-visible:ring-ngo-700/40",
-          "aria-[invalid=true]:border-red-400",
-          "disabled:cursor-not-allowed disabled:opacity-50",
-          "dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-100 dark:data-[placeholder]:text-stone-500",
-          "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",
-          className
-        )}
-        {...props}
-      >
-        {children}
-        <SelectPrimitive.Icon asChild>
-          <ChevronDownIcon className="size-4 shrink-0 text-stone-500 dark:text-stone-400" />
-        </SelectPrimitive.Icon>
-      </SelectPrimitive.Trigger>
-    );
-  }
-
+}: {
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  disabled?: boolean;
+  name?: string;
+  required?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  dir?: string;
+  children?: React.ReactNode;
+}) {
+  const acc: { trigger?: SelectTriggerProps; placeholder?: React.ReactNode; items: GlideOption[] } = { items: [] };
+  walk(children, acc);
+  const t = acc.trigger ?? {};
+  const wizard = t.variant === "wizard";
+  const h = wizard ? "" : t.size === "sm" ? "h-8" : "h-9";
   return (
-    <SelectPrimitive.Trigger
-      data-slot="select-trigger"
-      data-size={size}
-      className={cn(
-        "border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer",
-        className
-      )}
-      {...props}
-    >
-      {children}
-      <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="size-4 opacity-50" />
-      </SelectPrimitive.Icon>
-    </SelectPrimitive.Trigger>
-  );
-}
-
-function SelectScrollUpButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
-  return (
-    <SelectPrimitive.ScrollUpButton
-      data-slot="select-scroll-up-button"
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
-      {...props}
-    >
-      <ChevronUpIcon className="size-4" />
-    </SelectPrimitive.ScrollUpButton>
-  );
-}
-
-function SelectScrollDownButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
-  return (
-    <SelectPrimitive.ScrollDownButton
-      data-slot="select-scroll-down-button"
-      className={cn(
-        "flex cursor-default items-center justify-center py-1",
-        className
-      )}
-      {...props}
-    >
-      <ChevronDownIcon className="size-4" />
-    </SelectPrimitive.ScrollDownButton>
-  );
-}
-
-interface SelectContentProps extends React.ComponentProps<typeof SelectPrimitive.Content> {
-  variant?: "default" | "wizard";
-}
-
-function SelectContent({
-  className,
-  children,
-  position = "popper",
-  variant = "default",
-  ...props
-}: SelectContentProps) {
-  if (variant === "wizard") {
-    return (
-      <SelectPrimitive.Portal>
-        <SelectPrimitive.Content
-          data-slot="select-content"
-          data-variant="wizard"
-          className={cn(
-            "relative z-[100] max-h-60 overflow-x-hidden overflow-y-auto rounded-xl border border-stone-200 bg-white p-1.5 shadow-xl transition-all dark:border-zinc-800 dark:bg-zinc-900",
-            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-            position === "popper" &&
-              "w-[var(--radix-select-trigger-width)] min-w-[var(--radix-select-trigger-width)] data-[side=bottom]:translate-y-1.5 data-[side=top]:-translate-y-1.5",
-            className
-          )}
-          position={position}
-          {...props}
-        >
-          <SelectScrollUpButton />
-          <SelectPrimitive.Viewport
-            className={cn(
-              "p-0.5",
-              position === "popper" &&
-                "w-full min-w-[var(--radix-select-trigger-width)]"
-            )}
-          >
-            {children}
-          </SelectPrimitive.Viewport>
-          <SelectScrollDownButton />
-        </SelectPrimitive.Content>
-      </SelectPrimitive.Portal>
-    );
-  }
-
-  return (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Content
-        data-slot="select-content"
-        className={cn(
-          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-[100] max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md",
-          position === "popper" &&
-            "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-          className
-        )}
-        position={position}
-        {...props}
-      >
-        <SelectScrollUpButton />
-        <SelectPrimitive.Viewport
-          className={cn(
-            "p-1",
-            position === "popper" &&
-              "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
-          )}
-        >
-          {children}
-        </SelectPrimitive.Viewport>
-        <SelectScrollDownButton />
-      </SelectPrimitive.Content>
-    </SelectPrimitive.Portal>
-  );
-}
-
-function SelectLabel({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Label>) {
-  return (
-    <SelectPrimitive.Label
-      data-slot="select-label"
-      className={cn("text-muted-foreground px-2 py-1.5 text-xs", className)}
-      {...props}
-    />
-  );
-}
-
-interface SelectItemProps extends React.ComponentProps<typeof SelectPrimitive.Item> {
-  variant?: "default" | "wizard";
-}
-
-function SelectItem({
-  className,
-  children,
-  variant = "default",
-  ...props
-}: SelectItemProps) {
-  if (variant === "wizard") {
-    return (
-      <SelectPrimitive.Item
-        data-slot="select-item"
-        data-variant="wizard"
-        className={cn(
-          "relative flex h-10 min-h-[40px] w-full cursor-pointer select-none items-center rounded-lg px-3 py-2 text-sm text-stone-800 outline-none transition-colors",
-          "hover:bg-stone-100 focus:bg-stone-100 focus:text-stone-900",
-          "data-[state=checked]:bg-ngo-50 data-[state=checked]:text-ngo-800 data-[state=checked]:font-bold",
-          "dark:text-stone-200 dark:hover:bg-zinc-800 dark:focus:bg-zinc-800 dark:focus:text-stone-50",
-          "dark:data-[state=checked]:bg-ngo-950/40 dark:data-[state=checked]:text-ngo-300",
-          "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-          className
-        )}
-        {...props}
-      >
-        <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-      </SelectPrimitive.Item>
-    );
-  }
-
-  return (
-    <SelectPrimitive.Item
-      data-slot="select-item"
-      className={cn(
-        "focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex w-full cursor-default select-none items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer",
-        className
-      )}
-      {...props}
-    >
-      <span className="absolute right-2 flex size-3.5 items-center justify-center">
-        <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="size-4" />
-        </SelectPrimitive.ItemIndicator>
-      </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-    </SelectPrimitive.Item>
-  );
-}
-
-function SelectSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Separator>) {
-  return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={cn("bg-border pointer-events-none -mx-1 my-1 h-px", className)}
-      {...props}
+    <GlideSelect
+      options={acc.items}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={(v) => onValueChange?.(v)}
+      placeholder={acc.placeholder ?? "Select…"}
+      disabled={disabled || Boolean(t.disabled)}
+      name={name}
+      required={required}
+      id={t.id}
+      title={t.title}
+      size={wizard ? "lg" : "md"}
+      showTags={false}
+      ariaLabel={(t["aria-label"] as string) ?? (typeof acc.placeholder === "string" ? acc.placeholder : "Select")}
+      aria-invalid={t["aria-invalid"] as boolean | undefined}
+      aria-describedby={t["aria-describedby"]}
+      triggerClassName={cn(wizard ? WIZARD : BASE, h, t.className)}
     />
   );
 }
