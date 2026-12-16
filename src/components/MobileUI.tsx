@@ -380,6 +380,20 @@ export function FloatingSupportButton() {
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mailHref, setMailHref] = useState(DEFAULT_SUPPORT_GMAIL_URL);
+  // Phones and tablets: the bubble gets out of the way while the page is being
+  // read downwards and returns on scroll up (UI audit: it covered content).
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setTucked(y > last && y > 120);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // The Handover Hub puts its own Messages button in this exact spot. Two
   // near-identical chat bubbles stacked on one edge reads as a bug, and the hub's
@@ -602,6 +616,7 @@ export function FloatingSupportButton() {
                    ${/* No transition mid-drag, or the button lags the finger. */ ""}
                    ${dragging ? "" : "active:scale-95 transition-all duration-200"}
                    support-btn-ripple
+                   ${tucked && !open ? "max-lg:!opacity-0 max-lg:!pointer-events-none max-lg:focus-visible:!opacity-100" : ""}
                    ${menuOpen ? "menu-open" : ""}`}
       >
         <span className={`transition-all duration-200 ${open ? "rotate-90 scale-90" : ""}`}>

@@ -56,7 +56,7 @@ function SahasHub({ intro, outro }: { intro?: ReactNode; outro?: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[#FBF7F2] text-[#1F140D] dark:bg-zinc-950 dark:text-stone-100">
-      <div className="flex w-full flex-col gap-5 px-4 py-8 sm:px-6 lg:px-10 lg:py-12 xl:px-16">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-8 sm:px-10 lg:py-12">
         <nav aria-label={ui("Breadcrumb")} className="text-sm text-[#6B5A4E] dark:text-stone-400">
           <Link href="/" className="text-inherit hover:underline"><UiText>Home</UiText></Link> › <UiText>CauseKind Campaigns</UiText>
         </nav>
