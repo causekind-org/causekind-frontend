@@ -7,7 +7,7 @@ import { toast } from "@/lib/toast";
 import { waMatchRequests, type WhatsAppOpenRequest } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/staff/primitives";
-import { WhatsAppTable, waWhen } from "./WhatsAppAdminBits";
+import { WhatsAppTable, waWhen, waPhone } from "./WhatsAppAdminBits";
 import { WhatsAppItemDonationsPanel } from "./WhatsAppItemDonationsPanel";
 import { WhatsAppDoneeCheck } from "./WhatsAppDoneeCheck";
 
@@ -76,7 +76,7 @@ function DoneeRequests({ rows, reload }: { rows: WhatsAppOpenRequest[]; reload: 
               <td className="whitespace-nowrap px-3 py-2.5">{r.remaining} of {r.quantity}</td>
               <td className="px-3 py-2.5">{r.urgency ?? "—"}</td>
               <td className="px-3 py-2.5 text-[13px]">{r.doneeName ?? "—"}{r.city && r.city !== "-" ? `, ${r.city}` : ""}
-                {r.doneePhone && <p className="font-mono text-[11px] text-slate-500">+{r.doneePhone}</p>}</td>
+                {r.doneePhone && <p className="font-mono text-[11px] text-slate-500">{waPhone(r.doneePhone)}</p>}</td>
               <td className="whitespace-nowrap px-3 py-2.5">{waWhen(r.createdAt)}</td>
               <td className="whitespace-nowrap px-3 py-2.5">
                 {r.verified ? <StatusBadge label="Approved" tone="success" /> : (

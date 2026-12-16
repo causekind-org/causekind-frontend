@@ -10,7 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type StatusTone } from "@/components/staff/primitives";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
-import { WhatsAppSelect, WhatsAppTable, waWhen } from "./WhatsAppAdminBits";
+import { WhatsAppSelect, WhatsAppTable, waWhen, waPhone } from "./WhatsAppAdminBits";
 
 const STATUS: Record<string, [string, StatusTone]> = {
   DONOR_PENDING: ["Waiting for donor: still has it?", "waiting"],
@@ -249,8 +249,8 @@ export function WhatsAppMatchingPanel() {
                 <td className="px-3 py-2.5 font-medium">#{m.id}<p className="text-[11px] font-normal text-slate-500">by {m.assignedBy}</p></td>
                 <td className="px-3 py-2.5 text-[13px]">
                   <b>{m.quantity} × {m.itemName}</b> from {m.donorName ?? "donor"}
-                  {m.donorPhone && <span className="font-mono text-[11px]"> +{m.donorPhone}</span>}
-                  <p>→ {m.requestTitle} for {m.doneeName ?? "donee"} <span className="font-mono text-[11px]">+{m.doneePhone}</span></p>
+                  {m.donorPhone && <span className="font-mono text-[11px]"> {waPhone(m.donorPhone)}</span>}
+                  <p>→ {m.requestTitle} for {m.doneeName ?? "donee"} <span className="font-mono text-[11px]">{waPhone(m.doneePhone)}</span></p>
                 </td>
                 <td className="px-3 py-2.5">
                   <StatusBadge label={label} tone={tone} />

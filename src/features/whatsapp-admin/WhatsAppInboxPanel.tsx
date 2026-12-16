@@ -8,7 +8,7 @@ import {
   waCloseSupport, waConversations, waReply, waThread, whatsAppPages, whatsAppTotal,
   type WhatsAppConversationRow, type WhatsAppThread,
 } from "@/lib/api";
-import { waWhen } from "./WhatsAppAdminBits";
+import { waWhen, waPhone } from "./WhatsAppAdminBits";
 import { WhatsAppAttachButton, WhatsAppChatActions } from "./WhatsAppChatActions";
 import { WhatsAppDeliveryTick } from "./WhatsAppDeliveryTick";
 
@@ -156,7 +156,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
               <span className="wa-avatar">{initials(r.name, r.phone)}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-[15px] font-medium">{r.name || r.phoneMasked}</span>
+                  <span className="truncate text-[15px] font-medium">{r.name || waPhone(r.phoneMasked)}</span>
                   <span className={`shrink-0 text-[11px] ${r.waiting ? "text-[#d9467a]" : "text-[#8a7680]"}`}>{waWhen(r.lastAt)}</span>
                 </span>
                 <span className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-[#8a7680]">
@@ -202,7 +202,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{thread.name || "Unknown name"}</p>
                   <p className="text-[12px] text-[#8a7680]">
-                    <span className="font-mono">+{thread.phone}</span>
+                    <span className="font-mono">{waPhone(thread.phone)}</span>
                     {thread.email && <> · {thread.email}</>}
                     {thread.city && <> · {thread.city}</>}
                   </p>

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
 import { WhatsAppPictureInput } from "./WhatsAppPictureInput";
+import { waPhone } from "./WhatsAppAdminBits";
 
 const STATUS: Record<string, [string, "default" | "secondary" | "destructive"]> = {
   DRAFT: ["Draft", "secondary"], SCHEDULED: ["Scheduled", "secondary"], RUNNING: ["Sending", "default"],
@@ -187,7 +188,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
           {form.audience === "CUSTOM" && (
             <label className="mt-3 block space-y-1 text-sm font-medium">Numbers, one per line (only those who agreed will get it)
               <textarea className="w-full rounded-md border bg-background px-3 py-2 text-sm" rows={4} value={form.customPhones}
-                onChange={(e) => setForm({ ...form, customPhones: e.target.value })} placeholder={"9876543210\n919876543211"} />
+                onChange={(e) => setForm({ ...form, customPhones: e.target.value })} placeholder={"9876543210\n9876543211"} />
             </label>
           )}
           <div className="mt-3 grid gap-3 sm:grid-cols-4">
@@ -255,7 +256,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
             <div className="mt-3 space-y-3 rounded-md border p-3">
               <p className="text-sm font-medium">1. Send a test to someone who agreed {c.testSentAt && <span className="text-green-700">· test sent {when(c.testSentAt)}</span>}</p>
               <div className="flex flex-wrap gap-2">
-                <Input className="w-56" inputMode="tel" placeholder="919876543210" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} />
+                <Input className="w-56" inputMode="tel" placeholder="9876543210" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} />
                 <Button size="sm" variant="outline" disabled={busy || testPhone.replace(/\D/g, "").length < 10}
                   onClick={async () => { await run(() => waTestCampaign(c.id, testPhone), () => "Test sent. Check your phone."); refreshOpen(c.id); }}>Send test</Button>
               </div>
@@ -304,7 +305,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
                 <tbody>
                   {open.recipients.map((r, i) => (
                     <tr key={i} className="border-t">
-                      <td className="px-3 py-1.5 font-mono text-xs">{r.phoneMasked}</td>
+                      <td className="px-3 py-1.5 font-mono text-xs">{waPhone(r.phoneMasked)}</td>
                       <td className="px-3 py-1.5">{r.deliveryStatus === "failed" ? "Failed" : r.deliveryStatus === "read" ? "Read" : r.deliveryStatus === "delivered" ? "Delivered" : r.status === "SENT" ? "Sent" : r.status === "QUEUED" || r.status === "SENDING" ? "Waiting" : r.status === "FAILED" ? "Failed" : "Skipped"}</td>
                       <td className="px-3 py-1.5 text-xs">{when(r.sentAt)}</td>
                       <td className="px-3 py-1.5 text-xs text-muted-foreground">{r.error}</td>

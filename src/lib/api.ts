@@ -8863,6 +8863,7 @@ export const waTemplates = () => request<WhatsAppTemplateStats[]>(`${WA}/templat
 export type WhatsAppMetaTemplate = {
   id: string | null; name: string; language: string; category: string; status: string; rejectedReason: string | null;
   header: string | null; body: string | null; footer: string | null; buttons: string[]; usedByCode: boolean;
+  buttonDetails: { type: string; text: string; url?: string | null; phone?: string | null }[]; bodyExamples: string[];
 };
 export type WhatsAppTemplateDraft = {
   name: string; category: string; language: string; header: string; body: string; bodyExamples: string[]; footer: string; headerImageKey: string;
@@ -8872,6 +8873,9 @@ export type WhatsAppTemplateDraft = {
 export const waMetaTemplates = () => request<WhatsAppMetaTemplate[]>(`${WA}/templates/meta`);
 export const waCreateTemplate = (draft: WhatsAppTemplateDraft) =>
   request<{ status: string }>(`${WA}/templates/meta`, { method: "POST", body: JSON.stringify(draft) });
+/** Changes the text of an existing template and sends it back to Meta for review. */
+export const waEditTemplate = (id: string, draft: WhatsAppTemplateDraft) =>
+  request<{ status: string }>(`${WA}/templates/meta/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(draft) });
 export const waDeleteTemplate = (name: string) =>
   request<void>(`${WA}/templates/meta/${encodeURIComponent(name)}`, { method: "DELETE" });
 export const waTestSend = (template: string, phone: string, params: string[]) =>

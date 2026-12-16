@@ -57,3 +57,10 @@ export function WhatsAppTable({ head, children, empty }: { head: string[]; child
     </div>
   );
 }
+
+/** A WhatsApp number for the screen: 10 digits, no +91. The server keeps 91 and 10 digits behind the scenes. */
+export function waPhone(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const s = raw.trim().replace(/^\+/, "");
+  return /^91.{10}$/.test(s) ? s.slice(2) : s;
+}

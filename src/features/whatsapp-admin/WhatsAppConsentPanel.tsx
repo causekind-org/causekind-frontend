@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/staff/primitives";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
-import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen } from "./WhatsAppAdminBits";
+import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen, waPhone } from "./WhatsAppAdminBits";
 
 const SOURCE: Record<string, string> = {
   PROFILE: "Website profile", WHATSAPP_START: "Sent START", WHATSAPP_STOP: "Sent STOP", FIRST_MESSAGE: "Wrote to us first",
@@ -50,7 +50,7 @@ export function WhatsAppConsentPanel({ isSuperAdmin = false }: { isSuperAdmin?: 
       <WhatsAppTable head={["Phone", "Status", "How", "Opted in", "Opted out", "Account"]} empty={rows.length === 0}>
         {rows.map((c) => (
           <tr key={c.id} className="border-t">
-            <td className="px-3 py-2.5 font-mono text-xs">+{c.phone}</td>
+            <td className="px-3 py-2.5 font-mono text-xs">{waPhone(c.phone)}</td>
             <td className="px-3 py-2.5"><StatusBadge label={c.status === "OPTED_IN" ? "Opted in" : "Opted out"} tone={waTone(c.status)} /></td>
             <td className="px-3 py-2.5">{SOURCE[c.source] ?? c.source}</td>
             <td className="px-3 py-2.5">{waWhen(c.optedInAt)}</td>

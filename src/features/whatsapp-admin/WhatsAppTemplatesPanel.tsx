@@ -6,7 +6,7 @@ import { waTemplates, waTestSend, type WhatsAppTemplateStats } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
-import { WhatsAppSelect, WhatsAppTable } from "./WhatsAppAdminBits";
+import { WhatsAppSelect, WhatsAppTable, waPhone } from "./WhatsAppAdminBits";
 import { WhatsAppMetaTemplates } from "./WhatsAppMetaTemplates";
 
 /** Templates at Meta (see, create, delete) and the ones CauseKind sends, with delivery counts and a test send. */
@@ -65,8 +65,8 @@ export function WhatsAppTemplatesPanel({ isSuperAdmin }: { isSuperAdmin: boolean
                 onChange={(v) => { setName(v); setParams(Array(rows.find((r) => r.name === v)?.paramCount ?? 0).fill("")); }}
                 options={rows.map((r) => [r.name, r.name])} /></div>
             </label>
-            <label className="space-y-1 text-sm font-medium">WhatsApp number (with 91)
-              <Input inputMode="tel" placeholder="919876543210" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <label className="space-y-1 text-sm font-medium">WhatsApp number (10 digits)
+              <Input inputMode="tel" placeholder="9876543210" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </label>
             {params.map((p, i) => (
               <label key={i} className="space-y-1 text-sm font-medium">Value {`{{${i + 1}}}`}

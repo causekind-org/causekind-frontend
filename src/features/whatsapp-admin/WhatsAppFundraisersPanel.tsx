@@ -8,6 +8,7 @@ import { ExternalLink, Loader2, Phone } from "lucide-react";
 import { waFundraisers, type WhatsAppFundraiserRow } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { waPhone } from "./WhatsAppAdminBits";
 
 const CATEGORY: Record<string, string> = {
   MEDICAL: "Medical", EDUCATION: "Education", EMERGENCY_HOUSEHOLD: "Emergency at home", OTHER: "Other",
@@ -80,7 +81,7 @@ export function WhatsAppFundraisersPanel() {
               <div>
                 <dt className="text-xs text-muted-foreground">Phone</dt>
                 <dd className="font-medium">
-                  {r.phone && r.phone !== "—" ? <a className="inline-flex items-center gap-1 text-primary" href={`tel:${r.phone}`}><Phone className="size-3.5" />{r.phone}</a> : "—"}
+                  {r.phone && r.phone !== "—" ? <a className="inline-flex items-center gap-1 text-primary" href={`tel:${r.phone}`}><Phone className="size-3.5" />{waPhone(r.phone)}</a> : "—"}
                 </dd>
               </div>
               <div><dt className="text-xs text-muted-foreground">For</dt>

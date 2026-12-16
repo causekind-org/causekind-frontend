@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Loader2, Plus, RefreshCw, Search } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
-  waCreateTemplate, waDeleteTemplate, waMetaTemplates, waUploadCampaignImage, type WhatsAppMetaTemplate, type WhatsAppTemplateDraft,
+  waCreateTemplate, waDeleteTemplate, waEditTemplate, waMetaTemplates, waUploadCampaignImage, type WhatsAppMetaTemplate, type WhatsAppTemplateDraft,
 } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,8 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
   const [rows, setRows] = useState<WhatsAppMetaTemplate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<WhatsAppTemplateDraft | null>(null);
+  /** Set while an existing template is being changed. */
+  const [editing, setEditing] = useState<{ id: string; name: string; hadImage: boolean; ours: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [toDelete, setToDelete] = useState<WhatsAppMetaTemplate | null>(null);
@@ -65,7 +67,7 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
 
   const set = (patch: Partial<WhatsAppTemplateDraft>) => setForm((f) => (f ? { ...f, ...patch } : f));
 
-  function closeForm() { setForm(null); setPreview(null); setFileName(null); }
+  function closeForm() { setForm(null); setEditing(null); setPreview(null); setFileName(null); }
 
   function onBody(body: string) {
     const n = blanks(body);
@@ -90,7 +92,7 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
     if (!form) return;
     setBusy(true);
     try {
-      const r = await waCreateTemplate(form);
+      const r = editing ? await waEditTemplate(editing.id, form) : await waCreateTemplate(form);
       toast.success(`Sent to Meta (${r.status === "PENDING" ? "now in review, usually minutes to a day" : r.status}).`);
       closeForm();
       load();
@@ -101,7 +103,22 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
     }
   }
 
+  const edit = (t: WhatsAppMetaTemplate) => {
+    if (!t.id) { toast.error("Meta did not give this template an id. Refresh and try again."); return; }
+    setPreview(null);
+    setFileName(null);
+    setEditing({ id: t.id, name: t.name, hadImage: t.header === "[image]", ours: t.usedByCode });
+    setForm({
+      ...EMPTY, name: t.name, category: t.category, language: t.language,
+      header: t.header && !t.header.startsWith("[") ? t.header : "", body: t.body ?? "", footer: t.footer ?? "",
+      bodyExamples: Array.from({ length: blanks(t.body ?? "") }, (_, i) => t.bodyExamples[i] ?? ""),
+      buttons: t.buttonDetails.map((b) => ({ type: b.type, text: b.text, url: b.url ?? undefined, phone: b.phone ?? undefined })),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const copy = (t: WhatsAppMetaTemplate) => {
+    setEditing(null);
     setPreview(null);
     setFileName(null);
     setForm({
@@ -129,25 +146,28 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => { setRows(null); load(); }}><RefreshCw className="size-3.5" /> Refresh</Button>
-          {isSuperAdmin && !form && <Button size="sm" onClick={() => setForm({ ...EMPTY })}><Plus className="size-3.5" /> New template</Button>}
+          {isSuperAdmin && !form && <Button size="sm" onClick={() => { setEditing(null); setForm({ ...EMPTY }); }}><Plus className="size-3.5" /> New template</Button>}
         </div>
       </div>
 
       {form && (
         <GlassCard solid>
-          <CardTitle title="New template" description="Use {{1}}, {{2}} for values like a name. Meta reviews it before it can be used." />
+          <CardTitle title={editing ? `Edit ${editing.name}` : "New template"}
+            description={editing ? "Change the text and send it back to Meta. It goes into review again. Name, language and type cannot change." : "Use {{1}}, {{2}} for values like a name. Meta reviews it before it can be used."} />
+          {editing?.ours && <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">CauseKind&apos;s bot sends this template. Keep the same number of {"{{values}}"}, or it cannot be saved. While Meta reviews it, check in WhatsApp Manager whether the old text keeps sending.</p>}
+          {editing?.hadImage && !form.headerImageKey && <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">This template has a picture on top. Choose the picture again so Meta can review it.</p>}
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="space-y-1 text-sm font-medium">Name
-              <Input value={form.name} placeholder="thank_you_note" onChange={(e) => set({ name: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_") })} />
+              <Input value={form.name} disabled={!!editing} placeholder="thank_you_note" onChange={(e) => set({ name: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_") })} />
             </label>
             <label className="space-y-1 text-sm font-medium">Type
-              <select className={`${select} w-full`} value={form.category} onChange={(e) => set({ category: e.target.value })}>
+              <select className={`${select} w-full`} value={form.category} disabled={!!editing} onChange={(e) => set({ category: e.target.value })}>
                 <option value="MARKETING">Marketing (offers, appeals, news)</option>
                 <option value="UTILITY">Utility (updates about something they did)</option>
               </select>
             </label>
             <label className="space-y-1 text-sm font-medium">Language
-              <Input value={form.language} onChange={(e) => set({ language: e.target.value })} />
+              <Input value={form.language} disabled={!!editing} onChange={(e) => set({ language: e.target.value })} />
             </label>
           </div>
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -199,8 +219,8 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
           </div>
 
           <div className="mt-4 flex gap-2">
-            <Button disabled={busy || uploading || !form.name || !form.body.trim() || form.bodyExamples.some((x) => !x.trim())} onClick={submit}>
-              {busy && <Loader2 className="size-4 animate-spin" />} Send to Meta for approval
+            <Button disabled={busy || uploading || !form.name || !form.body.trim() || form.bodyExamples.some((x) => !x.trim()) || (!!editing?.hadImage && !form.headerImageKey)} onClick={submit}>
+              {busy && <Loader2 className="size-4 animate-spin" />} {editing ? "Send changes for approval" : "Send to Meta for approval"}
             </Button>
             <Button variant="outline" disabled={busy} onClick={closeForm}>Cancel</Button>
           </div>
@@ -257,6 +277,7 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
                     )}
                     {isSuperAdmin && (
                       <div className="flex gap-2 pt-2">
+                        {["APPROVED", "REJECTED", "PAUSED"].includes(t.status) && <Button size="sm" onClick={() => edit(t)}>Edit</Button>}
                         <Button size="sm" variant="outline" onClick={() => copy(t)}>Use as a copy</Button>
                         {!t.usedByCode && <Button size="sm" variant="outline" className="text-red-700" onClick={() => setToDelete(t)}>Delete</Button>}
                       </div>
