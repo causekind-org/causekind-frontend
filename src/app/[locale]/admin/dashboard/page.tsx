@@ -13,6 +13,7 @@ import {
   adminGetAllOffers,
   adminGetAllAiAssessments, type AiAssessmentResponse,
   adminGetMyPermissions,
+  adminGetMyLevels,
   adminGetNgoApplications,
   adminGetNgoDrives,
   adminGetNgoProfileChangesCount,
@@ -240,8 +241,11 @@ export default function AdminDashboardPage() {
   // resolves to all-true here since AdminPermissionService default-allows).
   const [myPermissions, setMyPermissions] = useState<Record<string, boolean> | null>(null);
   const [permissionsReady, setPermissionsReady] = useState(false);
+  // NONE / VIEW / EDIT per capability; VIEW pages show a "View only" badge (the server refuses changes).
+  const [myLevels, setMyLevels] = useState<Record<string, string> | null>(null);
   useEffect(() => {
     adminGetMyPermissions().then(setMyPermissions).catch(() => {}).finally(() => setPermissionsReady(true));
+    adminGetMyLevels().then(setMyLevels).catch(() => {});
   }, []);
   /**
    * Whether a review queue may be loaded: an explicit "no" skips it, so a staff
@@ -890,6 +894,12 @@ export default function AdminDashboardPage() {
         <div className="flex min-w-0 items-center gap-4">
           <StaffTopbarTitle label={sectionOpen ? (sections.current?.label ?? "") : noAccess ? "Admin" : headerTitle}
             hint={!sectionOpen && !noAccess && total > 0 ? `${total} waiting across your queues` : undefined} />
+          {!noAccess && myLevels?.[sectionOpen && sections.section ? SECTION_CAPABILITY[sections.section] : TAB_CAPABILITY[tab]] === "VIEW" && (
+            <span title="You can look at this page but not change anything on it. Ask a super admin for Edit access."
+              className="shrink-0 rounded-full border border-white/30 px-2.5 py-0.5 text-xs font-medium text-[color:var(--st-on-dark-2)]">
+              View only
+            </span>
+          )}
           {/* Search uses the overview's index, so it comes with the Overview permission. */}
           {canSeeSection("overview") && (
             <TopbarSearch onOpenUser={sections.openUser} onOpenIntervention={sections.openIntervention}
@@ -911,7 +921,7 @@ export default function AdminDashboardPage() {
       }
     >
         {sectionOpen ? (
-          <div className="w-full max-w-6xl">{sections.panel}</div>
+          <div className="w-full">{sections.panel}</div>
         ) : noAccess ? (
           <PageHeader title="No pages yet"
             description="Your login works, but no pages have been switched on for you. Ask a super admin to grant them in User Access." />

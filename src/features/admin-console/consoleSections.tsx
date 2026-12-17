@@ -534,7 +534,7 @@ function OverviewSection({ th, onOpen, canOpen }: {
     <div>
       {header}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         {/* Users opens User 360, not the raw table — that is where user work happens. */}
         <MetricTile label="Users" value={fmtCount(c["users"] ?? 0)} icon={Users} tone="green" hint="All time" compact onOpen={link("directory")} />
         <MetricTile label="Requests" value={fmtCount(c["item-requests"] ?? 0)} icon={ClipboardList} tone="teal" hint="All time" compact onOpen={link("item-requests")} />
@@ -593,7 +593,7 @@ function OverviewSection({ th, onOpen, canOpen }: {
 export const SECTION_CAPABILITY: Record<SectionKey, string> = {
   overview: "OVERVIEW",
   directory: "USERS_VIEW",
-  users: "USERS_EDIT",
+  users: "USERS_VIEW",
   ngos: "NGO_DIRECTORY",
   cases: "HELP_REQUESTS",
   disputes: "COMPLAINTS",

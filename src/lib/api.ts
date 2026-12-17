@@ -4419,7 +4419,25 @@ export type AdminAccount = {
   role: string;
   active: boolean;
   permissions: AdminCapabilityMap;
+  /** Per capability: NONE, VIEW (open and read only) or EDIT. */
+  levels?: AdminLevelMap;
 };
+
+export type AdminAccessLevel = "NONE" | "VIEW" | "EDIT";
+export type AdminLevelMap = Record<string, AdminAccessLevel>;
+
+/** The signed-in admin's own level per capability (super admins: all EDIT). */
+export function adminGetMyLevels() {
+  return request<AdminLevelMap>("/api/v1/admin/self/levels");
+}
+
+/** User Access: set some capabilities to NONE, VIEW or EDIT; returns the full level map. */
+export function superAdminSetAdminLevels(adminId: number, changes: AdminLevelMap) {
+  return request<AdminLevelMap>(`/api/v1/super-admin/admins/${adminId}/levels`, {
+    method: "PUT",
+    body: JSON.stringify(changes),
+  });
+}
 
 /** The signed-in admin's own effective permissions — used to hide tabs they
  * don't have access to rather than just 403ing when clicked. */

@@ -4,96 +4,148 @@ import { SaLoadError } from "./SaLoadError";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
-  superAdminListAdmins, superAdminSetAdminPermissions, superAdminCreateStaff,
+  superAdminListAdmins, superAdminSetAdminLevels, superAdminCreateStaff,
   superAdminResetStaffPassword, superAdminSetStaffActive,
-  type AdminAccount, type AdminCapabilityMap,
+  type AdminAccount, type AdminCapabilityMap, type AdminAccessLevel, type AdminLevelMap,
 } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Plus, ChevronDown, ChevronRight } from "lucide-react";
 
 /**
- * Every panel of the one admin console, grouped as the sidebar groups them.
- * Mirrors the backend AdminCapability enum; the backend is the authority on
- * which exist and enforces each one (AdminCapabilityFilter).
+ * One row per page in User Access (2026-12-17). Each row is set to No access,
+ * View (open and read; the server refuses every change) or Edit. A row may
+ * cover more than one capability: `view` is what View grants, `edit` the
+ * extra capabilities Edit adds. `readOnly` rows have nothing to change, so Edit
+ * is not offered.
  */
-export const CAPABILITY_GROUPS: { label: string; capabilities: string[] }[] = [
-  { label: "Home", capabilities: ["OVERVIEW"] },
-  { label: "Review queues", capabilities: ["REQUEST_REVIEW", "LISTING_REVIEW", "OFFER_REVIEW", "MATCH_INTERVENE", "CAMPAIGNS"] },
-  { label: "Users", capabilities: ["USERS_VIEW", "USERS_EDIT", "USER_READ", "USER_RESTRICT", "USER_SUSPEND", "SIGNUP_BLOCKS", "NGO_DIRECTORY"] },
-  { label: "Support", capabilities: ["SUPPORT_CASE_MANAGE", "HELP_REQUESTS", "COMPLAINTS", "INTERVENTIONS", "WEBSITE_ASSESSMENT", "WEBSITE_ASSESSMENT_PROMPTS"] },
-  { label: "Messages", capabilities: ["WHATSAPP", "MAIL_CENTER", "COMMUNICATIONS", "COMMUNICATION_MODERATE"] },
-  { label: "Calling CRM", capabilities: ["CRM_ACCESS", "CRM_MANAGE"] },
-  { label: "Money", capabilities: ["MONEY_VIEW", "MONEY_EDIT", "PAYMENT_REVIEW", "FUNDRAISER_ADMIN"] },
-  { label: "Records", capabilities: ["RECORDS_VIEW", "RECORDS_EDIT"] },
-  {
-    label: "Sensitive",
-    capabilities: [
-      "ADMIN_MANAGE", "STAFF_LOGINS", "AUDIT_READ", "GOVERNANCE", "WEBSITE_HEALTH", "SQL_CONSOLE",
-      "IDENTITY_DOCUMENT_VIEW", "SENSITIVE_DATA_REVEAL", "FRAUD_REVIEW", "PLATFORM_CONFIGURE", "AUTOPILOT",
-    ],
-  },
+type PageRow = { key: string; label: string; hint?: string; view: string[]; edit?: string[]; readOnly?: boolean };
+
+export const PAGE_GROUPS: { label: string; rows: PageRow[] }[] = [
+  { label: "Home", rows: [
+    { key: "overview", label: "Overview", hint: "Totals and what needs attention", view: ["OVERVIEW"], readOnly: true },
+  ] },
+  { label: "Review queues", rows: [
+    { key: "campaigns", label: "Campaigns", view: ["CAMPAIGNS"] },
+    { key: "requests", label: "Requests & NGO queues", hint: "Requests, NGO applications, drives, profile changes", view: ["REQUEST_REVIEW"] },
+    { key: "listings", label: "Listings", view: ["LISTING_REVIEW"] },
+    { key: "offers", label: "Offers", hint: "Including drive offers and handover feedback", view: ["OFFER_REVIEW"] },
+    { key: "matches", label: "Matches", hint: "Including handover photos", view: ["MATCH_INTERVENE"] },
+    { key: "payments", label: "Donations & tips queue", view: ["PAYMENT_REVIEW"] },
+  ] },
+  { label: "Users & support", rows: [
+    { key: "users", label: "Users", hint: "Edit adds changing, restricting and suspending users", view: ["USERS_VIEW", "USER_READ"], edit: ["USERS_EDIT", "USER_SUSPEND"] },
+    { key: "ngo-directory", label: "NGO directory", view: ["NGO_DIRECTORY"], readOnly: true },
+    { key: "signup-blocks", label: "Sign-up blocks", view: ["SIGNUP_BLOCKS"] },
+    { key: "issues", label: "Issues", view: ["SUPPORT_CASE_MANAGE"] },
+    { key: "help-requests", label: "Help requests", view: ["HELP_REQUESTS"] },
+    { key: "complaints", label: "Complaints", view: ["COMPLAINTS"] },
+    { key: "interventions", label: "Interventions", view: ["INTERVENTIONS"] },
+    { key: "website-assessment", label: "Website Assessment", hint: "Edit adds building fix prompts", view: ["WEBSITE_ASSESSMENT"], edit: ["WEBSITE_ASSESSMENT_PROMPTS"] },
+  ] },
+  { label: "Messages", rows: [
+    { key: "whatsapp", label: "WhatsApp", view: ["WHATSAPP"] },
+    { key: "mail-center", label: "Mail Center", view: ["MAIL_CENTER"] },
+    { key: "communications", label: "Communications", view: ["COMMUNICATIONS"] },
+  ] },
+  { label: "Calling CRM", rows: [
+    { key: "crm", label: "Call list", view: ["CRM_ACCESS"] },
+    { key: "crm-manage", label: "Call team management", hint: "Assigning contacts, team reports", view: ["CRM_MANAGE"] },
+  ] },
+  { label: "Money", rows: [
+    { key: "money", label: "Donations & money", hint: "Edit adds changing donation records", view: ["MONEY_VIEW"], edit: ["MONEY_EDIT"] },
+    { key: "fundraisers", label: "Fundraisers", view: ["FUNDRAISER_ADMIN"] },
+  ] },
+  { label: "Records", rows: [
+    { key: "records", label: "Records", hint: "Campaigns, requests, listings, matches, NGO records", view: ["RECORDS_VIEW"], edit: ["RECORDS_EDIT"] },
+  ] },
+  { label: "Access & platform", rows: [
+    { key: "user-access", label: "User Access", hint: "Staff logins and what each person sees", view: ["ADMIN_MANAGE"] },
+    { key: "staff-logins", label: "CRM staff logins", view: ["STAFF_LOGINS"] },
+    { key: "audit-log", label: "Audit log", view: ["AUDIT_READ"], readOnly: true },
+    { key: "governance", label: "Governance", hint: "View shows who read what; revealing needs Edit", view: ["GOVERNANCE"] },
+    { key: "website-health", label: "Website health", view: ["WEBSITE_HEALTH"] },
+    { key: "sql", label: "SQL Console", hint: "Always read-only for admins", view: ["SQL_CONSOLE"], readOnly: true },
+    { key: "autopilot", label: "Autopilot", view: ["AUTOPILOT"] },
+  ] },
 ];
 
-export const CAPABILITY_LABELS: Record<string, string> = {
-  OVERVIEW: "Overview",
-  CAMPAIGNS: "Campaign review",
-  REQUEST_REVIEW: "Requests & NGO queues",
-  LISTING_REVIEW: "Listings",
-  OFFER_REVIEW: "Offers",
-  MATCH_INTERVENE: "Matches",
-  USERS_VIEW: "Users: view",
-  USERS_EDIT: "Users: edit & restrict",
-  USER_READ: "User journey",
-  USER_RESTRICT: "Restrict users (queues)",
-  USER_SUSPEND: "Suspend users (queues)",
-  SIGNUP_BLOCKS: "Sign-up blocks",
-  NGO_DIRECTORY: "NGO directory",
-  SUPPORT_CASE_MANAGE: "Issues",
-  HELP_REQUESTS: "Help requests",
-  COMPLAINTS: "Complaints",
-  INTERVENTIONS: "Interventions",
-  WEBSITE_ASSESSMENT: "Website Assessment",
-  WEBSITE_ASSESSMENT_PROMPTS: "Build fix prompts",
-  WHATSAPP: "WhatsApp",
-  MAIL_CENTER: "Mail Center",
-  COMMUNICATIONS: "Communications",
-  COMMUNICATION_MODERATE: "Moderate chat & calls",
-  CRM_ACCESS: "Call list",
-  CRM_MANAGE: "Manage call list",
-  MONEY_VIEW: "Money: view",
-  MONEY_EDIT: "Money: edit donations",
-  PAYMENT_REVIEW: "Donations & tips (queues)",
-  FUNDRAISER_ADMIN: "Fundraisers",
-  RECORDS_VIEW: "Records: view",
-  RECORDS_EDIT: "Records: edit",
-  ADMIN_MANAGE: "User Access",
-  STAFF_LOGINS: "CRM staff logins",
-  AUDIT_READ: "Audit log",
-  GOVERNANCE: "Governance",
-  WEBSITE_HEALTH: "Website health",
-  SQL_CONSOLE: "SQL Console (read-only)",
-  IDENTITY_DOCUMENT_VIEW: "Identity documents",
-  SENSITIVE_DATA_REVEAL: "Reveal personal data",
-  FRAUD_REVIEW: "Fraud review",
-  PLATFORM_CONFIGURE: "Platform configuration",
-  AUTOPILOT: "Autopilot",
-};
+const ALL_ROWS = PAGE_GROUPS.flatMap((g) => g.rows);
+const rowCaps = (r: PageRow) => [...r.view, ...(r.edit ?? [])];
+const ALL_CAPABILITIES = ALL_ROWS.flatMap(rowCaps);
 
-/** One-click starting points. Applying a preset turns its panels on and every other panel off. */
-const PRESETS: { label: string; capabilities: string[] }[] = [
-  { label: "WhatsApp handler", capabilities: ["OVERVIEW", "WHATSAPP", "USERS_VIEW"] },
-  { label: "Users handler", capabilities: ["OVERVIEW", "USERS_VIEW", "USERS_EDIT", "USER_READ", "SUPPORT_CASE_MANAGE", "HELP_REQUESTS", "COMPLAINTS"] },
-  { label: "Email handler", capabilities: ["OVERVIEW", "MAIL_CENTER", "COMMUNICATIONS", "USERS_VIEW"] },
-  { label: "NGO reviewer", capabilities: ["OVERVIEW", "NGO_DIRECTORY", "REQUEST_REVIEW", "RECORDS_VIEW"] },
-  { label: "Money viewer", capabilities: ["OVERVIEW", "MONEY_VIEW", "PAYMENT_REVIEW"] },
+/** Level of each capability; older responses without `levels` count a grant as Edit. */
+function levelsOf(a: AdminAccount): AdminLevelMap {
+  if (a.levels) return a.levels;
+  return Object.fromEntries(Object.entries(a.permissions).map(([k, v]) => [k, v ? "EDIT" : "NONE"])) as AdminLevelMap;
+}
+
+/** A row's level: Edit when everything it covers is Edit, View when any of its view part is open (older grants may hold only some), else No access. */
+export function rowLevel(row: PageRow, levels: AdminLevelMap): AdminAccessLevel {
+  const has = (c: string) => (levels[c] ?? "NONE") !== "NONE";
+  if (!row.view.some(has)) return "NONE";
+  if (row.readOnly) return "VIEW";
+  return rowCaps(row).every((c) => levels[c] === "EDIT") ? "EDIT" : "VIEW";
+}
+
+/** The capability changes that put a row at a level. */
+export function rowChanges(row: PageRow, level: AdminAccessLevel): AdminLevelMap {
+  const out: AdminLevelMap = {};
+  for (const c of row.view) out[c] = level;
+  for (const c of row.edit ?? []) out[c] = level === "EDIT" ? "EDIT" : "NONE";
+  return out;
+}
+
+/** One-click starting points. Applying a preset sets its pages and every other page to No access. */
+const PRESETS: { label: string; rows: Record<string, AdminAccessLevel> }[] = [
+  { label: "WhatsApp handler", rows: { overview: "VIEW", whatsapp: "EDIT", users: "VIEW" } },
+  { label: "Users handler", rows: { overview: "VIEW", users: "EDIT", issues: "EDIT", "help-requests": "EDIT", complaints: "EDIT" } },
+  { label: "Email handler", rows: { overview: "VIEW", "mail-center": "EDIT", communications: "EDIT", users: "VIEW" } },
+  { label: "NGO reviewer", rows: { overview: "VIEW", "ngo-directory": "VIEW", requests: "EDIT", records: "VIEW" } },
+  { label: "Money viewer", rows: { overview: "VIEW", money: "VIEW", payments: "VIEW" } },
 ];
 
-const ALL_CAPABILITIES = CAPABILITY_GROUPS.flatMap((g) => g.capabilities);
+function presetChanges(rows: Record<string, AdminAccessLevel>): AdminLevelMap {
+  const out: AdminLevelMap = {};
+  for (const r of ALL_ROWS) Object.assign(out, rowChanges(r, rows[r.key] ?? "NONE"));
+  return out;
+}
+
+const LEVEL_OPTIONS: { value: AdminAccessLevel; label: string }[] = [
+  { value: "VIEW", label: "View" },
+  { value: "EDIT", label: "Edit" },
+  { value: "NONE", label: "No access" },
+];
+
+/** View | Edit | No access for one page. */
+function LevelControl({ label, value, readOnly, disabled, onChange }: {
+  label: string; value: AdminAccessLevel; readOnly?: boolean; disabled: boolean; onChange: (v: AdminAccessLevel) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={`Access to ${label}`}
+      className="inline-flex shrink-0 gap-0.5 rounded-full border border-white/80 bg-white/55 p-0.5">
+      {LEVEL_OPTIONS.map((o) => {
+        const selected = value === o.value;
+        const off = disabled || (readOnly && o.value === "EDIT");
+        return (
+          <button key={o.value} type="button" role="radio" aria-checked={selected} disabled={off}
+            title={readOnly && o.value === "EDIT" ? "Nothing to change on this page" : undefined}
+            onClick={() => !selected && onChange(o.value)}
+            className={`min-h-8 rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed ${
+              selected
+                ? o.value === "NONE" ? "bg-muted text-foreground" : "bg-foreground text-background"
+                : "text-muted-foreground hover:text-foreground disabled:opacity-40"
+            }`}>
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /**
  * User Access: the super admin (or anyone granted it) creates each staff
@@ -129,25 +181,28 @@ export function AdminPermissionsPanel() {
     setAdmins((prev) => prev.map((a) => (a.id === id ? fn(a) : a)));
   }
 
-  async function apply(admin: AdminAccount, changes: AdminCapabilityMap, key: string) {
-    const before = admin.permissions;
+  async function apply(admin: AdminAccount, changes: AdminLevelMap, key: string): Promise<boolean> {
+    const before = { levels: admin.levels, permissions: admin.permissions };
+    const optimistic = { ...levelsOf(admin), ...changes };
     setBusy(key);
-    patch(admin.id, (a) => ({ ...a, permissions: { ...a.permissions, ...changes } }));
+    patch(admin.id, (a) => ({ ...a, levels: optimistic }));
     try {
-      const saved = await superAdminSetAdminPermissions(admin.id, changes);
-      patch(admin.id, (a) => ({ ...a, permissions: saved }));
+      const saved = await superAdminSetAdminLevels(admin.id, changes);
+      const permissions: AdminCapabilityMap = Object.fromEntries(Object.entries(saved).map(([k, v]) => [k, v !== "NONE"]));
+      patch(admin.id, (a) => ({ ...a, levels: saved, permissions }));
+      return true;
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to update access.");
-      patch(admin.id, (a) => ({ ...a, permissions: before }));
+      patch(admin.id, (a) => ({ ...a, ...before }));
+      return false;
     } finally {
       setBusy(null);
     }
   }
 
   function applyPreset(admin: AdminAccount, preset: (typeof PRESETS)[number]) {
-    const changes: AdminCapabilityMap = {};
-    for (const c of ALL_CAPABILITIES) changes[c] = preset.capabilities.includes(c);
-    void apply(admin, changes, `${admin.id}:preset`).then(() => toast.success(`${preset.label} access applied.`));
+    void apply(admin, presetChanges(preset.rows), `${admin.id}:preset`)
+      .then((ok) => ok && toast.success(`${preset.label} access applied.`));
   }
 
   async function toggleActive(admin: AdminAccount) {
@@ -194,7 +249,7 @@ export function AdminPermissionsPanel() {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Each person gets their own login and sees only the panels you switch on. New logins start with nothing.
+          Each person gets their own login. Set every page to View, Edit or No access. View opens the page but blocks every change. New logins start with no access.
         </p>
         <Button size="sm" onClick={() => setCreating((v) => !v)}>
           <Plus className="size-4" aria-hidden /> New staff login
@@ -214,7 +269,8 @@ export function AdminPermissionsPanel() {
 
       {staff.map((admin) => {
         const isMe = admin.email.toLowerCase() === myEmail;
-        const granted = ALL_CAPABILITIES.filter((c) => admin.permissions[c] === true);
+        const levels = levelsOf(admin);
+        const openRows = ALL_ROWS.filter((r) => rowLevel(r, levels) !== "NONE").length;
         const expanded = open === admin.id;
         return (
           <Card key={admin.id}>
@@ -232,7 +288,7 @@ export function AdminPermissionsPanel() {
                 <span className="flex flex-wrap items-center gap-2">
                   {isMe && <Badge variant="secondary">You</Badge>}
                   {!admin.active && <Badge variant="destructive">Disabled</Badge>}
-                  <Badge variant="outline">{granted.length === 0 ? "No access" : `${granted.length} panel${granted.length === 1 ? "" : "s"}`}</Badge>
+                  <Badge variant="outline">{openRows === 0 ? "No access" : `${openRows} page${openRows === 1 ? "" : "s"}`}</Badge>
                 </span>
               </button>
 
@@ -248,26 +304,27 @@ export function AdminPermissionsPanel() {
                         onClick={() => applyPreset(admin, p)}>{p.label}</Button>
                     ))}
                     <Button size="sm" variant="outline" disabled={busy !== null}
-                      onClick={() => apply(admin, Object.fromEntries(ALL_CAPABILITIES.map((c) => [c, false])), `${admin.id}:preset`)}>
+                      onClick={() => apply(admin, Object.fromEntries(ALL_CAPABILITIES.map((c) => [c, "NONE"])) as AdminLevelMap, `${admin.id}:preset`)}>
                       Remove all
                     </Button>
                   </div>
 
-                  {CAPABILITY_GROUPS.map((group) => (
+                  {PAGE_GROUPS.map((group) => (
                     <div key={group.label}>
-                      <p className="mb-1.5 text-[11px] uppercase tracking-wide text-muted-foreground">{group.label}</p>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {group.capabilities.map((cap) => (
-                          <label key={cap} className="flex items-center gap-2 text-xs">
-                            <Switch
-                              checked={admin.permissions[cap] === true}
+                      <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">{group.label}</p>
+                      <ul className="divide-y divide-border/60 rounded-xl border border-border/60">
+                        {group.rows.map((row) => (
+                          <li key={row.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-3 py-2">
+                            <span className="min-w-0">
+                              <span className="block text-sm font-medium">{row.label}</span>
+                              {row.hint && <span className="block text-xs text-muted-foreground">{row.hint}</span>}
+                            </span>
+                            <LevelControl label={row.label} value={rowLevel(row, levels)} readOnly={row.readOnly}
                               disabled={busy !== null}
-                              onCheckedChange={(checked) => apply(admin, { [cap]: checked }, `${admin.id}:${cap}`)}
-                            />
-                            {CAPABILITY_LABELS[cap] ?? cap}
-                          </label>
+                              onChange={(v) => apply(admin, rowChanges(row, v), `${admin.id}:${row.key}`)} />
+                          </li>
                         ))}
-                      </div>
+                      </ul>
                     </div>
                   ))}
 
