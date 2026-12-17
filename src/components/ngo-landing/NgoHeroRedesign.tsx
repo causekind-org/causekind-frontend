@@ -225,7 +225,7 @@ export function NgoHeroRedesign({ status }: { status: NgoStatusData }) {
         <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/20 to-transparent" />
       </div>
 
-      <div className="ngo-container relative z-10 w-full lg:!max-w-none lg:!px-10 xl:!px-14">
+      <div className="ngo-container relative z-10 w-full lg:!max-w-7xl lg:!px-10">
         <div className="grid grid-cols-1 lg:grid-cols-1 gap-8 lg:gap-14 items-center lg:items-end max-md:gap-0">
           {/* Left Column (1.15fr) */}
           <div className="ck-ngo-hero-copy flex flex-col items-start z-10 lg:max-w-[560px] xl:max-w-[600px]">

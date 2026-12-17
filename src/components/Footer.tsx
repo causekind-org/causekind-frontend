@@ -10,6 +10,8 @@ import { FEATURES } from "@/lib/features";
 import { MapPin, Phone, Mail } from "lucide-react";
 import { SOCIAL_LINKS, type SocialLink } from "@/config/social";
 import { CITY_PAGES } from "@/lib/cityPages";
+import { initiatives } from "@/lib/initiatives";
+import { LandingText } from "@/components/LandingTranslation";
 import { useTranslations } from "next-intl";
 
 /**
@@ -358,6 +360,23 @@ export function Footer({ role }: FooterProps) {
             ))}
           </ul>
         </nav>
+
+        {/* Cause pages (UI audit: not linked from the header, footer or home page). */}
+        <div className="mt-6 text-sm">
+          <p className="font-bold text-white tracking-wider uppercase text-xs mb-2"><LandingText>Causes we support</LandingText></p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[#D9CCBB] font-medium">
+            {initiatives.map((item) => (
+              <li key={item.slug}>
+                <Link
+                  href={`/initiatives/${item.slug}`}
+                  className="inline-flex min-h-11 md:min-h-0 items-center py-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
+                >
+                  <LandingText>{item.shortTitle}</LandingText>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       {/* Divider above bottom bar */}
