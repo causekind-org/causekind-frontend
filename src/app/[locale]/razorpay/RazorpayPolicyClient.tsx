@@ -13,6 +13,8 @@ import {
   Ban,
   ReceiptText,
   ChevronRight,
+  Repeat,
+  Mail,
 } from "lucide-react";
 
 const LAST_UPDATED = "24 June 2026";
@@ -25,6 +27,8 @@ const SECTIONS = [
   { id: "no-cash", num: "05", title: "No Cash or Offline Liability", icon: Ban },
   { id: "refund", num: "06", title: "Refund and Cancellation Policy", icon: RefreshCw },
   { id: "tax", num: "07", title: "Donations, Receipts, and Tax Certificates", icon: ReceiptText },
+  { id: "monthly", num: "08", title: "Monthly Giving (Recurring Payments)", icon: Repeat },
+  { id: "delivery", num: "09", title: "Delivery Policy", icon: Mail },
 ] as const;
 
 function P({ children }: { children: React.ReactNode }) {
@@ -378,6 +382,29 @@ export default function RazorpayPolicyPage() {
                 />
                 <P>
                   CauseKind is not responsible for rejection, delay, or inability to issue a tax certificate where incorrect donor details are provided, the campaign is not eligible, the donation is refunded, or legal requirements are not satisfied.
+                </P>
+              </Section>
+
+              <Section id="monthly" num="08" title="Monthly Giving (Recurring Payments)" icon={Repeat}>
+                <P>
+                  When you choose to give monthly, you authorise CauseKind to charge the amount you selected (plus any optional CauseKind support you added) once every month through Razorpay autopay, using your card or bank mandate (eNACH) or, where available, UPI Autopay.
+                </P>
+                <Bullets
+                  items={[
+                    <><Lead>Amount and date:</Lead> The same amount is charged on about the same date each month, starting on the day you sign up.</>,
+                    <><Lead>Notice before each charge:</Lead> Your bank or Razorpay may notify you before each debit, as required by RBI rules. Card payments above ₹15,000 may need your approval each time.</>,
+                    <><Lead>Pause or stop any time:</Lead> Use the private link in your confirmation email, or &quot;My monthly giving&quot; if you are signed in. Once stopped, no further charges are made.</>,
+                    <><Lead>When a gift ends on its own:</Lead> If the campaign you support closes or reaches its goal, your monthly gift stops and we email you.</>,
+                    <><Lead>Failed payments:</Lead> If a charge fails, Razorpay may retry. After repeated failures your monthly gift stops and we email you. No penalty is charged.</>,
+                    <><Lead>No refunds:</Lead> Each monthly charge is a donation. Once a payment is successful, it cannot be refunded or cancelled. Please stop your monthly gift before the next charge date if you no longer wish to give.</>,
+                    <><Lead>Receipts:</Lead> Each successful monthly charge gets its own donation certificate, and an 80G receipt where you asked for one and gave your PAN and address.</>,
+                  ]}
+                />
+              </Section>
+
+              <Section id="delivery" num="09" title="Delivery Policy" icon={Mail}>
+                <P>
+                  CauseKind does not ship physical goods for money donations. Your donation certificate and, where applicable, 80G receipt are sent by email, usually within 24 hours of a successful payment. Item donations are handed over directly between donor and receiver, as described in our <Link href="/terms" className="font-semibold text-[#b04a15] underline-offset-2 hover:underline dark:text-orange-400">Terms</Link>.
                 </P>
               </Section>
             </div>

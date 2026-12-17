@@ -276,6 +276,10 @@ export default function RefundClient() {
                 <P>
                   If a refund is approved, the amount will be refunded to the original payment method used for the transaction. Refund timelines may depend on Razorpay, banks, UPI, card networks, wallet providers, and other payment partners.
                 </P>
+                <SubHead>Monthly (recurring) donations</SubHead>
+                <P>
+                  Monthly donations can be paused or stopped at any time from the link in your email or from My monthly giving; no further charges are made after that. Payments already made are donations and cannot be refunded. See our <Link href="/razorpay" className="font-semibold text-[#b04a15] underline-offset-2 hover:underline dark:text-orange-400">Razorpay Policies</Link> page for details.
+                </P>
               </Section>
 
               <Section id="failed" num="03" title="Failed or Pending Transactions" icon={AlertTriangle}>
