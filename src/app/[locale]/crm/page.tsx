@@ -75,7 +75,7 @@ export default function CrmPortalPage() {
       }
       topbarStart={<StaffTopbarTitle label={current.label} hint="CauseKind CRM" />}
       topbarEnd={manager ? (
-        <Link href={user?.role === "SUPER_ADMIN" ? "/super-admin" : "/admin/dashboard"}
+        <Link href="/admin/dashboard"
           className="inline-flex h-8 items-center rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/15">
           {user?.role === "SUPER_ADMIN" ? "Super Admin" : "Admin"}
         </Link>

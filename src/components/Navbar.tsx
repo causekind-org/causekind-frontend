@@ -622,8 +622,7 @@ export function SiteHeader() {
 
   const toggleTheme = () => setTheme(prev => (prev === "light" ? "dark" : "light"));
 
-  const dashHref = user?.role === "SUPER_ADMIN" ? "/super-admin"
-    : user?.role === "ADMIN" ? "/admin/dashboard"
+  const dashHref = user?.role === "SUPER_ADMIN" || user?.role === "ADMIN" ? "/admin/dashboard"
     : (user?.role === "NGO" || user?.role === "NGO_PARTNER") ? "/"
     : "/dashboard";
 

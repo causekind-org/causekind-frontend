@@ -77,7 +77,7 @@ describe("resolvePostAuthDestination", () => {
   it("falls back to the role's home when there is no destination", () => {
     expect(resolvePostAuthDestination(null, "DONOR").path).toBe("/");
     expect(resolvePostAuthDestination(null, "ADMIN").path).toBe("/admin/dashboard");
-    expect(resolvePostAuthDestination(null, "SUPER_ADMIN").path).toBe("/super-admin");
+    expect(resolvePostAuthDestination(null, "SUPER_ADMIN").path).toBe("/admin/dashboard");
   });
 
   it("falls back to home for a hostile destination, never following it", () => {
