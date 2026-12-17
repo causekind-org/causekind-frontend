@@ -161,6 +161,8 @@ export function AdminPermissionsPanel() {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  // Unsaved access changes per person: nothing is sent until they press Save.
+  const [drafts, setDrafts] = useState<Record<number, AdminLevelMap>>({});
 
   function load() {
     setLoading(true);
@@ -181,29 +183,47 @@ export function AdminPermissionsPanel() {
     setAdmins((prev) => prev.map((a) => (a.id === id ? fn(a) : a)));
   }
 
-  async function apply(admin: AdminAccount, changes: AdminLevelMap, key: string): Promise<boolean> {
-    const before = { levels: admin.levels, permissions: admin.permissions };
-    const optimistic = { ...levelsOf(admin), ...changes };
-    setBusy(key);
-    patch(admin.id, (a) => ({ ...a, levels: optimistic }));
+  /** Only the draft entries that differ from what is saved. */
+  function pendingOf(admin: AdminAccount): AdminLevelMap {
+    const saved = levelsOf(admin);
+    return Object.fromEntries(
+      Object.entries(drafts[admin.id] ?? {}).filter(([k, v]) => (saved[k] ?? "NONE") !== v)
+    ) as AdminLevelMap;
+  }
+
+  function edit(admin: AdminAccount, changes: AdminLevelMap) {
+    setDrafts((d) => ({ ...d, [admin.id]: { ...(d[admin.id] ?? {}), ...changes } }));
+  }
+
+  function discard(admin: AdminAccount) {
+    setDrafts(({ [admin.id]: _dropped, ...rest }) => rest);
+  }
+
+  async function save(admin: AdminAccount) {
+    const changes = pendingOf(admin);
+    if (Object.keys(changes).length === 0) { discard(admin); return; }
+    setBusy(`${admin.id}:save`);
     try {
       const saved = await superAdminSetAdminLevels(admin.id, changes);
       const permissions: AdminCapabilityMap = Object.fromEntries(Object.entries(saved).map(([k, v]) => [k, v !== "NONE"]));
       patch(admin.id, (a) => ({ ...a, levels: saved, permissions }));
-      return true;
+      discard(admin);
+      toast.success(`Access saved for ${admin.fullName}.`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to update access.");
-      patch(admin.id, (a) => ({ ...a, ...before }));
-      return false;
+      // The draft stays, so nothing chosen is lost; the server said why.
+      toast.error(e instanceof Error ? e.message : "Failed to save access.");
     } finally {
       setBusy(null);
     }
   }
 
-  function applyPreset(admin: AdminAccount, preset: (typeof PRESETS)[number]) {
-    void apply(admin, presetChanges(preset.rows), `${admin.id}:preset`)
-      .then((ok) => ok && toast.success(`${preset.label} access applied.`));
-  }
+  const anyUnsaved = admins.some((a) => Object.keys(pendingOf(a)).length > 0);
+  useEffect(() => {
+    if (!anyUnsaved) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [anyUnsaved]);
 
   async function toggleActive(admin: AdminAccount) {
     setBusy(`${admin.id}:active`);
@@ -269,7 +289,10 @@ export function AdminPermissionsPanel() {
 
       {staff.map((admin) => {
         const isMe = admin.email.toLowerCase() === myEmail;
-        const levels = levelsOf(admin);
+        const pending = pendingOf(admin);
+        const changedRows = ALL_ROWS.filter((r) => [...r.view, ...(r.edit ?? [])].some((c) => c in pending)).length;
+        const dirty = changedRows > 0;
+        const levels = { ...levelsOf(admin), ...(drafts[admin.id] ?? {}) };
         const openRows = ALL_ROWS.filter((r) => rowLevel(r, levels) !== "NONE").length;
         const expanded = open === admin.id;
         return (
@@ -288,6 +311,7 @@ export function AdminPermissionsPanel() {
                 <span className="flex flex-wrap items-center gap-2">
                   {isMe && <Badge variant="secondary">You</Badge>}
                   {!admin.active && <Badge variant="destructive">Disabled</Badge>}
+                  {dirty && <Badge variant="secondary">Unsaved changes</Badge>}
                   <Badge variant="outline">{openRows === 0 ? "No access" : `${openRows} page${openRows === 1 ? "" : "s"}`}</Badge>
                 </span>
               </button>
@@ -298,13 +322,15 @@ export function AdminPermissionsPanel() {
 
               {expanded && !isMe && (
                 <div className="space-y-4">
+                  {dirty && <SaveBar count={changedRows} saving={busy === `${admin.id}:save`} disabled={busy !== null}
+                    onSave={() => save(admin)} onDiscard={() => discard(admin)} />}
                   <div className="flex flex-wrap gap-2">
                     {PRESETS.map((p) => (
                       <Button key={p.label} size="sm" variant="outline" disabled={busy !== null}
-                        onClick={() => applyPreset(admin, p)}>{p.label}</Button>
+                        onClick={() => edit(admin, presetChanges(p.rows))}>{p.label}</Button>
                     ))}
                     <Button size="sm" variant="outline" disabled={busy !== null}
-                      onClick={() => apply(admin, Object.fromEntries(ALL_CAPABILITIES.map((c) => [c, "NONE"])) as AdminLevelMap, `${admin.id}:preset`)}>
+                      onClick={() => edit(admin, Object.fromEntries(ALL_CAPABILITIES.map((c) => [c, "NONE"])) as AdminLevelMap)}>
                       Remove all
                     </Button>
                   </div>
@@ -321,12 +347,15 @@ export function AdminPermissionsPanel() {
                             </span>
                             <LevelControl label={row.label} value={rowLevel(row, levels)} readOnly={row.readOnly}
                               disabled={busy !== null}
-                              onChange={(v) => apply(admin, rowChanges(row, v), `${admin.id}:${row.key}`)} />
+                              onChange={(v) => edit(admin, rowChanges(row, v))} />
                           </li>
                         ))}
                       </ul>
                     </div>
                   ))}
+
+                  {dirty && <SaveBar count={changedRows} saving={busy === `${admin.id}:save`} disabled={busy !== null}
+                    onSave={() => save(admin)} onDiscard={() => discard(admin)} />}
 
                   <LoginControls admin={admin} busy={busy !== null}
                     onToggleActive={() => toggleActive(admin)} onResetPassword={(p) => resetPassword(admin, p)} />
@@ -343,6 +372,25 @@ export function AdminPermissionsPanel() {
           {supers.map((s) => <p key={s.id}>{s.fullName} · {s.email}</p>)}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Shown at the top and bottom of a person's access once anything changes. */
+function SaveBar({ count, saving, disabled, onSave, onDiscard }: {
+  count: number; saving: boolean; disabled: boolean; onSave: () => void; onDiscard: () => void;
+}) {
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/70 bg-amber-50/80 px-3 py-2">
+      <span className="text-xs font-medium">
+        {count} page{count === 1 ? "" : "s"} changed. Not saved yet.
+      </span>
+      <span className="flex gap-2">
+        <Button size="sm" variant="outline" disabled={disabled} onClick={onDiscard}>Discard</Button>
+        <Button size="sm" disabled={disabled} onClick={onSave}>
+          {saving && <Loader2 className="size-4 animate-spin" aria-hidden />} Save changes
+        </Button>
+      </span>
     </div>
   );
 }
