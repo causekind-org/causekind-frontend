@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
+import { animate, motion, useAnimationFrame, useMotionValue, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Gift, HandHeart, Images, LayoutGrid, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
@@ -195,54 +196,61 @@ export function OtherCampaigns({ slug, wide }: { slug: string; /** Three across,
 }
 
 /**
- * Other campaigns on desktop (owner, 2026-12-18): three cards at a time that slide on by
- * themselves every few seconds and loop. Hovering or focusing a card pauses it; reduced motion
- * keeps it still. Arrows and dots in the site's orange move it by hand.
+ * Other campaigns on desktop (owner, 2026-12-18: "make it move by itself, animated"): an endless
+ * row that glides right to left. Hovering slows it rather than stopping it; arrows push it along
+ * with a spring. Cards lift with a warm glow and their photo slowly zooms. Reduced motion keeps
+ * it still, as a row you can scroll.
  */
 function CampaignCarousel({ children }: { children: ReactNode[] }) {
   const ui = useUiText();
-  const shown = 3;
-  const last = children.length - shown;
-  const [at, setAt] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [still, setStill] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    setStill(!!query?.matches);
-  }, []);
-  useEffect(() => {
-    if (paused || still) return;
-    const timer = window.setInterval(() => {
-      if (!document.hidden) setAt(i => (i >= last ? 0 : i + 1));
-    }, 4000);
-    return () => window.clearInterval(timer);
-  }, [paused, still, last]);
-  const go = (i: number) => setAt(i < 0 ? last : i > last ? 0 : i);
-  const arrow = "absolute top-[38%] z-10 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#E3D6C8] bg-white text-[#1F140D] shadow-[0_6px_18px_-6px_rgba(30,20,10,.35)] transition hover:scale-105 hover:text-[#e07032] dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-100";
+  const reduce = useReducedMotion();
+  const track = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const speed = useRef(1);
+  const want = useRef(1);
+  const busy = useRef(false);
+  // One copy's width; the track holds two copies, so shifting by it is seamless.
+  const span = () => (track.current?.scrollWidth ?? 0) / 2;
+  const wrap = (v: number) => {
+    const w = span();
+    if (!w) return v;
+    return ((v % w) - w) % w;
+  };
+  useAnimationFrame((_, delta) => {
+    if (reduce || busy.current || document.hidden) return;
+    speed.current += (want.current - speed.current) * 0.06;
+    x.set(wrap(x.get() - 0.055 * Math.min(delta, 64) * speed.current));
+  });
+  const push = (dir: 1 | -1) => {
+    const card = (track.current?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 360;
+    busy.current = true;
+    animate(x, x.get() - dir * card, {
+      type: "spring", stiffness: 120, damping: 20,
+      onComplete: () => { x.set(wrap(x.get())); busy.current = false; },
+    });
+  };
+  const arrow = "absolute top-[40%] z-10 grid size-12 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#E3D6C8] bg-white/95 text-[#1F140D] shadow-[0_10px_24px_-10px_rgba(90,40,10,.45)] backdrop-blur transition hover:scale-110 hover:border-[#e07032] hover:bg-[#e07032] hover:text-white dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-100";
+  const copy = (key: string, hidden: boolean) => children.map((tile, i) => (
+    <motion.div key={`${key}${i}`} aria-hidden={hidden || undefined} inert={hidden || undefined}
+      whileHover={reduce ? undefined : { y: -10, scale: 1.02 }} transition={{ type: "spring", stiffness: 260, damping: 22 }}
+      className="w-[340px] shrink-0 pe-6 [&>article]:h-full [&>article]:transition-shadow [&>article]:duration-500 hover:[&>article]:shadow-[0_28px_50px_-24px_rgba(224,112,50,.55)] [&_article>div:first-child]:overflow-hidden [&_article_img]:transition-transform [&_article_img]:duration-[1.2s] hover:[&_article_img]:scale-110">
+      {tile}
+    </motion.div>
+  ));
   return (
-    <div role="group" aria-roledescription="carousel" aria-label={ui("Other Campaigns")} className="relative flex min-w-0 flex-col gap-6"
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}
-      onKeyDown={(e) => { if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); }}>
-      <div className="overflow-hidden px-1 py-2">
-        <div className="flex gap-6 transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"
-          style={{ transform: `translateX(calc(${-at} * (100% + 1.5rem) / ${shown}))` }}>
-          {children.map((tile, i) => (
-            <div key={i} aria-hidden={i < at || i >= at + shown} inert={i < at || i >= at + shown}
-              className="flex min-w-0 shrink-0 basis-[calc((100%-3rem)/3)] flex-col transition-opacity duration-500 [&>*]:h-full">
-              {tile}
-            </div>
-          ))}
-        </div>
+    <div role="group" aria-roledescription="carousel" aria-label={ui("Other Campaigns")} className="relative min-w-0"
+      onMouseEnter={() => { want.current = 0.18; }} onMouseLeave={() => { want.current = 1; }}
+      onFocus={() => { want.current = 0; }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) want.current = 1; }}>
+      <div className={`py-4 [mask-image:linear-gradient(to_right,transparent,black_7%,black_93%,transparent)] ${reduce ? "overflow-x-auto" : "overflow-hidden"}`}>
+        <motion.div ref={track} style={reduce ? undefined : { x }} className="flex w-max">
+          {copy("a", false)}
+          {!reduce && copy("b", true)}
+        </motion.div>
       </div>
-      <button type="button" aria-label={ui("Previous")} onClick={() => go(at - 1)} className={`${arrow} -start-5`}><ChevronLeft size={20} strokeWidth={2.5} aria-hidden /></button>
-      <button type="button" aria-label={ui("Next")} onClick={() => go(at + 1)} className={`${arrow} -end-5`}><ChevronRight size={20} strokeWidth={2.5} aria-hidden /></button>
-      <div className="flex items-center justify-center gap-2" dir="ltr">
-        {Array.from({ length: last + 1 }, (_, i) => (
-          <button key={i} type="button" onClick={() => go(i)} aria-label={`${ui("Show")} ${i + 1}`} aria-pressed={i === at}
-            className={`h-2.5 cursor-pointer rounded-full border-0 p-0 transition-all duration-300 ${i === at ? "w-8 bg-[#e07032]" : "w-2.5 bg-[#E3D6C8] hover:bg-[#e8b791] dark:bg-zinc-700"}`} />
-        ))}
-      </div>
+      {!reduce && <>
+        <button type="button" aria-label={ui("Previous")} onClick={() => push(-1)} className={`${arrow} -start-6`}><ChevronLeft size={22} strokeWidth={2.5} aria-hidden /></button>
+        <button type="button" aria-label={ui("Next")} onClick={() => push(1)} className={`${arrow} -end-6`}><ChevronRight size={22} strokeWidth={2.5} aria-hidden /></button>
+      </>}
     </div>
   );
 }
