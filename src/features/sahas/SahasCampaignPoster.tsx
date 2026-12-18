@@ -154,7 +154,8 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
               </motion.section>
             )}
 
-            <motion.section {...reveal(1)} aria-label={ui("At a glance")} className={`self-start overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white text-[#1F140D] dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-100 ${data.description ? "md:col-span-2" : "md:col-span-6"}`}>
+            {/* Phones skip this tile (owner, 2026-12-18): the banner and donate card already show the same facts. */}
+            <motion.section {...reveal(1)} aria-label={ui("At a glance")} className={`self-start overflow-hidden max-md:hidden rounded-[26px] border border-[#E3D6C8] bg-white text-[#1F140D] dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-100 ${data.description ? "md:col-span-2" : "md:col-span-6"}`}>
               <header className="flex items-center gap-3 bg-[#38251B] px-5 py-4 text-white">
                 <span aria-hidden className="h-5 w-1 shrink-0 rounded-full bg-[#e07032]" />
                 <h2 className={`m-0 ${serif} text-xl font-semibold leading-tight`}><UiText>At a glance</UiText></h2>
