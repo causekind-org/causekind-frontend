@@ -179,7 +179,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
       </dialog>}
 
       {/* ── Body ───────────────────────────────────────── */}
-      <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 items-start gap-6 px-4 pt-5 sm:px-8 lg:pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(400px,0.72fr)] lg:gap-8">
+      <div className="mx-auto grid w-full max-w-[1480px] lg:max-w-[1204px] grid-cols-1 items-start gap-6 px-4 pt-5 sm:px-8 lg:pt-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10">
         <aside aria-label={ui("Choose how to help")} className="relative z-10 flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--ck-nav-h,5rem)+16px)] lg:order-2">
           {!c.collectsMoney && <div className="rounded-2xl border border-[#E3D6C8] bg-white p-4 lg:hidden dark:border-zinc-800 dark:bg-zinc-900">
             <Organizer place={place} phase={phaseLabel(c.phase)} />
@@ -349,11 +349,11 @@ function DesktopHero({ title, badge, category, photos, shown, setShown, step, op
   const ui = useUiText();
   const reduce = useReducedMotion();
   const photo = photos[shown] ?? photos[0];
-  const arrow = "absolute top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white text-[#1F140D] shadow-[0_4px_14px_rgba(0,0,0,.18)] transition-transform hover:scale-105";
+  const arrow = "absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white text-[#1F140D] shadow-[0_4px_14px_rgba(0,0,0,.18)] transition-transform hover:scale-105";
   return (
     <section aria-label={ui("Campaign")} className="flex flex-col gap-6 max-lg:hidden">
       {photo && (
-        <div className="relative aspect-[4/3] max-h-[max(320px,calc(100svh-var(--ck-nav-h,5.5rem)-12rem))] w-full overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
           <AnimatePresence initial={false}>
             <motion.img key={photo.url} src={photo.url} alt={photo.alt} className="absolute inset-0 h-full w-full object-cover"
               initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.35 }} />
@@ -363,8 +363,8 @@ function DesktopHero({ title, badge, category, photos, shown, setShown, step, op
             <BadgeCheck size={15} aria-hidden />{badge}</span>}
           {category && <span className="absolute bottom-14 start-0 rounded-tr-2xl bg-white px-6 py-2 text-lg font-semibold text-[#c95d22] dark:bg-zinc-900 dark:text-orange-300">{category}</span>}
           {photos.length > 1 && <>
-            {shown > 0 && <button type="button" aria-label={ui("Previous photo")} onClick={() => step(-1)} className={`${arrow} start-5`}><ChevronLeft size={22} aria-hidden /></button>}
-            <button type="button" aria-label={ui("Next photo")} onClick={() => step(1)} className={`${arrow} end-5`}><ChevronRight size={22} aria-hidden /></button>
+            {shown > 0 && <button type="button" aria-label={ui("Previous photo")} onClick={() => step(-1)} className={`${arrow} start-5`}><ChevronLeft size={18} strokeWidth={2.5} aria-hidden /></button>}
+            <button type="button" aria-label={ui("Next photo")} onClick={() => step(1)} className={`${arrow} end-5`}><ChevronRight size={18} strokeWidth={2.5} aria-hidden /></button>
             <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-2" dir="ltr">
               {photos.map((p, i) => (
                 <button key={p.url} type="button" onClick={() => setShown(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
