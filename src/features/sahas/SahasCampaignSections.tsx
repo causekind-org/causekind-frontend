@@ -128,7 +128,7 @@ function LinkOut({ l, className }: { l: SahasPageLink; className?: string }) {
     : <a href={l.linkHref} target="_blank" rel="noreferrer" className={className}>{l.linkLabel}</a>;
 }
 
-function Proof({ page, title }: { page: SahasPageContent; title?: string | null }) {
+export function Proof({ page, title, galleryHeading }: { page: SahasPageContent; title?: string | null; galleryHeading?: React.ReactNode }) {
   const stats = (page.stats ?? []).filter((s) => s.value);
   const gallery = (page.gallery ?? []).filter((g) => g.url);
   const videos = (page.videos ?? []).filter((v) => v.url);
@@ -145,6 +145,7 @@ function Proof({ page, title }: { page: SahasPageContent; title?: string | null 
           {stats.map((s) => <div key={`${s.value}${s.label}`} className={`${card} px-4 py-4`}><b className="text-2xl text-[#b04a15]">{s.value}</b><div className="text-sm text-[#4A3B30] dark:text-stone-300">{s.label}</div></div>)}
         </div>
       )}
+      {gallery.length > 0 && galleryHeading}
       {gallery.length > 0 && (
         <div className="grid auto-rows-[170px] grid-cols-2 gap-2.5 sm:auto-rows-[220px] lg:grid-cols-4 lg:gap-4">
           {gallery.map((g, i) => (
@@ -182,7 +183,7 @@ function Help({ page }: { page: SahasPageContent }) {
   );
 }
 
-function Trust({ page }: { page: SahasPageContent }) {
+export function Trust({ page }: { page: SahasPageContent }) {
   const items = (page.trust ?? []).filter((t) => t.title);
   if (!items.length) return null;
   return (
@@ -204,21 +205,13 @@ function Trust({ page }: { page: SahasPageContent }) {
   );
 }
 
-/** Other live Sahas campaigns and fundraisers, fetched fresh; plus the admin's link cards. */
-function More({ page, slug }: { page: SahasPageContent; slug: string }) {
+export function CampaignTile({ href, title, image, alt, meta, raised, target, label }: {
+  href: string; title: string | null; image: string | null; alt: string | null; meta: string;
+  raised: number; target: number | null; label: string;
+}) {
   const ui = useUiText();
-  const [running, setRunning] = useState<FundraiserCard[]>([]);
-  const [others, setOthers] = useState<SahasCampaignCard[]>([]);
-  const show = page.showFundraisers !== false;
-  useEffect(() => {
-    if (!show) return;
-    Promise.resolve().then(() => fundraisers.live()).then((r) => setRunning(r ?? [])).catch(() => setRunning([]));
-    Promise.resolve().then(() => sahasCampaigns.live()).then((r) => setOthers((r ?? []).filter((c) => c.slug !== slug && c.phase === "OPEN"))).catch(() => setOthers([]));
-  }, [show, slug]);
-  const cards = (page.moreCards ?? []).filter((c) => c.title);
-  if (!running.length && !others.length && !cards.length) return null;
-  const item = (key: string, href: string, title: string | null, image: string | null, alt: string | null, meta: string, raised: number, target: number | null, label: string) => (
-    <article key={key} className={`${card} flex flex-col overflow-hidden`}>
+  return (
+    <article className={`${card} flex flex-col overflow-hidden`}>
       <div className="h-[170px] bg-[#EFE4D8] dark:bg-zinc-800">
         {image && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -236,6 +229,21 @@ function More({ page, slug }: { page: SahasPageContent; slug: string }) {
       </div>
     </article>
   );
+}
+
+/** Other live Sahas campaigns and fundraisers, fetched fresh; plus the admin's link cards. */
+function More({ page, slug }: { page: SahasPageContent; slug: string }) {
+  const ui = useUiText();
+  const [running, setRunning] = useState<FundraiserCard[]>([]);
+  const [others, setOthers] = useState<SahasCampaignCard[]>([]);
+  const show = page.showFundraisers !== false;
+  useEffect(() => {
+    if (!show) return;
+    Promise.resolve().then(() => fundraisers.live()).then((r) => setRunning(r ?? [])).catch(() => setRunning([]));
+    Promise.resolve().then(() => sahasCampaigns.live()).then((r) => setOthers((r ?? []).filter((c) => c.slug !== slug && c.phase === "OPEN"))).catch(() => setOthers([]));
+  }, [show, slug]);
+  const cards = (page.moreCards ?? []).filter((c) => c.title);
+  if (!running.length && !others.length && !cards.length) return null;
   return (
     <section className="flex flex-col gap-5">
       <div>
@@ -243,8 +251,10 @@ function More({ page, slug }: { page: SahasPageContent; slug: string }) {
         {page.moreSubtitle && <p className="m-0 mt-1.5 text-[#4A3B30] dark:text-stone-300">{page.moreSubtitle}</p>}
       </div>
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-        {others.map((c) => item(`s${c.slug}`, `/sahas/${c.slug}`, c.title, c.imageUrl, c.coverAltText, c.city ?? "", c.amountRaised ?? 0, c.targetAmount, ui("View campaign")))}
-        {running.map((f) => item(`f${f.id}`, `/fundraisers/${f.id}`, f.title, f.coverUrl, f.coverAltText, [f.organiser, f.location].filter(Boolean).join(" · "), f.raised, f.target, ui("View fundraiser")))}
+        {others.map(c => <CampaignTile key={`s${c.slug}`} href={`/sahas/${c.slug}`} title={c.title} image={c.imageUrl} alt={c.coverAltText}
+          meta={c.city ?? ""} raised={c.amountRaised ?? 0} target={c.targetAmount} label={ui("View campaign")} />)}
+        {running.map(f => <CampaignTile key={`f${f.id}`} href={`/fundraisers/${f.id}`} title={f.title} image={f.coverUrl} alt={f.coverAltText}
+          meta={[f.organiser, f.location].filter(Boolean).join(" · ")} raised={f.raised} target={f.target} label={ui("View fundraiser")} />)}
         {cards.map((c) => (
           <article key={c.title} className="flex flex-col gap-2.5 rounded-2xl border border-[#EADFD3] bg-[#F7F1EA] p-[22px] dark:border-zinc-800 dark:bg-zinc-900">
             <h3 className={`${serif} m-0 text-[21px]`}>{c.title}</h3>
@@ -280,12 +290,12 @@ function Share({ page, title }: { page: SahasPageContent; title: string | null }
   );
 }
 
-function Faqs({ page }: { page: SahasPageContent }) {
+export function Faqs({ page, title = page.faqTitle }: { page: SahasPageContent; title?: string | null }) {
   const faqs = (page.faqs ?? []).filter((f) => f.question && f.answer);
   if (!faqs.length) return null;
   return (
     <section className="mx-auto flex w-full max-w-[720px] flex-col gap-2.5">
-      {page.faqTitle && <h2 className={`${heading} mb-2 text-center`}>{page.faqTitle}</h2>}
+      {title && <h2 className={`${heading} mb-2 text-center`}>{title}</h2>}
       {faqs.map((f, i) => (
         <details key={f.question} open={i === 0} className="group rounded-[14px] border border-[#EADFD3] bg-white dark:border-zinc-800 dark:bg-zinc-900">
           <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-[18px] py-3 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
@@ -314,16 +324,26 @@ export function SahasStory({ text }: { text: string }) {
 
 export const MAIN_DONATE_ID = "sahas-main-donate";
 
-/** A small Donate button, only once the main one has scrolled off the top. Sits left of the chat button's corner. */
-export function SahasFloatingDonate({ slug }: { slug: string }) {
+/** Keep the floating action clear of the mobile tabs and their own amount controls. */
+export function SahasFloatingDonate({ slug, mobile }: { slug: string; mobile: boolean }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const main = document.getElementById(MAIN_DONATE_ID);
     if (!main || typeof IntersectionObserver === "undefined") return;
-    const seen = new IntersectionObserver(([e]) => setShow(!e.isIntersecting && e.boundingClientRect.top < 0));
+    const tabs = mobile ? document.getElementById("campaign-tabs") : null;
+    let pastButton = false;
+    let readingTabs = false;
+    const seen = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (e.target === tabs) readingTabs = e.isIntersecting;
+        else pastButton = !e.isIntersecting && e.boundingClientRect.top < 0;
+      }
+      setShow(pastButton && !readingTabs);
+    });
     seen.observe(main);
+    if (tabs) seen.observe(tabs);
     return () => seen.disconnect();
-  }, []);
+  }, [mobile, slug]);
   if (!show) return null;
   return (
     <Link href={`/sahas/${slug}/donate`} className="fixed bottom-[calc(var(--ck-bottom-chrome,0px)+1rem)] start-4 z-40 flex min-h-[44px] items-center rounded-full bg-[#b04a15] px-5 text-sm font-semibold text-white no-underline shadow-lg hover:bg-[#9a3f10]">
@@ -332,14 +352,13 @@ export function SahasFloatingDonate({ slug }: { slug: string }) {
   );
 }
 
-export function SahasPageSections({ page, slug, title, proof, help }: { page: Page; slug: string; title: string | null; /** Shown in place of the photos and videos section. */ proof?: React.ReactNode; /** Shown in place of the amounts list. */ help?: React.ReactNode }) {
+export function SahasPageSections({ page, slug, title, proof, help, mobileTabs }: { mobileTabs?: boolean; page: Page; slug: string; title: string | null; /** Shown in place of the photos and videos section. */ proof?: React.ReactNode; /** Shown in place of the amounts list. */ help?: React.ReactNode }) {
   if (!page) return null;
   return <>
-    {proof ?? <Proof page={page} title={title} />}
-    {help ?? <Help page={page} />}
-    <Trust page={page} />
-    <More page={page} slug={slug} />
+    {!mobileTabs && (proof ?? <Proof page={page} title={title} />)}
+    {help ?? (!mobileTabs && <Help page={page} />)}
+    {!mobileTabs && <><Trust page={page} /><More page={page} slug={slug} /></>}
     <Share page={page} title={title} />
-    <Faqs page={page} />
+    {!mobileTabs && <Faqs page={page} />}
   </>;
 }

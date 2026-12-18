@@ -1,0 +1,217 @@
+.badge, .category {
+  display: none;
+}
+
+@media (width < 64rem) {
+  .campaign {
+    /* Same orange as the selected donation amount in SahasDonateForm. */
+    --campaign-orange: #e07032;
+  }
+
+  .title {
+    font-family: var(--campaign-heading), var(--font-plus-jakarta-sans), sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.45rem, 6.3vw, 2rem);
+    line-height: 1.28;
+    letter-spacing: -.015em;
+    text-wrap: balance;
+  }
+
+  .badge, .category {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    position: absolute;
+    pointer-events: none;
+    padding: .42rem .8rem;
+    border-radius: 999px;
+    color: #71320e;
+    box-shadow: 0 2px 8px #44210c20, inset 0 0 0 1px #fff8;
+    backdrop-filter: blur(8px);
+    font-weight: 700;
+    line-height: 1.35;
+    font-size: clamp(.75rem, 3.1vw, .9rem);
+    overflow-wrap: anywhere;
+  }
+
+  .badge {
+    inset-inline-end: .875rem;
+    top: .875rem;
+    max-width: 60%;
+    background: var(--campaign-orange);
+    color: white;
+  }
+
+  .category {
+    inset-inline-start: .875rem;
+    bottom: 2.75rem;
+    max-width: 78%;
+    background: #fffaf3f2;
+  }
+
+  .category::before {
+    content: "";
+    flex: none;
+    width: .46rem;
+    height: .46rem;
+    border-radius: 50%;
+    background: var(--campaign-orange);
+    box-shadow: 0 0 0 3px #ffab6040;
+  }
+
+  .strip {
+    position: absolute;
+    bottom: 100%;
+    inset-inline: 0;
+    width: fit-content;
+    max-width: 100%;
+    margin: auto;
+    scrollbar-width: none;
+  }
+
+  .strip button {
+    display: grid;
+    width: 1.6rem;
+    height: 2.5rem;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  .strip button::after {
+    content: "";
+    width: .48rem;
+    height: .48rem;
+    border-radius: 1rem;
+    background: white;
+    box-shadow: 0 0 0 1px #23160888, 0 1px 5px #23160880;
+  }
+
+  .strip button[aria-pressed="true"] {
+    width: 2rem;
+  }
+
+  .strip button[aria-pressed="true"]::after {
+    width: 1.35rem;
+    background: var(--campaign-orange);
+    box-shadow: 0 0 0 1px #fff9ee, 0 1px 6px #73381366;
+  }
+
+  .marker {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    background: var(--campaign-orange);
+    color: white;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #fff6ec, 0 2px 10px #ed802f45;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-block: .25rem .5rem;
+  }
+
+  .actions a, .actions button {
+    border-radius: 999px;
+    transition: box-shadow .18s, background-color .18s;
+  }
+
+  .actions a {
+    font-size: 1.1875rem;
+    min-height: 52px;
+    line-height: 1.2;
+    color: white;
+    background: var(--campaign-orange);
+    box-shadow: 0 0 14px -3px rgb(224 112 50 / 40%);
+  }
+
+  .actions button {
+    width: 52px;
+    height: 52px;
+    background: #fff8f3;
+    border-color: var(--campaign-orange);
+    color: var(--campaign-orange);
+    cursor: pointer;
+  }
+
+  :global(.dark) .actions button {
+    background: #39271c;
+    border-color: #97522b;
+    color: #ffbc84;
+  }
+
+  .actions a:is(:hover, :focus-visible) {
+    box-shadow: 0 4px 18px -2px rgb(224 112 50 / 40%);
+  }
+
+  .actions button:is(:hover, :focus-visible) {
+    box-shadow: 0 0 0 3px #ffae662e;
+  }
+
+  .actions :is(a, button):active {
+    box-shadow: inset 0 2px 6px #81340c30;
+  }
+}
+
+/* Keep support next to the dock, clear of the donor count and share action.
+   Inline positioning still wins when the visitor drags the button. */
+@media (width < 64rem) {
+  html:has(.banner) :global(.ck-support-fab) {
+    bottom: calc(var(--ck-nav-float) + var(--ck-bottom-inset) + .375rem);
+  }
+
+  html:has(.banner) :global(.ck-support-panel) {
+    bottom: var(--ck-bottom-chrome);
+  }
+}
+
+@media (width < 36rem) {
+  html:has(.banner) :global(.ck-mobile-dock) {
+    width: calc(100% - 5.75rem);
+    left: calc(50% - 1.875rem);
+  }
+}
+
+html:has(.viewer[open]) {
+  overflow: hidden;
+}
+
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: #140f0c;
+  color: white;
+  padding: max(1rem, env(safe-area-inset-top)) 0 max(1rem, env(safe-area-inset-bottom));
+}
+
+.viewer button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 3rem;
+  height: 3rem;
+  margin-inline: 1rem;
+  background: #ffffff1f;
+  cursor: pointer;
+}
+
+.banner button:focus-visible, .viewer button:focus-visible {
+  outline: 3px solid var(--brand-terra);
+  outline-offset: -3px;
+}
+
+.viewer button:focus-visible,
+:global(.dark) .banner button:focus-visible {
+  outline-color: #ffca91;
+}

@@ -12,7 +12,8 @@ import { UiText, useUiText } from "@/components/UiText";
 import { PageSkeleton } from "@/components/skeletons";
 import { MAIN_DONATE_ID, SahasDonors, SahasFloatingDonate, SahasGallery, SahasHeroTiles, SahasPageSections, SahasStory } from "@/features/sahas/SahasCampaignSections";
 import { SecretSantaDress, isSecretSanta } from "@/features/sahas/secretSanta";
-import { SahasQuickDonate } from "@/features/sahas/SahasQuickDonate";
+import { SahasMobileSections } from "@/features/sahas/SahasMobileSections";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { SahasCampaignPoster } from "@/features/sahas/SahasCampaignPoster";
 import { santaLetters, santaShopGifts } from "@/features/sahas/secretSantaLetters";
 import { Chip, ItemsBar, PhaseChip, SAHAS_NAME, SahasSurplus, formatDate, itemTotals, serif } from "@/features/sahas/sahasUi";
@@ -33,6 +34,7 @@ export default function SahasCampaignPage() {
 function SahasCampaign() {
   const ui = useUiText();
   const locale = useLocale();
+  const mobile = !useIsDesktop();
   const { slug } = useParams<{ slug: string }>();
   const [data, setData] = useState<SahasCampaignDetail | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing" | "error">("loading");
@@ -90,7 +92,12 @@ function SahasCampaign() {
   const gifts = santa ? santaShopGifts(data.page) : [];
   const takingMoney = c.collectsMoney && data.moneyOpen && (c.amountRaised ?? 0) < (c.targetAmount ?? 0);
   // Every campaign but Secret Santa uses the poster layout (2026-12-15); Santa keeps its own dressed page below.
-  if (!santa) return <SahasCampaignPoster data={data} locale={locale} />;
+  if (!santa) return <SahasCampaignPoster data={data} locale={locale} mobile={mobile} />;
+
+  const letterGallery = letters.length > 0 ? (
+    <SecretSantaLetters letters={letters} title={data.page?.proofTitle ?? null} intro={data.page?.proofIntro ?? null}
+      donateHref={takingMoney ? `/sahas/${c.slug}/donate` : null} />
+  ) : null;
 
   return (
     <div className={`${santa ? "ck-santa overflow-x-clip " : ""}min-h-screen bg-[#FBF7F2] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-16 dark:bg-zinc-950 dark:text-stone-100`}>
@@ -125,9 +132,7 @@ function SahasCampaign() {
                 <ItemsBar needed={c.targetAmount ?? 0} pledged={0} received={c.amountRaised ?? 0} label={`₹${c.amountRaised ?? 0} / ₹${c.targetAmount ?? 0}`} />
                 <SahasHeroTiles endDate={c.endDate} open={open} page={data.page} />
                 {data.moneyOpen && (c.amountRaised ?? 0) < (c.targetAmount ?? 0) ? (
-                  <div id={MAIN_DONATE_ID}>{santa
-                    ? <Link href={`/sahas/${c.slug}/donate`} className="flex min-h-[48px] items-center justify-center rounded-xl bg-[#b04a15] px-5 text-[15px] font-semibold text-white no-underline hover:bg-[#9a3f10]"><UiText>Donate money</UiText></Link>
-                    : <SahasQuickDonate data={data} />}</div>
+                  <Link id={MAIN_DONATE_ID} href={`/sahas/${c.slug}/donate`} className="flex min-h-[48px] items-center justify-center rounded-xl bg-[#b04a15] px-5 text-[15px] font-semibold text-white no-underline hover:bg-[#9a3f10]"><UiText>Donate money</UiText></Link>
                 ) : <p className="m-0 rounded-xl bg-[#F7F1EA] p-3 text-sm dark:bg-zinc-800">{(c.targetAmount ?? 0) > 0 && (c.amountRaised ?? 0) >= (c.targetAmount ?? 0) ? <UiText>Target reached. Thank you.</UiText> : <UiText>Donations aren&apos;t open right now.</UiText>}</p>}
                 <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>Counts confirmed payments only.</UiText> {ui("Platform fee: 5% is deducted from your donation")}. <UiText>The rest goes to this campaign, through Sahas Charitable Trust.</UiText> <UiText>Donations can&apos;t be refunded.</UiText></p>
               </div>
@@ -159,13 +164,11 @@ function SahasCampaign() {
         </section>
         </Dress>
 
-        {/* The children's letters come straight after the top, ahead of the story. */}
-        {letters.length > 0 && <SecretSantaLetters letters={letters} title={data.page?.proofTitle ?? null} intro={data.page?.proofIntro ?? null}
-            donateHref={takingMoney ? `/sahas/${c.slug}/donate` : null} />}
+        {mobile ? <SahasMobileSections key={c.slug} data={data} letters={letterGallery} /> : letterGallery}
 
         <div className={`grid grid-cols-1 items-start gap-10 ${data.donors ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
           <div className="flex min-w-0 flex-col gap-9">
-            {data.description && (
+            {!mobile && data.description && (
               <section className="flex flex-col gap-3">
                 <h2 className={`${serif} m-0 text-2xl`}><UiText>The need</UiText></h2>
                 <SahasStory text={data.description} />
@@ -241,15 +244,15 @@ function SahasCampaign() {
             )}
           </div>
 
-          {data.donors && <SahasDonors donors={data.donors} />}
+          {!mobile && data.donors && <SahasDonors donors={data.donors} />}
         </div>
 
-        <SahasPageSections page={data.page} slug={c.slug} title={c.title}
+        <SahasPageSections mobileTabs={mobile} page={data.page} slug={c.slug} title={c.title}
           proof={letters.length > 0 ? <></> : undefined}
           help={gifts.length > 0 ? <><SantaGiftShop gifts={gifts} title={data.page?.helpTitle ?? null} note={data.page?.helpNote ?? null}
             donateHref={takingMoney ? `/sahas/${c.slug}/donate` : null} /><SantaVolunteer /></> : undefined} />
       </div>
-      {takingMoney && <SahasFloatingDonate slug={c.slug} />}
+      {takingMoney && <SahasFloatingDonate mobile={mobile} slug={c.slug} />}
 
     </div>
   );
