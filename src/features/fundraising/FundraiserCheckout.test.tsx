@@ -57,16 +57,15 @@ it("offers only campaign add-ons and confirms each payment separately", async ()
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
     fireEvent.click(screen.getByText("Continue"));
+    // Same as the campaign donate page (2026-12-18): no per-payment box; the button shows the whole
+    // total, then what is left, while each cause is still charged on its own.
     for (let i = 1; i <= 2; i++) {
-      await screen.findByText("Payment " + i + " of 2");
+      const pay = await screen.findByRole("button", { name: i === 1 ? /^Pay ₹1,156$/ : /^Pay remaining ₹106$/ });
       expect(screen.getAllByText("Your donation summary")).toHaveLength(1);
       expect(screen.getByText(/platform fee/).closest("strong")?.textContent).toContain("5%");
       expect(screen.queryByText("You pay now")).toBeNull();
-      const pay = screen.getByRole("button", { name: /^Pay / });
-      expect(pay.textContent).toBe(i === 1 ? "Pay ₹1,050" : "Pay ₹106");
+      expect(screen.queryByText("Payment " + i + " of 2")).toBeNull();
       expect(screen.getByText("Total").parentElement?.textContent).toContain("₹1,156");
-      expect(screen.getByText(i === 1 ? "Remaining after payment" : "Already paid").parentElement?.textContent)
-        .toContain(i === 1 ? "₹106" : "₹1,050");
       fireEvent.click(pay);
       await waitFor(() => expect(orders).toHaveLength(i));
     }
