@@ -111,7 +111,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
   const dateFmt = (iso: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
   return (
-    <div className={`${styles.campaign} ${mobileHeading.variable} min-h-screen bg-[#FBF7F2] lg:bg-[#F6F2EA] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-20 dark:bg-zinc-950 dark:text-stone-100`}>
+    <div data-no-dock className={`${styles.campaign} ${mobileHeading.variable} min-h-screen bg-[#FBF7F2] lg:bg-[#F6F2EA] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-20 dark:bg-zinc-950 dark:text-stone-100`}>
       {/* ── Banner ─────────────────────────────────────── */}
       <header className={`${styles.banner} lg:hidden relative isolate flex flex-col overflow-hidden lg:text-white lg:min-h-[520px] lg:flex-row lg:items-end lg:bg-gradient-to-br lg:from-[#3b2418] lg:via-[#24402f] lg:to-[#5c3420]`}>
         {photo && (

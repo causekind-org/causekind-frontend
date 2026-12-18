@@ -1131,11 +1131,14 @@ section:focus-within {
   }
 }
 
-/* The campaign donate page hides the mobile dock (its pay bar sits at the bottom instead),
-   so nothing should be lifted above a dock that isn't there. */
-:root:has([data-sahas-checkout]) {
+/* Pages that hide the mobile dock (owner, 2026-12-18): the CauseKind campaign page and its
+   donate page. Nothing should be lifted above a dock that isn't there. */
+:root:has([data-no-dock]) {
   --ck-nav-float: 0px;
   --ck-dock-h: 0px;
+}
+:root:has([data-no-dock]) .ck-mobile-dock {
+  display: none;
 }
 /* ...and on phones it drops the site footer on every step, so the pay bar is the end of the page. */
 @media (max-width: 1023.98px) {

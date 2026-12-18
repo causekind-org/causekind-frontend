@@ -537,7 +537,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     const ends = formatDate(c.endDate, locale);
     const place = [c.city, c.state].filter(Boolean).join(", ");
     return (
-      <div data-sahas-checkout className="min-h-[70vh] bg-[#F6F2EA] px-3 pb-10 max-lg:pb-0 pt-3 sm:pt-6 text-[#1F140D] sm:px-6 dark:bg-zinc-950 dark:text-stone-100">
+      <div data-sahas-checkout data-no-dock className="min-h-[70vh] bg-[#F6F2EA] px-3 pb-10 max-lg:pb-0 pt-3 sm:pt-6 text-[#1F140D] sm:px-6 dark:bg-zinc-950 dark:text-stone-100">
         <LeavePrompt open={leaveTo !== null} amount={valid ? value : null} title={c.title}
           onStay={stay} onLeave={() => { const go = leaveTo; setLeaveTo(null); go?.(); }} />
         <div className="mx-auto flex max-w-[1100px] flex-col gap-3 sm:gap-5">
