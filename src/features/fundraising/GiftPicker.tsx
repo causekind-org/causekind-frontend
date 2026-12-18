@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "@/components/AppLink";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, MapPin, Pencil, Plus, ReceiptText, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Pencil, Plus, ReceiptText, Trash2, X } from "lucide-react";
 
 import { UiText, useUiText } from "@/components/UiText";
 import { sahasCampaigns, type FundraiserDetail, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
@@ -174,7 +174,7 @@ export function CampaignPicker({ cards, extras, setExtras }: {
   setExtras: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }) {
   const ui = useUiText();
-  const heading = ui("CauseKind campaigns");
+  const heading = ui("Causes you need to know");
   const [preview, setPreview] = useState<GiftCard | null>(null);
   const drag = useRef<{ id: number; x: number; left: number; moved: boolean } | null>(null);
   const rail = useRef<HTMLDivElement>(null);
@@ -278,10 +278,9 @@ export function CampaignPicker({ cards, extras, setExtras }: {
                 {card.imageUrl && <img src={card.imageUrl} alt="" loading="lazy"
                   className="size-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105" />}
               </span>
-              {chosen ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 text-xs font-bold text-[#195941]">
+              {/* No location on these cards (owner, 2026-12-18). */}
+              {chosen && <span className="inline-flex items-center gap-1 self-start rounded-full bg-emerald-50 px-2 text-xs font-bold text-[#195941]">
                 <Check size={13} strokeWidth={3} aria-hidden /><UiText>Added</UiText>
-              </span> : card.city && <span className="flex w-full items-center gap-1 text-xs text-[#795746] dark:text-stone-300">
-                <MapPin size={12} aria-hidden className="shrink-0" /><span className="truncate">{card.city}</span>
               </span>}
               <span className={`${serif} line-clamp-2 text-[15px] leading-[1.24] text-[#2e1c12] group-hover:text-[#a84312] dark:text-stone-100`}>{card.title}</span>
             </button>
@@ -351,7 +350,6 @@ function GiftPreview({ card, added, close, add }: {
       <div className="min-h-0 overflow-y-auto overscroll-contain">
         {card.imageUrl && <img src={card.imageUrl} alt="" className="h-[min(30dvh,260px)] w-full object-cover object-[center_35%]" />}
         <div className={`space-y-3 p-5 sm:p-6 ${card.imageUrl ? "" : "pe-16"}`}>
-          {card.city && <div className="flex items-center gap-1 text-sm font-medium"><MapPin size={15} aria-hidden />{card.city}</div>}
           <h2 className={`${serif} text-2xl leading-tight`}>{card.title}</h2>
           <div className="flex flex-col gap-2 text-sm">
             <span><b>{money(raised)}</b> {ui("raised")} {target > 0 && <span>{ui("of")} {money(target)}</span>}</span>
