@@ -687,15 +687,16 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       </article>
 
       <div className="flex min-h-0 min-w-0 flex-col border-[#E3D6C8] bg-white lg:border-s dark:border-zinc-800 dark:bg-zinc-950">
-        <section className="flex flex-col gap-3 bg-[#FBF7F2] px-4 pb-4 pt-4 lg:hidden dark:bg-zinc-900">
-          <span className="inline-flex items-center gap-1.5 pe-10 text-[13px] text-[#5c4a3d] dark:text-stone-400"><BadgeCheck size={14} aria-hidden className="text-[#e07032]" />{SAHAS_NAME}</span>
-          <div className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-3">
-            <div className="h-[84px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#e6d5c3] to-[#dcebe2] dark:from-zinc-800 dark:to-zinc-900">{cover}</div>
-            <div className="min-w-0">
-              <h2 className={`${serif} m-0 mb-1 text-[20px] leading-tight`}>{c.title}</h2>
-              <p className="m-0 text-sm"><b className="tabular-nums"><RollingRupees value={remaining} from={reduceMotion ? remaining : 0} /></b> <UiText>still needed</UiText>{daysLeft != null && <span className="text-[#6B5A4E]"> · {daysLeft} {ui("days left")}</span>}</p>
-            </div>
-          </div>
+        <section className="flex flex-col gap-3 bg-[#FBF7F2] px-4 pb-4 pt-0 lg:hidden dark:bg-zinc-900">
+          {/* Phones: the campaign's photos as on its own page, then the title with a link to the
+              full page right under it (owner, 2026-12-18). */}
+          <PopupPhotos photos={[...new Set([...(c.imageUrl ? [c.imageUrl] : []), ...(data.page?.gallery ?? []).map(g => g.url).filter((u): u is string => !!u)])]}
+            alt={c.coverAltText ?? c.title} badge={data.page?.heroBadge ?? null} category={data.category ?? null} />
+          <span className="inline-flex items-center gap-1.5 text-[13px] text-[#5c4a3d] dark:text-stone-400"><BadgeCheck size={14} aria-hidden className="text-[#e07032]" />{SAHAS_NAME}</span>
+          <h2 className={`${serif} m-0 text-[22px] leading-tight`}>{c.title}</h2>
+          <Link href={`/sahas/${slug}`} className="group inline-flex min-h-10 items-center gap-1.5 self-start rounded-full border border-[#d99770] bg-[#fff8f2] px-4 text-sm font-bold text-[#963b10] no-underline transition-colors hover:border-[#ad4614] hover:bg-[#ffeddd] dark:border-orange-800 dark:bg-orange-950 dark:text-orange-100">
+            <UiText>View full campaign</UiText><ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" /></Link>
+          <p className="m-0 text-sm"><b className="tabular-nums"><RollingRupees value={remaining} from={reduceMotion ? remaining : 0} /></b> <UiText>still needed</UiText>{daysLeft != null && <span className="text-[#6B5A4E]"> · {daysLeft} {ui("days left")}</span>}</p>
           {fill("h-2")}
           {story && <button type="button" aria-expanded={about} onClick={() => setAbout((v) => !v)} className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 text-start text-sm font-semibold text-[#e07032] underline"><UiText>Read about this campaign</UiText></button>}
           {about && story && <motion.p initial={reduceMotion ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="m-0 overflow-hidden whitespace-pre-line text-sm leading-relaxed ck-user-text">{story}</motion.p>}
@@ -710,6 +711,44 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   );
 }
 
+
+/**
+ * The campaign photos at the top of the phone donate popup, styled like the campaign page's
+ * banner: swipe or tap the dots, the badge top-left (the close button is top-right) and the
+ * category pill bottom-left.
+ */
+function PopupPhotos({ photos, alt, badge, category }: { photos: string[]; alt: string; badge: string | null; category: string | null }) {
+  const ui = useUiText();
+  const [shown, setShown] = useState(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  if (!photos.length) return null;
+  const step = (delta: number) => setShown((i) => (i + delta + photos.length) % photos.length);
+  return (
+    <div className="relative -mx-4 h-[min(32dvh,260px)] touch-pan-y overflow-hidden bg-[#efe3d7] dark:bg-zinc-800"
+      onTouchStart={(e) => { const t = e.touches[0]; touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }}
+      onTouchEnd={(e) => {
+        const from = touch.current; touch.current = null;
+        const t = e.changedTouches[0];
+        if (!from || photos.length < 2) return;
+        const dx = t.clientX - from.x;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(t.clientY - from.y)) step(dx < 0 ? 1 : -1);
+      }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={photos[shown]} src={photos[shown]} alt={shown === 0 ? alt : ""} className="h-full w-full object-cover object-[center_35%]" />
+      {badge && <span className="pointer-events-none absolute start-3.5 top-3.5 max-w-[60%] rounded-full bg-[#e07032] px-3 py-1.5 text-xs font-bold leading-snug text-white shadow-[0_2px_8px_#44210c20]">{badge}</span>}
+      {category && <span className="pointer-events-none absolute bottom-11 start-3.5 flex max-w-[78%] items-center gap-1.5 rounded-full bg-[#fffaf3f2] px-3 py-1.5 text-xs font-bold leading-snug text-[#71320e] shadow-[0_2px_8px_#44210c20,inset_0_0_0_1px_#fff8] backdrop-blur-md">
+        <span aria-hidden className="size-[.46rem] shrink-0 rounded-full bg-[#e07032] shadow-[0_0_0_3px_#ffab6040]" />{category}</span>}
+      {photos.length > 1 && <div className="absolute inset-x-0 bottom-1 flex justify-center" dir="ltr">
+        {photos.map((u, i) => (
+          <button key={u} type="button" onClick={() => setShown(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
+            className={`grid h-9 cursor-pointer place-items-center border-0 bg-transparent p-0 ${i === shown ? "w-8" : "w-6"}`}>
+            <span className={`block h-[.48rem] rounded-full ${i === shown ? "w-[1.35rem] bg-[#e07032] shadow-[0_0_0_1px_#fff9ee,0_1px_6px_#73381366]" : "w-[.48rem] bg-white shadow-[0_0_0_1px_#23160888,0_1px_5px_#23160880]"}`} />
+          </button>
+        ))}
+      </div>}
+    </div>
+  );
+}
 
 /**
  * A rupee amount that rolls to its new value (e.g. the "You pay" total when the amount or support
