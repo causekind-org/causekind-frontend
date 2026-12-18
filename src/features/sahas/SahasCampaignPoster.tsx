@@ -229,7 +229,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
               </motion.section>
             )}
 
-            <motion.section {...reveal(1)} id="campaign-details" aria-label={ui("At a glance")} className={`scroll-mt-[calc(var(--ck-nav-h,5rem)+16px)] self-start overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white text-[#1F140D] dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-100 ${!mobile && data.description ? "md:col-span-2" : "md:col-span-6"}`}>
+            <motion.section {...reveal(1)} id="campaign-details" aria-label={ui("At a glance")} className={`max-md:hidden scroll-mt-[calc(var(--ck-nav-h,5rem)+16px)] self-start overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white text-[#1F140D] dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-100 ${!mobile && data.description ? "md:col-span-2" : "md:col-span-6"}`}>
               <header className="flex items-center gap-3 bg-[#38251B] px-5 py-4 text-white">
                 <span aria-hidden className="h-5 w-1 shrink-0 rounded-full bg-[#e07032]" />
                 <h2 className={`m-0 ${serif} text-xl font-semibold leading-tight`}><UiText>At a glance</UiText></h2>
@@ -382,7 +382,7 @@ function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount, share, place,
           <div className="h-full rounded-full bg-[var(--campaign-orange)]" style={{ width: `${pct}%` }} />
           <span className={styles.marker} style={{ left: `clamp(14px, ${pct}%, 100% - 14px)` }}><Heart size={15} fill="currentColor" aria-hidden /></span>
         </div>
-        <a href="#campaign-details" className="flex min-h-11 flex-wrap items-center justify-center gap-x-2 text-[13px] font-semibold text-[var(--brand-terra)] underline underline-offset-4 dark:text-orange-300">
+        <a href="#campaign-details" className="max-md:pointer-events-none max-md:no-underline flex min-h-11 flex-wrap items-center justify-center gap-x-2 text-[13px] font-semibold text-[var(--brand-terra)] underline underline-offset-4 dark:text-orange-300">
           <span className="sr-only"><UiText>View details</UiText> </span>
           <span>{pct}% {ui("funded")}</span>
           {daysLeft != null && <><span aria-hidden>·</span><span>{daysLeft} {ui("days left")}</span></>}
