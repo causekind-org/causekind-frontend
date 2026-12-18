@@ -29,15 +29,17 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
   const { card: c, page, donors } = data;
   const story = data.description || c.description || c.summary;
   const summary = c.summary?.trim();
+  // A tab tap brings the tabs up under the header (owner, 2026-12-18), as on desktop.
+  const jump = () => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    root.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
+  };
   return (
-    <Tabs.Root ref={root} id="campaign-tabs" defaultValue="details" className={styles.tabs} onValueChange={() => {
-      const node = root.current;
-      if (node && node.getBoundingClientRect().top < 0) node.scrollIntoView({ block: "start", behavior: "instant" });
-    }}>
+    <Tabs.Root ref={root} id="campaign-tabs" defaultValue="details" className={styles.tabs}>
       <Tabs.List aria-label={ui("CauseKind Campaigns")} className={styles.bar}>
-        <Tabs.Trigger value="details"><UiText>Details</UiText></Tabs.Trigger>
-        <Tabs.Trigger value="impact"><UiText>Impact</UiText></Tabs.Trigger>
-        <Tabs.Trigger value="trust"><UiText>Why Trust Us</UiText></Tabs.Trigger>
+        <Tabs.Trigger value="details" onClick={jump}><UiText>Details</UiText></Tabs.Trigger>
+        <Tabs.Trigger value="impact" onClick={jump}><UiText>Impact</UiText></Tabs.Trigger>
+        <Tabs.Trigger value="trust" onClick={jump}><UiText>Why Trust Us</UiText></Tabs.Trigger>
       </Tabs.List>
 
       <Tabs.Content value="details" className={styles.panel}>

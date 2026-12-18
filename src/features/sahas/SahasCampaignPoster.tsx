@@ -326,6 +326,9 @@ function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaig
   const summary = c.summary?.trim();
   const moneyGoes = c.collectsMoney && summary && summary !== story?.trim() ? summary : null;
   const hasUpdates = data.updates.length > 0;
+  const reduce = useReducedMotion();
+  // A tab click brings its section up under the header, scrolling the hero away (owner, 2026-12-18).
+  const jump = () => root.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
   const trust = (page?.trust ?? []).filter((t) => t.title);
   const tabs: [string, string, typeof Gift][] = [
     ["details", ui("Details"), ListChecks],
@@ -334,15 +337,11 @@ function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaig
     ["trust", ui("Why Trust Us"), ShieldCheck],
   ];
   return (
-    <Tabs.Root ref={root} defaultValue="details" className="flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+8px)] flex-col gap-6 pt-2"
-      onValueChange={() => {
-        const node = root.current;
-        if (node && node.getBoundingClientRect().top < 0) node.scrollIntoView({ block: "start", behavior: "instant" });
-      }}>
+    <Tabs.Root ref={root} defaultValue="details" className="flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+4px)] flex-col gap-6 pt-2">
       <Tabs.List aria-label={ui("Campaign sections")}
         className="sticky top-[calc(var(--ck-nav-h,5rem)+12px)] z-20 flex gap-1 rounded-2xl bg-[#f8e8dc] p-1.5 shadow-[0_0_0_6px_#F6F2EA] dark:bg-[#35241c] dark:shadow-[0_0_0_6px_#09090b]">
         {tabs.map(([value, label, Icon]) => (
-          <Tabs.Trigger key={value} value={value}
+          <Tabs.Trigger key={value} value={value} onClick={jump}
             className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-[15px] font-extrabold tracking-tight text-[#64361d] transition-colors hover:bg-white/60 data-[state=active]:bg-[#e07032] data-[state=active]:text-white data-[state=active]:shadow-[0_4px_14px_-4px_rgba(224,112,50,.55)] dark:text-[#ffe1cd] dark:hover:bg-white/5">
             <Icon size={17} aria-hidden />{label}
           </Tabs.Trigger>
