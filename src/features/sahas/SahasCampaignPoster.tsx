@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import * as Tabs from "@radix-ui/react-tabs";
 import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
 import { Roboto_Condensed } from "next/font/google";
 import { toast } from "@/lib/toast";
-import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, ChevronLeft, ChevronRight, Gift, HandHeart, Heart, MapPin, Package, Quote, Share2, Truck, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, ChevronLeft, ChevronRight, Gift, HandHeart, Heart, Images, LayoutGrid, ListChecks, MapPin, Megaphone, Package, Quote, Share2, ShieldCheck, Sparkles, Truck, Users, Wallet, X } from "lucide-react";
 import { SahasLogo } from "@/components/money-donation/SahasLogo";
 import styles from "./SahasCampaignPoster.module.css";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import type { SahasCampaignDetail, SahasItemLine } from "@/lib/api";
-import { SahasMobileSections } from "./SahasMobileSections";
-import { SahasFloatingDonate } from "@/features/sahas/SahasCampaignSections";
+import { GiftOptions, OtherCampaigns, SahasMobileSections } from "./SahasMobileSections";
+import { Faqs, LinkOut, Proof, SahasFloatingDonate } from "@/features/sahas/SahasCampaignSections";
 import { SahasQuickDonate } from "@/features/sahas/SahasQuickDonate";
 import { SAHAS_NAME, formatDate, itemTotals, serif, usePhaseLabel } from "@/features/sahas/sahasUi";
 
@@ -101,6 +102,14 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
       window.prompt(ui("Copy link"), url);
     }
   };
+  const glance = ([
+    [ui("Organised by"), SAHAS_NAME],
+    [ui("Location"), place || null],
+    [ui("Dates"), dates || null],
+    [ui("Status"), phaseLabel(c.phase)],
+    ...(c.collectsMoney && target > 0 ? [[ui("Target"), `₹${target.toLocaleString("en-IN")}`]] : []),
+    ...(daysLeft != null ? [[ui("days left"), String(daysLeft)]] : []),
+  ] as [string, string | null][]).filter((r): r is [string, string] => !!r[1]);
   const dateFmt = (iso: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
   return (
@@ -219,7 +228,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
           {!mobile && <DesktopHero title={c.title} badge={data.page?.heroBadge ?? null} category={data.category ?? null}
             photos={photos} shown={shown} setShown={setShown} step={step} openViewer={() => viewer.current?.showModal()} />}
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+          {!mobile ? <DesktopSections data={data} glance={glance} dateFmt={dateFmt} locale={locale} /> : <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             {!mobile && data.description && (
               <motion.section {...reveal()} id="need" className="relative scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-4 dark:border-zinc-800 dark:bg-zinc-900">
                 <Quote aria-hidden className="absolute end-6 top-6 h-14 w-14 text-[#fbefe4] dark:text-[#2e1d14]" />
@@ -263,6 +272,189 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
 
             {data.outcome && (
               <motion.section {...reveal()} id="delivered" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-3 rounded-[26px] border border-[#CFE5D8] bg-[#F2F8F4] p-6 sm:p-8 md:col-span-6 dark:border-emerald-900 dark:bg-emerald-950/30">
+                <DeliveredBody outcome={data.outcome} dateFmt={dateFmt} />
+              </motion.section>
+            )}
+
+            {data.updates.length > 0 && (
+              <motion.section {...reveal()} id="updates" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 className={`${serif} m-0 text-[26px]`}><UiText>Updates</UiText></h2>
+                <UpdatesList updates={data.updates} dateFmt={dateFmt} locale={locale} />
+              </motion.section>
+            )}
+
+            {!mobile && donors && (
+              <motion.section {...reveal()} id="donors" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><Users size={22} aria-hidden className="text-[#e07032]" /><UiText>Donors</UiText>
+                  {donors.count > 0 && <span className="rounded-full bg-[#fbefe4] px-2.5 py-0.5 text-sm font-bold text-[#e07032]">{donors.count}</span>}</h2>
+                <Donors donors={donors} />
+                <p className="m-0 text-[13px] leading-normal text-[#6B5A4E] dark:text-stone-400"><UiText>Only confirmed donations appear here. Tick “Don’t show my name publicly” when donating and you’ll show as Anonymous.</UiText></p>
+              </motion.section>
+            )}
+          </div>}
+        </div>
+      </div>
+
+      {takingMoney && <SahasFloatingDonate mobile={mobile} slug={c.slug} />}
+    </div>
+  );
+}
+
+const tile = "flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+96px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-7 dark:border-zinc-800 dark:bg-zinc-900";
+
+function H({ icon: Icon, children, extra }: { icon: typeof Gift; children: ReactNode; extra?: ReactNode }) {
+  return (
+    <h2 className="m-0 flex items-center gap-2.5 text-[22px] font-extrabold tracking-tight">
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fbefe4] text-[#e07032] dark:bg-[#2e1d14]"><Icon size={19} /></span>
+      {children}{extra}
+    </h2>
+  );
+}
+
+/**
+ * Desktop body under the hero (owner, 2026-12-18): the phone layout's tabs (Details, Impact,
+ * Why Trust Us, plus Updates when there are any), then Other Campaigns and the FAQ. Each tab
+ * holds desktop versions of the tiles that used to stack here. Phones keep their own layout.
+ */
+function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaignDetail; glance: [string, string][]; dateFmt: (iso: string) => string; locale: string }) {
+  const ui = useUiText();
+  const [amount, setAmount] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const { card: c, page, donors, items } = data;
+  const open = c.phase === "OPEN";
+  const story = data.description || c.description || c.summary;
+  const summary = c.summary?.trim();
+  const moneyGoes = c.collectsMoney && summary && summary !== story?.trim() ? summary : null;
+  const hasUpdates = data.updates.length > 0;
+  const trust = (page?.trust ?? []).filter((t) => t.title);
+  const tabs: [string, string, typeof Gift][] = [
+    ["details", ui("Details"), ListChecks],
+    ["impact", ui("Impact"), Sparkles],
+    ...(hasUpdates ? [["updates", ui("Updates"), Megaphone] as [string, string, typeof Gift]] : []),
+    ["trust", ui("Why Trust Us"), ShieldCheck],
+  ];
+  return (
+    <Tabs.Root ref={root} defaultValue="details" className="flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+8px)] flex-col gap-6 pt-2"
+      onValueChange={() => {
+        const node = root.current;
+        if (node && node.getBoundingClientRect().top < 0) node.scrollIntoView({ block: "start", behavior: "instant" });
+      }}>
+      <Tabs.List aria-label={ui("Campaign sections")}
+        className="sticky top-[calc(var(--ck-nav-h,5rem)+12px)] z-20 flex gap-1 rounded-2xl bg-[#f8e8dc] p-1.5 shadow-[0_0_0_6px_#F6F2EA] dark:bg-[#35241c] dark:shadow-[0_0_0_6px_#09090b]">
+        {tabs.map(([value, label, Icon]) => (
+          <Tabs.Trigger key={value} value={value}
+            className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-[15px] font-extrabold tracking-tight text-[#64361d] transition-colors hover:bg-white/60 data-[state=active]:bg-[#e07032] data-[state=active]:text-white data-[state=active]:shadow-[0_4px_14px_-4px_rgba(224,112,50,.55)] dark:text-[#ffe1cd] dark:hover:bg-white/5">
+            <Icon size={17} aria-hidden />{label}
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+
+      <Tabs.Content value="details" className="flex min-w-0 flex-col gap-5 outline-none">
+        {story && (
+          <section id="need" className={`${tile} relative overflow-hidden`}>
+            <Quote aria-hidden className="absolute end-7 top-7 h-14 w-14 text-[#fbefe4] dark:text-[#2e1d14]" />
+            <H icon={HandHeart}><UiText>The Need</UiText></H>
+            <Story text={story} />
+          </section>
+        )}
+          {moneyGoes && (
+            <section className={tile}>
+              <H icon={Wallet}><UiText>Where your money goes</UiText></H>
+              <p className="m-0 whitespace-pre-line text-[16px] leading-relaxed text-[#2E2219] dark:text-stone-200 ck-user-text">{moneyGoes}</p>
+            </section>
+          )}
+          <section id="campaign-details" aria-label={ui("At a glance")} className="min-w-0 overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <header className="flex items-center gap-3 bg-[#38251B] px-6 py-4 text-white">
+              <span aria-hidden className="h-5 w-1 shrink-0 rounded-full bg-[#e07032]" />
+              <h2 className="m-0 text-lg font-extrabold leading-tight tracking-tight"><UiText>At a glance</UiText></h2>
+            </header>
+            <dl className="m-0 grid grid-cols-3 gap-x-6 px-6 pb-2">
+              {glance.map(([k, v]) => (
+                <div key={k} className="min-w-0 border-t border-[#E9E0D8] py-3 dark:border-zinc-700 [&:nth-child(-n+3)]:border-0">
+                  <dt className="text-xs font-medium text-[#695C52] dark:text-stone-400">{k}</dt>
+                  <dd className="m-0 mt-1 text-[15px] font-semibold leading-snug tabular-nums">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        {items.length > 0 && (
+          <section id="items" className={tile}>
+            <H icon={Package}><UiText>Items needed</UiText></H>
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+              {items.map((i) => <ItemCard key={i.driveId} i={i} slug={c.slug} open={open} />)}
+            </div>
+            <Handover items={items} />
+          </section>
+        )}
+        {donors && (
+          <section id="donors" className={tile}>
+            <H icon={Users} extra={donors.count > 0 && <span className="rounded-full bg-[#fbefe4] px-2.5 py-0.5 text-sm font-bold text-[#e07032] dark:bg-[#2e1d14]">{donors.count}</span>}><UiText>Donors</UiText></H>
+            <Donors donors={donors} />
+            <p className="m-0 text-[13px] leading-normal text-[#6B5A4E] dark:text-stone-400"><UiText>Only confirmed donations appear here. Tick “Don’t show my name publicly” when donating and you’ll show as Anonymous.</UiText></p>
+          </section>
+        )}
+      </Tabs.Content>
+
+      <Tabs.Content value="impact" className="flex min-w-0 flex-col gap-5 outline-none">
+        <section className={tile}><GiftOptions data={data} amount={amount} setAmount={setAmount} /></section>
+        {/* Proof's small value-and-label stat tiles stay off desktop (owner, 2026-12-18). */}
+        {page && <section className={`${tile} empty:hidden`}>
+          <Proof page={{ ...page, stats: [] }} title={c.title} galleryHeading={<H icon={Images}><UiText>Distribution Photo Gallery</UiText></H>} />
+        </section>}
+        {data.outcome && (
+          <section id="delivered" className="flex min-w-0 flex-col gap-3 rounded-[26px] border border-[#CFE5D8] bg-[#F2F8F4] p-7 dark:border-emerald-900 dark:bg-emerald-950/30">
+            <DeliveredBody outcome={data.outcome} dateFmt={dateFmt} />
+          </section>
+        )}
+      </Tabs.Content>
+
+      {hasUpdates && (
+        <Tabs.Content value="updates" className="flex min-w-0 flex-col gap-5 outline-none">
+          <section id="updates" className={tile}>
+            <H icon={Megaphone}><UiText>Updates</UiText></H>
+            <UpdatesList updates={data.updates} dateFmt={dateFmt} locale={locale} />
+          </section>
+        </Tabs.Content>
+      )}
+
+      <Tabs.Content value="trust" className="flex min-w-0 flex-col gap-5 outline-none">
+        <section className={tile}>
+          {!page?.trustTitle && <H icon={ShieldCheck}><UiText>Donation Safety</UiText></H>}
+          {trust.length > 0 ? <>
+            {(page?.trustTitle || page?.trustSubtitle) && <div>
+              {page?.trustTitle && <H icon={ShieldCheck}>{page.trustTitle}</H>}
+              {page?.trustSubtitle && <p className="m-0 mt-2 text-[16px] text-[#4A3B30] dark:text-stone-300">{page.trustSubtitle}</p>}
+            </div>}
+            <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 xl:grid-cols-2">
+              {trust.map((t) => (
+                <li key={t.title} className="flex gap-3 rounded-2xl bg-[#FBF7F2] p-4 dark:bg-zinc-950">
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#E6F2EC] text-[#1E5B42] dark:bg-emerald-950"><BadgeCheck size={18} /></span>
+                  <div className="min-w-0 text-[15px] leading-normal text-[#2E2219] dark:text-stone-200"><b className="block">{t.title}</b>{t.text} <LinkOut l={t} className="text-[#b04a15]" /></div>
+                </li>
+              ))}
+            </ul>
+            {page?.trustClosing && <p className="m-0 text-[16px] font-semibold">{page.trustClosing}</p>}
+          </> : (
+            <div className="flex flex-col gap-1 rounded-2xl bg-[#fbefe4] p-4 dark:bg-[#2e1d14]">
+              <b><UiText>Secured by Razorpay</UiText></b>
+              <span className="text-sm"><UiText>Counts confirmed payments only.</UiText></span>
+            </div>
+          )}
+        </section>
+      </Tabs.Content>
+
+      <section className="mt-4 flex min-w-0 flex-col gap-4">
+        <H icon={LayoutGrid}><UiText>Other Campaigns</UiText></H>
+        <OtherCampaigns slug={c.slug} />
+      </section>
+      {page && <section className={`${tile} empty:hidden`}><Faqs page={page} title={page.faqTitle || ui("FAQ")} /></section>}
+    </Tabs.Root>
+  );
+}
+
+function DeliveredBody({ outcome, dateFmt }: { outcome: NonNullable<SahasCampaignDetail["outcome"]>; dateFmt: (iso: string) => string }) {
+  const data = { outcome };
+  return <>
                 <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><BadgeCheck size={24} aria-hidden className="text-[#e07032]" /><UiText>What was delivered</UiText></h2>
                 {data.outcome.summary && <p className="m-0 whitespace-pre-line text-[16px] leading-relaxed ck-user-text">{data.outcome.summary}</p>}
                 <div className="overflow-x-auto">
@@ -287,13 +479,13 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
                 </div>
                 {data.outcome.leftoverNote && <p className="m-0 text-sm text-[#24402F] dark:text-emerald-200 ck-user-text">{data.outcome.leftoverNote}</p>}
                 {data.outcome.approvedAt && <p className="m-0 text-xs text-[#24402F] dark:text-emerald-300"><UiText>Checked and published by Sahas on</UiText> {dateFmt(data.outcome.approvedAt)}</p>}
-              </motion.section>
-            )}
+  </>;
+}
 
-            {data.updates.length > 0 && (
-              <motion.section {...reveal()} id="updates" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
-                <h2 className={`${serif} m-0 text-[26px]`}><UiText>Updates</UiText></h2>
-                <ol className="m-0 flex list-none flex-col gap-5 border-s-2 border-[#f6d3b8] p-0 ps-5">
+function UpdatesList({ updates, dateFmt, locale }: { updates: SahasCampaignDetail["updates"]; dateFmt: (iso: string) => string; locale: string }) {
+  const data = { updates };
+  return (
+<ol className="m-0 flex list-none flex-col gap-5 border-s-2 border-[#f6d3b8] p-0 ps-5">
                   {data.updates.map((u) => (
                     <li key={u.id} className="relative">
                       <span aria-hidden className="absolute -start-[27px] top-1.5 h-3 w-3 rounded-full border-[3px] border-white bg-[#e07032] dark:border-zinc-900" />
@@ -306,23 +498,6 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
                     </li>
                   ))}
                 </ol>
-              </motion.section>
-            )}
-
-            {!mobile && donors && (
-              <motion.section {...reveal()} id="donors" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
-                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><Users size={22} aria-hidden className="text-[#e07032]" /><UiText>Donors</UiText>
-                  {donors.count > 0 && <span className="rounded-full bg-[#fbefe4] px-2.5 py-0.5 text-sm font-bold text-[#e07032]">{donors.count}</span>}</h2>
-                <Donors donors={donors} />
-                <p className="m-0 text-[13px] leading-normal text-[#6B5A4E] dark:text-stone-400"><UiText>Only confirmed donations appear here. Tick “Don’t show my name publicly” when donating and you’ll show as Anonymous.</UiText></p>
-              </motion.section>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {takingMoney && <SahasFloatingDonate mobile={mobile} slug={c.slug} />}
-    </div>
   );
 }
 

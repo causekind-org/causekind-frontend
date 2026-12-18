@@ -11,7 +11,7 @@ import { CampaignTile, Faqs, Proof, SahasDonors, SahasStory, Trust } from "./Sah
 import { usePhaseLabel } from "./sahasUi";
 import styles from "./SahasMobileSections.module.css";
 
-function Heading({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+export function Heading({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
     <h2 className="m-0 flex items-center gap-2 text-xl font-extrabold tracking-tight">
       <Icon size={20} className="shrink-0 text-[#e07032]" aria-hidden />{children}
@@ -82,7 +82,7 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
   );
 }
 
-function GiftOptions({ data, amount, setAmount }: {
+export function GiftOptions({ data, amount, setAmount }: {
   data: SahasCampaignDetail; amount: string; setAmount: (value: string) => void;
 }) {
   const ui = useUiText();
@@ -162,7 +162,7 @@ function GiftOptions({ data, amount, setAmount }: {
   );
 }
 
-function OtherCampaigns({ slug }: { slug: string }) {
+export function OtherCampaigns({ slug }: { slug: string }) {
   const ui = useUiText();
   const phase = usePhaseLabel();
   const [campaigns, setCampaigns] = useState<SahasCampaignCard[] | null>(null);

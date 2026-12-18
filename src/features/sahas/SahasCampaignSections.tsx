@@ -121,7 +121,7 @@ export function SahasDonors({ donors }: { donors: NonNullable<SahasCampaignDetai
   );
 }
 
-function LinkOut({ l, className }: { l: SahasPageLink; className?: string }) {
+export function LinkOut({ l, className }: { l: SahasPageLink; className?: string }) {
   if (!l.linkHref || !l.linkLabel) return null;
   return l.linkHref.startsWith("/")
     ? <Link href={l.linkHref} className={className}>{l.linkLabel}</Link>
