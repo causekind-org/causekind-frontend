@@ -353,7 +353,7 @@ function DesktopHero({ title, badge, category, photos, shown, setShown, step, op
   return (
     <section aria-label={ui("Campaign")} className="flex flex-col gap-6 max-lg:hidden">
       {photo && (
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
+        <div className="relative aspect-[4/3] max-h-[max(320px,calc(100svh-var(--ck-nav-h,5.5rem)-12rem))] w-full overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
           <AnimatePresence initial={false}>
             <motion.img key={photo.url} src={photo.url} alt={photo.alt} className="absolute inset-0 h-full w-full object-cover"
               initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.35 }} />
