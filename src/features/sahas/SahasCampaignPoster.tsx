@@ -79,9 +79,6 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
     }
   }, [shown, reduce]);
 
-  const heroStats = (data.page?.heroStats ?? [])
-    .filter((s) => s.value && s.value.trim().toUpperCase() !== "80G")
-    .map((s) => ({ value: s.value as string, label: s.label ?? "" }));
   const donors = data.donors;
   const reveal = (i = 0) => (reduce ? {} : {
     initial: { opacity: 0, y: 26 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" },
@@ -253,14 +250,6 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
               </dl>
             </motion.section>
 
-            {!mobile && heroStats.length > 0 && heroStats.map((s, i) => (
-              <motion.div {...reveal(i)} key={`${s.value}${s.label}`} className="flex flex-col justify-center rounded-[22px] border border-[#E3D6C8] bg-white p-5 md:col-span-2 dark:border-zinc-800 dark:bg-zinc-900">
-                <dl className="m-0 flex flex-col-reverse">
-                  <dt className="mt-1 text-sm text-[#4A3B30] dark:text-stone-300">{s.label}</dt>
-                  <dd className={`${serif} m-0 text-[30px] font-bold leading-none text-[#e07032]`}>{s.value}</dd>
-                </dl>
-              </motion.div>
-            ))}
 
             {items.length > 0 && (
               <motion.section {...reveal()} id="items" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
