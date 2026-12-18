@@ -48,22 +48,15 @@ export function acceptsGift(card: SahasCampaignCard) {
 }
 
 const money = (n: number) => "\u20b9" + n.toLocaleString("en-IN");
-export function donationBadge(card: GiftCard, donors: SahasCampaignDetail["donors"], options: number[]) {
-  const percent = card.targetAmount && card.amountRaised ? Math.floor(card.amountRaised * 100 / card.targetAmount) : 0;
-  const progress = percent > 0 ? `${percent}% funded` : `${money(card.amountRaised ?? 0)} raised`;
-  const fallback = { amount: options[0], label: progress };
-  if (card.amountRaised === 0) return { amount: options[0], label: "Be the first" };
-  if (!donors?.recent.length) return fallback;
-  const counts = new Map<number, number>();
-  for (const { amount } of donors.recent) {
-    counts.set(amount, (counts.get(amount) ?? 0) + 1);
-  }
-  const [first, second] = [...counts].sort((a, b) => b[1] - a[1]);
-  if (first[1] > 1 && first[1] !== second?.[1] && options.includes(first[0])) {
-    return { amount: first[0], label: donors.count === donors.recent.length ? "Most donated" : "Popular lately" };
-  }
-  const latest = donors.recent[0].amount;
-  return options.includes(latest) ? { amount: latest, label: "Last gift" } : fallback;
+/**
+ * The one tag over the amount cards, for campaigns and fundraisers alike (owner, 2026-12-18):
+ * nothing given yet, "Be the first" on the first card; otherwise "Most donated" on the second.
+ * `amount` is undefined (no tag) when that card doesn't exist.
+ */
+export function donationBadge(raised: number | null | undefined, options: number[]) {
+  return (raised ?? 0) > 0
+    ? { amount: options[1] as number | undefined, label: "Most donated" }
+    : { amount: options[0] as number | undefined, label: "Be the first" };
 }
 
 export function GiftBadge({ label }: { label: string }) {
@@ -431,7 +424,7 @@ function CampaignAmount({ card, amount, update, done }: {
     }).catch(() => {});
     return () => { active = false; };
   }, [card.slug, card.fundraiserId]);
-  const badge = donationBadge(detail?.card ?? card, detail?.donors ?? card.history, amounts);
+  const badge = donationBadge((detail?.card ?? card).amountRaised, amounts);
   const value = Number(amount);
   const invalid = !validGift(card, value);
   const reduce = useReducedMotion();

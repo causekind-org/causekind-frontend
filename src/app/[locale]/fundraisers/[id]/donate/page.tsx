@@ -218,7 +218,7 @@ function FundraiserCheckout({ id }: { id: string }) {
   if (!options.length && remaining != null && remaining >= 1) options.push(Math.floor(remaining));
   const badge = d.card.raised > 0
     ? { amount: options[1], label: "Most donated" }
-    : { amount: options[0], label: "Be the first one" };
+    : { amount: options[0], label: "Be the first" };
   const lines = [{ card: primary, amount: value }, ...additional];
   const multiple = additional.length > 0;
   const subtotal = lines.reduce((sum, line) => sum + line.amount, 0);

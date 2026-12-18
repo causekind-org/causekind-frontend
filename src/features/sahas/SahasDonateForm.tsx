@@ -269,7 +269,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const giftKinds = new Map(giftList.map((g) => [g.value, g.kinds.filter((k) => toys[k])]));
   const quick = (bundles.length ? smallOnes : gifts.length ? gifts : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
     .filter((p) => p >= min && fitsUnit(p, unit) && p <= remaining);
-  const badge = donationBadge(c, data.donors, [...quick, ...bundles.map(bundle => bundle.value)]);
+  const badge = donationBadge(c.amountRaised, [...quick, ...bundles.map(bundle => bundle.value)]);
   // The smallest gift is only mentioned to someone who goes below it.
   const amountError = amount === "" ? null : value < min ? (min > MIN ? `${ui("Please give")} ₹${min.toLocaleString("en-IN")} ${ui("or more.")}` : ui("Enter an amount of ₹1 or more."))
     : unit !== null && !fitsUnit(value, unit) ? `${ui("Give in multiples of")} ₹${unit.toLocaleString("en-IN")} (₹${unit.toLocaleString("en-IN")}, ₹${(unit * 2).toLocaleString("en-IN")} ${ui("and so on")}).`
@@ -419,7 +419,6 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
         ))}
       </div>}
       <div className="relative flex flex-col gap-1.5">
-        {badge.amount === undefined && <span className="absolute end-12 top-2"><GiftBadge label={badge.label} /></span>}
         <label htmlFor="sahas-amount" className="max-sm:sr-only text-xs sm:text-sm font-semibold text-[#1F140D] dark:text-stone-200">{bundles.length ? <UiText>Enter your amount (₹)</UiText> : <UiText>Amount (₹)</UiText>}</label>
         <span className={`flex min-h-12 sm:min-h-[56px] items-center gap-2 rounded-2xl border-[1.5px] bg-white px-4 focus-within:border-[#e07032] focus-within:shadow-[0_0_0_4px_rgba(224,112,50,.14)] dark:bg-zinc-950 ${amountError ? "border-red-600" : "border-[#D9C9B8] dark:border-zinc-700"}`}>
           <span aria-hidden className="text-xl font-extrabold text-[#6B5A4E]">₹</span>

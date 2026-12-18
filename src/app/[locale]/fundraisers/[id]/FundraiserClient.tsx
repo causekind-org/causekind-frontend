@@ -263,7 +263,7 @@ export default function FundraiserPage() {
                   {pick === a && <motion.span layoutId="fundraiser-amount" className={x.chipOn} transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                   {c.raised > 0
                     ? index === 1 && <GiftBadge label="Most donated" />
-                    : index === 0 && <GiftBadge label="Be the first one" />}
+                    : index === 0 && <GiftBadge label="Be the first" />}
                   {formatINR(a)}
                 </button>
               ))}
