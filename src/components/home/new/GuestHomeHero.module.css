@@ -207,13 +207,13 @@
   width: fit-content;
   margin: 0 auto 20px;
   transform: rotate(-12deg);
-  color: #d9cdbd;
+  color: color-mix(in srgb, var(--orange) 68%, var(--muted));
   font-size: clamp(2rem, 3.65vw, 3.5rem);
   font-weight: 400;
   line-height: .78;
 }
 
-:global(.dark) .note { color: #ae9783; }
+:global(.dark) .note { color: #efb58c; }
 .note span { display: block; }
 .note span:nth-child(2) { margin-inline-start: .18em; }
 .note span:nth-child(3) { margin-inline-start: 1.13em; margin-block-start: .2em; }
@@ -307,7 +307,12 @@
    from the top edge and the other from the bottom edge. Change `left` to move it sideways. */
 .art img { position: absolute; inset: 0; width: 100%; height: 100%; }
 @media (min-width: 1100px) {
-  .art { inset: 0 auto 0 42%; height: 100%; aspect-ratio: 820 / 800; }
+  .art {
+    inset: 0 auto auto 65.5%;
+    translate: -50% 0;
+    height: min(100%, 42vw, 645px);
+    aspect-ratio: 820 / 800;
+  }
   .art::before { top: 7.5%; left: 7.3%; width: 83%; }
   .art img { transform: none; object-fit: contain; }
 }
@@ -484,7 +489,7 @@
     top: -7%; /* up, clear of the hands (owner, 2026-12-14) */
     left: 0;
     margin: 0;
-    color: color-mix(in srgb, var(--orange) 78%, transparent);
+
     font-size: 1.7rem;
     transform: rotate(-9deg);
   }

@@ -6,13 +6,13 @@ import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, Gift, HandHeart, MapPi
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import type { SahasCampaignDetail, SahasItemLine } from "@/lib/api";
-import { MAIN_DONATE_ID, SahasFloatingDonate, SahasPageSections } from "@/features/sahas/SahasCampaignSections";
+import { MAIN_DONATE_ID, SahasFloatingDonate } from "@/features/sahas/SahasCampaignSections";
 import { SahasQuickDonate } from "@/features/sahas/SahasQuickDonate";
 import { SAHAS_NAME, formatDate, itemTotals, serif, usePhaseLabel } from "@/features/sahas/sahasUi";
 
 /**
  * The full CauseKind campaign page, "poster" layout (owner, 2026-12-15: "make it best, surprise me").
- * A cinematic photo banner with the title on it, a green donate card overlapping it, then a bento of
+ * A cinematic photo banner with the title on it, a donate card overlapping it, then a bento of
  * tiles: the need, at a glance, items with progress rings, updates, a donor podium. Everything the old
  * page showed is still here; Secret Santa keeps its own page. All motion stops with reduced motion.
  */
@@ -58,7 +58,7 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
   return (
     <div className="min-h-screen bg-[#F6F2EA] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-20 dark:bg-zinc-950 dark:text-stone-100">
       {/* ── Banner ─────────────────────────────────────── */}
-      <header className="relative isolate flex min-h-[420px] items-end overflow-hidden bg-gradient-to-br from-[#3b2418] via-[#24402f] to-[#12392b] text-white sm:min-h-[520px]">
+      <header className="relative isolate flex min-h-[420px] items-end overflow-hidden bg-gradient-to-br from-[#3b2418] via-[#24402f] to-[#5c3420] text-white sm:min-h-[520px]">
         <AnimatePresence initial={false}>
           {photo && (
             <motion.img key={photo.url} src={photo.url} alt={photo.alt}
@@ -69,7 +69,7 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
         </AnimatePresence>
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(14,9,5,.82)_0%,rgba(14,9,5,.42)_55%,rgba(14,9,5,.12)_100%),linear-gradient(180deg,transparent_45%,rgba(14,9,5,.6)_100%)]" />
         {/* Soft light leaks that drift, for depth on wide screens. */}
-        {!reduce && <motion.span aria-hidden className="absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-[#2f9a6f]/25 blur-3xl"
+        {!reduce && <motion.span aria-hidden className="absolute -right-24 -top-24 -z-10 h-80 w-80 rounded-full bg-[#f0954f]/25 blur-3xl"
           animate={{ x: [0, -30, 0], y: [0, 20, 0] }} transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }} />}
 
         <div className="mx-auto w-full max-w-[1480px] px-4 pb-10 pt-8 sm:px-8 lg:pb-16 lg:pe-[calc(2rem+440px+40px)]">
@@ -79,17 +79,17 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
                 <ArrowLeft size={15} aria-hidden /><UiText>CauseKind Campaigns</UiText></Link>
             </nav>
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold ${open ? "bg-[#a9dcc1] text-[#0f3b2b]" : c.phase === "PAUSED" ? "bg-[#FFF1DB] text-[#7A4A0B]" : "bg-white/90 text-[#2a1d14]"}`}>
-                {open && <span className="relative flex h-2 w-2"><span className={`absolute h-full w-full rounded-full bg-[#1e6b50] opacity-60 ${reduce ? "" : "animate-ping"}`} /><span className="relative h-2 w-2 rounded-full bg-[#1e6b50]" /></span>}
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold ${open ? "bg-[#f6d3b8] text-[#5a2508]" : c.phase === "PAUSED" ? "bg-[#FFF1DB] text-[#7A4A0B]" : "bg-white/90 text-[#2a1d14]"}`}>
+                {open && <span className="relative flex h-2 w-2"><span className={`absolute h-full w-full rounded-full bg-[#e07032] opacity-60 ${reduce ? "" : "animate-ping"}`} /><span className="relative h-2 w-2 rounded-full bg-[#e07032]" /></span>}
                 {phaseLabel(c.phase)}</span>
               {c.collectsMoney && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#2a1d14]"><HandHeart size={14} aria-hidden /><UiText context="sahas contribution type">Money</UiText></span>}
               {c.collectsItems && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#2a1d14]"><Package size={14} aria-hidden /><UiText context="sahas contribution type">Items</UiText></span>}
               {place && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#2a1d14]"><MapPin size={14} aria-hidden />{place}</span>}
-              {data.page?.heroBadge && <span className="rounded-full bg-[#1e6b50] px-3 py-1 text-[13px] font-semibold text-white">{data.page.heroBadge}</span>}
+              {data.page?.heroBadge && <span className="rounded-full bg-[#e07032] px-3 py-1 text-[13px] font-semibold text-white">{data.page.heroBadge}</span>}
             </div>
             <h1 className={`${serif} m-0 max-w-[20ch] text-[36px] leading-[1.04] [text-shadow:0_2px_24px_rgba(0,0,0,.35)] [text-wrap:balance] sm:text-[56px] lg:text-[64px]`}>{c.title}</h1>
             <p className="m-0 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[17px] text-white/90">
-              <span className="inline-flex items-center gap-1.5"><BadgeCheck size={17} aria-hidden className="text-[#a9dcc1]" /><UiText>Organised by</UiText> <b className="text-white">{SAHAS_NAME}</b></span>
+              <span className="inline-flex items-center gap-1.5"><BadgeCheck size={17} aria-hidden className="text-[#f6d3b8]" /><UiText>Organised by</UiText> <b className="text-white">{SAHAS_NAME}</b></span>
               {dates && <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} aria-hidden />{dates}</span>}
             </p>
           </motion.div>
@@ -113,7 +113,7 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
           {c.collectsMoney && <MoneyCard data={data} pct={pct} daysLeft={daysLeft} takingMoney={takingMoney} donorCount={donors?.count ?? null} />}
           {c.collectsItems && (
             <section className="flex flex-col gap-3 rounded-[28px] border border-[#E3D6C8] bg-white p-6 shadow-[0_30px_60px_-36px_rgba(30,40,30,.5)] dark:border-zinc-800 dark:bg-zinc-900">
-              <h2 className={`${serif} m-0 flex items-center gap-2 text-2xl`}><Gift size={22} aria-hidden className="text-[#1e6b50]" /><UiText>Give items</UiText></h2>
+              <h2 className={`${serif} m-0 flex items-center gap-2 text-2xl`}><Gift size={22} aria-hidden className="text-[#e07032]" /><UiText>Give items</UiText></h2>
               <div className="grid grid-cols-3 gap-2 text-center">
                 {([[totals.received, ui("received")], [totals.pledged, ui("pledged")], [totals.needed, ui("needed")]] as const).map(([v, l]) => (
                   <div key={l} className="rounded-2xl bg-[#F6F2EA] py-2.5 dark:bg-zinc-950"><b className="block text-lg tabular-nums">{v}</b><span className="text-xs text-[#6B5A4E] dark:text-stone-400">{l}</span></div>
@@ -124,7 +124,7 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
               <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>Light segment: pledged, not yet received.</UiText></p>
               {open && firstOpen ? (
                 <Link href={`/sahas/${c.slug}/give/${firstOpen.driveId}`}
-                  className="group flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#1e6b50] px-5 text-base font-extrabold text-white no-underline transition-colors hover:bg-[#175a43]">
+                  className="group flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#e07032] px-5 text-base font-extrabold text-white no-underline transition-colors hover:bg-[#c95d22]">
                   <UiText>Give items</UiText><ArrowRight size={18} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
                 </Link>
               ) : (
@@ -138,7 +138,7 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
             </section>
           )}
           <button type="button" onClick={share}
-            className="flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-2xl border-[1.5px] border-[#D9C9B8] bg-white text-[15px] font-semibold text-[#1F140D] transition-colors hover:border-[#1e6b50] hover:text-[#1e6b50] dark:bg-zinc-900 dark:text-stone-100">
+            className="flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-2xl border-[1.5px] border-[#D9C9B8] bg-white text-[15px] font-semibold text-[#1F140D] transition-colors hover:border-[#e07032] hover:text-[#e07032] dark:bg-zinc-900 dark:text-stone-100">
             <Share2 size={17} aria-hidden /><UiText>Share this campaign</UiText>
           </button>
         </aside>
@@ -148,15 +148,18 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
           <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             {data.description && (
               <motion.section {...reveal()} id="need" className="relative scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-4 dark:border-zinc-800 dark:bg-zinc-900">
-                <Quote aria-hidden className="absolute end-6 top-6 h-14 w-14 text-[#e9f3ec] dark:text-[#183a2d]" />
-                <p className="relative m-0 mb-3 text-xs font-extrabold uppercase tracking-[0.14em] text-[#1e6b50]"><UiText>The need</UiText></p>
+                <Quote aria-hidden className="absolute end-6 top-6 h-14 w-14 text-[#fbefe4] dark:text-[#2e1d14]" />
+                <p className="relative m-0 mb-3 text-xs font-extrabold uppercase tracking-[0.14em] text-[#e07032]"><UiText>The need</UiText></p>
                 <Story text={data.description} />
               </motion.section>
             )}
 
-            <motion.section {...reveal(1)} aria-label={ui("At a glance")} className={`flex flex-col gap-3 rounded-[26px] bg-gradient-to-br from-[#12392b] to-[#1e5a44] p-6 text-[#e8f3ec] ${data.description ? "md:col-span-2" : "md:col-span-6"}`}>
-              <p className="m-0 text-xs font-extrabold uppercase tracking-[0.14em] text-[#a9dcc1]"><UiText>At a glance</UiText></p>
-              <dl className="m-0 grid grid-cols-2 gap-x-4">
+            <motion.section {...reveal(1)} aria-label={ui("At a glance")} className={`self-start overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white text-[#1F140D] dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-100 ${data.description ? "md:col-span-2" : "md:col-span-6"}`}>
+              <header className="flex items-center gap-3 bg-[#38251B] px-5 py-4 text-white">
+                <span aria-hidden className="h-5 w-1 shrink-0 rounded-full bg-[#e07032]" />
+                <h2 className={`m-0 ${serif} text-xl font-semibold leading-tight`}><UiText>At a glance</UiText></h2>
+              </header>
+              <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-5 px-5 pb-2">
                 {([
                   [ui("Organised by"), SAHAS_NAME],
                   [ui("Location"), place || null],
@@ -165,8 +168,9 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
                   ...(c.collectsMoney && target > 0 ? [[ui("Target"), `₹${target.toLocaleString("en-IN")}`]] : []),
                   ...(daysLeft != null ? [[ui("days left"), String(daysLeft)]] : []),
                 ] as [string, string | null][]).filter(([, v]) => v).map(([k, v]) => (
-                  <div key={k} className="min-w-0 border-t border-white/15 py-2.5 [&:nth-child(-n+2)]:border-0 [&:nth-child(-n+2)]:pt-0">
-                    <dt className="text-xs text-[#e8f3ec]/70">{k}</dt><dd className="m-0 font-bold text-white">{v}</dd>
+                  <div key={k} className="min-w-0 border-t border-[#E9E0D8] py-3 first:col-span-full first:border-0 dark:border-zinc-700">
+                    <dt className="text-xs font-medium text-[#695C52] dark:text-stone-400">{k}</dt>
+                    <dd className="m-0 mt-1 text-[15px] font-semibold leading-snug tabular-nums">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -174,7 +178,7 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
 
             {heroStats.length > 0 && heroStats.map((s, i) => (
               <motion.div {...reveal(i)} key={`${s.value}${s.label}`} className="flex flex-col justify-center rounded-[22px] border border-[#E3D6C8] bg-white p-5 md:col-span-2 dark:border-zinc-800 dark:bg-zinc-900">
-                <b className={`${serif} text-[30px] leading-none text-[#1e6b50]`}>{s.value}</b>
+                <b className={`${serif} text-[30px] leading-none text-[#e07032]`}>{s.value}</b>
                 <span className="mt-1 text-sm text-[#4A3B30] dark:text-stone-300">{s.label}</span>
               </motion.div>
             ))}
@@ -191,7 +195,7 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
 
             {data.outcome && (
               <motion.section {...reveal()} id="delivered" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-3 rounded-[26px] border border-[#CFE5D8] bg-[#F2F8F4] p-6 sm:p-8 md:col-span-6 dark:border-emerald-900 dark:bg-emerald-950/30">
-                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><BadgeCheck size={24} aria-hidden className="text-[#1e6b50]" /><UiText>What was delivered</UiText></h2>
+                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><BadgeCheck size={24} aria-hidden className="text-[#e07032]" /><UiText>What was delivered</UiText></h2>
                 {data.outcome.summary && <p className="m-0 whitespace-pre-line text-[16px] leading-relaxed ck-user-text">{data.outcome.summary}</p>}
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[420px] border-collapse text-sm">
@@ -221,10 +225,10 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
             {data.updates.length > 0 && (
               <motion.section {...reveal()} id="updates" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
                 <h2 className={`${serif} m-0 text-[26px]`}><UiText>Updates</UiText></h2>
-                <ol className="m-0 flex list-none flex-col gap-5 border-s-2 border-[#a9dcc1] p-0 ps-5">
+                <ol className="m-0 flex list-none flex-col gap-5 border-s-2 border-[#f6d3b8] p-0 ps-5">
                   {data.updates.map((u) => (
                     <li key={u.id} className="relative">
-                      <span aria-hidden className="absolute -start-[27px] top-1.5 h-3 w-3 rounded-full border-[3px] border-white bg-[#1e6b50] dark:border-zinc-900" />
+                      <span aria-hidden className="absolute -start-[27px] top-1.5 h-3 w-3 rounded-full border-[3px] border-white bg-[#e07032] dark:border-zinc-900" />
                       <span className="text-xs text-[#6B5A4E] dark:text-stone-400">
                         {u.publishedAt && dateFmt(u.publishedAt)}
                         {u.correctedAt && <> · <UiText>corrected</UiText> {new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(u.correctedAt))}</>}
@@ -239,8 +243,8 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
 
             {donors && (
               <motion.section {...reveal()} id="donors" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
-                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><Users size={22} aria-hidden className="text-[#1e6b50]" /><UiText>Donors</UiText>
-                  {donors.count > 0 && <span className="rounded-full bg-[#e9f3ec] px-2.5 py-0.5 text-sm font-bold text-[#1e6b50]">{donors.count}</span>}</h2>
+                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><Users size={22} aria-hidden className="text-[#e07032]" /><UiText>Donors</UiText>
+                  {donors.count > 0 && <span className="rounded-full bg-[#fbefe4] px-2.5 py-0.5 text-sm font-bold text-[#e07032]">{donors.count}</span>}</h2>
                 <Donors donors={donors} />
                 <p className="m-0 text-[13px] leading-normal text-[#6B5A4E] dark:text-stone-400"><UiText>Only confirmed donations appear here. Tick “Don’t show my name publicly” when donating and you’ll show as Anonymous.</UiText></p>
               </motion.section>
@@ -249,18 +253,12 @@ export function SahasCampaignPoster({ data, locale }: { data: SahasCampaignDetai
         </div>
       </div>
 
-      {/* The admin-edited sections: proof, amounts, trust, more campaigns, share, FAQs. */}
-      {data.page && (
-        <div className="mx-auto mt-14 flex w-full max-w-[1480px] flex-col gap-14 px-4 sm:px-8">
-          <SahasPageSections page={data.page} slug={c.slug} title={c.title} />
-        </div>
-      )}
-      {takingMoney && <SahasFloatingDonate slug={c.slug} green />}
+      {takingMoney && <SahasFloatingDonate slug={c.slug} />}
     </div>
   );
 }
 
-/** The green donate card: raised so far counting up, a milestone bar, facts, then the one-tap amounts. */
+/** The donate card: raised so far counting up, a milestone bar, facts, then the one-tap amounts. */
 function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount }: { data: SahasCampaignDetail; pct: number; daysLeft: number | null; takingMoney: boolean; donorCount: number | null }) {
   const ui = useUiText();
   const reduce = useReducedMotion();
@@ -280,13 +278,13 @@ function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount }: { data: Sah
         <p className="m-0 text-[11.5px] font-extrabold uppercase tracking-[0.14em] text-[#6B5A4E] dark:text-stone-400"><UiText>Raised so far</UiText></p>
         <b className="block text-[42px] font-extrabold leading-none tracking-tight tabular-nums"><CountUp value={raised} /></b>
         <p className="m-0 mt-1 text-sm text-[#4A3B30] dark:text-stone-300">{ui("of")} ₹{target.toLocaleString("en-IN")}</p>
-        {surplus > 0 && <p className="m-0 mt-1 text-sm font-semibold text-[#1e6b50]"><UiText>Surplus</UiText> ₹{surplus.toLocaleString("en-IN")}</p>}
+        {surplus > 0 && <p className="m-0 mt-1 text-sm font-semibold text-[#e07032]"><UiText>Surplus</UiText> ₹{surplus.toLocaleString("en-IN")}</p>}
       </div>
       <div className="relative pt-8" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`₹${raised} / ₹${target}`}>
-        <motion.span className="absolute top-0 -translate-x-1/2 rounded-full bg-[#12392b] px-2.5 py-0.5 text-xs font-extrabold text-white tabular-nums after:absolute after:left-1/2 after:top-full after:-ml-[5px] after:border-[5px] after:border-transparent after:border-t-[#12392b]"
+        <motion.span className="absolute top-0 -translate-x-1/2 rounded-full bg-[#5c3420] px-2.5 py-0.5 text-xs font-extrabold text-white tabular-nums after:absolute after:left-1/2 after:top-full after:-ml-[5px] after:border-[5px] after:border-transparent after:border-t-[#5c3420]"
           initial={reduce ? false : { left: "0%" }} animate={{ left: `${Math.min(92, Math.max(8, pct))}%` }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}>{pct}%</motion.span>
         <div className="relative h-3 rounded-full bg-[#EFE7DE] dark:bg-zinc-800">
-          <motion.div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#1e6b50] to-[#2f9a6f]"
+          <motion.div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#e07032] to-[#f0954f]"
             initial={reduce ? false : { width: 0 }} animate={{ width: `${Math.max(pct, raised > 0 ? 2 : 0)}%` }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }} />
           {[25, 50, 75].map((m) => <span key={m} aria-hidden className="absolute top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/20" style={{ left: `${m}%` }} />)}
         </div>
@@ -319,14 +317,14 @@ function CountUp({ value }: { value: number }) {
   return <span ref={ref}>₹{value.toLocaleString("en-IN")}</span>;
 }
 
-/** Received (solid) and pledged (light) on one bar, in green. */
+/** Received (solid) and pledged (light) on one bar. */
 function SplitBar({ needed, pledged, received, label }: { needed: number; pledged: number; received: number; label: string }) {
   const p = (n: number) => (needed > 0 ? Math.min(100, (n / needed) * 100) : 0);
   const got = received > 0 ? Math.max(3, p(received)) : 0;
   return (
     <div role="img" aria-label={label} className="flex h-2.5 overflow-hidden rounded-full bg-[#EFE7DE] dark:bg-zinc-800">
-      <i className="block h-full bg-gradient-to-r from-[#1e6b50] to-[#2f9a6f]" style={{ width: `${got}%` }} />
-      <i className="block h-full bg-[#a9dcc1]" style={{ width: `${Math.min(100 - got, p(pledged))}%` }} />
+      <i className="block h-full bg-gradient-to-r from-[#e07032] to-[#f0954f]" style={{ width: `${got}%` }} />
+      <i className="block h-full bg-[#f6d3b8]" style={{ width: `${Math.min(100 - got, p(pledged))}%` }} />
     </div>
   );
 }
@@ -336,7 +334,7 @@ function ItemCard({ i, slug, open }: { i: SahasItemLine; slug: string; open: boo
   const ui = useUiText();
   const done = i.quantityNeeded > 0 ? Math.min(100, Math.round(((i.quantityReceived + i.quantityPledged) / i.quantityNeeded) * 100)) : 0;
   const got = i.quantityNeeded > 0 ? Math.min(100, (i.quantityReceived / i.quantityNeeded) * 100) : 0;
-  const ring = `conic-gradient(#1e6b50 0 ${got * 3.6}deg, #a9dcc1 ${got * 3.6}deg ${done * 3.6}deg, #EFE7DE ${done * 3.6}deg 360deg)`;
+  const ring = `conic-gradient(#e07032 0 ${got * 3.6}deg, #f6d3b8 ${got * 3.6}deg ${done * 3.6}deg, #EFE7DE ${done * 3.6}deg 360deg)`;
   const canGive = open && i.quantityLeft > 0;
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-[#E3D6C8] bg-[#FCFAF7] p-4 transition-shadow hover:shadow-[0_14px_30px_-22px_rgba(30,40,30,.6)] dark:border-zinc-800 dark:bg-zinc-950">
@@ -361,7 +359,7 @@ function ItemCard({ i, slug, open }: { i: SahasItemLine; slug: string; open: boo
         <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${i.quantityLeft > 0 ? "bg-[#F3EEE8] text-[#4A3B30]" : "bg-[#E6F2EC] text-[#1E5B42]"}`}>
           {i.quantityLeft > 0 ? `${i.quantityLeft} ${ui("left")}` : ui("Fully pledged")}</span>
         {canGive && <Link href={`/sahas/${slug}/give/${i.driveId}`} aria-label={`${ui("Give items")}: ${i.itemName}`}
-          className="group ms-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-[1.5px] border-[#1e6b50] px-3.5 text-sm font-bold text-[#1e6b50] no-underline transition-colors hover:bg-[#1e6b50] hover:text-white">
+          className="group ms-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-[1.5px] border-[#e07032] px-3.5 text-sm font-bold text-[#e07032] no-underline transition-colors hover:bg-[#e07032] hover:text-white">
           <UiText>Give</UiText><ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" /></Link>}
       </div>
     </article>
@@ -377,14 +375,14 @@ function Handover({ items }: { items: SahasItemLine[] }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {drops.length > 0 && (
-        <div className="flex gap-3 rounded-2xl bg-[#e9f3ec] p-4 dark:bg-[#183a2d]">
-          <MapPin size={20} aria-hidden className="mt-0.5 shrink-0 text-[#1e6b50]" />
+        <div className="flex gap-3 rounded-2xl bg-[#fbefe4] p-4 dark:bg-[#2e1d14]">
+          <MapPin size={20} aria-hidden className="mt-0.5 shrink-0 text-[#e07032]" />
           <div><b><UiText>Drop off</UiText></b>{drops.map((d) => <p key={d} className="m-0 mt-1 text-sm text-[#2E2219] dark:text-stone-300">{d}</p>)}</div>
         </div>
       )}
       {pickups.length > 0 && (
-        <div className="flex gap-3 rounded-2xl bg-[#e9f3ec] p-4 dark:bg-[#183a2d]">
-          <Truck size={20} aria-hidden className="mt-0.5 shrink-0 text-[#1e6b50]" />
+        <div className="flex gap-3 rounded-2xl bg-[#fbefe4] p-4 dark:bg-[#2e1d14]">
+          <Truck size={20} aria-hidden className="mt-0.5 shrink-0 text-[#e07032]" />
           <div><b><UiText>Pickup</UiText></b>
             {pickups.map((i) => (
               <p key={i.driveId} className="m-0 mt-1 text-sm text-[#2E2219] dark:text-stone-300">
@@ -403,9 +401,9 @@ function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]>
   const ui = useUiText();
   const name = (n: string | null) => n ?? ui("Anonymous");
   const initials = (n: string | null) => (n ?? "A").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
-  const tones = ["#1e6b50", "#b04a15", "#3d5a80"];
+  const tones = ["#e07032", "#e07032", "#3d5a80"];
   if (donors.count === 0) {
-    return <div className="rounded-2xl bg-[#e9f3ec] p-6 text-center dark:bg-[#183a2d]">
+    return <div className="rounded-2xl bg-[#fbefe4] p-6 text-center dark:bg-[#2e1d14]">
       <b><UiText>Be the first to support this campaign</UiText></b>
       <p className="m-0 mt-1 text-sm text-[#4A3B30] dark:text-stone-300"><UiText>Your name appears here once your payment is confirmed.</UiText></p>
     </div>;
@@ -416,7 +414,7 @@ function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]>
         <p className="m-0 mb-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#6B5A4E]"><UiText>Top donors</UiText></p>
         <ol className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-3">
           {donors.top.slice(0, 3).map((d, i) => (
-            <li key={i} className={`relative flex flex-col items-start gap-2 overflow-hidden rounded-2xl border p-4 ${i === 0 ? "border-[#bcd9c6] bg-gradient-to-br from-[#e9f3ec] to-white dark:from-[#183a2d] dark:to-zinc-900" : "border-[#E3D6C8] bg-[#FCFAF7] dark:border-zinc-800 dark:bg-zinc-950"}`}>
+            <li key={i} className={`relative flex flex-col items-start gap-2 overflow-hidden rounded-2xl border p-4 ${i === 0 ? "border-[#bcd9c6] bg-gradient-to-br from-[#fbefe4] to-white dark:from-[#2e1d14] dark:to-zinc-900" : "border-[#E3D6C8] bg-[#FCFAF7] dark:border-zinc-800 dark:bg-zinc-950"}`}>
               <span aria-hidden className="pointer-events-none absolute -bottom-5 end-2 text-[78px] font-black leading-none text-black/[.06] dark:text-white/[.06]">{i + 1}</span>
               <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: tones[i] }}>{initials(d.name)}</span>
               <span className="min-w-0 truncate text-sm font-semibold ck-user-text" style={{ maxWidth: "100%" }}><span className="sr-only">{`${ui("Rank")} ${i + 1}: `}</span>{name(d.name)}</span>
@@ -441,8 +439,8 @@ function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]>
           <ul className="m-0 list-none rounded-2xl border border-[#E3D6C8] p-0 px-4 dark:border-zinc-800">
             {donors.recent.map((d, i) => (
               <li key={i} className="flex items-center justify-between gap-2.5 border-b border-[#EFE7DE] py-2.5 text-sm last:border-0 dark:border-zinc-800">
-                <span className="inline-flex min-w-0 items-center gap-2"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[#2f9a6f]" /><span className="truncate ck-user-text">{name(d.name)}</span></span>
-                <b className="text-[#1e6b50] tabular-nums">₹{d.amount.toLocaleString("en-IN")}</b>
+                <span className="inline-flex min-w-0 items-center gap-2"><span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[#f0954f]" /><span className="truncate ck-user-text">{name(d.name)}</span></span>
+                <b className="text-[#e07032] tabular-nums">₹{d.amount.toLocaleString("en-IN")}</b>
               </li>
             ))}
           </ul>
@@ -459,9 +457,10 @@ function Story({ text }: { text: string }) {
   return <>
     <p className={`relative m-0 whitespace-pre-line text-[18px] leading-[1.75] text-[#2E2219] dark:text-stone-200 ck-user-text ${long && !open ? "max-sm:line-clamp-[12]" : ""}`}>{text}</p>
     {long && (
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative mt-2 min-h-[44px] cursor-pointer border-0 bg-transparent p-0 text-[15px] font-semibold text-[#1e6b50] sm:hidden">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative mt-2 min-h-[44px] cursor-pointer border-0 bg-transparent p-0 text-[15px] font-semibold text-[#e07032] sm:hidden">
         {open ? <UiText>Read less</UiText> : <UiText>Read more</UiText>}
       </button>
     )}
   </>;
 }
+

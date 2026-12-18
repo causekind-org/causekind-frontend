@@ -2,7 +2,6 @@
 
 import { cloneElement, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Caveat } from "next/font/google";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, BadgeCheck, CalendarHeart, Heart, HeartHandshake, LoaderCircle, Lock, MailCheck, PauseCircle, ShieldCheck } from "lucide-react";
 import Link from "@/components/AppLink";
@@ -21,8 +20,6 @@ import { StayPrompt } from "./StayPrompt";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import s from "./pledge.module.css";
 
-/** The handwritten accent the home hero uses, for the short thank-you line. */
-const handwritten = Caveat({ subsets: ["latin"], weight: "500", display: "swap" });
 
 type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void; on: (event: string, cb: (r: unknown) => void) => void };
 const rzpCtor = () => (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
@@ -257,7 +254,7 @@ export function PledgeCheckout() {
                 : null}
               <ImpactTiles cause={cause} amount={amount} />
               <AnimatePresence mode="wait" initial={false}>
-                <motion.p key={cause.slug} className={`${s.thanks} ${handwritten.className}`}
+                <motion.p key={cause.slug} className={s.thanks}
                   {...(reduced ? {} : { initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.3 } })}>
                   <LandingText>{story.thanks}</LandingText>
                 </motion.p>

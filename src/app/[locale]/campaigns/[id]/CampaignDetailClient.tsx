@@ -1,6 +1,7 @@
 ﻿"use client";
 
-import { SlideCommit } from "@/components/ui/slide-commit";
+
+import { PayButton } from "@/components/ui/PayButton";
 import { serverDate } from "@/lib/serverTime";
 import { FEATURES } from "@/lib/features";
 import { ComingSoon } from "@/components/ComingSoon";
@@ -910,35 +911,8 @@ function CampaignDetailPageInner() {
               )}
 
               {/* Checkout Button */}
-              {user ? (
-                <SlideCommit
-                  label={`Slide to pay ${formatINR(total)}`}
-                  doneLabel="Opening payment…"
-                  errorLabel="Payment did not start"
-                  disabled={amount <= 0}
-                  onConfirm={() => handleDonateCheckout().then((ok) => { if (!ok) throw new Error("not started"); })}
-                  width={320} height={52} radius={16} holdMs={0}
-                  trackColor="#f3e7dc" handleColor="#8C3D1D" successColor="#1E6B4F"
-                  className="mx-auto block"
-                />
-              ) : (
-              <button 
-                onClick={() => void handleDonateCheckout()}
-                disabled={checkoutLoading || amount <= 0}
-                className="w-full bg-[#8C3D1D] hover:bg-[#733115] disabled:bg-stone-300 disabled:cursor-not-allowed text-white py-3.5 px-6 font-bold text-base rounded-2xl flex items-center justify-center gap-2 transition-all"
-              >
-                {checkoutLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Opening Razorpay Checkout...
-                  </>
-                ) : user ? (
-                  `Pay ${formatINR(total)}`
-                ) : (
-                  "Log in to Donate"
-                )}
-              </button>
-              )}
+              <PayButton label={user ? `Pay ${formatINR(total)}` : "Log in to Donate"}
+                busy={checkoutLoading} disabled={amount <= 0} onPay={() => void handleDonateCheckout()} />
 
               <p className="text-center text-3xs text-stone-400 font-bold">
                 Secured by Razorpay · UPI · Cards · Netbanking

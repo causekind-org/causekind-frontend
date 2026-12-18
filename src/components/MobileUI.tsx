@@ -522,12 +522,14 @@ export function FloatingSupportButton() {
   const isItemListingWizard = pathname === "/items/new" || (pathname?.startsWith("/items/") && pathname?.endsWith("/edit"));
   const isDonationOfferWizard = /^\/requests\/[^/]+\/offer\/?$/.test(pathname ?? "");
   const isDriveGiveWizard = isDriveGiveFormPath(pathname);
+  const isDonationCheckout = /\/(?:fundraisers|sahas)\/[^/]+\/donate\/?$/.test(pathname ?? "");
   if (
     pathname?.startsWith("/super-admin") ||
     pathname?.startsWith("/admin/dashboard") ||
     onHandover ||
     isItemListingWizard ||
     isDonationOfferWizard ||
+    isDonationCheckout ||
     isDriveGiveWizard ||
     user?.role === "SUPER_ADMIN"
   ) return null;

@@ -888,9 +888,6 @@ export function DonationOfferWizard({
             onContinue={() => void (isLast ? handleSubmit() : handleContinue())}
             onSaveExit={() => void handleSaveExit()}
             continueLabel={isLast ? ui("Submit donation offer") : ui("Continue")}
-          onSlideConfirm={handleSubmit}
-          slideLabel={ui("Slide to submit offer")}
-          slideDoneLabel={ui("Offer sent")}
             advancing={!!photosBusy}
             advancingLabel={photosBusy ?? undefined}
             isLast={isLast}

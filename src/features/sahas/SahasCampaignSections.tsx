@@ -315,7 +315,7 @@ export function SahasStory({ text }: { text: string }) {
 export const MAIN_DONATE_ID = "sahas-main-donate";
 
 /** A small Donate button, only once the main one has scrolled off the top. Sits left of the chat button's corner. */
-export function SahasFloatingDonate({ slug, green = false }: { slug: string; /** The poster layout uses the green payment palette. */ green?: boolean }) {
+export function SahasFloatingDonate({ slug }: { slug: string }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const main = document.getElementById(MAIN_DONATE_ID);
@@ -326,7 +326,7 @@ export function SahasFloatingDonate({ slug, green = false }: { slug: string; /**
   }, []);
   if (!show) return null;
   return (
-    <Link href={`/sahas/${slug}/donate`} className={`fixed bottom-[calc(var(--ck-bottom-chrome,0px)+1rem)] start-4 z-40 flex min-h-[44px] items-center rounded-full ${green ? "bg-[#1e6b50] hover:bg-[#175a43]" : "bg-[#b04a15] hover:bg-[#9a3f10]"} px-5 text-sm font-semibold text-white no-underline shadow-lg`}>
+    <Link href={`/sahas/${slug}/donate`} className="fixed bottom-[calc(var(--ck-bottom-chrome,0px)+1rem)] start-4 z-40 flex min-h-[44px] items-center rounded-full bg-[#b04a15] px-5 text-sm font-semibold text-white no-underline shadow-lg hover:bg-[#9a3f10]">
       <UiText>Donate</UiText>
     </Link>
   );

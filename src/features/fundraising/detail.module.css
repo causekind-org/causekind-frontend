@@ -1,15 +1,15 @@
 /* Public fundraiser page (/fundraisers/[id]) — "poster + bento", 2026-12-15.
    Full-bleed photo banner with the title on it; a wide bento grid of tiles
    beside a donate card that overlaps the banner. Money and trust use the calm
-   green of the monthly-pledge checkout; the main action keeps CauseKind orange. */
+   site's terracotta theme (green is kept for the monthly pledge only, owner 2026-12-15). */
 .page {
-  --ac: #b04a15; --ac-hover: #923c10; --ac-soft: #fbe9dd;
-  --ok: #1e6b50; --ok2: #2f9a6f; --wash: #e9f3ec; --glow: #a9dcc1; --deep: #12392b;
+  --ac: #e07032; --ac-hover: #c95d22; --ac-soft: #fbe9dd;
+  --ok: #e07032; --ok2: #f0954f; --wash: #fbefe4; --glow: #f6d3b8; --deep: #5c3420;
   --ink: #1f140c; --muted: #6b5d52; --hair: #e7dfd5; --card: #fff; --bg: #f6f2ea; --tile: #fcfaf7;
   --gutter: clamp(16px, 3vw, 48px);
   background: var(--bg);
 }
-:global(.dark) .page { --ink: #f3ece4; --muted: #b7aa9d; --hair: #3a332d; --card: #1c1916; --wash: #183a2d; --bg: #121010; --tile: #221e1a; --ac-soft: #3a2216; }
+:global(.dark) .page { --ink: #f3ece4; --muted: #b7aa9d; --hair: #3a332d; --card: #1c1916; --wash: #2e1d14; --bg: #121010; --tile: #221e1a; --ac-soft: #3a2216; }
 
 .container { width: 100%; max-width: 1760px; margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter); }
 
@@ -32,9 +32,9 @@
 .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
   background: rgba(255,255,255,.92); color: #2a1d14; }
-.tagLive { background: var(--glow); color: #0f3b2b; }
+.tagLive { background: var(--glow); color: #5a2508; }
 .tagLive::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); animation: pulse 2s infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(30,107,80,.6); } 70% { box-shadow: 0 0 0 7px rgba(30,107,80,0); } 100% { box-shadow: 0 0 0 0 rgba(30,107,80,0); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(224,112,50,.6); } 70% { box-shadow: 0 0 0 7px rgba(224,112,50,0); } 100% { box-shadow: 0 0 0 0 rgba(224,112,50,0); } }
 @media (prefers-reduced-motion: reduce) { .tagLive::before, .hero > img { animation: none; } }
 
 /* ── Layout ─────────────────────────────────────────────── */
@@ -59,14 +59,15 @@
 .story::before { content: "\201C"; position: absolute; right: 18px; top: -26px; font-family: Georgia, serif; font-size: 190px; line-height: 1; color: var(--ac-soft); pointer-events: none; }
 .storyText { position: relative; font-size: 18px; line-height: 1.75; white-space: pre-wrap; color: var(--ink); }
 
-/* At a glance: dark green fact sheet. */
-.glance { background: linear-gradient(160deg, var(--deep), #1e5a44); color: #e8f3ec; border: 0; }
-.glance .eyebrow { color: var(--glow); }
+/* At a glance: a light peach fact sheet (owner: the dark brown was too heavy, 2026-12-15). */
+.glance { background: linear-gradient(160deg, #fff6ee, #fde6d3); color: var(--ink); border: 1px solid #f3d6bf; }
+:global(.dark) .glance { background: linear-gradient(160deg, #2a1c14, #3a2418); border-color: #4a3022; }
+.glance .eyebrow { color: #c95d22; }
 .glanceList { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; margin: 0; }
-.glanceList > div { display: flex; flex-direction: column; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.14); }
+.glanceList > div { display: flex; flex-direction: column; padding: 10px 0; border-top: 1px solid #f0d3bb; }
 .glanceList > div:nth-child(-n+2) { border-top: 0; padding-top: 0; }
-.glanceList dt { font-size: 12px; color: rgba(232,243,236,.7); }
-.glanceList dd { margin: 0; font-weight: 700; font-size: 15.5px; color: #fff; overflow-wrap: anywhere; }
+.glanceList dt { font-size: 12px; color: var(--muted); }
+.glanceList dd { margin: 0; font-weight: 700; font-size: 15.5px; color: var(--ink); overflow-wrap: anywhere; }
 
 /* Costs: donut + rows. */
 .costWrap { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
@@ -81,13 +82,13 @@
 .costTotal { display: flex; justify-content: space-between; padding-top: 10px; font-weight: 800; font-size: 17px; color: var(--ink); }
 
 /* What CauseKind checked: a stamp. */
-.stamp { background: var(--wash); border: 1.5px dashed #8cc7a7; justify-content: center; }
+.stamp { background: var(--wash); border: 1.5px dashed #e8b791; justify-content: center; }
 .stampMark { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; transform: rotate(-10deg);
-  box-shadow: 0 0 0 6px var(--card), 0 0 0 7px #8cc7a7, 0 10px 20px -8px rgba(30,107,80,.7); }
+  box-shadow: 0 0 0 6px var(--card), 0 0 0 7px #e8b791, 0 10px 20px -8px rgba(224,112,50,.7); }
 
 .docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .doc { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; border: 1px solid var(--hair); background: var(--tile); text-decoration: none; color: var(--ink) !important; transition: border-color .15s, transform .15s, box-shadow .15s; }
-.doc:hover { border-color: var(--ok); transform: translateY(-2px); box-shadow: 0 10px 20px -14px rgba(30,107,80,.6); }
+.doc:hover { border-color: var(--ok); transform: translateY(-2px); box-shadow: 0 10px 20px -14px rgba(224,112,50,.6); }
 .docIcon { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--wash); color: var(--ok); }
 .docView { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 1px solid var(--hair); color: var(--ok); }
 
@@ -130,12 +131,12 @@
   color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; transition: border-color .2s ease, color .2s ease; }
 .chip:hover { border-color: color-mix(in srgb, var(--ac) 50%, var(--hair)); }
 .chip[aria-pressed="true"] { border-color: var(--ac); color: #fff; }
-.chipOn { position: absolute; z-index: -1; inset: -1.5px; border-radius: 14px; background: var(--ac); }
+.chipOn { position: absolute; z-index: -1; inset: -1.5px; border-radius: 14px; background: var(--ac); box-shadow: 0 0 14px -3px rgba(224,112,50,.45); }
 
 .donate { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 16px;
   background: var(--ac); color: #fff !important; font-weight: 800; font-size: 18px; text-decoration: none;
-  box-shadow: 0 14px 26px -12px rgba(176, 74, 21, .85); transition: background .15s, transform .15s; }
-.donate:hover { background: var(--ac-hover); transform: translateY(-1px); }
+  box-shadow: 0 0 0 1px rgba(224,112,50,.10), 0 8px 22px -8px rgba(224,112,50,.55); transition: background .15s, transform .15s; }
+.donate:hover { background: var(--ac-hover); transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(224,112,50,.14), 0 10px 28px -8px rgba(224,112,50,.7); }
 .donate svg { transition: transform .15s; }
 .donate:hover svg { transform: translateX(3px); }
 .share { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border-radius: 16px; cursor: pointer;

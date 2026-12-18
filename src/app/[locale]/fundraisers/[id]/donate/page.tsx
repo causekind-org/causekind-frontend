@@ -1,5 +1,13 @@
 "use client";
-import { SlideCommit } from "@/components/ui/slide-commit";
+import { PayButton } from "@/components/ui/PayButton";
+import { donorLimits, donorPhone, donorPan, validDonorEmail, validDonorPhone } from "@/lib/donorFields";
+import {
+  CampaignPicker, fundraiserCard, FUNDRAISER_AMOUNTS,
+  GiftBadge, GiftSummary, SummaryButton, paymentAmounts, validGift,
+} from "@/features/fundraising/GiftPicker";
+import { useFundraiserGifts, useGiftConfirmation, type PaymentRef } from "@/features/fundraising/useFundraiserGifts";
+import { loadRazorpayCheckout } from "@/lib/razorpayLoader";
+import { captureUtm } from "@/features/scan-donation/tracking";
 import { useTranslations } from "next-intl";
 
 import { useEffect, useRef, useState } from "react";
@@ -13,10 +21,10 @@ import Link from "@/components/AppLink";
 import { useAuth } from "@/hooks/useAuth";
 import { FEATURES } from "@/lib/features";
 import { loginUrlFor } from "@/lib/safeRedirect";
-import { fundraisers, ApiError, type FundraiserDetail } from "@/lib/api";
+import { fundraisers, sahasCampaigns, ApiError, type DonationOrder, type FundraiserDetail } from "@/lib/api";
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 
 import { Icon, formatINR } from "@/features/fundraising/ui";
 import { guestTokenFor, rememberGuestToken } from "@/features/fundraising/guestDonation";
@@ -27,12 +35,10 @@ import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
 type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void };
 const rzpCtor = () => (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
 
-const EXAMPLES = [500, 1000, 2500, 5000];
+
 /** Support to CauseKind as a share of the donation, as on the monthly pledge (5% by default). */
 const TIP_PERCENTS = [5, 10, 15];
 const tipFor = (amount: number, percent: number) => (Number.isFinite(amount) && amount > 0 ? Math.round((amount * percent) / 100) : 0);
-/** Razorpay standard rate incl. GST (2% + 18%), shown as an estimate only. */
-const GATEWAY_PERCENT = 2.36;
 
 /** F23–F25 — donation amount, details and review, then provider checkout (D4). */
 const ERR_UNAVAILABLE = "\u0000unavailable";
@@ -100,14 +106,20 @@ async function checkoutReusingDonation(campaignId: number, amount: number, suppo
 }
 
 export default function DonatePage() {
+  const { id } = useParams<{ id: string }>();
+  return <FundraiserCheckout key={id} id={id} />;
+}
+
+function FundraiserCheckout({ id }: { id: string }) {
   const ui = useUiText();
   const t = useTranslations("fundraiserFlow");
-  const { id } = useParams<{ id: string }>();
+  const { causes, extras, setExtras, additional } = useFundraiserGifts();
+  const { paid, checking, setChecking, delayed, retry, failed, setFailed } = useGiftConfirmation();
+  const campaignOrder = useRef<PaymentRef | null>(null);
   const router = useRouter();
   const { user, isLoading, isRestoring } = useAuth();
   const [d, setD] = useState<FundraiserDetail | null>(null);
   const [step, setStep] = useState(0);
-  const [amount, setAmount] = useState<number | null>(null);
   const [custom, setCustom] = useState("");
   const [tried, setTried] = useState(false);
   const [capHit, setCapHit] = useState(false);
@@ -127,10 +139,11 @@ export default function DonatePage() {
   useEffect(() => {
     if (/^[1-9]\d{0,6}$/.test(linkAmount)) {
       const capped = linkRemaining != null && Number(linkAmount) > linkRemaining;
-      setCustom(capped ? String(Math.floor(linkRemaining)) : linkAmount); setAmount(null); setCapHit(capped);
+      setCustom(capped ? String(Math.floor(linkRemaining)) : linkAmount); setCapHit(capped);
     }
+    else if (d) setCustom(String(Math.min(FUNDRAISER_AMOUNTS[0], Math.floor(linkRemaining ?? Infinity))));
     if (linkHide) setAnonymous(true);
-  }, [linkAmount, linkHide, linkRemaining]);
+  }, [linkAmount, linkHide, linkRemaining, d]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [prior, setPrior] = useState<Prior | null>(null);
@@ -156,7 +169,7 @@ export default function DonatePage() {
   const [leave, setLeave] = useState<null | (() => void)>(null);
   const leaving = useRef(false);
   const guarded = useRef(false);
-  const guardOn = !!d?.acceptingDonations;
+  const guardOn = !!d?.acceptingDonations && paid.length < additional.length + 1;
   useEffect(() => {
     if (!guardOn) return;
     if (!guarded.current) { history.pushState(history.state, ""); guarded.current = true; }
@@ -198,55 +211,116 @@ export default function DonatePage() {
     return <div className={`${s.root} ${s.publicTheme}`}><div className={s.wrap} style={{ paddingTop: 48 }}><p><strong><UiText>This fundraiser isn&apos;t accepting donations right now.</UiText></strong> <UiText>Nothing was charged.</UiText></p><Link href={`/fundraisers/${id}`}><UiText>Back to fundraiser</UiText></Link></div></div>;
   }
 
-  const value = amount ?? (custom.trim() ? Number(custom.replace(/,/g, "")) : NaN);
-  // Never above the target (owner, 2026-10-31); the server enforces it too.
+  const value = Number(custom);
   const remaining = d.remaining ?? null;
-  const tooMuch = remaining != null && Number.isFinite(value) && value > remaining;
-  const invalid = !Number.isFinite(value) || value < 1 || tooMuch;
-  const fee = Number.isFinite(value) ? Math.round(value * d.platformFeePercent) / 100 : 0;
-  const gateway = Number.isFinite(value) ? Math.round(value * GATEWAY_PERCENT) / 100 : 0;
-  // A typed support never stays above the donation, even if the donation is lowered later.
-  const tipMax = Number.isFinite(value) ? value : 0;
-  const tipText = customSupport == null ? String(tipFor(value, 5)) : customSupport && Number(customSupport) > tipMax ? String(tipMax) : customSupport;
-  const supportValue = tipPick === "other" ? Number(tipText) || 0 : tipFor(value, Number(tipPick));
-  const tipTooBig = Number.isFinite(value) && supportValue > value;
-  const offer80G = !!d.taxReceiptOffered;
+  const primary = fundraiserCard(d);
+  const options = FUNDRAISER_AMOUNTS.filter(n => remaining == null || n <= remaining);
+  if (!options.length && remaining != null && remaining >= 1) options.push(Math.floor(remaining));
+  const badge = d.card.raised > 0
+    ? { amount: options[1], label: "Most donated" }
+    : { amount: options[0], label: "Be the first one" };
+  const lines = [{ card: primary, amount: value }, ...additional];
+  const multiple = additional.length > 0;
+  const subtotal = lines.reduce((sum, line) => sum + line.amount, 0);
+  const tooMuch = remaining != null && value > remaining;
+  const invalid = value < 1 || !Number.isFinite(value) || tooMuch || additional.some(line => !validGift(line.card, line.amount));
+  const tipMax = subtotal;
+  const tipText = customSupport == null ? String(tipFor(subtotal, 5)) : customSupport && Number(customSupport) > tipMax ? String(tipMax) : customSupport;
+  const supportValue = tipPick === "other" ? Number(tipText) || 0 : tipFor(subtotal, Number(tipPick));
+  const tipTooBig = supportValue > subtotal;
+  const bill = <GiftSummary review={step === 2} lines={lines} tipValue={supportValue} paidCount={paid.length} />;
+  if (paid.length === lines.length) {
+    return <div className={`${s.root} ${s.publicTheme} ${k.page}`}>
+      <div className="mx-auto flex max-w-xl flex-col gap-5 px-4 py-12">
+        <h1 className={s.serif}><UiText>Thank you for your donations</UiText></h1>
+        {bill}
+        <p><UiText>Your donation documents will arrive by email.</UiText></p>
+        {paid.map((payment, index) => !payment.token && <Link key={payment.id} href={`/fundraisers/donations/${payment.id}`}>{ui("View payment")} ? {lines[index].card.title}</Link>)}
+        <Link href="/fundraisers" className={k.back}><UiText>Back to fundraisers</UiText></Link>
+      </div>
+    </div>;
+  }
+  const current = lines[paid.length];
+  const previousAmount = lines.slice(0, paid.length).reduce((sum, line) => sum + line.amount, 0);
+  const payment = paymentAmounts(previousAmount, current.amount, subtotal, supportValue);
+  const { due, support } = payment;
+  const feePercent = current.card.fundraiserId ? d.platformFeePercent : 5;
+  const offer80G = !!d.taxReceiptOffered || lines.some(line => !line.card.fundraiserId);
   const panClean = pan.replace(/\s/g, "").toUpperCase();
   const donorName = user ? user.fullName ?? "" : guestName.trim();
   const donorEmail = user ? user.email : guestEmail.trim();
   const guest: Guest | null = user ? null : { fullName: donorName, email: donorEmail, mobileNumber: guestPhone.trim() };
-  const nameInvalid = !user && !donorName;
-  const emailInvalid = !user && !EMAIL_RE.test(donorEmail);
+  const nameInvalid = !user && donorName.length < 2;
+  const emailInvalid = !user && !validDonorEmail(donorEmail);
   // ₹2,000 or more: the 80G receipt is automatic, so PAN and address become required.
-  const auto80g = isAuto80g(value);
+  const auto80g = lines.some(line => isAuto80g(line.amount));
   const ticked80G = offer80G && (want80G || auto80g);
   const phoneClean = guestPhone.replace(/[\s-]/g, "");
   const taxProblems = [
-    ...(!/^\+?[0-9]{7,15}$/.test(phoneClean) ? [ui("Enter your phone number")] : []),
+    ...(!validDonorPhone(phoneClean) ? [ui("Enter your phone number")] : []),
     ...(ticked80G && !PAN_RE.test(panClean) ? [ui("Enter a valid PAN, like ABCDE1234F")] : []),
-    ...(ticked80G && !address.trim() ? [ui("Enter your address")] : []),
+    ...(ticked80G && address.trim().length < 10 ? [ui("Enter your full address (at least 10 characters)")] : []),
   ];
-  const tax: Tax | null = taxProblems.length === 0
+  const tax: Tax | null = taxProblems.length === 0 && (d.taxReceiptOffered || !current.card.fundraiserId)
     ? { panNumber: ticked80G ? panClean : "", address: ticked80G ? address.trim() : "", mobileNumber: phoneClean, wants80g: ticked80G } : null;
 
   async function pay(fresh = false): Promise<boolean> {
-    setBusy(true); setError(null); setPrior(null);
+    if (busy || checking || invalid) return false;
+    setBusy(true); setError(null); setPrior(null); setFailed(false);
     try {
-      const ok = await loadRazorpay();
+      const ok = await loadRazorpayCheckout();
       const Rzp = rzpCtor();
       if (!ok || !Rzp) { setError(ERR_OPEN); setBusy(false); return false; }
-      const result = await checkoutReusingDonation(Number(id), value, supportValue, anonymous, fresh, tax, guest);
-      if ("redirect" in result) { router.push(`/fundraisers/donations/${result.redirect}`); return true; }
-      if ("prior" in result) { setPrior(result.prior); setBusy(false); return false; }
-      const order = result.order;
+      let order: DonationOrder;
+      let payment: PaymentRef;
+      if (current.card.fundraiserId) {
+        const result = await checkoutReusingDonation(current.card.fundraiserId, current.amount, support, anonymous, fresh || failed, tax, guest);
+        if ("redirect" in result) {
+          if (!multiple) router.push(`/fundraisers/donations/${result.redirect}`);
+          else {
+            setChecking({ id: result.redirect });
+            setBusy(false);
+          }
+          return true;
+        }
+        if ("prior" in result) { setPrior(result.prior); setBusy(false); return false; }
+        order = result.order;
+        payment = { id: order.donationId };
+      } else {
+        if (!campaignOrder.current || failed) {
+          const campaign = await sahasCampaigns.detail(current.card.slug);
+          const started = await sahasCampaigns.donate(campaign.campaignId, {
+            amount: current.amount, tipAmount: support, anonymous, fullName: donorName, email: donorEmail,
+            mobileNumber: phoneClean, panNumber: tax?.panNumber ?? "", address: tax?.address ?? "",
+            wants80g: !!tax?.wants80g, utm: captureUtm(window.location.search),
+          });
+          if (!started.panUploadToken) throw new Error("Missing donation token");
+          campaignOrder.current = { id: started.donationId, token: started.panUploadToken };
+        }
+        payment = campaignOrder.current;
+        order = await sahasCampaigns.donationCheckout(payment.id, payment.token!);
+      }
+      if (order.amountInPaise !== due * 100 || order.currency !== "INR") {
+        setError(ui("The payment amount changed. Please check your donation."));
+        setBusy(false);
+        return false;
+      }
       const rzp = new Rzp({
         key: order.razorpayKeyId, amount: order.amountInPaise, currency: order.currency,
-        name: "CauseKind", description: d!.card.title ?? "Fundraiser", order_id: order.razorpayOrderId,
-        prefill: { email: donorEmail, name: donorName },
-        theme: { color: "#1e6b50" },
-        // The browser callback is never proof of payment: the result page asks the server.
-        handler: () => router.push(`/fundraisers/donations/${order.donationId}`),
-        modal: { ondismiss: () => router.push(`/fundraisers/donations/${order.donationId}?left=1`) },
+        name: current.card.fundraiserId ? "CauseKind" : "Sahas Charitable Trust",
+        description: current.card.title, order_id: order.razorpayOrderId,
+        prefill: { email: donorEmail, name: donorName, contact: phoneClean },
+        theme: { color: "#e07032" },
+        handler: () => {
+          if (!multiple) return router.push(`/fundraisers/donations/${order.donationId}`);
+          campaignOrder.current = null;
+          setChecking(payment);
+          setBusy(false);
+        },
+        modal: { ondismiss: () => {
+          if (!multiple) return router.push(`/fundraisers/donations/${order.donationId}?left=1`);
+          setBusy(false);
+        } },
       });
       rzp.open();
       return true;
@@ -260,63 +334,67 @@ export default function DonatePage() {
   const steps = [ui("Amount", "donate step"), ui("Your details", "donate step"), ui("Review", "donate step")];
   return (
     <div className={`${s.root} ${s.publicTheme} ${k.page}`}>
-      <LeavePrompt open={leave !== null} amount={Number.isFinite(value) && value > 0 ? value : null} title={d.card.title ?? ui("this fundraiser")}
+      <LeavePrompt open={leave !== null} amount={subtotal > 0 ? subtotal - previousAmount : null} title={multiple ? ui("your selected causes") : primary.title}
         onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
       <div className={s.wrap} style={{ maxWidth: 1080, paddingTop: 24 }}>
         <Link href={`/fundraisers/${id}`} className={k.back}><ArrowLeft size={16} aria-hidden="true" /><UiText>Back to fundraiser</UiText></Link>
       </div>
       <div className={`${s.wrap} ${s.donateLayout}`} style={{ paddingTop: 20, paddingBottom: 64, alignItems: "start", maxWidth: 1080 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 22, minWidth: 0 }}>
+        <div className={k.column}>
           <ol aria-label={ui("Donation steps")} className={k.steps}>
-            {steps.map((label, i) => <li key={label} aria-current={i === step ? "step" : undefined} className={`${k.step} ${i === step ? k.stepOn : ""} ${i < step ? k.stepDone : ""}`}><i>{i < step ? "✓" : i + 1}</i>{label}</li>)}
+            {steps.map((label, i) => <li key={label} aria-current={i === step ? "step" : undefined} className={`${k.step} ${i === step ? k.stepOn : ""} ${i < step ? k.stepDone : ""}`}><i>{i < step ? <Check size={14} aria-hidden /> : i + 1}</i>{label}</li>)}
           </ol>
 
           {step === 0 && (
             <>
-              <h1 className={s.serif} style={{ fontSize: 34 }}><UiText>How much would you like to give?</UiText></h1>
+              <h1 className={s.serif} style={{ fontSize: 34 }}><UiText>Choose your amount</UiText></h1>
               <div className={k.panel}>
                 <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-                  <legend className={k.label} style={{ marginBottom: 10 }}><UiText>Example amounts</UiText></legend>
+                  <legend className="sr-only"><UiText>Example amounts</UiText></legend>
                   <div className={k.presets}>
-                    {EXAMPLES.filter((v) => remaining == null || v <= remaining).map((v) => (
-                      <button key={v} type="button" className={k.preset} aria-pressed={value === v} onClick={() => { setCustom(String(v)); setAmount(null); }}>
+                    {options.map((v) => (
+                      <button key={v} type="button" className={k.preset} aria-pressed={value === v} onClick={() => { setCustom(String(v)); setCapHit(false); }}>
                         {value === v && <motion.span layoutId="fundraiser-donate-preset" className={k.presetOn} transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                         {formatINR(v)}
+                        {badge.amount === v && <GiftBadge label={badge.label} />}
                       </button>
                     ))}
                   </div>
                 </fieldset>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <label htmlFor="cu" className={k.label}><UiText>Or enter an amount (₹)</UiText></label>
+                  <label htmlFor="cu" className={`${k.label} max-sm:sr-only`}><UiText>Or enter an amount (₹)</UiText></label>
                   <div className={k.amountBox} data-invalid={tried && invalid ? "true" : undefined}>
                     <span aria-hidden="true">₹</span>
-                    <input id="cu" inputMode="numeric" value={custom} aria-invalid={tried && invalid ? true : undefined} aria-describedby={tried && invalid ? "er" : undefined}
+                    <input id="cu" placeholder={ui("Custom amount")} inputMode="numeric" value={custom} aria-invalid={tried && invalid ? true : undefined} aria-describedby={tried && invalid ? "er" : undefined}
                       onChange={(e) => {
                         // Capped as they type (owner, 2026-12-15): never above what the fundraiser still needs.
                         const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
                         const capped = remaining != null && Number(digits) > remaining;
                         setCapHit(capped);
-                        setCustom(capped ? String(Math.floor(remaining)) : digits); setAmount(null);
+                        setCustom(capped ? String(Math.floor(remaining)) : digits);
                       }} />
                     {remaining != null && <small className={s.tabular}>{ui("Max")} {formatINR(remaining)}</small>}
                   </div>
                   {tried && invalid && <p id="er" role="alert" className={s.errText}><Icon name="alert" />{tooMuch
                     ? <>{ui("This fundraiser needs only")} {formatINR(remaining)} {ui("more. You can give up to that amount.")}</>
                     : <UiText>Enter an amount of ₹1 or more.</UiText>}</p>}
-                  {remaining != null && <p className={k.hint} role={capHit ? "status" : undefined} style={capHit ? { color: "#9a3f11" } : undefined}><strong>{formatINR(remaining)}</strong> {ui("still needed to reach the target. You can give up to this amount.")}</p>}
-                  <p className={k.hint}><UiText>One-time donation in INR.</UiText></p>
+                  {remaining != null && <p className={`${k.hint} ${capHit ? "" : "max-sm:hidden"}`} role={capHit ? "status" : undefined} style={capHit ? { color: "#9a3f11" } : undefined}><strong>{formatINR(remaining)}</strong> {ui("still needed to reach the target.")}</p>}
+
                 </div>
 
+                {causes.length > 0 && (
+                  <CampaignPicker cards={causes} extras={extras} setExtras={setExtras} />
+                )}
                 <div className={k.tipBox}>
                   <div className={k.tipRow}>
                     <span className={k.tipHead}>
                       <HeartHandshake size={18} aria-hidden="true" />
-                      <span><b><UiText>Support the CauseKind platform</UiText></b> <small><UiText>(optional)</UiText></small></span>
+                      <span><b><UiText>Support CauseKind</UiText></b> <small><UiText>(optional)</UiText></small></span>
                     </span>
                     <GlideSelect className={k.tipSelect} triggerClassName={k.tipTrigger} ariaLabel={ui("Support the CauseKind platform")} align="right"
                       value={tipPick} onChange={(v) => { if (v === "other") setCustomSupport(null); setTipPick(v); }}
                       options={[
-                        ...TIP_PERCENTS.map((p) => ({ value: String(p), label: `${p}% (${formatINR(tipFor(value, p))})` })),
+                        ...TIP_PERCENTS.map((p) => ({ value: String(p), label: `${p}% (${formatINR(tipFor(subtotal, p))})` })),
                         { value: "other", label: ui("Other amount") },
                       ]} />
                   </div>
@@ -328,31 +406,28 @@ export default function DonatePage() {
                         value={tipText} onChange={(e) => {
                           // Capped at the donation itself, as on the monthly pledge.
                           const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
-                          const max = Number.isFinite(value) ? value : 0;
+                          const max = tipMax;
                           setCustomSupport(Number(digits) > max ? String(max) : digits);
                         }} />
-                      <small className={s.tabular}>{ui("Max")} {formatINR(Number.isFinite(value) ? value : 0)}</small>
+                      <small className={s.tabular}>{ui("Max")} {formatINR(tipMax)}</small>
                     </label>
                   )}
                   {tipTooBig && <p role="alert" className={s.errText}><Icon name="alert" /><UiText>Your support can be at most your donation.</UiText></p>}
                 </div>
 
-                {!invalid && (
-                  <div className={`${k.total} ${s.tabular}`}>
-                    <span><UiText>You pay</UiText><small>{formatINR(value)} {ui("donation")}{supportValue > 0 ? <> + {formatINR(supportValue)} {ui("support to CauseKind")}</> : null}</small></span>
-                    <b>{formatINR(value + supportValue)}</b>
-                  </div>
-                )}
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {multiple && <>
+                  {bill}
+                  <p className={k.hint}><UiText>Each donation has its own payment. Your total includes all selected causes and optional support.</UiText></p>
+                </>}
+                <div className={k.dock} data-checkout-actions>
+                  {!invalid && <div className={k.balance} aria-live="polite">
+                    <span><UiText>You pay</UiText> <b>{formatINR(subtotal + supportValue)}</b></span>
+                    <SummaryButton>{bill}</SummaryButton>
+                  </div>}
                   {/* Continue stays off until there is an amount from ₹1 up to what is still needed (owner, 2026-12-15). */}
                   <button type="button" className={k.next} disabled={invalid || tipTooBig} aria-describedby="cont-why"
                     onClick={() => { if (invalid || tipTooBig) return; setTried(true); setStep(1); window.scrollTo({ top: 0 }); }}><UiText>Continue</UiText><ArrowRight size={18} aria-hidden="true" /></button>
                   {(invalid || tipTooBig) && <p id="cont-why" className={k.hint}>{tipTooBig ? ui("Your support can be at most your donation.") : tooMuch ? <>{ui("This fundraiser needs only")} {formatINR(remaining)} {ui("more. You can give up to that amount.")}</> : ui("Enter an amount of ₹1 or more to continue.")}</p>}
-                  <div className={k.trust}>
-                    <span><ShieldCheck size={16} aria-hidden="true" /><UiText>Secured by Razorpay</UiText></span>
-                    <span><BadgeCheck size={16} aria-hidden="true" /><UiText>Reviewed by CauseKind</UiText></span>
-                  </div>
                 </div>
               </div>
             </>
@@ -361,6 +436,10 @@ export default function DonatePage() {
           {step === 1 && (
             <>
               <h1 className={s.serif} style={{ fontSize: 34 }}><UiText>Your details</UiText></h1>
+              <details>
+                <summary>{ui("Your donation summary")} · {formatINR(subtotal + supportValue)}</summary>
+                {bill}
+              </details>
 
               <section className={k.panel} aria-labelledby="cd">
                 <div className={k.panelHead}>
@@ -371,15 +450,15 @@ export default function DonatePage() {
                   <div className={k.fields}>
                     <div className={k.field}><label htmlFor="n"><UiText>Full name</UiText> <span className={k.badge}><UiText>From your account</UiText></span></label><input id="n" className={k.input} value={user.fullName ?? ""} readOnly /></div>
                     <div className={k.field}><label htmlFor="e"><UiText>Email</UiText> <span className={k.badge}><UiText>From your account</UiText></span></label><input id="e" className={k.input} value={user.email} readOnly /></div>
-                    <div className={k.field}><label htmlFor="ph"><UiText>Phone</UiText></label><input id="ph" className={k.input} type="tel" value={guestPhone} maxLength={30} autoComplete="tel" onChange={(e) => setGuestPhone(e.target.value)} /></div>
+                    <div className={k.field}><label htmlFor="ph"><UiText>Phone</UiText></label><input id="ph" className={k.input} type="tel" value={guestPhone} maxLength={donorLimits.phone} placeholder="+91 98765 43210" autoComplete="tel" onChange={(e) => setGuestPhone(donorPhone(e.target.value))} /></div>
                   </div>
                 ) : (
                   <div className={k.fields}>
-                    <div className={k.field}><label htmlFor="n"><UiText>Full name</UiText></label><input id="n" className={k.input} value={guestName} maxLength={150} autoComplete="name" aria-invalid={detailsTried && nameInvalid ? true : undefined} onChange={(e) => setGuestName(e.target.value)} />
+                    <div className={k.field}><label htmlFor="n"><UiText>Full name</UiText></label><input id="n" className={k.input} value={guestName} maxLength={donorLimits.name} autoComplete="name" aria-invalid={detailsTried && nameInvalid ? true : undefined} onChange={(e) => setGuestName(e.target.value)} />
                       {detailsTried && nameInvalid && <p role="alert" className={s.errText}><Icon name="alert" /><UiText>Enter your full name.</UiText></p>}</div>
-                    <div className={k.field}><label htmlFor="e"><UiText>Email</UiText></label><input id="e" className={k.input} type="email" value={guestEmail} maxLength={320} autoComplete="email" aria-invalid={detailsTried && emailInvalid ? true : undefined} onChange={(e) => setGuestEmail(e.target.value)} />
+                    <div className={k.field}><label htmlFor="e"><UiText>Email</UiText></label><input id="e" className={k.input} type="email" value={guestEmail} maxLength={donorLimits.email} autoComplete="email" aria-invalid={detailsTried && emailInvalid ? true : undefined} onChange={(e) => setGuestEmail(e.target.value.trim())} />
                       {detailsTried && emailInvalid && <p role="alert" className={s.errText}><Icon name="alert" /><UiText>Enter a valid email address.</UiText></p>}</div>
-                    <div className={k.field}><label htmlFor="ph"><UiText>Phone</UiText></label><input id="ph" className={k.input} type="tel" value={guestPhone} maxLength={30} autoComplete="tel" onChange={(e) => setGuestPhone(e.target.value)} /></div>
+                    <div className={k.field}><label htmlFor="ph"><UiText>Phone</UiText></label><input id="ph" className={k.input} type="tel" value={guestPhone} maxLength={donorLimits.phone} placeholder="+91 98765 43210" autoComplete="tel" onChange={(e) => setGuestPhone(donorPhone(e.target.value))} /></div>
                   </div>
                 )}
                 <p className={k.note}><Mail size={15} aria-hidden="true" /><UiText>We&apos;ll send your donation certificate here.</UiText></p>
@@ -393,14 +472,16 @@ export default function DonatePage() {
                       <small><strong><UiText>Tick the box below to get an 80G tax receipt, then enter your PAN and address.</UiText></strong> <UiText>Without it, you still get a donation certificate.</UiText></small></h2>
                   </div>
                   {/* 80G rules shown where the PAN is given (owner, 2026-10-31). Factual only — no deduction promises. */}
-                  <ul className={k.rules}>
-                    <li className={k.rulesTitle}><UiText>How the 80G receipt works</UiText></li>
+                  <details>
+                    <summary className={k.rulesTitle}><UiText>How the 80G receipt works</UiText></summary>
+                    <ul className={k.rules}>
                     <li><Check size={15} aria-hidden="true" />{user ? <UiText>The name on your PAN must match the name on your CauseKind account.</UiText> : <UiText>The name on your PAN must match the name you entered above.</UiText>}</li>
                     <li><Check size={15} aria-hidden="true" /><UiText>The receipt is issued in the PAN holder&apos;s name, for the amount you donate.</UiText></li>
                     <li><Check size={15} aria-hidden="true" /><UiText>Sahas Charitable Trust reports your donation, PAN and address to the Income Tax Department (Form 10BD).</UiText></li>
                     <li><Check size={15} aria-hidden="true" /><UiText>After the financial year ends, the Trust sends your Form 10BE certificate, by 31 May.</UiText></li>
                     <li><Check size={15} aria-hidden="true" /><UiText>You must add your PAN before paying. It can&apos;t be added to a donation later.</UiText></li>
-                  </ul>
+                    </ul>
+                  </details>
                   <label className={k.check}>
                     <input type="checkbox" checked={want80G || auto80g} disabled={auto80g} onChange={(e) => setWant80G(e.target.checked)} />
                     <span><strong><UiText>I want an 80G tax receipt</UiText></strong>{auto80g && <small><UiText>{AUTO_80G_NOTE}</UiText></small>}</span>
@@ -408,9 +489,9 @@ export default function DonatePage() {
                   {(want80G || auto80g) && (
                     <div className={k.fields}>
                       <div className={k.field}><label htmlFor="pan"><UiText>PAN</UiText></label>
-                        <input id="pan" className={k.input} value={pan} maxLength={10} autoComplete="off" onChange={(e) => setPan(e.target.value.toUpperCase())} style={{ textTransform: "uppercase", letterSpacing: ".08em" }} /></div>
+                        <input id="pan" className={k.input} value={pan} maxLength={donorLimits.pan} placeholder="ABCDE1234F" autoComplete="off" onChange={(e) => setPan(donorPan(e.target.value))} style={{ textTransform: "uppercase", letterSpacing: ".08em" }} /></div>
                       <div className={k.field} style={{ gridColumn: "1 / -1" }}><label htmlFor="addr"><UiText>Your address</UiText></label>
-                        <textarea id="addr" className={k.input} rows={3} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} style={{ resize: "vertical" }} /></div>
+                        <textarea id="addr" className={k.input} rows={3} maxLength={donorLimits.address} value={address} onChange={(e) => setAddress(e.target.value)} style={{ resize: "vertical" }} /></div>
                       {taxTried && taxProblems.length > 0 && (
                         <ul role="alert" className={s.errText} style={{ margin: 0, paddingLeft: 18, gridColumn: "1 / -1" }}>{taxProblems.map((p) => <li key={p}>{p}</li>)}</ul>
                       )}
@@ -427,13 +508,13 @@ export default function DonatePage() {
               {taxTried && taxProblems.length > 0 && (
                 <div role="alert" className={k.warn}><strong><UiText>To continue:</UiText></strong> {taxProblems.join(" · ")}.</div>
               )}
-              <div className={k.actions}>
-                <button type="button" className={k.ghost} onClick={() => setStep(0)}><ArrowLeft size={17} aria-hidden="true" /><UiText>Back</UiText></button>
+              <div className={k.actions} data-checkout-actions>
+                <button type="button" className={k.ghost} onClick={() => { setStep(0); window.scrollTo({ top: 0 }); }}><ArrowLeft size={17} aria-hidden="true" /><UiText>Back</UiText></button>
                 <button type="button" className={k.next} onClick={() => {
                   setTaxTried(true); setDetailsTried(true);
                   if (nameInvalid || emailInvalid) document.getElementById(nameInvalid ? "n" : "e")?.focus();
                   else if (taxProblems.length === 0) { setStep(2); window.scrollTo({ top: 0 }); }
-                  else document.getElementById("dd")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  else document.getElementById(!validDonorPhone(phoneClean) ? "ph" : !PAN_RE.test(panClean) ? "pan" : "addr")?.focus();
                 }}><UiText>Continue</UiText><ArrowRight size={18} aria-hidden="true" /></button>
               </div>
             </>
@@ -442,34 +523,15 @@ export default function DonatePage() {
           {step === 2 && (
             <>
               <h1 className={s.serif} style={{ fontSize: 34 }}><UiText>Check and pay</UiText></h1>
-              <section className={k.ticket} aria-label={ui("Summary")}>
-                <div className={k.ticketTop}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {d.card.coverUrl && <img src={d.card.coverUrl} alt="" />}
-                  <span><small>{ui("To")}</small><strong>{d.card.title}</strong></span>
-                </div>
-                <div className={`${k.rows} ${s.tabular}`}>
-                  {([
-                    [ui("Your donation"), formatINR(value)],
-                    [t("platformFee", { pct: d.platformFeePercent }), `− ${formatINR(fee)}`],
-                    [ui("Payment provider charges (about)"), `− ${formatINR(Math.round(gateway))}`],
-                    [ui("Reaches the beneficiary (about)"), formatINR(Math.round(Math.max(0, value - fee - gateway))), true],
-                    ...(supportValue > 0 ? [[ui("Support to CauseKind (not part of your donation)"), formatINR(supportValue)] as [string, string]] : []),
-                    [ui("Shown publicly as"), anonymous ? ui("Anonymous") : (donorName || ui("Your name"))],
-                    ...(user ? [] : [[ui("Documents sent to"), donorEmail] as [string, string]]),
-                    ...(offer80G ? [[ui("80G receipt"), tax?.wants80g ? `${ui("Yes")} (PAN ${tax.panNumber})` : ui("No — donation certificate only")] as [string, string]] : []),
-                  ] as [string, string, boolean?][]).map(([label, v, key], i) => (
-                    <div key={i} className={`${k.row} ${key ? k.rowKey : ""}`}><span>{label}</span><span>{v}</span></div>
-                  ))}
-                </div>
-                <div className={k.tear} aria-hidden="true" />
-                <div className={`${k.ticketTotal} ${s.tabular}`}><span><UiText>You pay</UiText></span><b>{formatINR(value + supportValue)}</b></div>
-              </section>
+              {bill}
               <section className={k.before} aria-labelledby="pt">
                 <ShieldCheck size={22} aria-hidden="true" />
                 <div>
                   <h2 id="pt"><UiText>Before you pay</UiText></h2>
-                  <p><UiText>Your donation is received by</UiText> <strong><UiText>Sahas Charitable Trust</UiText></strong><UiText>, which transfers it to the beneficiary.</UiText></p>
+                  <p><UiText>Your donation is received by</UiText> <strong><UiText>Sahas Charitable Trust</UiText></strong>{current.card.fundraiserId ? <UiText>, which transfers it to the beneficiary.</UiText> : "."}</p>
+                  {feePercent > 0 && <p>
+                    <UiText>CauseKind deducts a</UiText> <strong>{feePercent}% <UiText>platform fee</UiText></strong> <UiText>from the donation amount. This fee does not increase your total.</UiText>
+                  </p>}
                   <p><strong><UiText>Donations are not refundable.</UiText></strong></p>
                   {tax?.wants80g
                     ? <p><UiText>You&apos;ll get your 80G receipt and donation certificate by email.</UiText></p>
@@ -490,18 +552,15 @@ export default function DonatePage() {
                   </div>
                 </div>
               )}
-              <div className={k.actions}>
-                <button type="button" className={k.ghost} onClick={() => setStep(1)}><ArrowLeft size={17} aria-hidden="true" /><UiText>Back</UiText></button>
-                <SlideCommit
-                  label={t("payAmount", { amount: formatINR(value + supportValue) })}
-                  doneLabel={ui("Opening checkout…")}
-                  errorLabel={ui("Could not start payment")}
-                  onConfirm={() => pay().then((ok) => { if (!ok) throw new Error("not started"); })}
-                  trackColor="#e2efe7" handleColor="#1e6b50" successColor="#1E6B4F"
-                  width={360} height={56} holdMs={0}
-                  disabled={prior !== null}
-                />
-              </div>
+              {failed && <p role="alert" className={k.warn}><UiText>This payment failed. Try again for this donation.</UiText></p>}
+              {checking ? <div role="status" className={k.warn}>
+                <UiText>Waiting for payment confirmation</UiText>
+                {delayed && <button type="button" className={k.ghost} onClick={retry}><UiText>Check status</UiText></button>}
+              </div> : <div className={k.actions} data-checkout-actions>
+                {!paid.length && !busy && <button type="button" className={k.ghost} onClick={() => { setStep(1); window.scrollTo({ top: 0 }); }}><ArrowLeft size={17} aria-hidden="true" /><UiText>Back</UiText></button>}
+                <PayButton label={`${ui("Pay")} ${formatINR(due)}`}
+                  busy={busy} disabled={prior !== null} onPay={() => void pay()} />
+              </div>}
               <div className={k.trust}>
                 <span><ShieldCheck size={16} aria-hidden="true" /><UiText>Secured by Razorpay</UiText></span>
                 <span><BadgeCheck size={16} aria-hidden="true" /><UiText>Reviewed by CauseKind</UiText></span>
@@ -530,15 +589,4 @@ export default function DonatePage() {
       </div>
     </div>
   );
-}
-
-function loadRazorpay(): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (rzpCtor()) return resolve(true);
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
 }

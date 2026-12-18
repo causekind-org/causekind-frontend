@@ -56,7 +56,7 @@ export function SahasDonateDialog({ slug, onClose }: { slug: string; onClose: ()
     const onKey = (e: KeyboardEvent) => {
       // While the prompt is open, its own Escape means "stay".
       // Stop this key here: the prompt mounts during this same event and would otherwise read it as "stay".
-      if (e.key === "Escape" && !asking.current) { e.stopPropagation(); requestLeave(close); }
+      if (e.key === "Escape" && !asking.current && !panel.current?.querySelector("dialog[open]")) { e.stopPropagation(); requestLeave(close); }
     };
     const onPop = () => {
       if (closing.current) return;

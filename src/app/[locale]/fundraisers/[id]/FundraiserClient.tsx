@@ -1,4 +1,5 @@
 "use client";
+import { GiftBadge } from "@/features/fundraising/GiftPicker";
 import { useTranslations } from "next-intl";
 
 import { useEffect, useState } from "react";
@@ -91,6 +92,7 @@ export default function FundraiserPage() {
             <span className={`${x.tag} ${d.acceptingDonations ? x.tagLive : ""}`}>{statusLabel}</span>
             {c.category && <span className={x.tag}>{fmt.category(c.category)}</span>}
             {c.location && <span className={x.tag}><MapPin size={13} aria-hidden="true" />{c.location}</span>}
+            
           </div>
           <h1 className={`${s.serif} ${x.title}`}>{c.title}</h1>
           <p className={x.by}>
@@ -256,9 +258,12 @@ export default function FundraiserPage() {
           </div>
           {d.acceptingDonations && quick.length > 0 && (
             <div className={x.chips}>
-              {quick.map((a) => (
+              {quick.map((a, index) => (
                 <button key={a} type="button" className={`${x.chip} ${s.tabular}`} aria-pressed={pick === a} onClick={() => setPick(pick === a ? null : a)}>
                   {pick === a && <motion.span layoutId="fundraiser-amount" className={x.chipOn} transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                  {c.raised > 0
+                    ? index === 1 && <GiftBadge label="Most donated" />
+                    : index === 0 && <GiftBadge label="Be the first one" />}
                   {formatINR(a)}
                 </button>
               ))}
@@ -289,4 +294,4 @@ export default function FundraiserPage() {
 /** Same example amounts as the donate page (EXAMPLES there). */
 const AMOUNTS = [500, 1000, 2500, 5000];
 /** Cost slices and supporter initials: distinct, readable with white text. */
-const SWATCHES = ["#1e6b50", "#b04a15", "#3d5a80", "#8a5a14", "#6b3f7a", "#2f7f86"];
+const SWATCHES = ["#e07032", "#e07032", "#3d5a80", "#8a5a14", "#6b3f7a", "#2f7f86"];

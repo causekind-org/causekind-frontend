@@ -1,6 +1,7 @@
 "use client";
 
-import { SlideCommit, type SlideCommitProps } from "@/components/ui/slide-commit";
+import { PayButton } from "@/components/ui/PayButton";
+import { donorLimits, donorPhone, donorPan, validDonorEmail, validDonorPhone } from "@/lib/donorFields";
 import { useEffect, useRef, useState } from "react";
 import { animate, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, HeartHandshake, Mail, MapPin, ReceiptText, ShieldCheck, UserRound } from "lucide-react";
@@ -11,7 +12,7 @@ import { captureUtm, trackDonationSuccess, trackInitiateCheckout, trackSahasDona
 import { useLocale } from "next-intl";
 import Link from "@/components/AppLink";
 import { useAuth } from "@/hooks/useAuth";
-import { ApiError, sahasCampaigns, type SahasCampaignDetail } from "@/lib/api";
+import { ApiError, sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
 import { UiText, useUiText } from "@/components/UiText";
 import { PageSkeleton } from "@/components/skeletons";
 import { SAHAS_NAME, formatDate, serif } from "@/features/sahas/sahasUi";
@@ -23,20 +24,13 @@ import { SahasThankYou, type SahasDocs } from "@/features/sahas/SahasThankYou";
 import { loadRazorpayCheckout } from "@/lib/razorpayLoader";
 import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
 
-const MIN = 1;
-/**
- * A campaign that sells in units (one ration kit, one blanket) sets "amount per unit" in the admin.
- * Then a donation must be a whole multiple of it: ₹800 or ₹1,600, never ₹1,000. The server enforces it too.
- */
-export const unitOf = (card: { donationUnitAmount?: number | null } | undefined): number | null =>
-  card?.donationUnitAmount && card.donationUnitAmount > 0 ? card.donationUnitAmount : null;
-/** The smallest gift this campaign accepts: its own setting, else ₹1. */
-export const minOf = (card: { minDonationAmount?: number | null } | undefined): number =>
-  card?.minDonationAmount && card.minDonationAmount > 0 ? card.minDonationAmount : MIN;
-const fitsUnit = (amount: number, unit: number | null) => unit === null || (amount >= unit && amount % unit === 0);
-/** Buttons offered when a unit is set and the page has no amounts list of its own. */
-const UNIT_STEPS = [1, 2, 3, 5, 10];
-const PRESETS = [101, 251, 501, 1001, 2001, 5001];
+import {
+  acceptsGift, CampaignPicker, donationBadge, fitsUnit, GiftBadge, GiftSummary, SummaryButton,
+  MIN, minOf, PRESETS, paymentAmounts, UNIT_STEPS, unitOf, validGift,
+} from "@/features/fundraising/GiftPicker";
+
+export { minOf, unitOf };
+
 /** Small amounts shown above the bundles, so anyone can give something. */
 const SMALL = [10, 20, 50, 100];
 /**
@@ -96,13 +90,13 @@ export function giftsOf(d: SahasCampaignDetail | null | undefined): { value: num
 const TIP_PERCENTS = [5, 10, 15];
 const tipFor = (amount: number, percent: number) => (Number.isFinite(amount) && amount > 0 ? Math.round((amount * percent) / 100) : 0);
 /**
- * Green "secure" palette on every campaign's payment steps (owner, 2026-12-15), as on fundraisers and
- * the monthly pledge. Secret Santa keeps its own festive colours.
+ * CauseKind theme colours on every campaign's payment steps (owner, 2026-12-15: green is kept for the
+ * monthly pledge only). Secret Santa keeps its own festive colours.
  */
-const GREEN = { on: "border-[#1e6b50] bg-[#1e6b50] text-white", btn: "bg-[#1e6b50] hover:bg-[#175a43]", track: "#e2efe7", handle: "#1e6b50", rzp: "#1e6b50" };
+const THEME = { on: "border-[#e07032] bg-[#e07032] text-white shadow-[0_0_14px_-3px_rgba(224,112,50,.45)]", btn: "bg-[#e07032] hover:bg-[#c95d22] shadow-[0_0_0_1px_rgba(224,112,50,.10),0_8px_22px_-8px_rgba(224,112,50,.55)] hover:shadow-[0_0_0_1px_rgba(224,112,50,.14),0_10px_28px_-8px_rgba(224,112,50,.7)]", track: "#f3e7dc", handle: "#e07032", rzp: "#e07032" };
 const SANTA = { on: "border-[#1F140D] bg-[#1F140D] text-white dark:border-stone-100 dark:bg-stone-100 dark:text-zinc-950", btn: "bg-gradient-to-r from-[#8e123c] via-[#a31a44] to-[#720d2d]", track: "#f6e3ea", handle: "#8e123c", rzp: "#b04a15" };
 const FEE_PERCENT = 5;
-const field = "min-h-[46px] w-full rounded-xl border-[1.5px] border-[#D9C9B8] bg-white px-3.5 text-[15px] font-normal focus:border-[#1e6b50] focus:shadow-[0_0_0_4px_rgba(30,107,80,.14)] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950";
+const field = "min-h-[46px] w-full rounded-xl border-[1.5px] border-[#D9C9B8] bg-white px-3.5 text-base font-normal scroll-my-32 focus:border-[#e07032] focus:shadow-[0_0_0_4px_rgba(224,112,50,.14)] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950";
 
 const loadCheckout = loadRazorpayCheckout;
 
@@ -124,6 +118,16 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const [data, setData] = useState<SahasCampaignDetail | null | undefined>(undefined);
   const [step, setStep] = useState(0);
   const [amount, setAmount] = useState("101");
+  const [others, setOthers] = useState<SahasCampaignCard[]>([]);
+  const [extras, setExtras] = useState<Record<string, string>>({});
+  const [paymentIndex, setPaymentIndex] = useState(0);
+  useEffect(() => {
+    let active = true;
+    sahasCampaigns.live().then(cards => {
+      if (active) setOthers(cards.filter(card => card.slug !== slug && acceptsGift(card)));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [slug]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -158,7 +162,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       if (Number.isSafeInteger(asked) && asked >= minOf(d.card) && asked <= left && fitsUnit(asked, unit)) setAmount(String(asked));
       else if (first) setAmount(String(first.value));
       else if (gift) setAmount(String(gift));
-      else if (unit !== null && unit <= left) setAmount(String(unit));
+      else if (unit !== null && unit <= left) setAmount(String(Math.ceil(minOf(d.card) / unit) * unit));
+      else setAmount(String(PRESETS.find(n => n >= minOf(d.card) && n <= left) ?? Math.min(left, minOf(d.card))));
       // The home page's amount card links here with ?amount=501&hide=1.
       const q = new URLSearchParams(window.location.search);
       const a = q.get("amount") ?? "";
@@ -220,8 +225,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
 
   if (data === undefined) return onClose ? <p className="m-0 p-6 text-sm"><UiText>Loading…</UiText></p> : <PageSkeleton><div className="h-96" /></PageSkeleton>;
   const leave = onClose
-    ? <button type="button" onClick={() => { onClose(); if (result === "success") window.location.reload(); }} className="self-start font-semibold text-[#b04a15]"><UiText>Close</UiText></button>
-    : <Link href={`/sahas/${slug}`} className="font-semibold text-[#b04a15]"><UiText>Back to the campaign</UiText></Link>;
+    ? <button type="button" onClick={() => { onClose(); if (result === "success") window.location.reload(); }} className="self-start font-semibold text-[#e07032]"><UiText>Close</UiText></button>
+    : <Link href={`/sahas/${slug}`} className="font-semibold text-[#e07032]"><UiText>Back to the campaign</UiText></Link>;
   const shell = (body: React.ReactNode) => (
     onClose
       ? <div className="flex h-full flex-col gap-4 overflow-y-auto p-6 pe-14 text-[#1F140D] dark:text-stone-100">{body}</div>
@@ -240,22 +245,31 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const remaining = Math.max(0, (c.targetAmount ?? 0) - (c.amountRaised ?? 0));
   const value = Number(amount);
   // ₹2,000 or more: the 80G receipt is automatic, so PAN and address are needed.
-  const auto80g = isAuto80g(value);
+  const selected = others.filter(card => extras[card.slug] !== undefined);
+  const lines = [{card: c, amount: value}, ...selected.map(card => ({card, amount: Number(extras[card.slug])}))];
+  const subtotal = lines.reduce((sum, line) => sum + line.amount, 0);
+  const multiple = lines.length > 1;
+  const auto80g = lines.some(line => isAuto80g(line.amount));
   const wants80g = auto80g || wants80gTick;
-  const fee = Math.round(value * FEE_PERCENT) / 100;
   const unit = unitOf(c);
   const min = minOf(c);
-  const valid = Number.isFinite(value) && value >= min && fitsUnit(value, unit) && value <= remaining;
+  const invalidLine = lines.find(line => !validGift(line.card, line.amount));
+  const valid = !invalidLine;
   const nameOk = name.trim().length >= 2;
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const emailOk = validDonorEmail(email.trim());
   const cleanPhone = phone.replace(/[\s-]/g, "");
-  const phoneOk = /^\+?[0-9]{7,15}$/.test(cleanPhone);
-  const palette = isSecretSanta(slug) ? SANTA : GREEN;
+  const phoneOk = validDonorPhone(cleanPhone);
+  const palette = isSecretSanta(slug) ? SANTA : THEME;
   // A typed support never stays above the donation, even if the donation is lowered later.
-  const tipMax = Number.isFinite(value) ? value : 0;
-  const tipText = customTip == null ? String(tipFor(value, 5)) : customTip && Number(customTip) > tipMax ? String(tipMax) : customTip;
-  const tipValue = tipPick === "other" ? Number(tipText) || 0 : tipFor(value, Number(tipPick));
-  const total = value + tipValue;
+  const tipMax = Number.isFinite(subtotal) ? subtotal : 0;
+  const tipText = customTip == null ? String(tipFor(subtotal, 5)) : customTip && Number(customTip) > tipMax ? String(tipMax) : customTip;
+  const tipValue = tipPick === "other" ? Number(tipText) || 0 : tipFor(subtotal, Number(tipPick));
+  const total = subtotal + tipValue;
+  const current = lines[paymentIndex];
+  const prior = lines.slice(0, paymentIndex).reduce((sum, line) => sum + line.amount, 0);
+  const payment = paymentAmounts(prior, current.amount, subtotal, tipValue);
+  const currentTip = payment.support;
+
   const panOk = /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan);
   const detailsOk = (user ? true : nameOk && emailOk) && phoneOk;
   // Only a donor who wants the 80G receipt gives PAN and address (owner, 2026-11-27).
@@ -270,12 +284,13 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const giftKinds = new Map(giftList.map((g) => [g.value, g.kinds.filter((k) => toys[k])]));
   const quick = (bundles.length ? smallOnes : gifts.length ? gifts : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
     .filter((p) => p >= min && fitsUnit(p, unit) && p <= remaining);
+  const badge = donationBadge(c, data.donors, [...quick, ...bundles.map(bundle => bundle.value)]);
   // The smallest gift is only mentioned to someone who goes below it.
   const amountError = amount === "" ? null : value < min ? (min > MIN ? `${ui("Please give")} ₹${min.toLocaleString("en-IN")} ${ui("or more.")}` : ui("Enter an amount of ₹1 or more."))
     : unit !== null && !fitsUnit(value, unit) ? `${ui("Give in multiples of")} ₹${unit.toLocaleString("en-IN")} (₹${unit.toLocaleString("en-IN")}, ₹${(unit * 2).toLocaleString("en-IN")} ${ui("and so on")}).`
     : value > remaining ? `${ui("This campaign needs only")} ₹${remaining.toLocaleString("en-IN")}.` : null;
   // Says what's left to do, so a disabled button is never a mystery.
-  const todo = !valid ? ui("Enter an amount") : !user && !nameOk ? ui("Add your full name") : !user && !emailOk ? ui("Add a valid email")
+  const todo = invalidLine ? ui("Enter an amount") : !user && !nameOk ? ui("Add your full name") : !user && !emailOk ? ui("Add a valid email")
     : !phoneOk ? ui("Check your phone number") : wants80g && !panOk ? ui("Check your PAN") : wants80g && address.trim().length < 10 ? ui("Add your full address")
       : null;
   const hint = "m-0 text-xs font-normal text-red-700";
@@ -284,6 +299,16 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     sahasCampaigns.donationStatus(id, token).then((s) => {
       if (s.status === "FAILED") { setResult("failed"); return; }
       if (s.status === "COMPLETED") {
+        if (multiple) {
+          trackDonationSuccess(current.amount);
+          setBusy(false);
+          if (paymentIndex + 1 < lines.length) {
+            setPaymentIndex(paymentIndex + 1);
+            setPaid(null);
+            setResult(null);
+          } else setResult("success");
+          return;
+        }
         setResult("success");
         if (!tracked.current) { tracked.current = true; trackDonationSuccess(value); }
         setDocs({
@@ -301,17 +326,23 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     setBusy(true); setError(null);
     try {
       if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); setBusy(false); return false; }
-      const start = await sahasCampaigns.donate(data.campaignId, {
-        amount: value, fullName: name.trim(), email: email.trim(), mobileNumber: cleanPhone, tipAmount: tipValue, anonymous,
+      const campaignId = paymentIndex === 0 ? data.campaignId : (await sahasCampaigns.detail(current.card.slug)).campaignId;
+      const start = await sahasCampaigns.donate(campaignId, {
+        amount: current.amount, fullName: name.trim(), email: email.trim(), mobileNumber: cleanPhone, tipAmount: currentTip, anonymous,
         panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search),
       });
       const token = start.panUploadToken ?? "";
       setPaid({ id: start.donationId, token });
       const order = await sahasCampaigns.donationCheckout(start.donationId, token);
-      trackInitiateCheckout(value);
+      if (order.amountInPaise !== payment.due * 100 || order.currency !== "INR") {
+        setError(ui("The payment amount changed. Please review your donation and try again."));
+        setBusy(false);
+        return false;
+      }
+      trackInitiateCheckout(current.amount);
       new window.Razorpay({
         key: order.razorpayKeyId, amount: order.amountInPaise, currency: order.currency,
-        name: "Sahas Charitable Trust", description: c.title, order_id: order.razorpayOrderId,
+        name: "Sahas Charitable Trust", description: current.card.title, order_id: order.razorpayOrderId,
         prefill: { email: user?.email ?? email.trim(), contact: cleanPhone }, theme: { color: palette.rzp },
         handler: () => { setResult("pending"); watch(start.donationId, token); },
         modal: { ondismiss: () => setBusy(false) },
@@ -324,6 +355,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     }
   };
 
+  const bill = <GiftSummary review={step === 2} lines={lines} tipValue={tipValue} paidCount={result === "success" ? lines.length : paymentIndex} />;
+  if (multiple && result === "success") return shell(<><h1 className={`${serif} text-3xl`}><UiText>Thank you for your donations</UiText></h1>{bill}{leave}</>);
   if (result === "success") {
     return <SahasThankYou donorName={user?.fullName ?? name} amount={value} tip={tipValue} title={c.title}
       imageUrl={c.imageUrl} imageAlt={c.coverAltText ?? ""} shareUrl={`${window.location.origin}/sahas/${slug}`}
@@ -347,7 +380,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     );
   }
 
-  const box = onClose ? "flex flex-col gap-3" : "flex flex-col gap-3 rounded-2xl border border-[#EADFD3] bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900";
+  const box = onClose ? "flex flex-col gap-3" : "flex flex-col gap-3 rounded-2xl border border-[#EADFD3] bg-white p-3.5 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900";
   const short = !!onClose && wants80g;
   // One small question at a time: amount and support, who you are, then the optional 80G receipt and pay.
   const STEPS = [ui("Your donation"), ui("Your details"), ui("80G receipt (optional)")];
@@ -355,11 +388,11 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const stepText = <p className="m-0 text-xs font-semibold text-[#6B5A4E] dark:text-stone-400">{ui("Step")} {step + 1} {ui("of")} {STEPS.length} · {STEPS[step]}</p>;
   // Three segments that fill as the donor moves on (2026-12-15); Secret Santa keeps the plain line.
   const stepHead = isSecretSanta(slug) ? stepText : (
-    <div className="flex flex-col gap-2">
+    <div id="sahas-step-head" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+12px)] flex-col gap-2">
       <div className="grid grid-cols-3 gap-1.5" aria-hidden>
         {STEPS.map((s, i) => (
           <span key={s} className="h-1.5 overflow-hidden rounded-full bg-[#E9E1D7] dark:bg-zinc-800">
-            <motion.span className="block h-full rounded-full bg-gradient-to-r from-[#1e6b50] to-[#2f9a6f]"
+            <motion.span className="block h-full rounded-full bg-gradient-to-r from-[#e07032] to-[#f0954f]"
               initial={false} animate={{ width: i <= step ? "100%" : "0%" }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} />
           </span>
         ))}
@@ -376,15 +409,16 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       initial={reduceMotion ? false : { opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
     {step === 0 && <>
     <section className={box}>
-      {quick.length > 0 && <div className={`grid gap-2 ${bundles.length ? "grid-cols-4" : gifts.length ? "grid-cols-3" : "grid-cols-3"}`}>
+      {quick.length > 0 && <div className={`mt-2 grid gap-2 ${bundles.length ? "grid-cols-4" : gifts.length ? "grid-cols-3" : "grid-cols-3"}`}>
         {quick.map((p) => (
           <button key={p} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
-            className={`relative isolate min-h-[48px] rounded-xl border-[1.5px] font-bold transition-colors ${giftNames.has(p) ? "cksd-gift" : ""} ${value === p ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#8cc7a7] dark:bg-zinc-900"}`}>
-            {value === p && !santaPage && !giftNames.has(p) && <motion.span layoutId={`sahas-amount-${slug}`} aria-hidden className="absolute -inset-[1.5px] -z-10 rounded-xl bg-[#1e6b50]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+            className={`relative isolate min-h-[48px] rounded-xl border-[1.5px] font-bold transition-colors ${giftNames.has(p) ? "cksd-gift" : ""} ${value === p ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#e8b791] dark:bg-zinc-900"}`}>
+            {value === p && !santaPage && !giftNames.has(p) && <motion.span layoutId={`sahas-amount-${slug}`} aria-hidden className="absolute -inset-[1.5px] -z-10 rounded-xl bg-[#e07032] shadow-[0_0_14px_-3px_rgba(224,112,50,.45)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
             {giftKinds.get(p)?.length ? <span className="cksd-toys" aria-hidden>
               {giftKinds.get(p)!.map((k) => <svg key={k} viewBox="0 0 200 220" dangerouslySetInnerHTML={{ __html: toys[k] ?? "" }} />)}
             </span> : null}
             <span className="cksd-price">₹{p.toLocaleString("en-IN")}</span>
+            {badge.amount === p && <GiftBadge label={badge.label} />}
             {giftNames.get(p)?.length ? <small className="ck-user-text">{giftNames.get(p)!.join(" or ")}</small> : null}
           </button>
         ))}
@@ -392,15 +426,17 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       {bundles.length > 0 && <div className="grid grid-cols-2 gap-2">
         {bundles.map((b) => (
           <button key={b.value} type="button" aria-pressed={value === b.value} onClick={() => setAmount(String(b.value))}
-            className={`flex min-h-[64px] flex-col items-start justify-center gap-0.5 rounded-xl border-[1.5px] px-3 py-2 text-start transition-colors ${value === b.value ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#8cc7a7] dark:bg-zinc-900"}`}>
+            className={`relative flex min-h-[64px] flex-col items-start justify-center gap-0.5 rounded-xl border-[1.5px] px-3 py-2 text-start transition-colors ${value === b.value ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#e8b791] dark:bg-zinc-900"}`}>
             <b className="text-base">₹{b.value.toLocaleString("en-IN")}</b>
+            {badge.amount === b.value && !quick.includes(b.value) && <GiftBadge label={badge.label} />}
             {b.text && <span className={`text-xs leading-snug ${value === b.value ? "" : "text-[#6B5A4E] dark:text-stone-400"}`}>{b.text}</span>}
           </button>
         ))}
       </div>}
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="sahas-amount" className="text-xs sm:text-sm font-semibold text-[#1F140D] dark:text-stone-200">{bundles.length ? <UiText>Enter your amount (₹)</UiText> : <UiText>Amount (₹)</UiText>}</label>
-        <span className={`flex min-h-[56px] items-center gap-2 rounded-2xl border-[1.5px] bg-white px-4 focus-within:border-[#1e6b50] focus-within:shadow-[0_0_0_4px_rgba(30,107,80,.14)] dark:bg-zinc-950 ${amountError ? "border-red-600" : "border-[#D9C9B8] dark:border-zinc-700"}`}>
+      <div className="relative flex flex-col gap-1.5">
+        {badge.amount === undefined && <span className="absolute end-12 top-2"><GiftBadge label={badge.label} /></span>}
+        <label htmlFor="sahas-amount" className="max-sm:sr-only text-xs sm:text-sm font-semibold text-[#1F140D] dark:text-stone-200">{bundles.length ? <UiText>Enter your amount (₹)</UiText> : <UiText>Amount (₹)</UiText>}</label>
+        <span className={`flex min-h-12 sm:min-h-[56px] items-center gap-2 rounded-2xl border-[1.5px] bg-white px-4 focus-within:border-[#e07032] focus-within:shadow-[0_0_0_4px_rgba(224,112,50,.14)] dark:bg-zinc-950 ${amountError ? "border-red-600" : "border-[#D9C9B8] dark:border-zinc-700"}`}>
           <span aria-hidden className="text-xl font-extrabold text-[#6B5A4E]">₹</span>
           {/* Capped as they type (owner, 2026-12-15): never above what the campaign still needs. */}
           <input id="sahas-amount" inputMode="numeric" className="min-w-0 flex-1 border-0 bg-transparent text-xl font-extrabold outline-none" value={amount} maxLength={9}
@@ -409,23 +445,24 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
         </span>
       </div>
       {amountError && <p role="alert" className={hint}>{amountError}</p>}
-      <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400">{ui("This campaign still needs")} ₹{remaining.toLocaleString("en-IN")}.</p>
+      <p className="m-0 hidden text-xs text-[#6B5A4E] sm:block dark:text-stone-400">{ui("This campaign still needs")} ₹{remaining.toLocaleString("en-IN")}.</p>
     </section>
-    <section className="flex flex-col gap-2.5 rounded-2xl border-[1.5px] border-dashed border-[#b9d9c6] bg-[#f6faf7] p-4 dark:border-zinc-700 dark:bg-zinc-900">
+    {others.length > 0 && <CampaignPicker cards={others} extras={extras} setExtras={setExtras} />}
+    <section className="flex flex-col gap-2.5 rounded-2xl border-[1.5px] border-dashed border-[#e8c4a8] bg-[#fdf8f3] p-4 dark:border-zinc-700 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 text-[#1e6b50]"><HeartHandshake size={18} aria-hidden />
+        <span className="inline-flex items-center gap-2 text-[#e07032]"><HeartHandshake size={18} aria-hidden />
           <b className="text-sm text-[#1F140D] dark:text-stone-100"><UiText>Support CauseKind</UiText></b> <small className="text-xs text-[#6B5A4E]"><UiText>(optional)</UiText></small></span>
         <GlideSelect className="flex-none" ariaLabel={ui("Support CauseKind")} align="right"
-          triggerClassName="inline-flex min-h-[42px] items-center gap-2 rounded-xl border-[1.5px] border-[#b9d9c6] bg-white px-3.5 text-sm font-extrabold text-[#1e6b50] cursor-pointer dark:bg-zinc-950"
+          triggerClassName="inline-flex min-h-[42px] items-center gap-2 rounded-xl border-[1.5px] border-[#e8c4a8] bg-white px-3.5 text-sm font-extrabold text-[#e07032] cursor-pointer dark:bg-zinc-950"
           value={tipPick} onChange={(v) => { if (v === "other") setCustomTip(null); setTipPick(v); }}
           options={[
-            ...TIP_PERCENTS.map((p) => ({ value: String(p), label: `${p}% (₹${tipFor(value, p).toLocaleString("en-IN")})` })),
+            ...TIP_PERCENTS.map((p) => ({ value: String(p), label: `${p}% (₹${tipFor(subtotal, p).toLocaleString("en-IN")})` })),
             { value: "other", label: ui("Other amount") },
           ]} />
       </div>
       <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>Optional support for the CauseKind platform. It is separate from your donation and not covered by the 80G receipt.</UiText></p>
       {tipPick === "other" && (
-        <span className="flex min-h-[48px] items-center gap-2 rounded-xl border-[1.5px] border-[#D9C9B8] bg-white px-3.5 focus-within:border-[#1e6b50] dark:bg-zinc-950">
+        <span className="flex min-h-[48px] items-center gap-2 rounded-xl border-[1.5px] border-[#D9C9B8] bg-white px-3.5 focus-within:border-[#e07032] dark:bg-zinc-950">
           <span aria-hidden className="font-bold text-[#6B5A4E]">₹</span>
           {/* Capped at the donation itself, as on the monthly pledge. */}
           <input inputMode="numeric" aria-label={ui("Support amount (₹)")} className="min-w-0 flex-1 border-0 bg-transparent font-bold outline-none" value={tipText} maxLength={6}
@@ -435,92 +472,70 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       )}
     </section>
     </>}
+    {step === 1 ? <details className="text-sm">
+      <summary className="cursor-pointer font-semibold">{ui("Your donation summary")} · ₹{total.toLocaleString("en-IN")}</summary>
+      {bill}
+    </details> : step === 0 && multiple && bill}
+    {multiple && <p className="m-0 text-xs"><UiText>Each campaign is paid separately. The total includes all selected campaigns and optional support.</UiText></p>}
     {step === 1 && <section className={box}>
       {!isSecretSanta(slug) && <PanelHead icon={<UserRound size={20} />} title={ui("Contact details")} note={user ? null : ui("No account needed.")} />}
       {!user && <>
-        <label className="flex flex-col gap-1 text-xs sm:text-sm font-semibold text-[#3a0716] dark:text-stone-200"><UiText>Full name</UiText><input className={field} value={name} maxLength={150} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
-        <label className="flex flex-col gap-1 text-xs sm:text-sm font-semibold text-[#3a0716] dark:text-stone-200"><UiText>Email</UiText><input type="email" className={field} value={email} maxLength={254} onChange={(e) => setEmail(e.target.value.trim())} autoComplete="email" /></label>
+        <label className="flex flex-col gap-1 text-xs sm:text-sm font-semibold text-[#3a0716] dark:text-stone-200"><UiText>Full name</UiText><input className={field} value={name} maxLength={donorLimits.name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+        <label className="flex flex-col gap-1 text-xs sm:text-sm font-semibold text-[#3a0716] dark:text-stone-200"><UiText>Email</UiText><input type="email" className={field} value={email} maxLength={donorLimits.email} onChange={(e) => setEmail(e.target.value.trim())} autoComplete="email" /></label>
         {email !== "" && !emailOk && <p className={hint}><UiText>Enter a valid email, like name@example.com.</UiText></p>}
       </>}
-      <label className="flex flex-col gap-1 text-xs sm:text-sm font-semibold text-[#3a0716] dark:text-stone-200"><UiText>Phone</UiText><input type="tel" inputMode="tel" className={field} value={phone} maxLength={20} placeholder="+91 98765 43210" onChange={(e) => setPhone(e.target.value.replace(/[^0-9+\s-]/g, ""))} autoComplete="tel" /></label>
+      <label className="flex flex-col gap-1 text-xs sm:text-sm font-semibold text-[#3a0716] dark:text-stone-200"><UiText>Phone</UiText><input type="tel" inputMode="tel" className={field} value={phone} maxLength={donorLimits.phone} placeholder="+91 98765 43210" onChange={(e) => setPhone(donorPhone(e.target.value))} autoComplete="tel" /></label>
       {!phoneOk && phone.length > 0 && <p className={hint}><UiText>Enter a valid phone number.</UiText></p>}
-      <label className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] border-[#D9C9B8] bg-white px-4 py-3 text-sm font-semibold transition-colors hover:border-[#8cc7a7] has-[:checked]:border-[#1e6b50] has-[:checked]:bg-[#f2f8f4] dark:bg-zinc-900"><input type="checkbox" className="h-5 w-5 flex-none accent-[#1e6b50]" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /> <UiText>Don&apos;t show my name publicly</UiText></label>
+      <label className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] border-[#D9C9B8] bg-white px-4 py-3 text-sm font-semibold transition-colors hover:border-[#e8b791] has-[:checked]:border-[#e07032] has-[:checked]:bg-[#f2f8f4] dark:bg-zinc-900"><input type="checkbox" className="h-5 w-5 flex-none accent-[#e07032]" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /> <UiText>Don&apos;t show my name publicly</UiText></label>
     </section>}
     {step === 2 && <section className={box}>
       {!isSecretSanta(slug) && <PanelHead icon={<ReceiptText size={20} />} title={ui("80G receipt (optional)")} note={null} />}
-      <label className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] border-[#D9C9B8] bg-white px-4 py-3 text-sm font-semibold transition-colors hover:border-[#8cc7a7] has-[:checked]:border-[#1e6b50] has-[:checked]:bg-[#f2f8f4] dark:bg-zinc-900"><input type="checkbox" className="h-5 w-5 flex-none accent-[#1e6b50]" checked={wants80g} disabled={auto80g} onChange={(e) => setWants80g(e.target.checked)} /> <UiText>I want an 80G receipt</UiText></label>
+      <label className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] border-[#D9C9B8] bg-white px-4 py-3 text-sm font-semibold transition-colors hover:border-[#e8b791] has-[:checked]:border-[#e07032] has-[:checked]:bg-[#f2f8f4] dark:bg-zinc-900"><input type="checkbox" className="h-5 w-5 flex-none accent-[#e07032]" checked={wants80g} disabled={auto80g} onChange={(e) => setWants80g(e.target.checked)} /> <UiText>I want an 80G receipt</UiText></label>
       {auto80g && <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>{AUTO_80G_NOTE}</UiText></p>}
       {!wants80g && <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>You&apos;ll get a donation certificate. Tick this only if you want an 80G receipt; it needs your PAN and address.</UiText></p>}
       {wants80g && <div className={`flex flex-col gap-3 ${onClose ? "rounded-xl bg-[#FBF7F2] p-3.5 dark:bg-zinc-900" : ""}`}>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">PAN<input className={`${field} uppercase`} value={pan} maxLength={10} placeholder="ABCDE1234F" onChange={(e) => setPan(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">PAN<input className={`${field} uppercase`} value={pan} maxLength={donorLimits.pan} placeholder="ABCDE1234F" onChange={(e) => setPan(donorPan(e.target.value))} /></label>
       {pan.length === 10 && !panOk && <p className={hint}><UiText>That PAN doesn&apos;t look right. It should be like ABCDE1234F.</UiText></p>}
-      <label className="flex flex-col gap-1 text-xs sm:text-sm font-semibold text-[#3a0716] dark:text-stone-200"><UiText>Address</UiText><input className={field} value={address} maxLength={300} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" /></label>
+      <label className="flex flex-col gap-1 text-xs sm:text-sm font-semibold text-[#3a0716] dark:text-stone-200"><UiText>Address</UiText><input className={field} value={address} maxLength={donorLimits.address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" /></label>
       </div>}
     </section>}
+    {step === 2 && <>
+      {bill}
+      <p className="m-0 text-sm leading-relaxed text-[#6B5A4E] dark:text-stone-300">
+        <UiText>CauseKind deducts a</UiText> <strong>{FEE_PERCENT}% <UiText>platform fee</UiText></strong> <UiText>from the donation amount. This fee does not increase your total.</UiText>
+      </p>
+    </>}
     </motion.div>
   </>;
-  const back = step > 0 && <button type="button" onClick={() => { setError(null); setStep(step - 1); }} className="min-h-[52px] rounded-xl border-[1.5px] border-[#D9C9B8] bg-white px-5 text-[15px] font-semibold hover:border-[#1e6b50] hover:text-[#1e6b50] dark:bg-zinc-900"><UiText>Back</UiText></button>;
-  const footer = step < 2 ? <>
-    {step === 0 && <div className="flex items-baseline justify-between rounded-2xl bg-[#e9f3ec] px-4 py-3 font-semibold text-[#1F140D] dark:bg-[#183a2d] dark:text-stone-100">
-      <span><UiText>You pay</UiText>{valid && tipValue > 0 && <small className="block text-xs font-medium text-[#6B5A4E] dark:text-stone-400">₹{value.toLocaleString("en-IN")} <UiText>donation</UiText> + ₹{tipValue.toLocaleString("en-IN")} <UiText>support to CauseKind</UiText></small>}</span>
-      <span className="text-xl font-extrabold tabular-nums">{valid ? <RollingRupees value={total} /> : "₹—"}</span></div>}
+  function changeStep(next: number) {
+    setStep(next);
+    requestAnimationFrame(() => {
+      const head = document.getElementById("sahas-step-head");
+      if (head && head.getBoundingClientRect().top < 100) head.scrollIntoView?.({ block: "start" });
+    });
+  }
+  const actionBar = santaPage || onClose ? "" : "sticky bottom-[var(--ck-bottom-chrome,0px)] z-10 rounded-2xl border border-[#eadfd3] bg-white p-2 shadow-[0_-6px_18px_-10px_#47271140] dark:border-zinc-700 dark:bg-zinc-900";
+  const back = step > 0 && paymentIndex === 0 && !busy && <button type="button" onClick={() => { setError(null); changeStep(step - 1); }} className="min-h-[52px] rounded-xl border-[1.5px] border-[#D9C9B8] bg-white px-5 text-[15px] font-semibold hover:border-[#e07032] hover:text-[#e07032] dark:bg-zinc-900"><UiText>Back</UiText></button>;
+  const footer = step < 2 ? <div data-checkout-actions={actionBar ? true : undefined} className={`${actionBar} grid items-center gap-2 ${step === 0 && !santaPage ? "grid-cols-[1.15fr_1fr]" : ""}`}>
+    {step === 0 && <div className="flex min-w-0 flex-wrap items-center gap-x-2 rounded-xl px-1 text-xs font-semibold text-[#1F140D] dark:bg-[#2e1d14] dark:text-stone-100">
+      <span className="text-lg font-extrabold tabular-nums"><span className="text-xs font-semibold"><UiText>You pay</UiText> </span>{valid ? <RollingRupees value={total} /> : "₹—"}</span>
+      {valid && <SummaryButton>{bill}</SummaryButton>}</div>}
     <div className="flex gap-2">
       {back}
-      <button type="button" disabled={!stepOk} onClick={() => { trackSahasDonateStep(slug, step + 1, value); setStep(step + 1); }}
-        className={`group relative min-h-[52px] flex-1 overflow-hidden rounded-xl ${palette.btn} text-[15px] font-bold text-white shadow-[0_12px_24px_-14px_rgba(30,107,80,.8)] transition-colors disabled:cursor-not-allowed disabled:bg-none disabled:bg-[#d9cfc5] disabled:text-[#6B5A4E] disabled:shadow-none cursor-pointer`}>
+      <button type="button" disabled={!stepOk} onClick={() => { trackSahasDonateStep(slug, step + 1, value); changeStep(step + 1); }}
+        className={`group relative min-h-[52px] flex-1 overflow-hidden rounded-xl ${palette.btn} text-[15px] font-bold text-white transition-colors disabled:cursor-not-allowed disabled:bg-none disabled:bg-[#d9cfc5] disabled:text-[#6B5A4E] disabled:shadow-none cursor-pointer`}>
         {stepOk ? <span className="relative inline-flex items-center gap-2"><UiText>Continue</UiText><ArrowRight size={17} aria-hidden className="transition-transform group-hover:translate-x-1" /></span> : todo}
         {stepOk && !reduceMotion && <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/20 opacity-0 transition-all duration-700 group-hover:left-[110%] group-hover:opacity-100" />}
       </button>
     </div>
-  </> : <>
-    {!onClose && !isSecretSanta(slug) ? (
-      <section aria-label={ui("Summary")} className="overflow-hidden rounded-3xl border border-[#E3D6C8] bg-white shadow-[0_24px_50px_-34px_rgba(30,40,30,.45)] dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex items-center gap-3 bg-gradient-to-br from-[#e9f3ec] to-white px-5 py-4 dark:from-[#183a2d] dark:to-zinc-900">
-          {c.imageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={c.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover" />
-          )}
-          <span className="min-w-0"><small className="block text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#1e6b50]">{ui("To")}</small><b className="ck-user-text">{c.title}</b></span>
-        </div>
-        <dl className="m-0 px-5 py-1 text-sm tabular-nums">
-          {([
-            [ui("Your donation"), valid ? `₹${value.toLocaleString("en-IN")}` : "—"],
-            [ui("5% platform fee"), valid ? `− ₹${fee.toLocaleString("en-IN")}` : "—"],
-            ...(tipValue > 0 ? [[ui("Support to CauseKind"), `₹${tipValue.toLocaleString("en-IN")}`]] : []),
-            [ui("Shown publicly as"), anonymous ? ui("Anonymous") : (user?.fullName || name.trim() || "—")],
-            ...(!user && email ? [[ui("Documents sent to"), email]] : []),
-            [ui("80G receipt"), wants80g ? `${ui("Yes")}${panOk ? ` (PAN ${pan})` : ""}` : ui("No — donation certificate only")],
-          ] as [string, string][]).map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4 border-b border-dashed border-[#E3D6C8] py-2.5 last:border-0 dark:border-zinc-800">
-              <dt className="text-[#6B5A4E] dark:text-stone-400">{k}</dt><dd className="m-0 text-end font-semibold ck-user-text">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <div aria-hidden className="relative mx-4 border-t-2 border-dashed border-[#E3D6C8] before:absolute before:-left-[27px] before:-top-[11px] before:h-5 before:w-5 before:rounded-full before:border before:border-[#E3D6C8] before:bg-[#F6F2EA] after:absolute after:-right-[27px] after:-top-[11px] after:h-5 after:w-5 after:rounded-full after:border after:border-[#E3D6C8] after:bg-[#F6F2EA] dark:border-zinc-800 dark:before:bg-zinc-950 dark:after:bg-zinc-950" />
-        <div className="flex items-baseline justify-between px-5 pb-5 pt-4">
-          <b><UiText>You pay</UiText></b><b className="text-[28px] tracking-tight tabular-nums">{valid ? <RollingRupees value={total} /> : "₹—"}</b>
-        </div>
-      </section>
-    ) : (
-    <section className={onClose ? "flex flex-col gap-2 text-xs leading-relaxed" : "flex flex-col gap-2 rounded-2xl bg-[#e9f3ec] p-5 text-sm leading-relaxed dark:bg-[#183a2d]"}>
-      <div className={`flex justify-between font-semibold ${onClose ? "text-base font-bold" : ""}`}><span><UiText>You pay</UiText></span><span>₹{valid ? total.toLocaleString("en-IN") : "—"}</span></div>
-      {valid && tipValue > 0 && <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400">₹{value.toLocaleString("en-IN")} <UiText>donation</UiText> + ₹{tipValue.toLocaleString("en-IN")} <UiText>support to CauseKind</UiText></p>}
-    </section>
-    )}
-
+  </div> : <>
     {error && <p role="alert" className="m-0 text-sm text-red-700">{error}</p>}
-    <div className="flex gap-2">
+    <div data-checkout-actions={actionBar ? true : undefined} className={`flex gap-2 ${actionBar}`}>
     {back}
-    <FitSlide
-      track={palette.track} handle={palette.handle}
-      label={todo ?? `${ui("Slide to pay")} ₹${total.toLocaleString("en-IN")}`}
-      doneLabel={ui("Opening payment…")}
-      errorLabel={ui("Payment did not start")}
-      disabled={!valid || !detailsOk || !taxOk}
-      onConfirm={() => pay().then((ok) => { if (!ok) throw new Error("not started"); })}
-    />
+    <PayButton label={todo ?? `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`}
+      busy={busy} disabled={!valid || !detailsOk || !taxOk} onPay={() => void pay()} />
     </div>
-    <p className="m-0 text-center text-xs text-[#6B5A4E]">{ui("5% platform fee")}{valid ? ` (₹${fee.toLocaleString("en-IN")})` : ""} · <UiText>No refunds</UiText> · <UiText>Secured by Razorpay</UiText></p>
+    <p className="m-0 text-center text-xs text-[#6B5A4E]"><UiText>No refunds</UiText> · <UiText>Secured by Razorpay</UiText></p>
   </>;
 
   if (!onClose && !santaPage) {
@@ -528,13 +543,13 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     const ends = formatDate(c.endDate, locale);
     const place = [c.city, c.state].filter(Boolean).join(", ");
     return (
-      <div className="min-h-[70vh] bg-[#F6F2EA] px-4 pb-16 pt-6 text-[#1F140D] sm:px-6 dark:bg-zinc-950 dark:text-stone-100">
+      <div className="min-h-[70vh] bg-[#F6F2EA] px-3 pb-10 pt-3 sm:pt-6 text-[#1F140D] sm:px-6 dark:bg-zinc-950 dark:text-stone-100">
         <LeavePrompt open={leaveTo !== null} amount={valid ? value : null} title={c.title}
           onStay={stay} onLeave={() => { const go = leaveTo; setLeaveTo(null); go?.(); }} />
-        <div className="mx-auto flex max-w-[1100px] flex-col gap-5">
-          <Link href={`/sahas/${slug}`} className="group inline-flex items-center gap-1.5 self-start rounded-full border border-[#E3D6C8] bg-white px-4 py-2 text-sm font-semibold text-[#1F140D] no-underline transition-colors hover:border-[#1e6b50] hover:text-[#1e6b50] dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-100">
+        <div className="mx-auto flex max-w-[1100px] flex-col gap-3 sm:gap-5">
+          <Link href={`/sahas/${slug}`} className="group hidden sm:inline-flex items-center gap-1.5 self-start rounded-full border border-[#E3D6C8] bg-white px-4 py-2 text-sm font-semibold text-[#1F140D] no-underline transition-colors hover:border-[#e07032] hover:text-[#e07032] dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-100">
             <ArrowLeft size={16} aria-hidden className="transition-transform group-hover:-translate-x-0.5" /><UiText>Back to the campaign</UiText></Link>
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
             <aside aria-label={ui("You are donating to")} className="overflow-hidden rounded-3xl border border-[#E3D6C8] bg-white shadow-[0_24px_50px_-34px_rgba(30,40,30,.45)] lg:sticky lg:top-[calc(var(--ck-nav-h,5rem)+16px)] lg:order-2 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="relative hidden aspect-[16/10] bg-gradient-to-br from-[#e6d5c3] to-[#dcebe2] lg:block dark:from-zinc-800 dark:to-zinc-900">
                 {c.imageUrl && (
@@ -543,34 +558,37 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
                 )}
                 <span className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md"><BadgeCheck size={13} aria-hidden />{SAHAS_NAME}</span>
               </div>
-              <div className="flex flex-col gap-2.5 p-5">
-                <div className="flex items-center gap-3 lg:block">
+              <div className="flex flex-col gap-1 p-2.5 lg:gap-2.5 lg:p-5">
+                <div className="flex items-center gap-2 lg:block">
+                  <Link href={`/sahas/${slug}`} aria-label={ui("Back to the campaign")} className="grid size-10 shrink-0 place-items-center rounded-full border border-stone-200 sm:hidden">
+                    <ArrowLeft size={18} aria-hidden />
+                  </Link>
                   {c.imageUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover lg:hidden" />
+                    <img src={c.imageUrl} alt="" className="size-12 shrink-0 rounded-xl object-cover lg:hidden" />
                   )}
                   <div className="min-w-0">
                     <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>You&apos;re donating to</UiText></p>
-                    <b className={`${serif} block text-lg leading-snug`}>{c.title}</b>
+                    <b className={`${serif} block text-sm leading-snug lg:text-lg`}>{c.title}</b>
                   </div>
                 </div>
-                {(place || ends) && <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#6B5A4E] dark:text-stone-400">
+                {(place || ends) && <p className="m-0 hidden sm:flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#6B5A4E] dark:text-stone-400">
                   {place && <span className="inline-flex items-center gap-1"><MapPin size={13} aria-hidden />{place}</span>}
                   {ends && <span className="inline-flex items-center gap-1"><CalendarDays size={13} aria-hidden />{ui("Ends")} {ends}</span>}
                 </p>}
                 <div className="h-2 overflow-hidden rounded-full bg-[#EFE7DE] dark:bg-zinc-800">
-                  <motion.div className="h-full rounded-full bg-gradient-to-r from-[#1e6b50] to-[#2f9a6f]" initial={reduceMotion ? false : { width: 0 }} animate={{ width: `${pctNum}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
+                  <motion.div className="h-full rounded-full bg-gradient-to-r from-[#e07032] to-[#f0954f]" initial={reduceMotion ? false : { width: 0 }} animate={{ width: `${pctNum}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
                 </div>
-                <p className="m-0 text-sm tabular-nums"><b>₹{(c.amountRaised ?? 0).toLocaleString("en-IN")}</b> <span className="text-[#6B5A4E] dark:text-stone-400">{ui("of")} ₹{(c.targetAmount ?? 0).toLocaleString("en-IN")} · ₹{remaining.toLocaleString("en-IN")} {ui("still needed")}</span></p>
+                <p className="m-0 text-xs sm:text-sm tabular-nums"><b>₹{(c.amountRaised ?? 0).toLocaleString("en-IN")}</b> <span className="text-[#6B5A4E] dark:text-stone-400">{ui("of")} ₹{(c.targetAmount ?? 0).toLocaleString("en-IN")} · ₹{remaining.toLocaleString("en-IN")} {ui("still needed")}</span></p>
                 <div className="hidden flex-col gap-1.5 border-t border-[#EFE7DE] pt-3 text-xs text-[#1F140D] lg:flex dark:border-zinc-800 dark:text-stone-200">
-                  <span className="inline-flex items-center gap-2"><ShieldCheck size={15} aria-hidden className="text-[#1e6b50]" /><UiText>Secured by Razorpay</UiText></span>
-                  <span className="inline-flex items-center gap-2"><ReceiptText size={15} aria-hidden className="text-[#1e6b50]" /><UiText>80G receipt available</UiText></span>
-                  <span className="inline-flex items-center gap-2"><Mail size={15} aria-hidden className="text-[#1e6b50]" /><UiText>Donation certificate by email</UiText></span>
+                  <span className="inline-flex items-center gap-2"><ShieldCheck size={15} aria-hidden className="text-[#e07032]" /><UiText>Secured by Razorpay</UiText></span>
+                  <span className="inline-flex items-center gap-2"><ReceiptText size={15} aria-hidden className="text-[#e07032]" /><UiText>80G receipt available</UiText></span>
+                  <span className="inline-flex items-center gap-2"><Mail size={15} aria-hidden className="text-[#e07032]" /><UiText>Donation certificate by email</UiText></span>
                 </div>
               </div>
             </aside>
-            <div className="flex min-w-0 flex-col gap-5 lg:order-1">
-              <h1 id="sahas-donate-title" className={`${serif} m-0 text-[34px] leading-tight`}><UiText>Donate money</UiText></h1>
+            <div className="flex min-w-0 flex-col gap-3 sm:gap-5 lg:order-1">
+              <h1 id="sahas-donate-title" className={`${serif} m-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+12px)] max-sm:sr-only text-2xl leading-tight sm:text-[34px]`}><UiText>Donate money</UiText></h1>
               {fields}
               {footer}
             </div>
@@ -596,12 +614,12 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
 
   // The popup (design: Sahas Donate Window): campaign on the left, donating on the right;
   // on phones a short campaign summary sits above the form. Restyled 2026-12-15: poster cover,
-  // a counting "still needed", a filling green bar and stat tiles; everything still with reduced motion.
+  // a counting "still needed", a filling progress bar and stat tiles; everything still with reduced motion.
   const pctNum = Math.min(100, Math.round(((c.amountRaised ?? 0) / (c.targetAmount || 1)) * 100));
   const pct = `${pctNum}%`;
   const fill = (h: string) => (
     <div className={`relative ${h} overflow-hidden rounded-full bg-[#E9E1D7] dark:bg-zinc-800`}>
-      <motion.div className="h-full rounded-full bg-gradient-to-r from-[#1e6b50] to-[#2f9a6f]"
+      <motion.div className="h-full rounded-full bg-gradient-to-r from-[#e07032] to-[#f0954f]"
         initial={reduceMotion ? false : { width: 0 }} animate={{ width: pct }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay: 0.15 }} />
     </div>
   );
@@ -624,8 +642,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
           <span className="absolute start-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
             <BadgeCheck size={14} aria-hidden /><UiText>Organised by</UiText> {SAHAS_NAME}</span>
           <div className="absolute inset-x-5 bottom-5 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#a9dcc1] px-3 py-1 text-xs font-bold text-[#0f3b2b]">
-              <span className="relative flex h-2 w-2"><span className={`absolute inline-flex h-full w-full rounded-full bg-[#1e6b50] opacity-60 ${reduceMotion ? "" : "animate-ping"}`} /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#1e6b50]" /></span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f6d3b8] px-3 py-1 text-xs font-bold text-[#5a2508]">
+              <span className="relative flex h-2 w-2"><span className={`absolute inline-flex h-full w-full rounded-full bg-[#e07032] opacity-60 ${reduceMotion ? "" : "animate-ping"}`} /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#e07032]" /></span>
               <UiText context="campaign status">Live</UiText></span>
             {place && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-[#2a1d14]"><MapPin size={13} aria-hidden />{place}</span>}
             {ends && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-[#2a1d14]"><CalendarDays size={13} aria-hidden />{ui("Ends")} {ends}</span>}
@@ -643,7 +661,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
               <span className="text-sm text-[#4A3B30] tabular-nums dark:text-stone-300">₹{(c.amountRaised ?? 0).toLocaleString("en-IN")} {ui("of")} ₹{(c.targetAmount ?? 0).toLocaleString("en-IN")}</span>
             </div>
             <div className="relative pt-7">
-              <motion.span className="absolute top-0 -translate-x-1/2 rounded-full bg-[#12392b] px-2 py-0.5 text-[11px] font-extrabold text-white tabular-nums"
+              <motion.span className="absolute top-0 -translate-x-1/2 rounded-full bg-[#5c3420] px-2 py-0.5 text-[11px] font-extrabold text-white tabular-nums"
                 initial={reduceMotion ? false : { left: "0%" }} animate={{ left: `${Math.min(94, Math.max(6, pctNum))}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}>{pct}</motion.span>
               {fill("h-3")}
             </div>
@@ -655,16 +673,16 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
           </motion.div>
           {story && <motion.p {...rise(2)} className="m-0 whitespace-pre-line text-[15px] leading-relaxed text-[#2E2219] dark:text-stone-200 ck-user-text">{story}</motion.p>}
           <motion.div {...rise(3)} className="flex flex-wrap items-center gap-3">
-            <Link href={`/sahas/${slug}`} className="group inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#D9C9B8] bg-white px-4 py-2 text-sm font-semibold text-[#1F140D] no-underline transition-colors hover:border-[#1e6b50] hover:text-[#1e6b50] dark:bg-zinc-900 dark:text-stone-100">
+            <Link href={`/sahas/${slug}`} className="group inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#D9C9B8] bg-white px-4 py-2 text-sm font-semibold text-[#1F140D] no-underline transition-colors hover:border-[#e07032] hover:text-[#e07032] dark:bg-zinc-900 dark:text-stone-100">
               <UiText>Open the full campaign page</UiText><ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" /></Link>
-            <span className="inline-flex items-center gap-1.5 text-xs text-[#6B5A4E]"><ShieldCheck size={15} aria-hidden className="text-[#1e6b50]" /><UiText>Secured by Razorpay</UiText></span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#6B5A4E]"><ShieldCheck size={15} aria-hidden className="text-[#e07032]" /><UiText>Secured by Razorpay</UiText></span>
           </motion.div>
         </div>
       </article>
 
       <div className="flex min-h-0 min-w-0 flex-col border-[#E3D6C8] bg-white lg:border-s dark:border-zinc-800 dark:bg-zinc-950">
         <section className="flex flex-col gap-3 bg-[#FBF7F2] px-4 pb-4 pt-4 lg:hidden dark:bg-zinc-900">
-          <span className="inline-flex items-center gap-1.5 pe-10 text-[13px] text-[#5c4a3d] dark:text-stone-400"><BadgeCheck size={14} aria-hidden className="text-[#1e6b50]" />{SAHAS_NAME}</span>
+          <span className="inline-flex items-center gap-1.5 pe-10 text-[13px] text-[#5c4a3d] dark:text-stone-400"><BadgeCheck size={14} aria-hidden className="text-[#e07032]" />{SAHAS_NAME}</span>
           <div className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-3">
             <div className="h-[84px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#e6d5c3] to-[#dcebe2] dark:from-zinc-800 dark:to-zinc-900">{cover}</div>
             <div className="min-w-0">
@@ -673,39 +691,19 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
             </div>
           </div>
           {fill("h-2")}
-          {story && <button type="button" aria-expanded={about} onClick={() => setAbout((v) => !v)} className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 text-start text-sm font-semibold text-[#1e6b50] underline"><UiText>Read about this campaign</UiText></button>}
+          {story && <button type="button" aria-expanded={about} onClick={() => setAbout((v) => !v)} className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 text-start text-sm font-semibold text-[#e07032] underline"><UiText>Read about this campaign</UiText></button>}
           {about && story && <motion.p initial={reduceMotion ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="m-0 overflow-hidden whitespace-pre-line text-sm leading-relaxed ck-user-text">{story}</motion.p>}
         </section>
-        <div className="flex min-h-0 flex-1 flex-col gap-3.5 px-4 pb-3 pt-4 lg:overflow-y-auto lg:px-8 lg:pt-7">
-          <h1 id="sahas-donate-title" className={`${serif} m-0 text-[28px]`}>{short ? `${ui("Donate")} ₹${value.toLocaleString("en-IN")}` : <UiText>Donate</UiText>}</h1>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 px-4 pb-3 pt-4 lg:overflow-y-auto lg:px-8 lg:pt-0 lg:scroll-pt-16">
+          <h1 id="sahas-donate-title" className={`${serif} m-0 text-[28px] lg:sticky lg:top-0 lg:z-10 lg:bg-white lg:py-3 lg:pe-10 lg:dark:bg-zinc-950`}>{short ? `${ui("Donate")} ₹${value.toLocaleString("en-IN")}` : <UiText>Donate</UiText>}</h1>
           {fields}
         </div>
-        <div className="flex flex-col gap-2 border-t border-[#E3D6C8] bg-white/90 px-4 pb-5 pt-3 backdrop-blur lg:px-8 dark:border-zinc-800 dark:bg-zinc-950/90">{footer}</div>
+        <div className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-[#E3D6C8] bg-white/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:px-8 dark:border-zinc-800 dark:bg-zinc-950/90">{footer}</div>
       </div>
     </div>
   );
 }
 
-/** Slide-to-pay that fills the space beside Back (owner, 2026-12-08). SlideCommit needs a pixel width, so measure it. */
-function FitSlide({ track, handle, ...props }: Omit<SlideCommitProps, "width"> & { track: string; handle: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.floor(e.contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return (
-    <div ref={box} className="min-w-0 flex-1">
-      {w > 0 && (
-        <SlideCommit {...props} width={w} height={48} radius={12} holdMs={0}
-          trackColor={track} handleColor={handle} successColor="#1E6B4F" />
-      )}
-    </div>
-  );
-}
 
 /**
  * A rupee amount that rolls to its new value (e.g. the "You pay" total when the amount or support
@@ -732,7 +730,7 @@ function RollingRupees({ value, from }: { value: number; from?: number }) {
 function PanelHead({ icon, title, note }: { icon: React.ReactNode; title: string; note: string | null }) {
   return (
     <div className="flex items-center gap-3">
-      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e9f3ec] text-[#1e6b50] dark:bg-[#183a2d]">{icon}</span>
+      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fbefe4] text-[#e07032] dark:bg-[#2e1d14]">{icon}</span>
       <span><b className="block text-[17px]">{title}</b>{note && <small className="text-[13px] text-[#6B5A4E] dark:text-stone-400">{note}</small>}</span>
     </div>
   );

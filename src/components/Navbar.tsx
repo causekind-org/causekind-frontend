@@ -1176,7 +1176,7 @@ export function SiteHeader() {
               <LoginNudgeBubble user={user} />
             </div>
             )}
-            {showGuestHomeNav && <DonateNowButton size="sm" showArrow={false} className="ck-guest-home-donate" />}
+            {showGuestHomeNav && <DonateNowButton size="sm" showArrow={false} className="ck-guest-home-donate" href={FEATURES.sahas ? "/sahas" : undefined} direct={FEATURES.sahas} />}
           </div>
         </div>
 

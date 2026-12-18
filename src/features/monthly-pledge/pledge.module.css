@@ -288,7 +288,7 @@
 .tileCount small { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: .72rem; font-weight: 600; opacity: .85; }
 .caveat { display: flex; gap: 6px; margin: 12px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
 .caveat svg { flex: none; margin-top: 2px; }
-.thanks { margin: 14px 0 0; color: var(--ac); font-size: 1.55rem; line-height: 1.2; text-align: center; }
+.thanks { margin: 14px 0 0; color: var(--ac); font-family: inherit; font-size: clamp(.9375rem, 1.25vw, 1.0625rem); font-weight: 600; line-height: 1.5; text-align: center; text-wrap: balance; }
 
 /* Summary as a pledge "ticket". */
 .ticketHead { display: flex; align-items: center; gap: 14px; }

@@ -5243,3 +5243,16 @@ header[data-guest-home-nav] .ck-guest-home-donate {
     color: var(--ck-role-highlight, #f0b97a) !important;
   }
 }
+
+/* Keep scrolling content from peeking through between checkout and the mobile dock. */
+@media (max-width: 1023px) {
+  [data-checkout-actions]::after {
+    content: "";
+    position: absolute;
+    inset: 100% -1px auto;
+    height: var(--ck-bottom-chrome);
+    pointer-events: none;
+    background: linear-gradient(to bottom, #faf7f3, transparent);
+  }
+  .dark [data-checkout-actions]::after { background: linear-gradient(to bottom, #18181b, transparent); }
+}

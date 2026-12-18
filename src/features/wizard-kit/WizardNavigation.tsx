@@ -6,7 +6,6 @@ import { pressProps } from "@/features/wizard-kit/wizardMotion";
 import { useFocusAboveBar } from "@/features/wizard-kit/useFocusAboveBar";
 
 import { UiText, useUiText } from "@/components/UiText";
-import { SlideCommit } from "@/components/ui/slide-commit";
 /**
  * Sticky action footer.
  *
@@ -34,9 +33,6 @@ export function WizardNavigation({
   // the action row sits just above it on phones.
   avoidBottomChrome = true,
   variant = "bar",
-  onSlideConfirm,
-  slideLabel = "Slide to submit",
-  slideDoneLabel = "Submitted",
 }: {
   canGoBack: boolean;
   onBack: () => void;
@@ -62,14 +58,6 @@ export function WizardNavigation({
    * chat button stacks three bars of chrome over the form.
    */
   variant?: "bar" | "floating";
-  /**
-   * When set, the last step shows a slide-to-confirm control (SlideCommit,
-   * owner 2026-12-08) instead of the submit button. Resolve `true` on success;
-   * `false` makes the handle shake back so the donor can try again.
-   */
-  onSlideConfirm?: () => Promise<boolean>;
-  slideLabel?: string;
-  slideDoneLabel?: string;
 }) {
   const ui = useUiText();
   const reduced = !!useReducedMotion();
@@ -77,23 +65,7 @@ export function WizardNavigation({
 
   const compact = variant === "floating";
 
-  const slideButton = isLast && onSlideConfirm ? (
-    <SlideCommit
-      label={slideLabel}
-      doneLabel={slideDoneLabel}
-      errorLabel={ui("Not sent - check above")}
-      onConfirm={() => onSlideConfirm().then((ok) => { if (!ok) throw new Error("not submitted"); })}
-      trackColor="color-mix(in srgb, var(--ck-role-accent) 14%, white)"
-      handleColor="#b04a15"
-      successColor="#16a34a"
-      width={compact ? 220 : 260}
-      height={compact ? 44 : 52}
-      holdMs={0}
-      disabled={advancing}
-    />
-  ) : null;
-
-  const continueButton = slideButton ?? (
+  const continueButton = (
     <motion.button
       type="button"
       onClick={onContinue}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
@@ -10,6 +10,7 @@ import { LandingText, useLandingTranslation } from "@/components/LandingTranslat
 import { CAUSES, DEFAULT_AMOUNT, PRESETS, amountProblem, checkoutHref, pledgeTargets, inr, parseAmount, type CauseSlug } from "./causes";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import s from "./pledge.module.css";
+import { StayPrompt } from "./StayPrompt";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -39,8 +40,46 @@ export function PledgeHero() {
 
   const rise = (i: number) => (reduced ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.7, delay: 0.1 + i * 0.08, ease: EASE } });
 
+  // Leaving the pledge page asks first, every time (owner, 2026-12-15), as on the checkout:
+  // browser back or any link off it (navbar, logo, footer). Links that stay in the monthly
+  // pledge (its own sections, the checkout) and Continue are never stopped.
+  const [leave, setLeave] = useState<null | (() => void)>(null);
+  const leaving = useRef(false);
+  const guarded = useRef(false);
+  useEffect(() => {
+    if (!guarded.current) { history.pushState(history.state, ""); guarded.current = true; }
+    const onPop = () => {
+      if (leaving.current) return;
+      guarded.current = false;
+      setLeave(() => () => { leaving.current = true; history.back(); });
+    };
+    const onClick = (e: MouseEvent) => {
+      if (leaving.current || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin === location.origin && /\/monthly-pledge(\/|$)/.test(url.pathname)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLeave(() => () => {
+        leaving.current = true;
+        if (url.origin === location.origin) router.push(url.pathname + url.search + url.hash);
+        else location.href = url.href;
+      });
+    };
+    window.addEventListener("popstate", onPop);
+    document.addEventListener("click", onClick, true);
+    return () => { window.removeEventListener("popstate", onPop); document.removeEventListener("click", onClick, true); };
+  }, [router]);
+  const stay = () => {
+    if (!guarded.current) { history.pushState(history.state, ""); guarded.current = true; }
+    setLeave(null);
+  };
+  const causeTitle = CAUSES.find((x) => x.slug === cause)?.title ?? "";
+
   return (
     <section className={s.hero} aria-labelledby="pledge-h" id="pledge">
+      <StayPrompt open={leave !== null} amount={amount} causeTitle={causeTitle} slug={cause} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
       <motion.figure className={s.photo} {...(reduced ? {} : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.9, ease: EASE } })}>
         <Image src="/images/monthly-pledge/hero-mother-son.webp" alt="A mother smiling at her son in his school uniform" fill priority sizes="100vw" />
       </motion.figure>
