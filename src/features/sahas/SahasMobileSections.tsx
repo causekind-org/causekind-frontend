@@ -45,11 +45,11 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
           <Heading icon={HandHeart}><UiText>The Need</UiText></Heading>
           <SahasStory text={story} />
         </section>}
-        {donors && <div id="donors"><SahasDonors donors={donors} /></div>}
         {c.collectsMoney && summary && summary !== story?.trim() && <section className={card}>
           <Heading icon={Wallet}><UiText>Where your money goes</UiText></Heading>
           <SahasStory text={summary} />
         </section>}
+        {donors && <div id="donors"><SahasDonors donors={donors} /></div>}
         {!story && !donors && <p className={card}><UiText>Campaign updates will appear here.</UiText></p>}
       </Tabs.Content>
 

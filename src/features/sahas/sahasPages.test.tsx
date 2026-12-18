@@ -69,7 +69,7 @@ describe("campaign page sections", () => {
     expect(screen.getAllByRole("tab").map(t => t.textContent)).toEqual(["Details", "Impact", "Why Trust Us"]);
     const panel = () => within(screen.getByRole("tabpanel"));
     expect(panel().getAllByRole("heading").map(h => h.textContent)).toEqual([
-      "The Need", "Top donors", "Recent donors", "Where your money goes",
+      "The Need", "Where your money goes", "Top donors", "Recent donors",
     ]);
     expect(panel().getByText("Bags")).toBeTruthy();
     expect(screen.queryByText("Kits delivered")).toBeNull();
