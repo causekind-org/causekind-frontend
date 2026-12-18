@@ -404,6 +404,7 @@ export default function TermsClient() {
                     <><Lead>CauseKind does not charge a platform fee on donations.</Lead> However, payment gateway charges, bank fees, currency-conversion fees, or applicable taxes may apply and are borne by You.</>,
                     "You confirm that funds used for donations are from lawful sources and comply with all applicable laws, including foreign-contribution and anti-money-laundering laws.",
                     "A donation, once successfully made, is treated as a contribution to the chosen cause and is processed accordingly.",
+                    <>Monthly giving is a recurring payment you authorise at checkout; it continues each month until you stop it, or until the campaign closes. Payments already made cannot be refunded. See <Link href="/razorpay#monthly" className="font-semibold text-[#b04a15] underline-offset-2 hover:underline dark:text-orange-400">Razorpay Policies → Monthly Giving</Link>.</>,
                   ]}
                 />
               </Section>
