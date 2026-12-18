@@ -110,8 +110,10 @@ export function SummaryButton({ children }: { children: React.ReactNode }) {
   </>;
 }
 
-export function GiftSummary({ lines, tipValue, paidCount, review }: {
+export function GiftSummary({ lines, tipValue, paidCount, review, hidePayments }: {
   review?: boolean;
+  /** Leave out the "Payment 1 of 2" box; the page explains the split by its pay button instead. */
+  hidePayments?: boolean;
   lines: { card: GiftCard; amount: number }[];
   tipValue: number;
   paidCount: number;
@@ -119,7 +121,7 @@ export function GiftSummary({ lines, tipValue, paidCount, review }: {
   const total = lines.reduce((sum, line) => sum + line.amount, tipValue);
   const ui = useUiText();
   const current = lines[paidCount];
-  const payment = review && lines.length > 1 && current
+  const payment = review && !hidePayments && lines.length > 1 && current
     ? paymentAmounts(lines.slice(0, paidCount).reduce((sum, line) => sum + line.amount, 0), current.amount, total - tipValue, tipValue)
     : null;
   return <section className="rounded-2xl border border-[#e5d4c6] bg-[#fcf8f4] p-4 text-sm dark:border-zinc-700 dark:bg-zinc-900">

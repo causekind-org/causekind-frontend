@@ -340,7 +340,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     }
   };
 
-  const bill = <GiftSummary review={step === 2} lines={lines} tipValue={tipValue} paidCount={result === "success" ? lines.length : paymentIndex} />;
+  const bill = <GiftSummary hidePayments review={step === 2} lines={lines} tipValue={tipValue} paidCount={result === "success" ? lines.length : paymentIndex} />;
   if (multiple && result === "success") return shell(<><h1 className={`${serif} text-3xl`}><UiText>Thank you for your donations</UiText></h1>{bill}{leave}</>);
   if (result === "success") {
     return <SahasThankYou donorName={user?.fullName ?? name} amount={value} tip={tipValue} title={c.title}
@@ -522,8 +522,15 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     <div data-checkout-actions={actionBar ? true : undefined} className={`flex flex-wrap gap-2 ${actionBar}`}>
     {secure}
     {back}
-    <PayButton label={todo ?? `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`}
+    {/* Several campaigns: the button shows the whole total (what's left once part is paid); each
+        campaign is still its own Razorpay payment, which the line under it says (owner, 2026-12-18). */}
+    <PayButton label={todo ?? (multiple
+      ? `${paymentIndex > 0 ? ui("Pay remaining") : ui("Pay")} ₹${(payment.due + payment.remaining).toLocaleString("en-IN")}`
+      : `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`)}
       busy={busy} disabled={!valid || !detailsOk || !taxOk} onPay={() => void pay()} />
+    {multiple && !todo && <p aria-live="polite" className="m-0 w-full text-center text-[11.5px] text-[#6B5A4E] dark:text-stone-400">
+      {ui("Paid in")} {lines.length} {ui("parts, one per campaign")} · {ui("now")} ₹{payment.due.toLocaleString("en-IN")} {ui("for")} {current.card.title}
+    </p>}
     </div>
     <p className="m-0 text-center text-xs text-[#6B5A4E]"><UiText>No refunds</UiText> · <UiText>Secured by Razorpay</UiText></p>
   </>;
