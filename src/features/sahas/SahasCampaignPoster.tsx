@@ -398,7 +398,7 @@ function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaig
         <section className={tile}><GiftOptions data={data} amount={amount} setAmount={setAmount} /></section>
         {/* Proof's small value-and-label stat tiles stay off desktop (owner, 2026-12-18). */}
         {page && <section className={`${tile} empty:hidden`}>
-          <Proof page={{ ...page, stats: [] }} title={c.title} galleryHeading={<H icon={Images}><UiText>Distribution Photo Gallery</UiText></H>} />
+          <Proof page={{ ...page, stats: [] }} title={c.title} carousel galleryHeading={<H icon={Images}><UiText>Distribution Photo Gallery</UiText></H>} />
         </section>}
         {data.outcome && (
           <section id="delivered" className="flex min-w-0 flex-col gap-3 rounded-[26px] border border-[#CFE5D8] bg-[#F2F8F4] p-7 dark:border-emerald-900 dark:bg-emerald-950/30">
