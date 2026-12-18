@@ -515,9 +515,11 @@ function DesktopHero({ title, badge, category, photos, shown, setShown, step, op
   const photo = photos[shown] ?? photos[0];
   const arrow = "absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white text-[#1F140D] shadow-[0_4px_14px_rgba(0,0,0,.18)] transition-transform hover:scale-105";
   return (
-    <section aria-label={ui("Campaign")} className="flex flex-col gap-6 max-lg:hidden">
+    <section aria-label={ui("Campaign")} className="flex max-h-[calc(100svh-var(--ck-nav-h,5.5rem)-3rem)] flex-col gap-6 max-lg:hidden">
+      {/* Photo and title share one screen: on a short window the photo gives up the height a
+          two-line title needs (owner, 2026-12-18), never going under 320px. */}
       {photo && (
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
+        <div className="relative aspect-[4/3] min-h-[320px] shrink overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
           <AnimatePresence initial={false}>
             <motion.img key={photo.url} src={photo.url} alt={photo.alt} className="absolute inset-0 h-full w-full object-cover"
               initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.35 }} />
