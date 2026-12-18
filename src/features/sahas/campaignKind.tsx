@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { SahasLogo } from "@/components/money-donation/SahasLogo";
 import { SAHAS_NAME } from "./sahasUi";
 
@@ -35,6 +36,16 @@ export type CampaignKind = {
   /** Extra tiles at the end of the Details tab, and of Why Trust Us. */
   extraDetails?: ReactNode;
   extraTrust?: ReactNode;
+  /**
+   * A page's own tabs instead of Details / Impact / Why Trust Us, what sits right after them, and
+   * the full-width band below the page instead of Other Campaigns and the FAQ (the fundraiser page,
+   * owner 2026-12-18: Story and Updates, then a trust section, then other causes and the FAQ).
+   */
+  sections?: {
+    tabs: { value: string; label: string; icon: LucideIcon; content: ReactNode }[];
+    afterTabs: ReactNode;
+    band: ReactNode;
+  };
 };
 
 export const SAHAS_KIND: CampaignKind = {

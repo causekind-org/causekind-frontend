@@ -14,7 +14,7 @@ import { GiftOptions, OtherCampaigns, SahasMobileSections } from "./SahasMobileS
 import { Faqs, LinkOut, Proof, SahasFloatingDonate } from "@/features/sahas/SahasCampaignSections";
 import { SahasQuickDonate } from "@/features/sahas/SahasQuickDonate";
 import { formatDate, itemTotals, serif, usePhaseLabel } from "@/features/sahas/sahasUi";
-import { useCampaignKind } from "@/features/sahas/campaignKind";
+import { useCampaignKind, type CampaignKind } from "@/features/sahas/campaignKind";
 
 const mobileHeading = Roboto_Condensed({
   subsets: ["latin"], weight: "800", variable: "--campaign-heading", preload: false,
@@ -228,7 +228,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
           {!mobile && <DesktopHero title={c.title} badge={data.page?.heroBadge ?? null} category={data.category ?? null}
             photos={photos} shown={shown} setShown={setShown} step={step} openViewer={() => viewer.current?.showModal()} />}
 
-          {!mobile ? <DesktopSections data={data} glance={glance} dateFmt={dateFmt} locale={locale} /> : <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+          {!mobile ? kind.sections ? <KindTabs sections={kind.sections} /> : <DesktopSections data={data} glance={glance} dateFmt={dateFmt} locale={locale} /> : <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             {!mobile && data.description && (
               <motion.section {...reveal()} id="need" className="relative scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-4 dark:border-zinc-800 dark:bg-zinc-900">
                 <Quote aria-hidden className="absolute end-6 top-6 h-14 w-14 text-[#fbefe4] dark:text-[#2e1d14]" />
@@ -297,7 +297,10 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
 
       {/* Outside the tabs and below the two columns, so they always show, centred, and the
           donate card stops following the page here (owner, 2026-12-18). */}
-      {!mobile && (
+      {!mobile && kind.sections && (
+        <div className="mx-auto flex w-full max-w-[1204px] flex-col gap-14 px-8 pt-16 max-lg:hidden">{kind.sections.band}</div>
+      )}
+      {!mobile && !kind.sections && (
         <div className="mx-auto flex w-full max-w-[1204px] flex-col gap-14 px-8 pt-16 max-lg:hidden">
           <section className="flex min-w-0 flex-col items-center gap-6">
             <h2 className="m-0 flex items-center gap-2.5 text-[28px] font-extrabold tracking-tight">
@@ -324,6 +327,31 @@ export function H({ icon: Icon, children, extra }: { icon: typeof Gift; children
       <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fbefe4] text-[#e07032] dark:bg-[#2e1d14]"><Icon size={19} /></span>
       {children}{extra}
     </h2>
+  );
+}
+
+/** A page's own tabs on desktop (see CampaignKind.sections), styled like the campaign tabs, then what follows them. */
+function KindTabs({ sections }: { sections: NonNullable<CampaignKind["sections"]> }) {
+  const ui = useUiText();
+  const reduce = useReducedMotion();
+  const root = useRef<HTMLDivElement>(null);
+  const jump = () => root.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
+  return (
+    <div className="flex min-w-0 flex-col gap-10">
+      <Tabs.Root ref={root} defaultValue={sections.tabs[0].value} className="flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+4px)] flex-col gap-6 pt-2">
+        <Tabs.List aria-label={ui("Sections")}
+          className="sticky top-[calc(var(--ck-nav-h,5rem)+12px)] z-20 flex gap-1 rounded-2xl bg-[#f8e8dc] p-1.5 shadow-[0_0_0_6px_#F6F2EA] dark:bg-[#35241c] dark:shadow-[0_0_0_6px_#09090b]">
+          {sections.tabs.map(({ value, label, icon: Icon }) => (
+            <Tabs.Trigger key={value} value={value} onClick={jump}
+              className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-[15px] font-extrabold tracking-tight text-[#64361d] transition-colors hover:bg-white/60 data-[state=active]:bg-[#e07032] data-[state=active]:text-white data-[state=active]:shadow-[0_4px_14px_-4px_rgba(224,112,50,.55)] dark:text-[#ffe1cd] dark:hover:bg-white/5">
+              <Icon size={17} aria-hidden />{label}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        {sections.tabs.map((t) => <Tabs.Content key={t.value} value={t.value} className="flex min-w-0 flex-col gap-5 outline-none">{t.content}</Tabs.Content>)}
+      </Tabs.Root>
+      {sections.afterTabs}
+    </div>
   );
 }
 
@@ -739,7 +767,7 @@ function Handover({ items }: { items: SahasItemLine[] }) {
 }
 
 /** Top three on a podium, then the latest donors. */
-function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]> }) {
+export function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]> }) {
   const ui = useUiText();
   const name = (n: string | null) => n ?? ui("Anonymous");
   const initials = (n: string | null) => (n ?? "A").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
@@ -793,7 +821,7 @@ function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]>
 }
 
 /** Long stories fold on phones with Read more; wider screens always show all of it. */
-function Story({ text }: { text: string }) {
+export function Story({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > 500;
   return <>

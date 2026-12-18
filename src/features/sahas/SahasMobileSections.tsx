@@ -37,6 +37,18 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     root.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
   };
+  if (kind.sections) {
+    const { tabs, afterTabs, band } = kind.sections;
+    return (
+      <Tabs.Root ref={root} id="campaign-tabs" defaultValue={tabs[0].value} className={styles.tabs}>
+        <Tabs.List aria-label={ui("Sections")} className={styles.bar} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+          {tabs.map((t) => <Tabs.Trigger key={t.value} value={t.value} onClick={jump}>{t.label}</Tabs.Trigger>)}
+        </Tabs.List>
+        {tabs.map((t) => <Tabs.Content key={t.value} value={t.value} className={styles.panel}>{t.content}</Tabs.Content>)}
+        <div className={styles.panel}>{afterTabs}{band}</div>
+      </Tabs.Root>
+    );
+  }
   return (
     <Tabs.Root ref={root} id="campaign-tabs" defaultValue="details" className={styles.tabs}>
       <Tabs.List aria-label={ui("CauseKind Campaigns")} className={styles.bar}>
