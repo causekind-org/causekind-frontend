@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
 import { Roboto_Condensed } from "next/font/google";
 import { toast } from "@/lib/toast";
-import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, Gift, HandHeart, Heart, MapPin, Package, Quote, Share2, Truck, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, ChevronLeft, ChevronRight, Gift, HandHeart, Heart, MapPin, Package, Quote, Share2, Truck, Users, X } from "lucide-react";
 import { SahasLogo } from "@/components/money-donation/SahasLogo";
 import styles from "./SahasCampaignPoster.module.css";
 import Link from "@/components/AppLink";
@@ -109,7 +109,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
   return (
     <div className={`${styles.campaign} ${mobileHeading.variable} min-h-screen bg-[#FBF7F2] lg:bg-[#F6F2EA] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-20 dark:bg-zinc-950 dark:text-stone-100`}>
       {/* ── Banner ─────────────────────────────────────── */}
-      <header className={`${styles.banner} relative isolate flex flex-col overflow-hidden lg:text-white lg:min-h-[520px] lg:flex-row lg:items-end lg:bg-gradient-to-br lg:from-[#3b2418] lg:via-[#24402f] lg:to-[#5c3420]`}>
+      <header className={`${styles.banner} lg:hidden relative isolate flex flex-col overflow-hidden lg:text-white lg:min-h-[520px] lg:flex-row lg:items-end lg:bg-gradient-to-br lg:from-[#3b2418] lg:via-[#24402f] lg:to-[#5c3420]`}>
         {photo && (
           <div className="relative w-full aspect-[4/3] overflow-hidden max-sm:max-h-[max(15rem,65vw,36svh)] max-lg:bg-[#E6D5C3] sm:aspect-[16/9] lg:absolute lg:inset-0 lg:-z-20 lg:aspect-auto">
             <AnimatePresence initial={false}>
@@ -179,8 +179,8 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
       </dialog>}
 
       {/* ── Body ───────────────────────────────────────── */}
-      <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 items-start gap-6 px-4 pt-5 sm:px-8 lg:pt-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10">
-        <aside aria-label={ui("Choose how to help")} className="relative z-10 flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--ck-nav-h,5rem)+16px)] lg:order-2 lg:-mt-[260px]">
+      <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 items-start gap-6 px-4 pt-5 sm:px-8 lg:pt-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10">
+        <aside aria-label={ui("Choose how to help")} className="relative z-10 flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--ck-nav-h,5rem)+16px)] lg:order-2">
           {!c.collectsMoney && <div className="rounded-2xl border border-[#E3D6C8] bg-white p-4 lg:hidden dark:border-zinc-800 dark:bg-zinc-900">
             <Organizer place={place} phase={phaseLabel(c.phase)} />
           </div>}
@@ -219,6 +219,8 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
         </aside>
 
         <div className="flex min-w-0 flex-col gap-5 lg:order-1">
+          {!mobile && <DesktopHero title={c.title} badge={data.page?.heroBadge ?? null} category={data.category ?? null}
+            photos={photos} shown={shown} setShown={setShown} step={step} openViewer={() => viewer.current?.showModal()} />}
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             {!mobile && data.description && (
@@ -332,6 +334,48 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
 
       {takingMoney && <SahasFloatingDonate mobile={mobile} slug={c.slug} />}
     </div>
+  );
+}
+
+/**
+ * Desktop hero (owner, 2026-12-18, from a reference): a rounded photo slider with the tax badge,
+ * category tag, dots and arrows, then the title in the condensed heading face. The donate card
+ * sits beside it in the right column. Phones keep the full-bleed banner above.
+ */
+function DesktopHero({ title, badge, category, photos, shown, setShown, step, openViewer }: {
+  title: string; badge: string | null; category: string | null; photos: { url: string; alt: string }[];
+  shown: number; setShown: (i: number) => void; step: (delta: number) => void; openViewer: () => void;
+}) {
+  const ui = useUiText();
+  const reduce = useReducedMotion();
+  const photo = photos[shown] ?? photos[0];
+  const arrow = "absolute top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white text-[#1F140D] shadow-[0_4px_14px_rgba(0,0,0,.18)] transition-transform hover:scale-105";
+  return (
+    <section aria-label={ui("Campaign")} className="flex flex-col gap-6 max-lg:hidden">
+      {photo && (
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
+          <AnimatePresence initial={false}>
+            <motion.img key={photo.url} src={photo.url} alt={photo.alt} className="absolute inset-0 h-full w-full object-cover"
+              initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.35 }} />
+          </AnimatePresence>
+          <button type="button" aria-label={ui("Photos")} aria-haspopup="dialog" onClick={openViewer} className="absolute inset-0 cursor-zoom-in border-0 bg-transparent p-0" />
+          {badge && <span className="absolute end-0 top-0 inline-flex items-center gap-1.5 rounded-bl-2xl bg-[#e07032] px-4 py-1.5 text-sm font-bold text-white">
+            <BadgeCheck size={15} aria-hidden />{badge}</span>}
+          {category && <span className="absolute bottom-14 start-0 rounded-tr-2xl bg-white px-6 py-2 text-lg font-semibold text-[#c95d22] dark:bg-zinc-900 dark:text-orange-300">{category}</span>}
+          {photos.length > 1 && <>
+            {shown > 0 && <button type="button" aria-label={ui("Previous photo")} onClick={() => step(-1)} className={`${arrow} start-5`}><ChevronLeft size={22} aria-hidden /></button>}
+            <button type="button" aria-label={ui("Next photo")} onClick={() => step(1)} className={`${arrow} end-5`}><ChevronRight size={22} aria-hidden /></button>
+            <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-2" dir="ltr">
+              {photos.map((p, i) => (
+                <button key={p.url} type="button" onClick={() => setShown(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
+                  className={`h-3.5 cursor-pointer rounded-full border-2 p-0 transition-all ${i === shown ? "w-11 border-[#2a2a2a] bg-[#2a2a2a]" : "w-3.5 border-[#2a2a2a] bg-white/80"}`} />
+              ))}
+            </div>
+          </>}
+        </div>
+      )}
+      <h1 className="m-0 font-[family-name:var(--campaign-heading)] text-[46px] font-extrabold leading-[1.3] tracking-tight text-[#2a2a2a] [text-wrap:balance] dark:text-stone-100">{title}</h1>
+    </section>
   );
 }
 
