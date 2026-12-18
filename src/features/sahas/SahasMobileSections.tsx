@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowRight, Check, Gift, HandHeart, Images, LayoutGrid, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Gift, HandHeart, Images, LayoutGrid, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import { sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
@@ -184,10 +184,65 @@ export function OtherCampaigns({ slug, wide }: { slug: string; /** Three across,
   </div>;
   if (!campaigns) return <p role="status" className={card}><UiText>Loading campaigns…</UiText></p>;
   if (!campaigns.length) return <p className={card}><UiText>No other campaigns are available right now.</UiText></p>;
+  const tiles = campaigns.map(c => <CampaignTile key={c.slug} href={`/sahas/${c.slug}`} title={c.title} image={c.imageUrl} alt={c.coverAltText}
+    meta={[phase(c.phase), c.city].filter(Boolean).join(" · ")} raised={c.amountRaised ?? 0} target={c.targetAmount} label={ui("View campaign")} />);
+  if (wide && tiles.length > 3) return <CampaignCarousel>{tiles}</CampaignCarousel>;
   return (
     <div className={`grid min-w-0 gap-4 sm:grid-cols-2 ${wide ? "lg:grid-cols-3 lg:gap-6" : ""}`}>
-      {campaigns.map(c => <CampaignTile key={c.slug} href={`/sahas/${c.slug}`} title={c.title} image={c.imageUrl} alt={c.coverAltText}
-        meta={[phase(c.phase), c.city].filter(Boolean).join(" · ")} raised={c.amountRaised ?? 0} target={c.targetAmount} label={ui("View campaign")} />)}
+      {tiles}
+    </div>
+  );
+}
+
+/**
+ * Other campaigns on desktop (owner, 2026-12-18): three cards at a time that slide on by
+ * themselves every few seconds and loop. Hovering or focusing a card pauses it; reduced motion
+ * keeps it still. Arrows and dots in the site's orange move it by hand.
+ */
+function CampaignCarousel({ children }: { children: ReactNode[] }) {
+  const ui = useUiText();
+  const shown = 3;
+  const last = children.length - shown;
+  const [at, setAt] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    setStill(!!query?.matches);
+  }, []);
+  useEffect(() => {
+    if (paused || still) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setAt(i => (i >= last ? 0 : i + 1));
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [paused, still, last]);
+  const go = (i: number) => setAt(i < 0 ? last : i > last ? 0 : i);
+  const arrow = "absolute top-[38%] z-10 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#E3D6C8] bg-white text-[#1F140D] shadow-[0_6px_18px_-6px_rgba(30,20,10,.35)] transition hover:scale-105 hover:text-[#e07032] dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-100";
+  return (
+    <div role="group" aria-roledescription="carousel" aria-label={ui("Other Campaigns")} className="relative flex min-w-0 flex-col gap-6"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}
+      onKeyDown={(e) => { if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); }}>
+      <div className="overflow-hidden px-1 py-2">
+        <div className="flex gap-6 transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"
+          style={{ transform: `translateX(calc(${-at} * (100% + 1.5rem) / ${shown}))` }}>
+          {children.map((tile, i) => (
+            <div key={i} aria-hidden={i < at || i >= at + shown} inert={i < at || i >= at + shown}
+              className="flex min-w-0 shrink-0 basis-[calc((100%-3rem)/3)] flex-col transition-opacity duration-500 [&>*]:h-full">
+              {tile}
+            </div>
+          ))}
+        </div>
+      </div>
+      <button type="button" aria-label={ui("Previous")} onClick={() => go(at - 1)} className={`${arrow} -start-5`}><ChevronLeft size={20} strokeWidth={2.5} aria-hidden /></button>
+      <button type="button" aria-label={ui("Next")} onClick={() => go(at + 1)} className={`${arrow} -end-5`}><ChevronRight size={20} strokeWidth={2.5} aria-hidden /></button>
+      <div className="flex items-center justify-center gap-2" dir="ltr">
+        {Array.from({ length: last + 1 }, (_, i) => (
+          <button key={i} type="button" onClick={() => go(i)} aria-label={`${ui("Show")} ${i + 1}`} aria-pressed={i === at}
+            className={`h-2.5 cursor-pointer rounded-full border-0 p-0 transition-all duration-300 ${i === at ? "w-8 bg-[#e07032]" : "w-2.5 bg-[#E3D6C8] hover:bg-[#e8b791] dark:bg-zinc-700"}`} />
+        ))}
+      </div>
     </div>
   );
 }
