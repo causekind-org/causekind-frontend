@@ -53,6 +53,21 @@ export function bundlesOf(d: SahasCampaignDetail | null | undefined): SahasBundl
     .map((t) => ({ value: Number((t.amount ?? "").replace(/\D/g, "")), text: (t.text ?? "").trim() }))
     .filter((b) => Number.isSafeInteger(b.value) && b.value >= min && fitsUnit(b.value, unit));
 }
+/**
+ * The amount buttons a campaign offers, by the same rules as the donate form: the page's bundles,
+ * else the Secret Santa gift prices, else multiples of the unit, else the usual presets; never below
+ * the smallest gift or above what is still needed. The campaign page shows these too (2026-12-15).
+ */
+export function quickAmountsOf(d: SahasCampaignDetail | null | undefined): number[] {
+  if (!d) return [];
+  const unit = unitOf(d.card);
+  const min = minOf(d.card);
+  const left = Math.max(0, (d.card.targetAmount ?? 0) - (d.card.amountRaised ?? 0));
+  const bundles = bundlesOf(d).map((b) => b.value);
+  const gifts = giftAmountsOf(d);
+  const list = bundles.length ? bundles : gifts.length ? gifts : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS;
+  return list.filter((p) => p >= min && fitsUnit(p, unit) && p <= left);
+}
 /** The Secret Santa gift prices, as amount buttons. */
 export function giftAmountsOf(d: SahasCampaignDetail | null | undefined): number[] {
   return giftsOf(d).map((g) => g.value);
