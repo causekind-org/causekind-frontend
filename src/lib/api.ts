@@ -8918,6 +8918,8 @@ export type WhatsAppCampaign = {
   dailyLimit: number; gapSeconds: number; windowStart: string; windowEnd: string; scheduledAt: string | null;
   testSentAt: string | null; approvedBy: string | null; pauseReason: string | null; hasImage: boolean; createdAt: string; finishedAt: string | null;
   total: number; queued: number; sent: number; delivered: number; read: number; failed: number; skipped: number;
+  /** For the "Donors of one cause" audience: the cause's title. */
+  causeTitle: string | null;
 };
 export type WhatsAppCampaignDraft = {
   name: string; templateName: string; language: string; audience: string; customPhones: string; params: string[];
@@ -8927,16 +8929,19 @@ export type WhatsAppCampaignDetail = {
   campaign: WhatsAppCampaign;
   recipients: { phoneMasked: string; status: string; deliveryStatus: string | null; error: string | null; sentAt: string | null }[];
 };
-/** Keeps a JPG or PNG (up to 5 MB) for a campaign or a template sample. Returns its storage key. */
+/** Keeps a JPG/PNG (up to 5 MB), MP4 video or PDF (up to 10 MB) for a campaign or a template sample. Returns its storage key. */
 export async function waUploadCampaignImage(file: File): Promise<string> {
   const fd = new FormData();
   fd.append("file", file);
   const res = await fetch(`${BASE_URL}${WA}/campaigns/image`, { method: "POST", credentials: "include", body: fd });
-  if (!res.ok) throw new Error(await errorMessage(res, "Could not upload the picture."));
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not upload the file."));
   return ((await res.json()) as { key: string }).key;
 }
 /** One-time: opt in everyone who wrote to the bot and has no saved choice. STOP is never undone. */
 export const waConsentCatchUp = () => request<{ optedIn: number }>(`${WA}/consents/catch-up`, { method: "POST" });
+/** A cause with donors: ref is "FUND:12" (CauseKind campaign or fundraiser) or "DRIVE:7" (NGO drive). */
+export type WhatsAppCause = { ref: string; kind: string; title: string; status: string; donations: number };
+export const waCampaignCauses = () => request<WhatsAppCause[]>(`${WA}/campaigns/causes`);
 export const waCampaigns = () => request<WhatsAppCampaign[]>(`${WA}/campaigns`);
 export const waCampaignAudiences = () => request<{ donors: number; donees: number; ngos: number; all: number }>(`${WA}/campaigns/audiences`);
 export const waCampaignDetail = (id: number) => request<WhatsAppCampaignDetail>(`${WA}/campaigns/${id}`);

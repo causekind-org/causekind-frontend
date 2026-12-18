@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, Plus, RefreshCw } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
-  waApproveCampaign, waCampaignAction, waCampaignAudiences, waCampaignDetail, waCampaigns, waCreateCampaign,
+  waApproveCampaign, waCampaignAction, waCampaignAudiences, waCampaignCauses, type WhatsAppCause, waCampaignDetail, waCampaigns, waCreateCampaign,
   waDeleteCampaign, waMetaTemplates, waTestCampaign, waUploadCampaignImage,
   type WhatsAppCampaign, type WhatsAppCampaignDetail, type WhatsAppCampaignDraft, type WhatsAppMetaTemplate,
 } from "@/lib/api";
@@ -16,12 +16,15 @@ import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
 import { WhatsAppPictureInput } from "./WhatsAppPictureInput";
 import { waPhone } from "./WhatsAppAdminBits";
 
+/** "[video]" → "Video" for labels. */
+const mediaWord = (h: string) => (h === "[video]" ? "Video" : h === "[document]" ? "PDF" : "Picture");
+
 const STATUS: Record<string, [string, "default" | "secondary" | "destructive"]> = {
   DRAFT: ["Draft", "secondary"], SCHEDULED: ["Scheduled", "secondary"], RUNNING: ["Sending", "default"],
   PAUSED: ["Paused", "destructive"], DONE: ["Finished", "default"], CANCELLED: ["Cancelled", "secondary"],
 };
 const AUDIENCE: Record<string, string> = {
-  DONORS: "Donors", DONEES: "Donees", NGOS: "NGO partners", ALL: "Everyone who agreed", CUSTOM: "My own list of numbers",
+  DONORS: "Donors", DONEES: "Donees", NGOS: "NGO partners", ALL: "Everyone who agreed", CAUSE: "Donors of one cause", CUSTOM: "My own list of numbers",
 };
 const EMPTY: WhatsAppCampaignDraft = {
   name: "", templateName: "", language: "en", audience: "DONORS", customPhones: "", params: [],
@@ -40,6 +43,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
   const [form, setForm] = useState<WhatsAppCampaignDraft | null>(null);
   const [templates, setTemplates] = useState<WhatsAppMetaTemplate[]>([]);
   const [counts, setCounts] = useState<{ donors: number; donees: number; ngos: number; all: number } | null>(null);
+  const [causes, setCauses] = useState<WhatsAppCause[]>([]);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<WhatsAppCampaignDetail | null>(null);
   const [testPhone, setTestPhone] = useState("");
@@ -65,9 +69,10 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
   async function startNew() {
     setForm({ ...EMPTY });
     try {
-      const [t, a] = await Promise.all([waMetaTemplates(), waCampaignAudiences()]);
-      setTemplates(t.filter((x) => x.status === "APPROVED" && (!(x.header ?? "").startsWith("[") || x.header === "[image]")));
+      const [t, a, k] = await Promise.all([waMetaTemplates(), waCampaignAudiences(), waCampaignCauses()]);
+      setTemplates(t.filter((x) => x.status === "APPROVED"));
       setCounts(a);
+      setCauses(k);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not load templates from Meta.");
       setForm(null);
@@ -144,7 +149,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
               </select>
             </label>
             <label className="space-y-1 text-sm font-medium">Who gets it
-              <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })}>
+              <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value, customPhones: "" })}>
                 {Object.entries(AUDIENCE).map(([k, v]) => <option key={k} value={k}>{v}{audienceCount(k)}</option>)}
               </select>
             </label>
@@ -158,19 +163,21 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
               )}
             </div>
           )}
-          {chosen?.header === "[image]" && (
+          {chosen?.header?.startsWith("[") && (
             <div className="mt-3">
-              <WhatsAppPictureInput label="Picture on top of the message" hint="JPG or PNG, up to 5 MB. Required for this template."
+              <WhatsAppPictureInput label={`${mediaWord(chosen.header)} on top of the message`}
+                hint={chosen.header === "[video]" ? "MP4 video, up to 10 MB. Required for this template." : chosen.header === "[document]" ? "PDF, up to 10 MB. Required for this template." : "JPG or PNG, up to 5 MB. Required for this template."}
+                accept={chosen.header === "[video]" ? "video/mp4" : chosen.header === "[document]" ? "application/pdf" : "image/jpeg,image/png"}
                 uploaded={!!form.headerImageKey} previewUrl={preview} fileName={fileName} busy={busy}
                 onPick={async (f) => {
                   setBusy(true);
                   try {
                     const key = await waUploadCampaignImage(f);
                     setForm((x) => (x ? { ...x, headerImageKey: key } : x));
-                    setPreview(URL.createObjectURL(f));
+                    setPreview(f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
                     setFileName(f.name);
                   } catch (err) {
-                    toast.error(err instanceof Error ? err.message : "Could not upload the picture.");
+                    toast.error(err instanceof Error ? err.message : "Could not upload the file.");
                   } finally { setBusy(false); }
                 }}
                 onClear={() => { setForm((x) => (x ? { ...x, headerImageKey: "" } : x)); setPreview(null); setFileName(null); }} />
@@ -184,6 +191,18 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
                 </label>
               ))}
             </div>
+          )}
+          {form.audience === "CAUSE" && (
+            <label className="mt-3 block space-y-1 text-sm font-medium">Which cause?
+              <select className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={form.customPhones}
+                onChange={(e) => setForm({ ...form, customPhones: e.target.value })}>
+                <option value="">Choose a cause</option>
+                {causes.map((c) => <option key={c.ref} value={c.ref}>{c.kind}: {c.title} ({c.donations} {c.donations === 1 ? "donation" : "donations"}, {c.status.toLowerCase().replace(/_/g, " ")})</option>)}
+              </select>
+              <span className="block text-xs font-normal text-muted-foreground">
+                Everyone who gave to this cause gets it. They are opted in by donating; anyone who sent STOP is left out.
+              </span>
+            </label>
           )}
           {form.audience === "CUSTOM" && (
             <label className="mt-3 block space-y-1 text-sm font-medium">Numbers, one per line (only those who agreed will get it)
@@ -206,7 +225,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
             </label>
           </div>
           <div className="mt-4 flex gap-2">
-            <Button disabled={busy || !form.name.trim() || !chosen || (chosen.header === "[image]" && !form.headerImageKey) || form.params.some((p) => !p.trim()) || (form.audience === "CUSTOM" && !form.customPhones.trim())} onClick={save}>
+            <Button disabled={busy || !form.name.trim() || !chosen || (!!chosen.header?.startsWith("[") && !form.headerImageKey) || form.params.some((p) => !p.trim()) || ((form.audience === "CUSTOM" || form.audience === "CAUSE") && !form.customPhones.trim())} onClick={save}>
               {busy && <Loader2 className="size-4 animate-spin" />} Save draft
             </Button>
             <Button variant="outline" disabled={busy} onClick={() => setForm(null)}>Cancel</Button>
@@ -225,7 +244,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
                   <Badge variant={tone}>{label}</Badge>
                   <span className="font-mono text-xs text-muted-foreground">{r.templateName}</span>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">{AUDIENCE[r.audience] ?? r.audience} · {r.total} numbers</p>
+                <p className="mt-1 text-xs text-muted-foreground">{AUDIENCE[r.audience] ?? r.audience}{r.causeTitle ? `: ${r.causeTitle}` : ""} · {r.total} numbers</p>
                 {r.total > 0 && (
                   <p className="mt-2 text-sm">
                     Sent {r.sent} · Delivered {r.delivered} · Read {r.read}
@@ -244,10 +263,10 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
       {c && open && (
         <GlassCard solid>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle title={c.name} description={`${c.templateName} · ${AUDIENCE[c.audience] ?? c.audience} · ${c.windowStart} to ${c.windowEnd} India time · one every ${c.gapSeconds}s · up to ${c.dailyLimit} a day`} />
+            <CardTitle title={c.name} description={`${c.templateName} · ${AUDIENCE[c.audience] ?? c.audience}${c.causeTitle ? `: ${c.causeTitle}` : ""} · ${c.windowStart} to ${c.windowEnd} India time · one every ${c.gapSeconds}s · up to ${c.dailyLimit} a day`} />
             <Button size="sm" variant="ghost" onClick={() => setOpen(null)}>Close</Button>
           </div>
-          {c.hasImage && <p className="text-sm">Has a picture on top.</p>}
+          {c.hasImage && <p className="text-sm">Has a picture, video or PDF on top.</p>}
           {c.params.length > 0 && <p className="text-sm">Values: {c.params.join(" · ")}</p>}
           {c.scheduledAt && c.status === "SCHEDULED" && <p className="text-sm">Starts {when(c.scheduledAt)}. It begins within about half an hour of that time.</p>}
           {c.pauseReason && c.status === "PAUSED" && <p className="text-sm font-medium text-red-700">{c.pauseReason}</p>}

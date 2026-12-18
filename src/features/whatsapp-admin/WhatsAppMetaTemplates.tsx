@@ -79,10 +79,10 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
     try {
       const key = await waUploadCampaignImage(file);
       set({ headerImageKey: key });
-      setPreview(URL.createObjectURL(file));
+      setPreview(file.type.startsWith("image/") ? URL.createObjectURL(file) : null);
       setFileName(file.name);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not upload the picture.");
+      toast.error(e instanceof Error ? e.message : "Could not upload the file.");
     } finally {
       setUploading(false);
     }
@@ -107,7 +107,7 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
     if (!t.id) { toast.error("Meta did not give this template an id. Refresh and try again."); return; }
     setPreview(null);
     setFileName(null);
-    setEditing({ id: t.id, name: t.name, hadImage: t.header === "[image]", ours: t.usedByCode });
+    setEditing({ id: t.id, name: t.name, hadImage: !!t.header?.startsWith("["), ours: t.usedByCode });
     setForm({
       ...EMPTY, name: t.name, category: t.category, language: t.language,
       header: t.header && !t.header.startsWith("[") ? t.header : "", body: t.body ?? "", footer: t.footer ?? "",
@@ -155,7 +155,7 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
           <CardTitle title={editing ? `Edit ${editing.name}` : "New template"}
             description={editing ? "Change the text and send it back to Meta. It goes into review again. Name, language and type cannot change." : "Use {{1}}, {{2}} for values like a name. Meta reviews it before it can be used."} />
           {editing?.ours && <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">CauseKind&apos;s bot sends this template. Keep the same number of {"{{values}}"}, or it cannot be saved. While Meta reviews it, check in WhatsApp Manager whether the old text keeps sending.</p>}
-          {editing?.hadImage && !form.headerImageKey && <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">This template has a picture on top. Choose the picture again so Meta can review it.</p>}
+          {editing?.hadImage && !form.headerImageKey && <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">This template has a picture, video or PDF on top. Choose the file again so Meta can review it.</p>}
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="space-y-1 text-sm font-medium">Name
               <Input value={form.name} disabled={!!editing} placeholder="thank_you_note" onChange={(e) => set({ name: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_") })} />
@@ -175,7 +175,7 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
               <Input value={form.header} maxLength={60} disabled={!!form.headerImageKey} placeholder="A short title on top"
                 onChange={(e) => set({ header: e.target.value })} />
             </label>
-            <WhatsAppPictureInput label="Or a picture on top (optional)" hint="JPG or PNG, up to 5 MB. Meta reviews this as the sample."
+            <WhatsAppPictureInput label="Or a picture, video or PDF on top (optional)" hint="JPG or PNG up to 5 MB, MP4 video or PDF up to 10 MB. Meta reviews this as the sample."
               uploaded={!!form.headerImageKey} previewUrl={preview} fileName={fileName} busy={uploading} disabled={!!form.header.trim()}
               onPick={pickPicture} onClear={() => { set({ headerImageKey: "" }); setPreview(null); setFileName(null); }} />
           </div>
