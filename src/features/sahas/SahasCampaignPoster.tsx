@@ -293,6 +293,22 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
         </div>
       </div>
 
+      {/* Outside the tabs and below the two columns, so they always show, centred, and the
+          donate card stops following the page here (owner, 2026-12-18). */}
+      {!mobile && (
+        <div className="mx-auto flex w-full max-w-[1204px] flex-col gap-14 px-8 pt-16 max-lg:hidden">
+          <section className="flex min-w-0 flex-col items-center gap-6">
+            <h2 className="m-0 flex items-center gap-2.5 text-[28px] font-extrabold tracking-tight">
+              <LayoutGrid size={24} aria-hidden className="text-[#e07032]" /><UiText>Other Campaigns</UiText>
+            </h2>
+            <div className="w-full"><OtherCampaigns slug={c.slug} wide /></div>
+          </section>
+          {data.page && <section className="mx-auto w-full max-w-[860px] rounded-[26px] border border-[#E3D6C8] bg-white p-8 empty:hidden dark:border-zinc-800 dark:bg-zinc-900">
+            <Faqs page={data.page} title={data.page.faqTitle || ui("FAQ")} />
+          </section>}
+        </div>
+      )}
+
       {takingMoney && <SahasFloatingDonate mobile={mobile} slug={c.slug} />}
     </div>
   );
@@ -311,7 +327,7 @@ function H({ icon: Icon, children, extra }: { icon: typeof Gift; children: React
 
 /**
  * Desktop body under the hero (owner, 2026-12-18): the phone layout's tabs (Details, Impact,
- * Why Trust Us, plus Updates when there are any), then the FAQ and Other Campaigns. Each tab
+ * Why Trust Us, plus Updates when there are any); Other Campaigns and the FAQ sit below the page. Each tab
  * holds desktop versions of the tiles that used to stack here. Phones keep their own layout.
  */
 function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaignDetail; glance: [string, string][]; dateFmt: (iso: string) => string; locale: string }) {
@@ -440,12 +456,6 @@ function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaig
         </section>
       </Tabs.Content>
 
-      {/* FAQ sits between the tabs and Other Campaigns (owner, 2026-12-18). */}
-      {page && <section className={`${tile} mt-4 empty:hidden`}><Faqs page={page} title={page.faqTitle || ui("FAQ")} /></section>}
-      <section className="mt-4 flex min-w-0 flex-col gap-4">
-        <H icon={LayoutGrid}><UiText>Other Campaigns</UiText></H>
-        <OtherCampaigns slug={c.slug} />
-      </section>
     </Tabs.Root>
   );
 }

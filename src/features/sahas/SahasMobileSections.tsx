@@ -164,7 +164,7 @@ export function GiftOptions({ data, amount, setAmount }: {
   );
 }
 
-export function OtherCampaigns({ slug }: { slug: string }) {
+export function OtherCampaigns({ slug, wide }: { slug: string; /** Three across, for the full-width desktop band. */ wide?: boolean }) {
   const ui = useUiText();
   const phase = usePhaseLabel();
   const [campaigns, setCampaigns] = useState<SahasCampaignCard[] | null>(null);
@@ -185,7 +185,7 @@ export function OtherCampaigns({ slug }: { slug: string }) {
   if (!campaigns) return <p role="status" className={card}><UiText>Loading campaigns…</UiText></p>;
   if (!campaigns.length) return <p className={card}><UiText>No other campaigns are available right now.</UiText></p>;
   return (
-    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+    <div className={`grid min-w-0 gap-4 sm:grid-cols-2 ${wide ? "lg:grid-cols-3 lg:gap-6" : ""}`}>
       {campaigns.map(c => <CampaignTile key={c.slug} href={`/sahas/${c.slug}`} title={c.title} image={c.imageUrl} alt={c.coverAltText}
         meta={[phase(c.phase), c.city].filter(Boolean).join(" · ")} raised={c.amountRaised ?? 0} target={c.targetAmount} label={ui("View campaign")} />)}
     </div>
