@@ -179,7 +179,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
       </dialog>}
 
       {/* ── Body ───────────────────────────────────────── */}
-      <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 items-start gap-6 px-4 pt-5 sm:px-8 lg:pt-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10">
+      <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 items-start gap-6 px-4 pt-5 sm:px-8 lg:pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(400px,0.72fr)] lg:gap-8">
         <aside aria-label={ui("Choose how to help")} className="relative z-10 flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--ck-nav-h,5rem)+16px)] lg:order-2">
           {!c.collectsMoney && <div className="rounded-2xl border border-[#E3D6C8] bg-white p-4 lg:hidden dark:border-zinc-800 dark:bg-zinc-900">
             <Organizer place={place} phase={phaseLabel(c.phase)} />
@@ -353,7 +353,7 @@ function DesktopHero({ title, badge, category, photos, shown, setShown, step, op
   return (
     <section aria-label={ui("Campaign")} className="flex flex-col gap-6 max-lg:hidden">
       {photo && (
-        <div className="relative aspect-[16/10] max-h-[min(500px,60vh)] w-full overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
           <AnimatePresence initial={false}>
             <motion.img key={photo.url} src={photo.url} alt={photo.alt} className="absolute inset-0 h-full w-full object-cover"
               initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.35 }} />
