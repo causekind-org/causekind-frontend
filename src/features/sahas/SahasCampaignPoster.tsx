@@ -105,10 +105,8 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
   const glance = ([
     [ui("Organised by"), SAHAS_NAME],
     [ui("Location"), place || null],
-    [ui("Dates"), dates || null],
     [ui("Status"), phaseLabel(c.phase)],
     ...(c.collectsMoney && target > 0 ? [[ui("Target"), `₹${target.toLocaleString("en-IN")}`]] : []),
-    ...(daysLeft != null ? [[ui("days left"), String(daysLeft)]] : []),
   ] as [string, string | null][]).filter((r): r is [string, string] => !!r[1]);
   const dateFmt = (iso: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
@@ -313,7 +311,7 @@ function H({ icon: Icon, children, extra }: { icon: typeof Gift; children: React
 
 /**
  * Desktop body under the hero (owner, 2026-12-18): the phone layout's tabs (Details, Impact,
- * Why Trust Us, plus Updates when there are any), then Other Campaigns and the FAQ. Each tab
+ * Why Trust Us, plus Updates when there are any), then the FAQ and Other Campaigns. Each tab
  * holds desktop versions of the tiles that used to stack here. Phones keep their own layout.
  */
 function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaignDetail; glance: [string, string][]; dateFmt: (iso: string) => string; locale: string }) {
@@ -367,9 +365,9 @@ function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaig
               <span aria-hidden className="h-5 w-1 shrink-0 rounded-full bg-[#e07032]" />
               <h2 className="m-0 text-lg font-extrabold leading-tight tracking-tight"><UiText>At a glance</UiText></h2>
             </header>
-            <dl className="m-0 grid grid-cols-3 gap-x-6 px-6 pb-2">
+            <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-5 px-6 py-2">
               {glance.map(([k, v]) => (
-                <div key={k} className="min-w-0 border-t border-[#E9E0D8] py-3 dark:border-zinc-700 [&:nth-child(-n+3)]:border-0">
+                <div key={k} className="min-w-0 py-3">
                   <dt className="text-xs font-medium text-[#695C52] dark:text-stone-400">{k}</dt>
                   <dd className="m-0 mt-1 text-[15px] font-semibold leading-snug tabular-nums">{v}</dd>
                 </div>
@@ -442,11 +440,12 @@ function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaig
         </section>
       </Tabs.Content>
 
+      {/* FAQ sits between the tabs and Other Campaigns (owner, 2026-12-18). */}
+      {page && <section className={`${tile} mt-4 empty:hidden`}><Faqs page={page} title={page.faqTitle || ui("FAQ")} /></section>}
       <section className="mt-4 flex min-w-0 flex-col gap-4">
         <H icon={LayoutGrid}><UiText>Other Campaigns</UiText></H>
         <OtherCampaigns slug={c.slug} />
       </section>
-      {page && <section className={`${tile} empty:hidden`}><Faqs page={page} title={page.faqTitle || ui("FAQ")} /></section>}
     </Tabs.Root>
   );
 }
@@ -526,7 +525,7 @@ function DesktopHero({ title, badge, category, photos, shown, setShown, step, op
           <button type="button" aria-label={ui("Photos")} aria-haspopup="dialog" onClick={openViewer} className="absolute inset-0 cursor-zoom-in border-0 bg-transparent p-0" />
           {badge && <span className="absolute end-0 top-0 inline-flex items-center gap-1.5 rounded-bl-2xl bg-[#e07032] px-4 py-1.5 text-sm font-bold text-white">
             <BadgeCheck size={15} aria-hidden />{badge}</span>}
-          {category && <span className="absolute bottom-14 start-0 rounded-tr-2xl bg-white px-6 py-2 text-lg font-semibold text-[#c95d22] dark:bg-zinc-900 dark:text-orange-300">{category}</span>}
+          {category && <span className="absolute bottom-12 start-0 rounded-e-md bg-white px-5 py-1.5 text-[15px] font-semibold text-[#c95d22] shadow-[0_2px_10px_rgba(0,0,0,.12)] dark:bg-zinc-900 dark:text-orange-300">{category}</span>}
           {photos.length > 1 && <>
             {shown > 0 && <button type="button" aria-label={ui("Previous photo")} onClick={() => step(-1)} className={`${arrow} start-5`}><ChevronLeft size={18} strokeWidth={2.5} aria-hidden /></button>}
             <button type="button" aria-label={ui("Next photo")} onClick={() => step(1)} className={`${arrow} end-5`}><ChevronRight size={18} strokeWidth={2.5} aria-hidden /></button>
@@ -570,7 +569,6 @@ function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount, share, place,
   const facts: [string | number, string][] = [
     [`${pct}%`, ui("funded")],
     ...(donorCount != null ? [[donorCount, ui("donors")] as [number, string]] : []),
-    ...(daysLeft != null ? [[daysLeft, ui("days left")] as [number, string]] : []),
   ];
   return (
     <section className="flex min-w-0 flex-col gap-4 lg:rounded-[28px] lg:border lg:border-[#E3D6C8] lg:bg-white lg:p-6 lg:shadow-[0_30px_60px_-34px_rgba(30,40,30,.55)] lg:dark:border-zinc-800 lg:dark:bg-zinc-900">
