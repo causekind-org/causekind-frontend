@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Image from "next/image";
+import { motion, useReducedMotion } from "framer-motion";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import type { SahasCampaignCard } from "@/lib/api";
@@ -9,26 +10,13 @@ import { SahasDonateDialog } from "./SahasDonateDialog";
 import { Chip, ItemsBar, PhaseChip, SahasSurplus, formatDate, serif } from "./sahasUi";
 
 /**
- * /sahas campaign list (owner choice, 2026-11-04): "The Register" ruled rows on desktop,
- * "Front Page" lead story and rows on phones. One is rendered, never both.
+ * /sahas campaign list. Redesign 2026-12-19: one card grid for every screen size
+ * (replaces "The Register" rows on desktop and "Front Page" on phones).
  */
 
 const rule = "border-[#D9C9B8] dark:border-zinc-800";
 const muted = "text-[#5c4a3d] dark:text-stone-400";
-const solid = "inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#b04a15] px-5 text-sm font-semibold text-white no-underline hover:bg-[#9a3f10]";
-
-function useDesktop() {
-  const [desktop, setDesktop] = useState(true);
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const q = window.matchMedia("(min-width: 1024px)");
-    const sync = () => setDesktop(q.matches);
-    sync();
-    q.addEventListener("change", sync);
-    return () => q.removeEventListener("change", sync);
-  }, []);
-  return desktop;
-}
+const solid = "inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#E07032] px-5 text-sm font-bold text-[#1c1917] no-underline transition-[filter,transform] duration-200 hover:brightness-95 active:scale-[0.98]";
 
 /**
  * Hosts next/image may optimise (they match images.remotePatterns in
@@ -55,7 +43,7 @@ function optimisable(url: string): boolean {
  * `sizes` is the slot's rendered width. `priority` is for the phone lead
  * card, which is the page's LCP image: it loads first instead of lazily.
  */
-function Photo({ c, className, sizes, priority = false }: { c: SahasCampaignCard; className: string; sizes: string; priority?: boolean }) {
+export function Photo({ c, className, sizes, priority = false }: { c: SahasCampaignCard; className: string; sizes: string; priority?: boolean }) {
   return (
     <div className={`relative overflow-hidden bg-[#E6D5C3] dark:bg-zinc-800 ${className}`}>
       {c.imageUrl && (optimisable(c.imageUrl) ? (
@@ -69,7 +57,7 @@ function Photo({ c, className, sizes, priority = false }: { c: SahasCampaignCard
 }
 
 /** Donate opens the popup; otherwise the campaign's next step is on its own page. */
-function Action({ c, className, onDonate }: { c: SahasCampaignCard; className: string; onDonate: () => void }) {
+export function Action({ c, className, onDonate }: { c: SahasCampaignCard; className: string; onDonate: () => void }) {
   const canDonate = c.moneyOpen && (c.amountRaised ?? 0) < (c.targetAmount ?? 0);
   if (canDonate) return <button type="button" onClick={onDonate} className={`${className} cursor-pointer`}><UiText>Donate</UiText></button>;
   return (
@@ -79,7 +67,7 @@ function Action({ c, className, onDonate }: { c: SahasCampaignCard; className: s
   );
 }
 
-function useDonate(slug: string) {
+export function useDonate(slug: string) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const start = useCallback(() => setOpen(true), []);
@@ -93,93 +81,61 @@ function Facts({ c, locale }: { c: SahasCampaignCard; locale: string }) {
   return <>{[place, ends && `${ui("Ends")} ${ends}`].filter(Boolean).join(" · ")}</>;
 }
 
-function hasMoney(c: SahasCampaignCard) {
+export function hasMoney(c: SahasCampaignCard) {
   return c.collectsMoney && (c.targetAmount ?? 0) > 0;
 }
 
-function RegisterRow({ c, no, locale }: { c: SahasCampaignCard; no: number; locale: string }) {
+/** Campaign card (redesign 2026-12-19): photo, title, summary, place and date, still needed, action. One layout for every screen size. */
+function CampaignCard({ c, locale, priority = false }: { c: SahasCampaignCard; locale: string; priority?: boolean }) {
   const ui = useUiText();
   const donate = useDonate(c.slug);
   const raised = c.amountRaised ?? 0;
   const target = c.targetAmount ?? 0;
   return (
-    <article className={`grid grid-cols-[44px_128px_minmax(0,1fr)_210px_150px] xl:grid-cols-[52px_200px_minmax(0,1fr)_300px_170px] items-center gap-6 border-b py-6 ${rule}`}>
-      <span className={`text-sm tabular-nums ${muted}`}>{String(no).padStart(2, "0")}</span>
-      <Photo c={c} className="h-24 xl:h-32" sizes="(min-width: 1280px) 200px, 128px" priority={no === 1} />
-      <div className="min-w-0">
-        <h2 className={`${serif} m-0 text-3xl leading-tight`}>
-          <Link href={`/sahas/${c.slug}`} className="text-inherit no-underline hover:underline">{c.title}</Link>
-        </h2>
-        {c.summary && <p className="m-0 mt-1.5 line-clamp-2 text-sm text-[#4A3B30] dark:text-stone-300 ck-user-text">{c.summary}</p>}
-        <p className={`m-0 mt-1 flex flex-wrap items-center gap-2 text-sm ${muted}`}>
+    <article className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-white transition-shadow duration-300 hover:shadow-[0_8px_30px_rgba(31,20,13,0.08)] dark:bg-zinc-900 ${rule}`}>
+      <Photo c={c} className="aspect-[16/10] w-full" sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" priority={priority} />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <p className={`m-0 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide ${muted}`}>
+          <span aria-hidden="true" className="size-2 rounded-full bg-[#E07032]" />
           <Facts c={c} locale={locale} />{c.phase !== "OPEN" && <PhaseChip phase={c.phase} />}
         </p>
-      </div>
-      {hasMoney(c) ? (
-        <div className="flex flex-col gap-1.5">
-          <div className={`${serif} text-3xl leading-none tabular-nums`}>₹{Math.max(0, target - raised).toLocaleString("en-IN")}</div>
-          <ItemsBar needed={target} pledged={0} received={raised} label={`₹${raised} / ₹${target}`} />
-          <div className={`text-xs tabular-nums ${muted}`}>₹{raised.toLocaleString("en-IN")} {ui("of")} ₹{target.toLocaleString("en-IN")}</div>
-          <SahasSurplus raised={raised} target={target} />
+        <h3 className={`${serif} m-0 text-2xl leading-tight`}>
+          <Link href={`/sahas/${c.slug}`} className="text-inherit no-underline hover:underline">{c.title}</Link>
+        </h3>
+        {c.summary && <p className="m-0 line-clamp-2 text-sm leading-relaxed text-[#4A3B30] dark:text-stone-300 ck-user-text">{c.summary}</p>}
+        <div className="mt-auto flex flex-col gap-2 pt-2">
+          {hasMoney(c) ? (
+            <>
+              <p className="m-0 flex items-baseline justify-between gap-2 text-sm">
+                <span className={muted}><UiText>Still needed</UiText></span>
+                <b className={`${serif} text-xl tabular-nums`}>₹{Math.max(0, target - raised).toLocaleString("en-IN")}</b>
+              </p>
+              <ItemsBar needed={target} pledged={0} received={raised} label={`₹${raised} / ₹${target}`} />
+              <p className={`m-0 text-xs tabular-nums ${muted}`}>₹{raised.toLocaleString("en-IN")} {ui("of")} ₹{target.toLocaleString("en-IN")}</p>
+              <SahasSurplus raised={raised} target={target} />
+            </>
+          ) : <div><Chip><UiText>Items</UiText></Chip></div>}
+          <Action c={c} className={`${solid} mt-2 w-full`} onDonate={donate.start} />
         </div>
-      ) : <div><Chip><UiText>Items</UiText></Chip></div>}
-      <div className="flex flex-col items-end">
-        <Action c={c} className={solid} onDonate={donate.start} />
       </div>
       {donate.dialog}
     </article>
-  );
-}
-
-function Register({ cards, locale }: { cards: SahasCampaignCard[]; locale: string }) {
-  return (
-    <div>
-      <div className={`grid grid-cols-[44px_128px_minmax(0,1fr)_210px_150px] xl:grid-cols-[52px_200px_minmax(0,1fr)_300px_170px] gap-6 border-b py-3.5 text-xs ${rule} ${muted}`}>
-        <span><UiText>No.</UiText></span><span /><span><UiText>Campaign</UiText></span><span><UiText>Still needed</UiText></span><span />
-      </div>
-      {cards.map((c, i) => <RegisterRow key={c.slug} c={c} no={i + 1} locale={locale} />)}
-    </div>
-  );
-}
-
-function PhoneMoney({ c }: { c: SahasCampaignCard }) {
-  const ui = useUiText();
-  const raised = c.amountRaised ?? 0;
-  const target = c.targetAmount ?? 0;
-  if (!hasMoney(c)) return null;
-  return (
-    <>
-      <p className="m-0 text-[15px] tabular-nums"><b>₹{raised.toLocaleString("en-IN")}</b> {ui("of")} ₹{target.toLocaleString("en-IN")}</p>
-      <SahasSurplus raised={raised} target={target} />
-    </>
-  );
-}
-
-/** Phone card: photo, title, place and end date, raised of target, Donate. Every campaign uses it; only the first photo loads with priority (LCP). */
-function Lead({ c, locale, priority = false }: { c: SahasCampaignCard; locale: string; priority?: boolean }) {
-  const donate = useDonate(c.slug);
-  return (
-    <article className="flex flex-col gap-2">
-      <Photo c={c} className="h-52" sizes="100vw" priority={priority} />
-      <h2 className={`${serif} m-0 mt-1 text-3xl leading-tight`}>
-        <Link href={`/sahas/${c.slug}`} className="text-inherit no-underline">{c.title}</Link>
-      </h2>
-      <p className={`m-0 flex flex-wrap items-center gap-2 text-sm ${muted}`}><Facts c={c} locale={locale} />{c.phase !== "OPEN" && <PhaseChip phase={c.phase} />}</p>
-      <PhoneMoney c={c} />
-      <Action c={c} className={`${solid} w-full`} onDonate={donate.start} />
-      {donate.dialog}
-    </article>
-  );
-}
-
-function FrontPage({ cards, locale }: { cards: SahasCampaignCard[]; locale: string }) {
-  return (
-    <div className={`flex flex-col gap-6 divide-y ${rule} [&>*+*]:pt-6`}>
-      {cards.map((c, i) => <Lead key={c.slug} c={c} locale={locale} priority={i === 0} />)}
-    </div>
   );
 }
 
 export function SahasHubList({ cards, locale }: { cards: SahasCampaignCard[]; locale: string }) {
-  return useDesktop() ? <Register cards={cards} locale={locale} /> : <FrontPage cards={cards} locale={locale} />;
+  const ui = useUiText();
+  const reduce = useReducedMotion();
+  return (
+    <ul aria-label={ui("Campaigns")} className="m-0 grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((c, i) => (
+        <motion.li key={c.slug}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduce ? 0.15 : 0.5, delay: reduce ? 0 : Math.min(i, 8) * 0.06, ease: [0.22, 1, 0.36, 1] }}>
+          <CampaignCard c={c} locale={locale} priority={i === 0} />
+        </motion.li>
+      ))}
+    </ul>
+  );
 }
