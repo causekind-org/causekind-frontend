@@ -437,7 +437,7 @@ export function LiveNeedsSection({
               <p className="text-xs sm:text-sm font-bold text-stone-800 dark:text-stone-200"><LandingText>
                 Have something you no longer use?
               </LandingText></p>
-              <p className="text-3xs sm:text-xs text-stone-500 dark:text-stone-400"><LandingText>
+              <p className="text-3xs sm:text-xs text-stone-600 dark:text-stone-400"><LandingText>
                 See what people near you need, and give it to someone who will use it.
               </LandingText></p>
             </div>

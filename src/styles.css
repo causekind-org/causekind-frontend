@@ -5268,7 +5268,7 @@ header[data-guest-home-nav] .ck-guest-home-donate {
     border: 0 !important;
     border-radius: 8px !important;
     background: color-mix(in srgb, var(--ck-role-accent, #b04a15) 13%, transparent) !important;
-    color: var(--ck-role-accent, #b04a15) !important;
+    color: color-mix(in srgb, var(--ck-role-accent, #b04a15) 85%, #000) !important;
     font-family: var(--font-plus-jakarta-sans), sans-serif !important;
     font-size: 13px !important;
     font-weight: 700 !important;

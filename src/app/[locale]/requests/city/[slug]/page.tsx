@@ -40,6 +40,8 @@ const GUIDE_LINKS = [
   { name: "How local donation matching works", href: "/blog/how-local-donation-matching-works-india" },
   { name: "How to donate laptops and electronics", href: "/blog/how-to-donate-laptops-electronics-india" },
   { name: "How to donate books in India", href: "/blog/how-to-donate-books-india" },
+  { name: "How to donate old shoes", href: "/blog/how-to-donate-old-shoes-india" },
+  { name: "How to get proof your donation was delivered", href: "/blog/proof-of-donation-delivery-india" },
   { name: "Guide to in-kind donations", href: "/blog/ultimate-guide-in-kind-donations-india" },
 ];
 
