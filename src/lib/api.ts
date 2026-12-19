@@ -285,7 +285,7 @@ async function request<T>(
       if (res.status === 500) {
         const body500 = await res.json().catch(() => ({}));
         const errorId500 = errorIdOf({ data: body500 });
-        if (errorId500 && !isGet) toastErrorId(errorId500);
+        if (errorId500 && !isGet) toastErrorId(errorId500, typeof body500?.detail === "string" ? body500.detail : null);
         throw new ApiError(500, "Something went wrong on our end. Please try again.", body500);
       }
       // Errors don't always arrive as JSON — a proxy or gateway can return plain
@@ -318,7 +318,7 @@ async function request<T>(
         plainText ??
         `Something went wrong (${res.status})`;
       const errorId = errorIdOf({ data: body });
-      if (errorId && !isGet) toastErrorId(errorId);
+      if (errorId && !isGet) toastErrorId(errorId, String(msg));
       throw new ApiError(res.status, String(msg), body);
     }
 
@@ -7563,6 +7563,17 @@ export const fundraisingCampaigns = {
     invalidateRequestCache();
     return (await res.json()) as FundraisingCampaign;
   },
+  /** A photo to place in the story (a line `![description](url)`); returns its public link. */
+  async uploadStoryPhoto(id: number, file: File) {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${BASE_URL}${FC}/${id}/story-photo`, { method: "POST", credentials: "include", body: fd });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, body?.message ?? body?.detail ?? "The photo didn't upload. Try again.", body);
+    }
+    return (await res.json()) as { url: string };
+  },
   admin: {
     queue: (status?: CampaignFlowStatus) => request<FundraisingCampaignQueueRow[]>(status ? `${FC_ADMIN}?status=${status}` : FC_ADMIN),
     get: (id: number) => request<FundraisingAdminCampaign>(`${FC_ADMIN}/${id}`),
@@ -7612,6 +7623,15 @@ export function uploadDonationPanPhoto(donationId: number, file: File, guestToke
 }
 
 export type TopDonor = { name: string; total: number; donations: number };
+
+/**
+ * Combined checkout (2026-12-19): several donations already started (campaigns and fundraisers)
+ * paid with ONE Razorpay order. Each item carries its token: a campaign donation's panUploadToken,
+ * a guest fundraiser gift's guestToken, or none for a signed-in donor's own fundraiser gift.
+ */
+export type BasketOrder = { razorpayOrderId: string; amountInPaise: number; currency: string; razorpayKeyId: string; donationIds: number[] };
+export const combinedCheckout = (items: { donationId: number; token?: string | null }[]) =>
+  request<BasketOrder>("/api/v1/donations/basket-checkout", { method: "POST", body: JSON.stringify({ items }) });
 
 export const fundraisers = {
   live: (category?: FundraisingCategory) =>

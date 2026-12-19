@@ -291,11 +291,17 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
           {text("slug", live ? "Page address (can't change once published)" : "Page address: short name, e.g. feeding-strays", { disabled: live, maxLength: 120 })}
           {text("city", "City / area", { maxLength: 100 })}
           {text("state", "State", { maxLength: 100 })}
+          <label className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2">Category (the tag on the campaign photo, e.g. Education)
+            <input list="sahas-categories" maxLength={80} className={`${field} font-normal`} value={(v("category") as string | undefined) ?? ""} onChange={(e) => set("category", e.target.value)} />
+            <datalist id="sahas-categories">
+              {["Education", "Food security", "Community meals", "Healthcare", "Animal welfare", "Winter relief", "Disaster relief", "Women and children", "Elder care"].map((o) => <option key={o} value={o} />)}
+            </datalist>
+          </label>
           {text("startDate", "Start date", { type: "date", max: endV || undefined })}
           {text("endDate", "End date", { type: "date", min: startV || undefined })}
         </div>
-        {text("summary", "One-line summary (shown on cards)", { maxLength: 300 })}
-        {text("description", "Story", { area: true, maxLength: 5000 })}
+        {text("summary", "Where your money goes (one or two lines; also the summary on campaign cards)", { maxLength: 300 })}
+        {text("description", "Story (shown as \"The Need\")", { area: true, maxLength: 5000 })}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5 text-sm font-semibold">
             <span>Cover photo</span>

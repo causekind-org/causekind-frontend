@@ -171,7 +171,7 @@ export function AdminSahasPageContent({ campaignId, onChanged, onError }: { camp
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <div className={`${box} flex flex-wrap items-center justify-between gap-3`}>
-        <p className="m-0 max-w-md text-sm text-stone-600 dark:text-stone-300">Leave a section empty to hide it on the public page. The campaign story and cover photo are on the Details tab.</p>
+        <p className="m-0 max-w-md text-sm text-stone-600 dark:text-stone-300">Leave a section empty to hide it on the public page. The story, &quot;Where your money goes&quot;, category and cover photo are on the Details tab; other campaigns and fundraisers show by themselves.</p>
         <button type="button" className={secondary} onClick={() => { if (window.confirm("Fill empty sections with starter text? Nothing goes public until you save.")) {
           const next = { ...p } as Record<string, unknown>;
           for (const [k, val] of Object.entries(STARTER)) { const cur = next[k]; if (cur == null || cur === "" || (Array.isArray(cur) && cur.length === 0)) next[k] = val; }
@@ -180,7 +180,6 @@ export function AdminSahasPageContent({ campaignId, onChanged, onError }: { camp
       </div>
       {section("Top of the page", <>
         {line("heroBadge", "Badge on the photo")}
-        <Rows title="Tiles beside the days-left count (up to 2)" rows={p.heroStats ?? []} cols={statCols} blank={stat} max={2} onChange={(heroStats) => patch({ heroStats })} />
         <MediaRows title="Photos (shown after the cover, and in the gallery below)" kind="photo" rows={p.gallery ?? []} max={20} campaignId={campaignId} onChange={(gallery) => patch({ gallery })} onError={onError} />
       </>)}
       {section("Donors", <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.showDonors !== false} onChange={(e) => patch({ showDonors: e.target.checked })} /> Show top and recent donors. Anonymous donors never show a name.</label>)}
@@ -188,7 +187,7 @@ export function AdminSahasPageContent({ campaignId, onChanged, onError }: { camp
         {line("proofEyebrow", "Small line above the heading")}
         {line("proofTitle", "Heading")}
         {line("proofIntro", "Intro", true)}
-        <Rows title="Stats (up to 6)" rows={p.stats ?? []} cols={statCols} blank={stat} max={6} onChange={(stats) => patch({ stats })} />
+        <Rows title="Stats (up to 6, shown on phones only)" rows={p.stats ?? []} cols={statCols} blank={stat} max={6} onChange={(stats) => patch({ stats })} />
         {line("videosTitle", "Videos heading")}
         <MediaRows title="Videos" kind="video" rows={p.videos ?? []} max={12} campaignId={campaignId} onChange={(videos) => patch({ videos })} onError={onError} />
       </>)}
@@ -203,17 +202,7 @@ export function AdminSahasPageContent({ campaignId, onChanged, onError }: { camp
         <Rows title="Points (up to 8)" rows={p.trust ?? []} cols={linkCols} blank={linkBlank} max={8} onChange={(trust) => patch({ trust })} />
         {line("trustClosing", "Closing line")}
       </>)}
-      {section("More ways to help", <>
-        {line("moreTitle", "Heading")}
-        {line("moreSubtitle", "Line below the heading")}
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.showFundraisers !== false} onChange={(e) => patch({ showFundraisers: e.target.checked })} /> Show other campaigns and fundraisers running now (updates by itself)</label>
-        <Rows title="Extra cards (up to 6)" rows={p.moreCards ?? []} cols={linkCols} blank={linkBlank} max={6} onChange={(moreCards) => patch({ moreCards })} />
-      </>)}
-      {section("Share", <>
-        {line("shareTitle", "Heading")}
-        {line("shareSubtitle", "Line below the heading")}
-        {line("shareText", "Message sent with the link", true)}
-      </>)}
+      {section("Share", line("shareText", "Message sent with the link when someone taps Share this campaign", true))}
       {section("FAQs", <>
         {line("faqTitle", "Heading")}
         <Rows<{ question: string | null; answer: string | null }> title="Questions (up to 20)" rows={p.faqs ?? []} cols={[{ key: "question", label: "Question", area: true }, { key: "answer", label: "Answer", area: true }]} blank={{ question: null, answer: null }} max={20} onChange={(faqs) => patch({ faqs })} />

@@ -252,7 +252,7 @@ function SahasCampaign() {
           help={gifts.length > 0 ? <><SantaGiftShop gifts={gifts} title={data.page?.helpTitle ?? null} note={data.page?.helpNote ?? null}
             donateHref={takingMoney ? `/sahas/${c.slug}/donate` : null} /><SantaVolunteer /></> : undefined} />
       </div>
-      {takingMoney && <SahasFloatingDonate mobile={mobile} slug={c.slug} />}
+      {takingMoney && <SahasFloatingDonate mobile={mobile} href={`/sahas/${c.slug}/donate`} />}
 
     </div>
   );

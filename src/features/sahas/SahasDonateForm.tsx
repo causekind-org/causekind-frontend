@@ -12,7 +12,7 @@ import { captureUtm, trackDonationSuccess, trackInitiateCheckout, trackSahasDona
 import { useLocale } from "next-intl";
 import Link from "@/components/AppLink";
 import { useAuth } from "@/hooks/useAuth";
-import { ApiError, sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
+import { ApiError, combinedCheckout, sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
 import { UiText, useUiText } from "@/components/UiText";
 import { PageSkeleton } from "@/components/skeletons";
 import { SAHAS_NAME, formatDate, serif } from "@/features/sahas/sahasUi";
@@ -158,6 +158,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     }).catch(() => setData(null));
   }, [slug, popup]);
   const tracked = useRef(false);
+  /** Donations started for a combined checkout, reused while the basket and details stay the same. */
+  const basket = useRef<{ key: string; items: { id: number; token: string }[] } | null>(null);
   useEffect(() => () => { if (poll.current) clearTimeout(poll.current); }, []);
   // Tells the popup whether closing should ask first: only while a donation is being filled in,
   // never once the payment has started or finished.
@@ -269,7 +271,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const giftKinds = new Map(giftList.map((g) => [g.value, g.kinds.filter((k) => toys[k])]));
   const quick = (bundles.length ? smallOnes : gifts.length ? gifts : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
     .filter((p) => p >= min && fitsUnit(p, unit) && p <= remaining);
-  const badge = donationBadge(c, data.donors, [...quick, ...bundles.map(bundle => bundle.value)]);
+  const badge = donationBadge(c.amountRaised, [...quick, ...bundles.map(bundle => bundle.value)]);
   // The smallest gift is only mentioned to someone who goes below it.
   const amountError = amount === "" ? null : value < min ? (min > MIN ? `${ui("Please give")} ₹${min.toLocaleString("en-IN")} ${ui("or more.")}` : ui("Enter an amount of ₹1 or more."))
     : unit !== null && !fitsUnit(value, unit) ? `${ui("Give in multiples of")} ₹${unit.toLocaleString("en-IN")} (₹${unit.toLocaleString("en-IN")}, ₹${(unit * 2).toLocaleString("en-IN")} ${ui("and so on")}).`
@@ -285,13 +287,10 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       if (s.status === "FAILED") { setResult("failed"); return; }
       if (s.status === "COMPLETED") {
         if (multiple) {
-          trackDonationSuccess(current.amount);
+          // Combined checkout: the server completed every campaign in the basket with this payment.
+          if (!tracked.current) { tracked.current = true; trackDonationSuccess(total); }
           setBusy(false);
-          if (paymentIndex + 1 < lines.length) {
-            setPaymentIndex(paymentIndex + 1);
-            setPaid(null);
-            setResult(null);
-          } else setResult("success");
+          setResult("success");
           return;
         }
         setResult("success");
@@ -307,7 +306,58 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     }).catch(() => { if (tries < 20) poll.current = setTimeout(() => watch(id, token, tries + 1), 3000); });
   };
 
+  /**
+   * Several campaigns (owner, 2026-12-19): each donation is started as before, then ONE Razorpay
+   * order pays them all (combinedCheckout). The same basket on a retry reuses the donations started.
+   */
+  const payTogether = async (): Promise<boolean> => {
+    setBusy(true); setError(null);
+    try {
+      if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); setBusy(false); return false; }
+      const key = JSON.stringify({ lines: lines.map(l => [l.card.slug, l.amount]), tipValue, anonymous, name, email, cleanPhone, pan, address, wants80g });
+      let items = basket.current?.key === key ? basket.current.items : null;
+      if (!items) {
+        items = [];
+        let before = 0;
+        for (const line of lines) {
+          const share = paymentAmounts(before, line.amount, subtotal, tipValue).support;
+          before += line.amount;
+          const campaignId = line.card.slug === c.slug ? data.campaignId : (await sahasCampaigns.detail(line.card.slug)).campaignId;
+          const start = await sahasCampaigns.donate(campaignId, {
+            amount: line.amount, fullName: name.trim(), email: email.trim(), mobileNumber: cleanPhone, tipAmount: share, anonymous,
+            panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search),
+          });
+          items.push({ id: start.donationId, token: start.panUploadToken ?? "" });
+        }
+        basket.current = { key, items };
+      }
+      const order = await combinedCheckout(items.map(i => ({ donationId: i.id, token: i.token })));
+      if (order.amountInPaise !== total * 100 || order.currency !== "INR") {
+        setError(ui("The payment amount changed. Please review your donation and try again."));
+        setBusy(false);
+        return false;
+      }
+      const first = items[0];
+      setPaid({ id: first.id, token: first.token });
+      trackInitiateCheckout(total);
+      new window.Razorpay({
+        key: order.razorpayKeyId, amount: order.amountInPaise, currency: order.currency,
+        name: "Sahas Charitable Trust", description: `${lines.length} ${ui("campaigns")}`, order_id: order.razorpayOrderId,
+        prefill: { email: user?.email ?? email.trim(), contact: cleanPhone }, theme: { color: palette.rzp },
+        // The server completes the whole basket at once, so the first donation's status speaks for all.
+        handler: () => { basket.current = null; setResult("pending"); watch(first.id, first.token); },
+        modal: { ondismiss: () => setBusy(false) },
+      }).open();
+      return true;
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : ui("Something went wrong. Nothing was charged."));
+      setBusy(false);
+      return false;
+    }
+  };
+
   const pay = async (): Promise<boolean> => {
+    if (multiple) return payTogether();
     setBusy(true); setError(null);
     try {
       if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); setBusy(false); return false; }
@@ -419,7 +469,6 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
         ))}
       </div>}
       <div className="relative flex flex-col gap-1.5">
-        {badge.amount === undefined && <span className="absolute end-12 top-2"><GiftBadge label={badge.label} /></span>}
         <label htmlFor="sahas-amount" className="max-sm:sr-only text-xs sm:text-sm font-semibold text-[#1F140D] dark:text-stone-200">{bundles.length ? <UiText>Enter your amount (₹)</UiText> : <UiText>Amount (₹)</UiText>}</label>
         <span className={`flex min-h-12 sm:min-h-[56px] items-center gap-2 rounded-2xl border-[1.5px] bg-white px-4 focus-within:border-[#e07032] focus-within:shadow-[0_0_0_4px_rgba(224,112,50,.14)] dark:bg-zinc-950 ${amountError ? "border-red-600" : "border-[#D9C9B8] dark:border-zinc-700"}`}>
           <span aria-hidden className="text-xl font-extrabold text-[#6B5A4E]">₹</span>
@@ -522,11 +571,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     <div data-checkout-actions={actionBar ? true : undefined} className={`flex flex-wrap gap-2 ${actionBar}`}>
     {secure}
     {back}
-    {/* Several campaigns: the button shows the whole total (what's left once part is paid); each
-        campaign is still its own Razorpay payment (owner, 2026-12-18). */}
-    <PayButton label={todo ?? (multiple
-      ? `${paymentIndex > 0 ? ui("Pay remaining") : ui("Pay")} ₹${(payment.due + payment.remaining).toLocaleString("en-IN")}`
-      : `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`)}
+    {/* Several campaigns: one combined payment for the whole total (owner, 2026-12-19). */}
+    <PayButton label={todo ?? (multiple ? `${ui("Pay")} ₹${total.toLocaleString("en-IN")}` : `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`)}
       busy={busy} disabled={!valid || !detailsOk || !taxOk} onPay={() => void pay()} />
     </div>
     <p className="m-0 text-center text-xs text-[#6B5A4E]"><UiText>No refunds</UiText> · <UiText>Secured by Razorpay</UiText></p>
@@ -687,15 +733,16 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       </article>
 
       <div className="flex min-h-0 min-w-0 flex-col border-[#E3D6C8] bg-white lg:border-s dark:border-zinc-800 dark:bg-zinc-950">
-        <section className="flex flex-col gap-3 bg-[#FBF7F2] px-4 pb-4 pt-4 lg:hidden dark:bg-zinc-900">
-          <span className="inline-flex items-center gap-1.5 pe-10 text-[13px] text-[#5c4a3d] dark:text-stone-400"><BadgeCheck size={14} aria-hidden className="text-[#e07032]" />{SAHAS_NAME}</span>
-          <div className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-3">
-            <div className="h-[84px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#e6d5c3] to-[#dcebe2] dark:from-zinc-800 dark:to-zinc-900">{cover}</div>
-            <div className="min-w-0">
-              <h2 className={`${serif} m-0 mb-1 text-[20px] leading-tight`}>{c.title}</h2>
-              <p className="m-0 text-sm"><b className="tabular-nums"><RollingRupees value={remaining} from={reduceMotion ? remaining : 0} /></b> <UiText>still needed</UiText>{daysLeft != null && <span className="text-[#6B5A4E]"> · {daysLeft} {ui("days left")}</span>}</p>
-            </div>
-          </div>
+        <section className="flex flex-col gap-3 bg-[#FBF7F2] px-4 pb-4 pt-0 lg:hidden dark:bg-zinc-900">
+          {/* Phones: the campaign's photos as on its own page, then the title with a link to the
+              full page right under it (owner, 2026-12-18). */}
+          <PopupPhotos photos={[...new Set([...(c.imageUrl ? [c.imageUrl] : []), ...(data.page?.gallery ?? []).map(g => g.url).filter((u): u is string => !!u)])]}
+            alt={c.coverAltText ?? c.title} badge={data.page?.heroBadge ?? null} category={data.category ?? null} />
+          <span className="inline-flex items-center gap-1.5 text-[13px] text-[#5c4a3d] dark:text-stone-400"><BadgeCheck size={14} aria-hidden className="text-[#e07032]" />{SAHAS_NAME}</span>
+          <h2 className={`${serif} m-0 text-[22px] leading-tight`}>{c.title}</h2>
+          <Link href={`/sahas/${slug}`} className="group inline-flex min-h-10 items-center gap-1.5 self-start rounded-full border border-[#d99770] bg-[#fff8f2] px-4 text-sm font-bold text-[#963b10] no-underline transition-colors hover:border-[#ad4614] hover:bg-[#ffeddd] dark:border-orange-800 dark:bg-orange-950 dark:text-orange-100">
+            <UiText>View full campaign</UiText><ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" /></Link>
+          <p className="m-0 text-sm"><b className="tabular-nums"><RollingRupees value={remaining} from={reduceMotion ? remaining : 0} /></b> <UiText>still needed</UiText>{daysLeft != null && <span className="text-[#6B5A4E]"> · {daysLeft} {ui("days left")}</span>}</p>
           {fill("h-2")}
           {story && <button type="button" aria-expanded={about} onClick={() => setAbout((v) => !v)} className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 text-start text-sm font-semibold text-[#e07032] underline"><UiText>Read about this campaign</UiText></button>}
           {about && story && <motion.p initial={reduceMotion ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="m-0 overflow-hidden whitespace-pre-line text-sm leading-relaxed ck-user-text">{story}</motion.p>}
@@ -710,6 +757,44 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   );
 }
 
+
+/**
+ * The campaign photos at the top of the phone donate popup, styled like the campaign page's
+ * banner: swipe or tap the dots, the badge top-left (the close button is top-right) and the
+ * category pill bottom-left.
+ */
+function PopupPhotos({ photos, alt, badge, category }: { photos: string[]; alt: string; badge: string | null; category: string | null }) {
+  const ui = useUiText();
+  const [shown, setShown] = useState(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  if (!photos.length) return null;
+  const step = (delta: number) => setShown((i) => (i + delta + photos.length) % photos.length);
+  return (
+    <div className="relative -mx-4 h-[min(32dvh,260px)] touch-pan-y overflow-hidden bg-[#efe3d7] dark:bg-zinc-800"
+      onTouchStart={(e) => { const t = e.touches[0]; touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }}
+      onTouchEnd={(e) => {
+        const from = touch.current; touch.current = null;
+        const t = e.changedTouches[0];
+        if (!from || photos.length < 2) return;
+        const dx = t.clientX - from.x;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(t.clientY - from.y)) step(dx < 0 ? 1 : -1);
+      }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={photos[shown]} src={photos[shown]} alt={shown === 0 ? alt : ""} className="h-full w-full object-cover object-[center_35%]" />
+      {badge && <span className="pointer-events-none absolute start-3.5 top-3.5 max-w-[60%] rounded-full bg-[#e07032] px-3 py-1.5 text-xs font-bold leading-snug text-white shadow-[0_2px_8px_#44210c20]">{badge}</span>}
+      {category && <span className="pointer-events-none absolute bottom-11 start-3.5 flex max-w-[78%] items-center gap-1.5 rounded-full bg-[#fffaf3f2] px-3 py-1.5 text-xs font-bold leading-snug text-[#71320e] shadow-[0_2px_8px_#44210c20,inset_0_0_0_1px_#fff8] backdrop-blur-md">
+        <span aria-hidden className="size-[.46rem] shrink-0 rounded-full bg-[#e07032] shadow-[0_0_0_3px_#ffab6040]" />{category}</span>}
+      {photos.length > 1 && <div className="absolute inset-x-0 bottom-1 flex justify-center" dir="ltr">
+        {photos.map((u, i) => (
+          <button key={u} type="button" onClick={() => setShown(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
+            className={`grid h-9 cursor-pointer place-items-center border-0 bg-transparent p-0 ${i === shown ? "w-8" : "w-6"}`}>
+            <span className={`block h-[.48rem] rounded-full ${i === shown ? "w-[1.35rem] bg-[#e07032] shadow-[0_0_0_1px_#fff9ee,0_1px_6px_#73381366]" : "w-[.48rem] bg-white shadow-[0_0_0_1px_#23160888,0_1px_5px_#23160880]"}`} />
+          </button>
+        ))}
+      </div>}
+    </div>
+  );
+}
 
 /**
  * A rupee amount that rolls to its new value (e.g. the "You pay" total when the amount or support

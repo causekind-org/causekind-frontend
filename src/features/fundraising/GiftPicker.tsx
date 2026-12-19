@@ -48,22 +48,15 @@ export function acceptsGift(card: SahasCampaignCard) {
 }
 
 const money = (n: number) => "\u20b9" + n.toLocaleString("en-IN");
-export function donationBadge(card: GiftCard, donors: SahasCampaignDetail["donors"], options: number[]) {
-  const percent = card.targetAmount && card.amountRaised ? Math.floor(card.amountRaised * 100 / card.targetAmount) : 0;
-  const progress = percent > 0 ? `${percent}% funded` : `${money(card.amountRaised ?? 0)} raised`;
-  const fallback = { amount: options[0], label: progress };
-  if (card.amountRaised === 0) return { amount: options[0], label: "Be the first" };
-  if (!donors?.recent.length) return fallback;
-  const counts = new Map<number, number>();
-  for (const { amount } of donors.recent) {
-    counts.set(amount, (counts.get(amount) ?? 0) + 1);
-  }
-  const [first, second] = [...counts].sort((a, b) => b[1] - a[1]);
-  if (first[1] > 1 && first[1] !== second?.[1] && options.includes(first[0])) {
-    return { amount: first[0], label: donors.count === donors.recent.length ? "Most donated" : "Popular lately" };
-  }
-  const latest = donors.recent[0].amount;
-  return options.includes(latest) ? { amount: latest, label: "Last gift" } : fallback;
+/**
+ * The one tag over the amount cards, for campaigns and fundraisers alike (owner, 2026-12-18):
+ * nothing given yet, "Be the first" on the first card; otherwise "Most donated" on the second.
+ * `amount` is undefined (no tag) when that card doesn't exist.
+ */
+export function donationBadge(raised: number | null | undefined, options: number[]) {
+  return (raised ?? 0) > 0
+    ? { amount: options[1] as number | undefined, label: "Most donated" }
+    : { amount: options[0] as number | undefined, label: "Be the first" };
 }
 
 export function GiftBadge({ label }: { label: string }) {
@@ -319,6 +312,14 @@ function GiftPreview({ card, added, close, add }: {
   const ui = useUiText();
   const dialog = useRef<HTMLDialogElement>(null);
   const [story, setStory] = useState(card.description || card.summary);
+  // The campaign's photos and tags, shown as on its own page on a phone (owner, 2026-12-18).
+  const [photos, setPhotos] = useState<string[]>(card.imageUrl ? [card.imageUrl] : []);
+  const [category, setCategory] = useState<string | null>(null);
+  const [badge, setBadge] = useState<string | null>(null);
+  const [shown, setShown] = useState(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const step = (delta: number) => setShown(i => (i + delta + photos.length) % photos.length);
+  const href = card.fundraiserId ? `/fundraisers/${card.fundraiserId}` : `/sahas/${encodeURIComponent(card.slug)}`;
   const raised = card.amountRaised ?? 0;
   const target = card.targetAmount ?? 0;
   useEffect(() => {
@@ -333,10 +334,15 @@ function GiftPreview({ card, added, close, add }: {
     };
   }, []);
   useEffect(() => {
-    if (card.fundraiserId || card.description) return;
+    if (card.fundraiserId) return;
     let live = true;
     sahasCampaigns.detail(card.slug).then(detail => {
-      if (live && detail.description) setStory(detail.description);
+      if (!live) return;
+      if (!card.description && detail.description) setStory(detail.description);
+      const gallery = (detail.page?.gallery ?? []).map(g => g.url).filter((u): u is string => !!u);
+      setPhotos([...new Set([...(card.imageUrl ? [card.imageUrl] : []), ...gallery])]);
+      setCategory(detail.category ?? null);
+      setBadge(detail.page?.heroBadge ?? null);
     }).catch(() => {});
     return () => { live = false; };
   }, [card]);
@@ -350,9 +356,37 @@ function GiftPreview({ card, added, close, add }: {
         <X size={20} aria-hidden />
       </button>
       <div className="min-h-0 overflow-y-auto overscroll-contain">
-        {card.imageUrl && <img src={card.imageUrl} alt="" className="h-[min(30dvh,260px)] w-full object-cover object-[center_35%]" />}
-        <div className={`space-y-3 p-5 sm:p-6 ${card.imageUrl ? "" : "pe-16"}`}>
+        {photos.length > 0 && <div className="relative h-[min(34dvh,280px)] overflow-hidden bg-[#efe3d7] touch-pan-y"
+          onTouchStart={e => { const t = e.touches[0]; touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }}
+          onTouchEnd={e => {
+            const from = touch.current; touch.current = null;
+            const t = e.changedTouches[0];
+            if (!from || photos.length < 2) return;
+            const dx = t.clientX - from.x;
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(t.clientY - from.y)) step(dx < 0 ? 1 : -1);
+          }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={photos[shown]} src={photos[shown]} alt="" className="h-full w-full object-cover object-[center_35%]" />
+          {badge && <span className="pointer-events-none absolute start-3.5 top-3.5 max-w-[60%] rounded-full bg-[#e07032] px-3 py-1.5 text-xs font-bold leading-snug text-white shadow-[0_2px_8px_#44210c20]">{badge}</span>}
+          {category && <span className="pointer-events-none absolute bottom-11 start-3.5 flex max-w-[78%] items-center gap-1.5 rounded-full bg-[#fffaf3f2] px-3 py-1.5 text-xs font-bold leading-snug text-[#71320e] shadow-[0_2px_8px_#44210c20,inset_0_0_0_1px_#fff8] backdrop-blur-md">
+            <span aria-hidden className="size-[.46rem] shrink-0 rounded-full bg-[#e07032] shadow-[0_0_0_3px_#ffab6040]" />{category}</span>}
+          {photos.length > 1 && <div className="absolute inset-x-0 bottom-1 flex justify-center" dir="ltr">
+            {photos.map((u, i) => (
+              <button key={u} type="button" onClick={() => setShown(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
+                className={`grid h-9 cursor-pointer place-items-center border-0 bg-transparent p-0 ${i === shown ? "w-8" : "w-6"}`}>
+                <span className={`block h-[.48rem] rounded-full ${i === shown ? "w-[1.35rem] bg-[#e07032] shadow-[0_0_0_1px_#fff9ee,0_1px_6px_#73381366]" : "w-[.48rem] bg-white shadow-[0_0_0_1px_#23160888,0_1px_5px_#23160880]"}`} />
+              </button>
+            ))}
+          </div>}
+        </div>}
+        <div className={`space-y-3 p-5 sm:p-6 ${photos.length ? "" : "pe-16"}`}>
           <h2 className={`${serif} text-2xl leading-tight`}>{card.title}</h2>
+          <Link href={href} target="_blank" rel="noopener noreferrer"
+            className="group inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d99770] bg-[#fff8f2] px-4 text-sm font-bold text-[#963b10]! no-underline transition-colors hover:border-[#ad4614] hover:bg-[#ffeddd] focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-100!">
+            <UiText>View full campaign</UiText>
+            <span className="sr-only"><UiText>Opens in a new tab</UiText></span>
+            <ArrowUpRight size={16} aria-hidden className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
+          </Link>
           <div className="flex flex-col gap-2 text-sm">
             <span><b>{money(raised)}</b> {ui("raised")} {target > 0 && <span>{ui("of")} {money(target)}</span>}</span>
             {target > 0 && <div className="h-2 overflow-hidden rounded-full bg-stone-200">
@@ -362,13 +396,7 @@ function GiftPreview({ card, added, close, add }: {
           {story && <p className="whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere]">{story}</p>}
         </div>
       </div>
-      <div className="grid shrink-0 gap-2 border-t border-stone-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:grid-cols-2 dark:border-zinc-700">
-        <Link href={`/sahas/${encodeURIComponent(card.slug)}`} target="_blank" rel="noopener noreferrer"
-          className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#d99770] bg-[#fff8f2] px-3 text-center text-sm font-bold text-[#963b10]! no-underline transition-colors hover:border-[#ad4614] hover:bg-[#ffeddd] focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-100!">
-          <UiText>View full campaign</UiText>
-          <span className="sr-only"><UiText>Opens in a new tab</UiText></span>
-          <ArrowUpRight size={17} aria-hidden className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
-        </Link>
+      <div className="grid shrink-0 gap-2 border-t border-stone-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-zinc-700">
         <button type="button" onClick={() => { if (!added) add(); close(); }}
           className={`flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl ${addButton}`}>
           {added ? <><Check size={18} aria-hidden />{ui("Added")} · {ui("Back to checkout")}</> :
@@ -396,7 +424,7 @@ function CampaignAmount({ card, amount, update, done }: {
     }).catch(() => {});
     return () => { active = false; };
   }, [card.slug, card.fundraiserId]);
-  const badge = donationBadge(detail?.card ?? card, detail?.donors ?? card.history, amounts);
+  const badge = donationBadge((detail?.card ?? card).amountRaised, amounts);
   const value = Number(amount);
   const invalid = !validGift(card, value);
   const reduce = useReducedMotion();

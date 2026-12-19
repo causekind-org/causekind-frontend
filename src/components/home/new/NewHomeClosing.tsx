@@ -1,6 +1,7 @@
 "use client";
 
 import { SwipeHint } from "@/components/home/SwipeHint";
+import { plainStory } from "@/features/fundraising/storyText";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useInView, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import Image from "next/image";
@@ -258,7 +259,7 @@ function DriveStories({ drives }: { drives: PublicNgoDrive[] }) {
           initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
           transition={{ duration: reduced ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="font-serif text-[1.65rem] font-medium leading-tight"><TranslatedText text={d.title} /></h3>
-          {f.story && <p className="mt-1.5 line-clamp-2 text-sm text-white/80"><TranslatedText text={f.story} /></p>}
+          {f.story && <p className="mt-1.5 line-clamp-2 text-sm text-white/80"><TranslatedText text={plainStory(f.story)} /></p>}
           <p className="mt-3.5 flex items-baseline gap-2 font-serif text-sm text-white/85">
             <b className="text-xl font-semibold text-white">{f.done.toLocaleString("en-IN")}</b>
             <span><LandingText>pledged of</LandingText> {d.quantityNeeded.toLocaleString("en-IN")} {d.unit}</span>

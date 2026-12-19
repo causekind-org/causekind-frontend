@@ -6,7 +6,6 @@ import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motio
 import { Roboto_Condensed } from "next/font/google";
 import { toast } from "@/lib/toast";
 import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, ChevronLeft, ChevronRight, Gift, HandHeart, Heart, Images, LayoutGrid, ListChecks, MapPin, Megaphone, Package, Quote, Share2, ShieldCheck, Sparkles, Truck, Users, Wallet, X } from "lucide-react";
-import { SahasLogo } from "@/components/money-donation/SahasLogo";
 import styles from "./SahasCampaignPoster.module.css";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
@@ -14,7 +13,8 @@ import type { SahasCampaignDetail, SahasItemLine } from "@/lib/api";
 import { GiftOptions, OtherCampaigns, SahasMobileSections } from "./SahasMobileSections";
 import { Faqs, LinkOut, Proof, SahasFloatingDonate } from "@/features/sahas/SahasCampaignSections";
 import { SahasQuickDonate } from "@/features/sahas/SahasQuickDonate";
-import { SAHAS_NAME, formatDate, itemTotals, serif, usePhaseLabel } from "@/features/sahas/sahasUi";
+import { formatDate, itemTotals, serif, usePhaseLabel } from "@/features/sahas/sahasUi";
+import { useCampaignKind, type CampaignKind } from "@/features/sahas/campaignKind";
 
 const mobileHeading = Roboto_Condensed({
   subsets: ["latin"], weight: "800", variable: "--campaign-heading", preload: false,
@@ -28,6 +28,7 @@ const mobileHeading = Roboto_Condensed({
  */
 export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampaignDetail; locale: string; mobile: boolean }) {
   const ui = useUiText();
+  const kind = useCampaignKind();
   const phaseLabel = usePhaseLabel();
   const reduce = useReducedMotion();
   const c = data.card;
@@ -36,7 +37,8 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
   const open = c.phase === "OPEN";
   const raised = c.amountRaised ?? 0;
   const target = c.targetAmount ?? 0;
-  const takingMoney = c.collectsMoney && data.moneyOpen && raised < target;
+  // No target (some fundraisers): open until the page closes.
+  const takingMoney = c.collectsMoney && data.moneyOpen && (c.targetAmount == null || raised < target);
   const pct = target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0;
   const [now] = useState(() => Date.now());
   const daysLeft = open && c.endDate ? Math.max(0, Math.ceil((new Date(`${c.endDate}T23:59:59`).getTime() - now) / 86_400_000)) : null;
@@ -89,7 +91,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
     const url = window.location.origin + window.location.pathname;
     if (navigator.share) {
       try {
-        await navigator.share({ title: c.title, url });
+        await navigator.share({ title: c.title, text: data.page?.shareText || undefined, url });
         return;
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return;
@@ -103,7 +105,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
     }
   };
   const glance = ([
-    [ui("Organised by"), SAHAS_NAME],
+    [ui("Organised by"), kind.organiser],
     [ui("Location"), place || null],
     [ui("Status"), phaseLabel(c.phase)],
     ...(c.collectsMoney && target > 0 ? [[ui("Target"), `₹${target.toLocaleString("en-IN")}`]] : []),
@@ -136,8 +138,8 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
         <div className="max-lg:relative mx-auto w-full max-w-[1480px] flex flex-col px-4 sm:px-8 lg:pt-8 lg:pb-16 lg:pe-[calc(2rem+440px+40px)]">
           <motion.div className="relative flex flex-col gap-3 max-lg:mt-5 lg:gap-4" initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
             <nav className="max-lg:hidden" aria-label={ui("Breadcrumb")}>
-              <Link href="/sahas" className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-semibold text-white no-underline backdrop-blur-md transition-colors hover:bg-white/25">
-                <ArrowLeft size={15} aria-hidden /><UiText>CauseKind Campaigns</UiText></Link>
+              <Link href={kind.listHref} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-semibold text-white no-underline backdrop-blur-md transition-colors hover:bg-white/25">
+                <ArrowLeft size={15} aria-hidden /><UiText>{kind.listLabel}</UiText></Link>
             </nav>
             <div className={`flex flex-wrap items-center gap-2 ${photo ? "max-lg:hidden" : ""}`}>
               <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold ${open ? "bg-[#E6F2EC] text-[#1E5B42] lg:bg-[#f6d3b8] lg:text-[#5a2508]" : c.phase === "PAUSED" ? "bg-[#FFF1DB] text-[#7A4A0B]" : "bg-white/90 text-[#2a1d14]"}`}>
@@ -149,7 +151,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
             </div>
             <h1 className={`${styles.title} ${serif} m-0 [overflow-wrap:anywhere] lg:[text-wrap:balance] lg:max-w-[20ch] lg:leading-[1.04] lg:[text-shadow:0_2px_24px_rgba(0,0,0,.35)] lg:text-[64px]`}>{c.title}</h1>
             <p className="m-0 hidden flex-wrap items-center gap-x-3 gap-y-2 text-[17px] text-white/90 lg:inline-flex">
-              <span className="inline-flex items-center gap-1.5"><BadgeCheck size={17} aria-hidden className="text-[#f6d3b8]" /><UiText>Organised by</UiText> <b className="text-white">{SAHAS_NAME}</b></span>
+              <span className="inline-flex items-center gap-1.5"><BadgeCheck size={17} aria-hidden className="text-[#f6d3b8]" /><UiText>Organised by</UiText> <b className="text-white">{kind.organiser}</b></span>
               {dates && <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} aria-hidden />{dates}</span>}
             </p>
           </motion.div>
@@ -226,7 +228,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
           {!mobile && <DesktopHero title={c.title} badge={data.page?.heroBadge ?? null} category={data.category ?? null}
             photos={photos} shown={shown} setShown={setShown} step={step} openViewer={() => viewer.current?.showModal()} />}
 
-          {!mobile ? <DesktopSections data={data} glance={glance} dateFmt={dateFmt} locale={locale} /> : <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+          {!mobile ? kind.sections ? <KindTabs sections={kind.sections} /> : <DesktopSections data={data} glance={glance} dateFmt={dateFmt} locale={locale} /> : <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             {!mobile && data.description && (
               <motion.section {...reveal()} id="need" className="relative scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-4 dark:border-zinc-800 dark:bg-zinc-900">
                 <Quote aria-hidden className="absolute end-6 top-6 h-14 w-14 text-[#fbefe4] dark:text-[#2e1d14]" />
@@ -242,7 +244,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
               </header>
               <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-5 px-5 pb-2">
                 {([
-                  [ui("Organised by"), SAHAS_NAME],
+                  [ui("Organised by"), kind.organiser],
                   [ui("Location"), place || null],
                   [ui("Dates"), dates || null],
                   [ui("Status"), phaseLabel(c.phase)],
@@ -295,11 +297,14 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
 
       {/* Outside the tabs and below the two columns, so they always show, centred, and the
           donate card stops following the page here (owner, 2026-12-18). */}
-      {!mobile && (
+      {!mobile && kind.sections && (
+        <div className="mx-auto flex w-full max-w-[1204px] flex-col gap-14 px-8 pt-16 max-lg:hidden">{kind.sections.band}</div>
+      )}
+      {!mobile && !kind.sections && (
         <div className="mx-auto flex w-full max-w-[1204px] flex-col gap-14 px-8 pt-16 max-lg:hidden">
           <section className="flex min-w-0 flex-col items-center gap-6">
             <h2 className="m-0 flex items-center gap-2.5 text-[28px] font-extrabold tracking-tight">
-              <LayoutGrid size={24} aria-hidden className="text-[#e07032]" /><UiText>Other Campaigns</UiText>
+              <LayoutGrid size={24} aria-hidden className="text-[#e07032]" /><UiText>{kind.othersTitle}</UiText>
             </h2>
             <div className="w-full"><OtherCampaigns slug={c.slug} wide /></div>
           </section>
@@ -309,19 +314,44 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
         </div>
       )}
 
-      {takingMoney && <SahasFloatingDonate mobile={mobile} slug={c.slug} />}
+      {takingMoney && <SahasFloatingDonate mobile={mobile} href={kind.donateHref(c.slug)} />}
     </div>
   );
 }
 
-const tile = "flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+96px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-7 dark:border-zinc-800 dark:bg-zinc-900";
+export const tile = "flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+96px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-7 dark:border-zinc-800 dark:bg-zinc-900";
 
-function H({ icon: Icon, children, extra }: { icon: typeof Gift; children: ReactNode; extra?: ReactNode }) {
+export function H({ icon: Icon, children, extra }: { icon: typeof Gift; children: ReactNode; extra?: ReactNode }) {
   return (
     <h2 className="m-0 flex items-center gap-2.5 text-[22px] font-extrabold tracking-tight">
       <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fbefe4] text-[#e07032] dark:bg-[#2e1d14]"><Icon size={19} /></span>
       {children}{extra}
     </h2>
+  );
+}
+
+/** A page's own tabs on desktop (see CampaignKind.sections), styled like the campaign tabs, then what follows them. */
+function KindTabs({ sections }: { sections: NonNullable<CampaignKind["sections"]> }) {
+  const ui = useUiText();
+  const reduce = useReducedMotion();
+  const root = useRef<HTMLDivElement>(null);
+  const jump = () => root.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
+  return (
+    <div className="flex min-w-0 flex-col gap-10">
+      <Tabs.Root ref={root} defaultValue={sections.tabs[0].value} className="flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+4px)] flex-col gap-6 pt-2">
+        <Tabs.List aria-label={ui("Sections")}
+          className="sticky top-[calc(var(--ck-nav-h,5rem)+12px)] z-20 flex gap-1 rounded-2xl bg-[#f8e8dc] p-1.5 shadow-[0_0_0_6px_#F6F2EA] dark:bg-[#35241c] dark:shadow-[0_0_0_6px_#09090b]">
+          {sections.tabs.map(({ value, label, icon: Icon }) => (
+            <Tabs.Trigger key={value} value={value} onClick={jump}
+              className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-[15px] font-extrabold tracking-tight text-[#64361d] transition-colors hover:bg-white/60 data-[state=active]:bg-[#e07032] data-[state=active]:text-white data-[state=active]:shadow-[0_4px_14px_-4px_rgba(224,112,50,.55)] dark:text-[#ffe1cd] dark:hover:bg-white/5">
+              <Icon size={17} aria-hidden />{label}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        {sections.tabs.map((t) => <Tabs.Content key={t.value} value={t.value} className="flex min-w-0 flex-col gap-5 outline-none">{t.content}</Tabs.Content>)}
+      </Tabs.Root>
+      {sections.afterTabs}
+    </div>
   );
 }
 
@@ -344,6 +374,7 @@ function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaig
   // A tab click brings its section up under the header, scrolling the hero away (owner, 2026-12-18).
   const jump = () => root.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
   const trust = (page?.trust ?? []).filter((t) => t.title);
+  const kind = useCampaignKind();
   const tabs: [string, string, typeof Gift][] = [
     ["details", ui("Details"), ListChecks],
     ["impact", ui("Impact"), Sparkles],
@@ -399,6 +430,7 @@ function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaig
             <Handover items={items} />
           </section>
         )}
+        {kind.extraDetails}
         {donors && (
           <section id="donors" className={tile}>
             <H icon={Users} extra={donors.count > 0 && <span className="rounded-full bg-[#fbefe4] px-2.5 py-0.5 text-sm font-bold text-[#e07032] dark:bg-[#2e1d14]">{donors.count}</span>}><UiText>Donors</UiText></H>
@@ -454,6 +486,7 @@ function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaig
             </div>
           )}
         </section>
+        {kind.extraTrust}
       </Tabs.Content>
 
     </Tabs.Root>
@@ -554,11 +587,12 @@ function DesktopHero({ title, badge, category, photos, shown, setShown, step, op
 }
 
 function Organizer({ place, phase }: { place: string; phase: string }) {
+  const kind = useCampaignKind();
   return (
     <div className="flex items-center gap-3">
-      <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-[#fbf7f2]"><SahasLogo size={34} /></span>
+      <span aria-hidden className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#fbf7f2]">{kind.logo}</span>
       <div className="min-w-0 flex-1">
-        <b className="block text-[clamp(1rem,4.4vw,1.25rem)] leading-snug tracking-tight">{SAHAS_NAME}</b>
+        <b className="block text-[clamp(1rem,4.4vw,1.25rem)] leading-snug tracking-tight">{kind.organiser}</b>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#a34710] dark:text-orange-300"><span className="size-2 rounded-full bg-[var(--campaign-orange)] ring-2 ring-orange-400/20" />{phase}</span>
           {place && <span className="inline-flex min-w-0 items-center gap-1 text-[#695c52] dark:text-stone-300"><MapPin size={13} className="shrink-0" aria-hidden />{place}</span>}
@@ -571,11 +605,13 @@ function Organizer({ place, phase }: { place: string; phase: string }) {
 /** Campaign progress and a direct link to the donation form. */
 function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount, share, place, phase }: { share: () => void; place: string; phase: string; data: SahasCampaignDetail; pct: number; daysLeft: number | null; takingMoney: boolean; donorCount: number | null }) {
   const ui = useUiText();
+  const kind = useCampaignKind();
   const reduce = useReducedMotion();
   const c = data.card;
   const raised = c.amountRaised ?? 0;
   const target = c.targetAmount ?? 0;
   const surplus = target > 0 ? raised - target : 0;
+  const of = target > 0 ? `${ui("of")} ₹${target.toLocaleString("en-IN")}` : ui("raised");
   const facts: [string | number, string][] = [
     [`${pct}%`, ui("funded")],
     ...(donorCount != null ? [[donorCount, ui("donors")] as [number, string]] : []),
@@ -588,7 +624,7 @@ function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount, share, place,
         <div className="mt-3 flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-[#E3D6C8] pt-2.5 tabular-nums dark:border-zinc-700">
           <div className="min-w-0">
             <b className="block text-[clamp(1.25rem,5.2vw,1.5rem)] font-extrabold tracking-tight [overflow-wrap:anywhere]">₹{raised.toLocaleString("en-IN")}</b>
-            <span className="text-[13px] text-[#695c52] dark:text-stone-300"><span className="sr-only"><UiText>Raised so far</UiText> </span>{ui("of")} ₹{target.toLocaleString("en-IN")}</span>
+            <span className="text-[13px] text-[#695c52] dark:text-stone-300"><span className="sr-only"><UiText>Raised so far</UiText> </span>{of}</span>
           </div>
           {donorCount != null && <div className="text-end">
             <b className="block text-[clamp(1.25rem,5.2vw,1.5rem)] font-extrabold tracking-tight">{donorCount.toLocaleString("en-IN")}</b>
@@ -610,7 +646,7 @@ function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount, share, place,
         <div>
           <p className="m-0 text-[11.5px] font-extrabold uppercase tracking-[0.14em] text-[#6B5A4E] dark:text-stone-400"><UiText>Raised so far</UiText></p>
           <b className="block text-[42px] font-extrabold leading-none tracking-tight tabular-nums"><CountUp value={raised} /></b>
-          <p className="m-0 mt-1 text-sm text-[#4A3B30] dark:text-stone-300">{ui("of")} ₹{target.toLocaleString("en-IN")}</p>
+          <p className="m-0 mt-1 text-sm text-[#4A3B30] dark:text-stone-300">{of}</p>
           {surplus > 0 && <p className="m-0 mt-1 text-sm font-semibold text-[#e07032]"><UiText>Surplus</UiText> ₹{surplus.toLocaleString("en-IN")}</p>}
         </div>
         <div className="relative pt-8" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`₹${raised} / ₹${target}`}>
@@ -631,9 +667,9 @@ function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount, share, place,
         )}
       </div>
       {takingMoney
-        ? <SahasQuickDonate slug={c.slug} onShare={share} />
+        ? <SahasQuickDonate href={kind.donateHref(c.slug)} onShare={share} />
         : <p className="m-0 rounded-2xl bg-[#F6F2EA] p-3 text-sm dark:bg-zinc-950">{target > 0 && raised >= target ? <UiText>Target reached. Thank you.</UiText> : <UiText>Donations aren&apos;t open right now.</UiText>}</p>}
-      <p className="m-0 text-xs leading-relaxed text-[#6B5A4E] dark:text-stone-400"><UiText>Counts confirmed payments only.</UiText> {ui("Platform fee: 5% is deducted from your donation")}. <UiText>The rest goes to this campaign, through Sahas Charitable Trust.</UiText> <UiText>Donations can&apos;t be refunded.</UiText></p>
+      <p className="m-0 text-xs leading-relaxed text-[#6B5A4E] dark:text-stone-400"><UiText>Counts confirmed payments only.</UiText> {ui("Platform fee:")} {kind.platformFeePercent}% {ui("is deducted from your donation")}. <UiText>{kind.feeNote}</UiText> <UiText>Donations can&apos;t be refunded.</UiText></p>
     </section>
   );
 }
@@ -731,7 +767,7 @@ function Handover({ items }: { items: SahasItemLine[] }) {
 }
 
 /** Top three on a podium, then the latest donors. */
-function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]> }) {
+export function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]> }) {
   const ui = useUiText();
   const name = (n: string | null) => n ?? ui("Anonymous");
   const initials = (n: string | null) => (n ?? "A").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
@@ -785,7 +821,7 @@ function Donors({ donors }: { donors: NonNullable<SahasCampaignDetail["donors"]>
 }
 
 /** Long stories fold on phones with Read more; wider screens always show all of it. */
-function Story({ text }: { text: string }) {
+export function Story({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > 500;
   return <>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { StoryBody } from "@/features/fundraising/storyPhotos";
 
 import { FrLink as Link, useFrParams } from "@/features/fundraising/adminLink";
 import { FEATURES } from "@/lib/features";
@@ -131,7 +132,7 @@ export default function AdminFundraisingReviewPage() {
               </div>
               <div>
                 <div className={`${a.small} ${a.muted}`}>Story</div>
-                <p className={a.small} style={{ whiteSpace: "pre-wrap" }}>{page.story || "—"}</p>
+                {page.story ? <StoryBody story={page.story} className={a.small} /> : <p className={a.small}>—</p>}
               </div>
             </section>
           )}
