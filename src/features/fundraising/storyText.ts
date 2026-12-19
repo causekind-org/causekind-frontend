@@ -4,7 +4,7 @@
  * - A photo is a line of its own, `![description](url)`, pointing at that fundraiser's story-photo
  *   upload. The server refuses any other link (FundraiserStoryPhotos); the page draws only lines of
  *   this exact shape and shows anything else as plain text.
- * - `## Heading` on its own line, `**bold**` inside a line, and `- item` lines for a list. Nothing
+ * - `## Heading` on its own line, `**bold**` inside a line, and `- item` or `1. item` lines for a list. Nothing
  *   else is formatting, and the page never renders HTML from the story.
  */
 export const PHOTO_LINE = /^!\[([^\]\r\n]{0,300})\]\((https?:\/\/[^)\s]+\/campaign-story\/\d+\/[0-9a-fA-F-]{36}\.(?:jpe?g|png|webp))\)\s*$/;
@@ -39,12 +39,13 @@ export const storyTextLength = (story: string | null | undefined) =>
 
 export const HEADING = /^#{1,3}\s+(.+)$/;
 export const BULLET = /^\s*[-*•]\s+(.+)$/;
+export const NUMBERED = /^\s*\d{1,3}[.)]\s+(.+)$/;
 
 /**
  * Text split into paragraphs, headings and lists. A paragraph keeps its single line breaks;
  * a blank line starts a new one.
  */
-export type TextPart = { kind: "heading"; text: string } | { kind: "list"; items: string[] } | { kind: "para"; text: string };
+export type TextPart = { kind: "heading"; text: string } | { kind: "list"; items: string[]; numbered?: boolean } | { kind: "para"; text: string };
 export function textParts(text: string): TextPart[] {
   const parts: TextPart[] = [];
   let para: string[] = [];
@@ -52,11 +53,14 @@ export function textParts(text: string): TextPart[] {
   for (const line of text.split(/\r?\n/)) {
     const h = HEADING.exec(line.trim());
     const b = BULLET.exec(line);
+    const n = b ? null : NUMBERED.exec(line);
     if (h) { end(); parts.push({ kind: "heading", text: h[1].trim() }); }
-    else if (b) {
+    else if (b || n) {
       end();
+      const numbered = !!n;
+      const item = (b ?? n)![1].trim();
       const last = parts[parts.length - 1];
-      if (last?.kind === "list") last.items.push(b[1].trim()); else parts.push({ kind: "list", items: [b[1].trim()] });
+      if (last?.kind === "list" && !!last.numbered === numbered) last.items.push(item); else parts.push({ kind: "list", items: [item], numbered });
     } else if (!line.trim()) end();
     else para.push(line);
   }

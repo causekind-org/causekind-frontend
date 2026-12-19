@@ -1,11 +1,12 @@
 "use client";
 
-import { Fragment, useRef, useState } from "react";
-import { Bold, Heading2, ImagePlus, List, Trash2 } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Bold, Heading2, ImagePlus, List, ListOrdered, Trash2 } from "lucide-react";
 import { UiText, useUiText } from "@/components/UiText";
 import { ApiError, fundraisingCampaigns } from "@/lib/api";
 
-import { BULLET, HEADING, MAX_STORY_PHOTOS, MAX_STORY_TEXT, MAX_STORY_TOTAL, PHOTO_LINE, boldRuns, storyBlocks, storyPhotos, storyTextLength, textParts } from "./storyText";
+import { MAX_STORY_PHOTOS, MAX_STORY_TEXT, PHOTO_LINE, boldRuns, storyBlocks, storyPhotos, storyTextLength, textParts } from "./storyText";
+import { htmlToStory, pastedHtmlToStory, photoHtml, storyToHtml } from "./storyRich";
 export { MAX_STORY_PHOTOS, MAX_STORY_TEXT, plainStory, storyBlocks, storyPhotos, storyTextLength } from "./storyText";
 
 /** A line with its `**bold**` runs. */
@@ -28,88 +29,112 @@ export function StoryBody({ story, className = "" }: { story: string | null | un
         : textParts(b.text).map((p, j) => p.kind === "heading"
           ? <h3 key={`${i}-${j}`} className="m-0 mt-2 text-[20px] font-extrabold leading-snug tracking-tight text-[#1F140D] dark:text-stone-100 ck-user-text"><Line text={p.text} /></h3>
           : p.kind === "list"
-            ? <ul key={`${i}-${j}`} className="m-0 flex list-disc flex-col gap-1 ps-6 marker:text-[#E07032] ck-user-text">{p.items.map((it, k) => <li key={k}><Line text={it} /></li>)}</ul>
+            ? (p.numbered
+              ? <ol key={`${i}-${j}`} className="m-0 flex list-decimal flex-col gap-1 ps-6 marker:font-bold marker:text-[#E07032] ck-user-text">{p.items.map((it, k) => <li key={k}><Line text={it} /></li>)}</ol>
+              : <ul key={`${i}-${j}`} className="m-0 flex list-disc flex-col gap-1 ps-6 marker:text-[#E07032] ck-user-text">{p.items.map((it, k) => <li key={k}><Line text={it} /></li>)}</ul>)
             : <p key={`${i}-${j}`} className="m-0 whitespace-pre-line ck-user-text">{p.text.split("\n").map((l, k) => <Fragment key={k}>{k > 0 && "\n"}<Line text={l} /></Fragment>)}</p>))}
     </div>
   );
 }
 
-const tool = "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#e8c4a8] bg-white px-3 text-sm font-bold text-[#963b10] transition-colors hover:border-[#E07032] hover:bg-[#fff8f2] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-900 dark:text-orange-200";
+const tool = "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#e8c4a8] bg-white px-3 text-sm font-bold text-[#963b10] transition-colors hover:border-[#E07032] hover:bg-[#fff8f2] aria-pressed:border-[#E07032] aria-pressed:bg-[#E07032] aria-pressed:text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-900 dark:text-orange-200";
+
+/** How the editor shows the story while it's written: the same look as the page, inside a box. */
+const surface = "min-h-[22rem] max-h-[70vh] overflow-y-auto rounded-xl border-[1.5px] border-[#D9C9B8] bg-white px-4 py-3 text-[16px] leading-relaxed text-[#2E2219] outline-none focus:border-[#E07032] focus:shadow-[0_0_0_4px_rgba(224,112,50,.14)] dark:border-zinc-700 dark:bg-zinc-950 dark:text-stone-200 [&_p]:m-0 [&_p]:mb-3 [&_h2]:m-0 [&_h2]:mb-2 [&_h2]:mt-3 [&_h2]:text-[20px] [&_h2]:font-extrabold [&_h2]:text-[#1F140D] [&_ul]:m-0 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:ps-6 [&_ol]:m-0 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:ps-6 [&_b]:font-bold [&_strong]:font-bold [&_figure]:my-3 [&_figure]:select-none [&_figure_img]:max-h-72 [&_figure_img]:w-full [&_figure_img]:rounded-xl [&_figure_img]:object-cover [&_figure]:outline-offset-2 [&_figure:hover]:outline-2 [&_figure:hover]:outline-[#e8c4a8] dark:[&_h2]:text-stone-100";
 
 /**
- * The story box with a small toolbar: Bold and Heading (each turns off again when used on text
- * that already has it), a bulleted List, and Add photo, which places the photo where the cursor
- * is. Photos are listed under the box with their description and Remove, and don't count towards
- * the 5000 characters. Used for a draft and for a live-page edit.
+ * The story editor, made to feel like Word (owner, 2026-12-19): text shows bold, as headings and
+ * as lists while it's written. Select text and press Bold (or Ctrl+B) to make it bold, and again
+ * to undo it; Heading and the list buttons work the same way. Pasting from ChatGPT, Word or Google
+ * Docs keeps bold, headings and lists and drops everything else. Add photo puts the photo where you
+ * clicked. The story is saved in the simple stored format (storyRich.ts), so nothing else changes.
  */
-export function StoryEditor({ id, campaignId, value, onChange, rows = 14, className }: {
+export function StoryEditor({ id, campaignId, value, onChange, className: _className }: {
   id: string; campaignId: number; value: string; onChange: (v: string) => void; rows?: number; className?: string;
 }) {
   const ui = useUiText();
-  const box = useRef<HTMLTextAreaElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const emitted = useRef<string | null>(null);
+  const saved = useRef<Range | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState({ bold: false, heading: false, ul: false, ol: false });
   const photos = storyPhotos(value);
   const full = photos.length >= MAX_STORY_PHOTOS;
   const used = storyTextLength(value);
 
-  // Text typed beyond the allowance is refused, as a maxLength would; photos never count.
-  const change = (next: string) => {
-    if (storyTextLength(next) > MAX_STORY_TEXT && storyTextLength(next) > used) return;
-    setError(null);
-    onChange(next);
-  };
-  // Apply an edit and put the selection back where the donor expects it.
-  const apply = (next: string, start: number, end: number) => {
-    change(next);
-    requestAnimationFrame(() => { const el = box.current; if (el) { el.focus(); el.setSelectionRange(start, end); } });
-  };
-  const sel = () => ({ a: box.current?.selectionStart ?? value.length, b: box.current?.selectionEnd ?? value.length });
+  // Show the story when it comes from outside (first load, or a photo description edited below).
+  // What the editor itself just sent back is left alone, so the cursor never jumps.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || value === emitted.current) return;
+    el.innerHTML = storyToHtml(value);
+    emitted.current = value;
+  }, [value]);
 
-  const bold = () => {
-    const { a, b } = sel();
-    const picked = value.slice(a, b);
-    if (value.slice(a - 2, a) === "**" && value.slice(b, b + 2) === "**") {
-      return apply(value.slice(0, a - 2) + picked + value.slice(b + 2), a - 2, b - 2); // unbold around the selection
-    }
-    if (picked.length > 4 && picked.startsWith("**") && picked.endsWith("**")) {
-      return apply(value.slice(0, a) + picked.slice(2, -2) + value.slice(b), a, b - 4); // unbold a selected bold run
-    }
-    const word = picked || ui("bold text");
-    // Spaces at the edges stay outside the marks, or the text wouldn't show as bold.
-    const lead = word.match(/^\s*/)![0], trail = word.match(/\s*$/)![0], core = word.trim() || ui("bold text");
-    apply(`${value.slice(0, a)}${lead}**${core}**${trail}${value.slice(b)}`, a + lead.length + 2, a + lead.length + 2 + core.length);
+  const read = () => {
+    const el = box.current;
+    if (!el) return;
+    const next = htmlToStory(el);
+    emitted.current = next;
+    if (next !== value) onChange(next);
   };
-  // Heading and List work on whole lines: on when any picked line lacks it, off when all have it.
-  const lines = (test: RegExp, on: (l: string) => string, off: (l: string) => string) => {
-    const { a, b } = sel();
-    const from = value.lastIndexOf("\n", a - 1) + 1;
-    const toNl = value.indexOf("\n", b);
-    const to = toNl === -1 ? value.length : toNl;
-    const picked = value.slice(from, to).split("\n");
-    const all = picked.every((l) => test.test(l.trim()) || !l.trim());
-    const next = picked.map((l) => (!l.trim() || PHOTO_LINE.test(l.trim()) ? l : all ? off(l) : test.test(l.trim()) ? l : on(l))).join("\n");
-    apply(value.slice(0, from) + next + value.slice(to), from, from + next.length);
+  const refresh = () => {
+    const el = box.current;
+    const s = document.getSelection();
+    if (!el || !s || !s.rangeCount || !el.contains(s.anchorNode)) return;
+    saved.current = s.getRangeAt(0).cloneRange();
+    const block = String(document.queryCommandValue("formatBlock") || "").toLowerCase();
+    setState({
+      bold: document.queryCommandState("bold"), heading: /^h[1-6]$/.test(block),
+      ul: document.queryCommandState("insertUnorderedList"), ol: document.queryCommandState("insertOrderedList"),
+    });
   };
-  const heading = () => lines(HEADING, (l) => `## ${l.trim()}`, (l) => l.trim().replace(/^#{1,3}\s+/, ""));
-  const list = () => lines(BULLET, (l) => `- ${l.trim()}`, (l) => l.replace(/^\s*[-*•]\s+/, ""));
+  useEffect(() => {
+    document.addEventListener("selectionchange", refresh);
+    return () => document.removeEventListener("selectionchange", refresh);
+  });
+  // Paragraphs, not bare divs, when Enter is pressed.
+  useEffect(() => { try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch { /* older browsers */ } }, []);
+
+  const restore = () => {
+    const el = box.current;
+    if (!el) return;
+    el.focus();
+    const r = saved.current;
+    if (r && el.contains(r.startContainer)) { const s = document.getSelection(); s?.removeAllRanges(); s?.addRange(r); }
+  };
+  const run = (cmd: string, arg?: string) => { restore(); document.execCommand(cmd, false, arg); read(); refresh(); };
+  const bold = () => run("bold");
+  const heading = () => run("formatBlock", state.heading ? "P" : "H2");
+  const insertStory = (story: string) => {
+    restore();
+    document.execCommand("insertHTML", false, storyToHtml(story));
+    read(); refresh();
+  };
+
+  // Pasting keeps bold, headings and lists from ChatGPT, Word or Docs; plain text is read as typed
+  // (so **bold** and ## headings from a chat paste in formatted too).
+  const paste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const html = e.clipboardData.getData("text/html");
+    const text = e.clipboardData.getData("text/plain");
+    const story = html ? pastedHtmlToStory(html) : text.replace(/\r\n/g, "\n");
+    if (story.trim()) insertStory(story);
+  };
 
   const add = async (file: File) => {
     setBusy(true); setError(null);
     try {
       const { url } = await fundraisingCampaigns.uploadStoryPhoto(campaignId, file);
-      const { b: at } = sel();
-      const before = value.slice(0, at).replace(/[ \t]*$/, "");
-      const after = value.slice(at).replace(/^[ \t]*/, "");
-      const line = `![](${url})`;
-      const next = `${before}${before && !before.endsWith("\n") ? "\n" : ""}${line}${after.startsWith("\n") ? "" : "\n"}${after}`;
-      if (next.length > MAX_STORY_TOTAL) { setError(ui("This story can't hold more photos.")); return; }
-      onChange(next);
+      restore();
+      document.execCommand("insertHTML", false, `${photoHtml(url, "")}<p><br></p>`);
+      read(); refresh();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : ui("The photo didn't upload. Try again."));
     } finally { setBusy(false); }
   };
-  // Rewrite one photo's line (a new description), or drop it.
+  // A photo's description, or removing it, from the list under the editor.
   const edit = (url: string, alt: string | null) => {
     const ls = value.split(/\r?\n/);
     const i = ls.findIndex((l) => { const m = PHOTO_LINE.exec(l.trim()); return m?.[2] === url; });
@@ -118,24 +143,29 @@ export function StoryEditor({ id, campaignId, value, onChange, rows = 14, classN
     onChange(ls.join("\n"));
   };
 
+  const keep = (e: React.MouseEvent) => e.preventDefault(); // pressing a button keeps the selection in the story
   return (
     <div className="flex flex-col gap-2.5">
-      <div role="toolbar" aria-label={ui("Format your story")} aria-controls={id} className="flex flex-wrap items-center gap-2">
-        {/* onMouseDown keeps the selection in the story box while the button is pressed. */}
-        <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={bold} title={ui("Bold, or remove bold")}><Bold size={16} aria-hidden /><UiText>Bold</UiText></button>
-        <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={heading} title={ui("Heading, or back to normal text")}><Heading2 size={16} aria-hidden /><UiText>Heading</UiText></button>
-        <button type="button" className={tool} onMouseDown={(e) => e.preventDefault()} onClick={list}><List size={16} aria-hidden /><UiText>List</UiText></button>
-        <label className={`${tool} ${busy || full ? "pointer-events-none opacity-50" : ""}`} onMouseDown={(e) => e.preventDefault()}>
+      <div role="toolbar" aria-label={ui("Format your story")} aria-controls={id} className="sticky top-[calc(var(--ck-nav-h,4rem)+4px)] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-[#FBF7F2] p-1.5 dark:bg-zinc-900">
+        <button type="button" className={tool} aria-pressed={state.bold} onMouseDown={keep} onClick={bold} title={ui("Bold (Ctrl+B). Press again to remove.")}><Bold size={16} aria-hidden /><UiText>Bold</UiText></button>
+        <button type="button" className={tool} aria-pressed={state.heading} onMouseDown={keep} onClick={heading} title={ui("Heading. Press again for normal text.")}><Heading2 size={16} aria-hidden /><UiText>Heading</UiText></button>
+        <button type="button" className={tool} aria-pressed={state.ul} onMouseDown={keep} onClick={() => run("insertUnorderedList")}><List size={16} aria-hidden /><UiText>Bullets</UiText></button>
+        <button type="button" className={tool} aria-pressed={state.ol} onMouseDown={keep} onClick={() => run("insertOrderedList")}><ListOrdered size={16} aria-hidden /><UiText>Numbers</UiText></button>
+        <label className={`${tool} ${busy || full ? "pointer-events-none opacity-50" : ""}`} onMouseDown={keep}>
           <ImagePlus size={16} aria-hidden />{busy ? ui("Uploading…") : ui("Add photo")}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy || full}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void add(f); }} />
         </label>
-        <span className="text-xs text-[#6B5A4E]">{full ? ui("This story has the most photos it can hold.") : <>{ui("Click in your story where a photo should go.")} {photos.length}/{MAX_STORY_PHOTOS}</>}</span>
       </div>
-      <textarea ref={box} id={id} className={className} rows={rows} maxLength={MAX_STORY_TOTAL} value={value}
-        onChange={(e) => change(e.target.value)} style={{ resize: "vertical", lineHeight: 1.6 }} />
-      <p className={`m-0 text-xs ${used >= MAX_STORY_TEXT ? "font-semibold text-red-700" : "text-[#6B5A4E]"}`}>
-        {used.toLocaleString("en-IN")} / {MAX_STORY_TEXT.toLocaleString("en-IN")} {ui("characters (photos don't count)")} · <UiText>Select text and press Bold to make it bold, or press it again to remove it.</UiText>
+      <div ref={box} id={id} role="textbox" aria-multiline="true" aria-label={ui("Your story")} contentEditable suppressContentEditableWarning
+        className={surface} onInput={read} onBlur={read} onPaste={paste} onKeyUp={refresh} onMouseUp={refresh}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") { e.preventDefault(); bold(); }
+        }} />
+      <p className={`m-0 text-xs ${used > MAX_STORY_TEXT ? "font-semibold text-red-700" : "text-[#6B5A4E]"}`}>
+        {used.toLocaleString("en-IN")} / {MAX_STORY_TEXT.toLocaleString("en-IN")} {ui("characters (photos don't count)")}
+        {used > MAX_STORY_TEXT && <> · <UiText>Shorten your story to save it.</UiText></>}
+        {!full && <> · {ui("Click where a photo should go, then press Add photo.")} {photos.length}/{MAX_STORY_PHOTOS}</>}
       </p>
       {error && <p role="alert" className="m-0 text-sm text-red-700">{error}</p>}
       {photos.length > 0 && (
