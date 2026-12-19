@@ -11,6 +11,7 @@ import {
 import { waWhen, waPhone } from "./WhatsAppAdminBits";
 import { WhatsAppAttachButton, WhatsAppChatActions } from "./WhatsAppChatActions";
 import { WhatsAppDeliveryTick } from "./WhatsAppDeliveryTick";
+import { WhatsAppSentOptions } from "./WhatsAppSentOptions";
 
 type Filter = "all" | "waiting" | "human" | "open" | "archived";
 const FILTERS: [Filter, string][] = [["all", "All"], ["waiting", "Waiting"], ["human", "Wants a human"], ["open", "Window open"], ["archived", "Archived"]];
@@ -255,6 +256,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                     {m.direction === "OUT" && (
                       <div className="flex justify-end"><WhatsAppDeliveryTick status={m.status} withReason /></div>
                     )}
+                    {m.options && <WhatsAppSentOptions options={m.options} />}
                   </div>
                 </div>
               ))}
