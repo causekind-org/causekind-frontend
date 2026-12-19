@@ -402,7 +402,7 @@ function BlogListingContent() {
               <span className="hidden sm:flex items-center flex-shrink-0">
                 <BookOpen className="w-4 h-4 text-[#b04a15] dark:text-orange-400" strokeWidth={2} />
               </span>
-              <p className="font-[family-name:--font-lora] italic text-xl md:text-2xl text-stone-700 dark:text-stone-300 leading-snug max-w-3xl">
+              <p className="font-[family-name:var(--font-lora)] italic text-xl md:text-2xl text-stone-700 dark:text-stone-300 leading-snug max-w-3xl">
                 {t("manifesto")}
               </p>
             </div>

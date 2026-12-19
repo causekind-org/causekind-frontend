@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { categoryBySlug, IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
 import CategoryPageClient from "./CategoryPageClient";
 import { SeoLinkSection } from "@/components/SeoLinkSection";
+import { UiText } from "@/components/UiText";
 import { CITY_PAGES } from "@/lib/cityPages";
 import { CategoryFaq, type FaqItem } from "./CategoryFaq";
 
@@ -82,7 +83,7 @@ const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: 
     ],
   },
   "medical-aid": {
-    intro: "Donate wheelchairs, walkers, hospital beds and health devices to people and NGOs near you. Safety comes first with medical aid: check every part works under real weight before you list it.",
+    intro: "Donate wheelchairs, walkers, hospital beds and health devices to people and NGOs near you. Safety comes first with medical items: check every part works under real weight before you list it.",
     links: [
       { name: "How to donate wheelchairs and mobility aids", href: "/blog/how-to-donate-wheelchairs-india" },
       { name: "How to donate a loved one's belongings", href: "/blog/how-to-donate-loved-ones-belongings-india" },
@@ -154,6 +155,8 @@ export default async function CategoryPage({ params }: Params) {
   setRequestLocale(locale);
   const cat = categoryBySlug(slug);
   if (!cat) notFound();
+  // "Medical aid" is the stored ID; people read "Medical help".
+  const englishName = cat.slug === "medical-aid" ? "Medical help" : cat.name;
 
   // CollectionPage JSON-LD from the same title/description as the metadata.
   // Home › Requests › category, matching where the page sits in the site.
@@ -163,7 +166,7 @@ export default async function CategoryPage({ params }: Params) {
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: "https://www.causekind.com/" },
       { "@type": "ListItem", position: 2, name: "Requests", item: "https://www.causekind.com/requests" },
-      { "@type": "ListItem", position: 3, name: cat.name, item: `https://www.causekind.com/requests/category/${cat.slug}` },
+      { "@type": "ListItem", position: 3, name: englishName, item: `https://www.causekind.com/requests/category/${cat.slug}` },
     ],
   };
 
@@ -189,19 +192,19 @@ export default async function CategoryPage({ params }: Params) {
       {CATEGORY_GUIDES[cat.slug] && (
         <SeoLinkSection
           id={`${cat.slug}-guides`}
-          heading={CATEGORY_GUIDES[cat.slug]!.heading ?? "Guides"}
+          heading={CATEGORY_GUIDES[cat.slug]!.heading ?? <UiText>Guides</UiText>}
           intro={CATEGORY_GUIDES[cat.slug]!.intro}
           links={CATEGORY_GUIDES[cat.slug]!.links}
           card
         />
       )}
       {CATEGORY_FAQS[cat.slug] && (
-        <CategoryFaq id={`${cat.slug}-faq`} heading={`Questions about donating ${cat.name.toLowerCase()}`} items={CATEGORY_FAQS[cat.slug]!} />
+        <CategoryFaq id={`${cat.slug}-faq`} heading={`Questions about donating ${englishName.toLowerCase()}`} items={CATEGORY_FAQS[cat.slug]!} />
       )}
       <SeoLinkSection
         id={`${cat.slug}-cities`}
-        heading="Give from your city"
-        intro="How to give from your city, with live verified requests."
+        heading={<UiText>Give from your city</UiText>}
+        intro={<UiText>How to give from your city, with live verified requests.</UiText>}
         links={CITY_PAGES.map((c) => ({ name: c.name, href: `/requests/city/${c.slug}` }))}
         card
       />

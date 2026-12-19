@@ -78,6 +78,7 @@ export const CATEGORY_SLUGS: readonly string[] = [
 export const CITY_SLUGS: readonly string[] = [
   "bangalore",
   "mumbai",
+  "vasai-virar",
   "pune",
   "delhi",
   "hyderabad",

@@ -66,6 +66,23 @@ export const CITY_PAGES: CityPage[] = [
     heroImage: "/images/categories/clothing-v3.webp",
   },
   {
+    // CauseKind's own office city. These towns also stay in Mumbai's aliases, so a
+    // request from Virar shows on both pages.
+    slug: "vasai-virar",
+    name: "Vasai-Virar",
+    aliases: ["vasai-virar", "vasai virar", "vasai", "virar", "nalasopara", "nallasopara", "naigaon"],
+    seoTitle: "Donate Clothes Online in Vasai-Virar",
+    seoDescription:
+      "Donate clothes online in Vasai, Virar and Nalasopara to verified people and NGOs near you. Free to use, no pickup service: hand over in person.",
+    tagline: "Give from Vasai-Virar to verified needs",
+    intro: [
+      "Vasai-Virar is home for CauseKind: our office is here. From Naigaon and Vasai Road to Nalasopara and Virar, many families live only a few stations apart, so something you no longer use may be needed very close to you.",
+      "People here can ask for everyday things such as clothes, school books, utensils, furniture or a working phone. Our team checks every request before it is shown. Read what is asked, check the size and condition of what you have, and offer only what matches.",
+      "There is no pickup service. Once the receiver accepts, the two of you agree a time and a busy public place on CauseKind, for example near a railway station. Offers further away, in Mumbai or Palghar, are possible too: CauseKind shows the distance first, so you can decide.",
+    ],
+    heroImage: "/images/categories/clothing-v3.webp",
+  },
+  {
     slug: "pune",
     name: "Pune",
     aliases: ["pune", "pimpri-chinchwad", "pimpri chinchwad", "pimpri", "chinchwad"],

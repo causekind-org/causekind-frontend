@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
 import Link from "@/components/AppLink";
 import { FEATURES } from "@/lib/features";
 import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
@@ -13,7 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/fundraisers" },
 };
 
-export default function FundraisersPage() {
+export default async function FundraisersPage({ params }: { params: Promise<{ locale: string }> }) {
+  // Without this the server-rendered card below is always English.
+  setRequestLocale((await params).locale);
   // Server-rendered explainer (owner-approved text, 23 Nov 2026), translated through
   // <UiText> (UI audit: it stayed English in Marathi), shown under
   // the page header in the same card as /sahas. Only while fundraising is on.

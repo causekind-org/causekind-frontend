@@ -4846,7 +4846,22 @@
     "your_verified_request_is_being_c93018d2": "Your verified request is being matched against donor items — new listings are checked as they arrive. Matches appear here and we''ll notify you.",
     "zero_fees_78391bdc": "Zero fees",
     "zero_platform_fees_on_in_43495077": "Zero platform fees on in-kind donations. Every request is vetted to ensure your generosity makes an immediate impact.",
-    "you_re_offline_what_you_49779260": "You're offline. What you've typed is kept; we'll carry on when the connection is back."
+    "you_re_offline_what_you_49779260": "You're offline. What you've typed is kept; we'll carry on when the connection is back.",
+    "money_for_one_person_in_f8503659": "Money for one person in need. Our team checks every fundraiser before anyone can see it.",
+    "emergency_help_at_home_a2161ef5": "Emergency help at home",
+    "things_people_need_right_now_07dd8c5b": "Things people need right now. Give the items on the list, and see what was received and given out.",
+    "there_s_no_causekind_campaign_763cb747": "There''s no CauseKind campaign open right now. See what earlier campaigns did, or give to Sahas directly.",
+    "what_to_give_b0aea5d5": "What to give",
+    "simple_checks_so_your_items_18e28750": "Simple checks so your items are ready to use right away.",
+    "your_gift_can_make_a_1d022d98": "Your gift can make a big difference right now.",
+    "guides_2e64a848": "Guides",
+    "give_from_your_city_2ea037da": "Give from your city",
+    "how_to_give_from_your_6011da4d": "How to give from your city, with live verified requests.",
+    "know_more_aefd195f": "Know more",
+    "about_sahas_charitable_trust_f064bb3d": "About Sahas Charitable Trust",
+    "individual_4debea66": "Individual",
+    "item_a735de74": "Item:",
+    "log_in_to_give_37654b92": "Log in to give"
   },
   "listingPanel": {
     "qty": "Qty: {count}",
@@ -5968,5 +5983,22 @@
       "guideCard": "Sports things help young players, schools and coaching groups who have talent but no equipment. Check that everything is safe and the right size. Clean it and write the size clearly. Never give helmets or safety gear that has been hit hard, even if it looks fine. Pump the tyres and test the brakes on cycles.",
       "h1": "Donate Sports Equipment Near You"
     }
+  },
+  "nearYou": {
+    "title": "See needs near you",
+    "lead": "Find people close to you who have asked for something.",
+    "useLocation": "Use my location",
+    "finding": "Finding your city…",
+    "chooseCity": "Choose your city",
+    "otherCity": "Another city",
+    "blocked": "We could not get your location. Please choose your city from the list.",
+    "found": "{count, plural, one {# need} other {# needs}} near {city}",
+    "foundLead": "Our team has checked each one.",
+    "see": "See them",
+    "none": "Nothing near you yet",
+    "noneLead": "You can still help someone in another city, or give to a campaign.",
+    "allNeeds": "See all needs",
+    "campaigns": "See campaigns",
+    "change": "Change"
   }
 }

@@ -898,7 +898,7 @@ export function SiteHeader() {
           pointerEvents: immersive ? "none" : undefined,
           transition: "transform 0.45s ease, box-shadow 0.3s ease",
         }}
-        className={`sticky top-0 z-50 w-full bg-[#faf8f5] dark:bg-zinc-950 lg:bg-[#faf8f5]/95 lg:dark:bg-zinc-950/95 border-b border-[#e5e2d5] dark:border-stone-850 shadow-none`}>
+        className={`sticky top-0 z-50 w-full bg-[#faf8f5] dark:bg-zinc-950 border-b border-[#e5e2d5] dark:border-stone-850 shadow-none`}>
         {/* One-day Raksha Bandhan dressing. Renders null on every other day, so
             the header is back to normal on its own at IST midnight. It sits at
             z-0 behind the two content rows below, which are lifted to z-[1]. */}
@@ -996,7 +996,7 @@ export function SiteHeader() {
                       onClick={() => setOpenMegaMenu((prev) => (prev === "about" ? null : "about"))}
                       aria-expanded={isAboutMegaMenuOpen}
                       data-pill-on={isAboutMegaMenuOpen || (groupActive && !hoveredHref && !openMegaMenu) ? "true" : undefined}
-                      className={`group relative text-sm px-4 py-2 lg:max-[1440px]:px-2.5 whitespace-nowrap transition-all duration-300 rounded-full flex items-center gap-1.5 font-semibold outline-none cursor-pointer ${
+                      className={`group relative text-sm px-3 py-2 lg:max-[1440px]:px-2 whitespace-nowrap transition-all duration-300 rounded-full flex items-center gap-1.5 font-semibold outline-none cursor-pointer ${
                         groupActive || isAboutMegaMenuOpen
                           ? "text-[var(--ck-role-accent)]"
                           : "text-stone-500 hover:text-[var(--ck-role-accent)] dark:text-stone-400 dark:hover:text-[var(--ck-role-accent)]"
@@ -1052,7 +1052,7 @@ export function SiteHeader() {
                       onFocus={handleInKindMouseEnter}
                       aria-expanded={isInKindMegaMenuOpen}
                       data-pill-on={isInKindMegaMenuOpen || (active && !hoveredHref && !openMegaMenu) ? "true" : undefined}
-                      className={`relative text-sm px-4 py-2 lg:max-[1440px]:px-2.5 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-1.5 font-semibold ${
+                      className={`relative text-sm px-3 py-2 lg:max-[1440px]:px-2 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-1.5 font-semibold ${
                         active || isInKindMegaMenuOpen
                           ? "text-[var(--ck-role-accent)]"
                           : "text-stone-500 hover:text-[var(--ck-role-accent)] dark:text-stone-400 dark:hover:text-[var(--ck-role-accent)]"
@@ -1087,7 +1087,7 @@ export function SiteHeader() {
                   onFocus={() => { setHoveredHref(link.href); setOpenMegaMenu(null); }}
                   onBlur={() => setHoveredHref(null)}
                   data-pill-on={hoveredHref === link.href || (active && !hoveredHref && !openMegaMenu) ? "true" : undefined}
-                  className={`relative text-sm px-4 py-2 lg:max-[1440px]:px-2.5 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-2 font-semibold ${active
+                  className={`relative text-sm px-3 py-2 lg:max-[1440px]:px-2 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-2 font-semibold ${active
                       ? "text-[var(--ck-role-accent)]"
                       : "text-stone-500 hover:text-[var(--ck-role-accent)] dark:text-stone-400 dark:hover:text-[var(--ck-role-accent)]"
                     }`}

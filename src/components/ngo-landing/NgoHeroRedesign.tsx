@@ -248,7 +248,7 @@ export function NgoHeroRedesign({ status }: { status: NgoStatusData }) {
                   <Fragment key={i}>
                   {i > 0 && " "}
                   <span
-                    className="inline-block overflow-hidden align-top"
+                    className="inline-block overflow-hidden align-top pb-[0.16em] -mb-[0.16em] pr-[0.08em] -mr-[0.08em]"
                   >
                     <motion.span
                       initial={false}

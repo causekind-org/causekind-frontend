@@ -26,6 +26,12 @@ describe("cityPages", () => {
     expect(isInCity(pune, "Pimpri-Chinchwad, MH")).toBe(true);
     expect(isInCity(pune, "Punes")).toBe(false);
     expect(isInCity(cityBySlug("mumbai")!, "Vasai Road, Virar")).toBe(true);
+    const vasaiVirar = cityBySlug("vasai-virar")!;
+    for (const town of ["Vasai", "Virar West", "Nalasopara, MH", "Vasai-Virar"]) {
+      expect(isInCity(vasaiVirar, town), town).toBe(true);
+      expect(isInCity(cityBySlug("mumbai")!, town), town).toBe(true);
+    }
+    expect(isInCity(vasaiVirar, "Andheri, Mumbai")).toBe(false);
     expect(isInCity(cityBySlug("lucknow")!, "Barabanki, UP, IN")).toBe(true);
     expect(isInCity(cityBySlug("kolkata")!, "Hooghly, WB, IN")).toBe(true);
     expect(isInCity(cityBySlug("delhi")!, "Sector 62, Noida")).toBe(true);

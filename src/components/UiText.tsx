@@ -1,6 +1,12 @@
 import { useTranslations } from "next-intl";
 import { normalizeUiText, uiKey } from "@/lib/uiText/key";
 
+/** React's own "wait for this" signal: a promise, or its Suspense Exception (#460 in production builds). */
+function isSuspenseSignal(error: unknown): boolean {
+  if (typeof (error as PromiseLike<unknown> | null)?.then === "function") return true;
+  return error instanceof Error && /Suspense Exception|error #460\b/.test(error.message);
+}
+
 /**
  * Static interface copy translated through the catalogue, keyed by its English
  * text (handoffs/Translation Coverage Plan.md, Wave 0 checkpoint).
@@ -29,7 +35,10 @@ export function useUiText() {
   let t: ReturnType<typeof useTranslations> | null;
   try {
     t = useTranslations("ui");
-  } catch {
+  } catch (error) {
+    // In a server component React signals "still loading" by throwing. Swallowing
+    // that left server-rendered text in English in every language.
+    if (isSuspenseSignal(error)) throw error;
     t = null;
   }
   return (text: string, context?: string): string => {

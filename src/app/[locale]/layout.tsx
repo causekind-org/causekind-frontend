@@ -67,14 +67,15 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 /**
- * The site's only two faces (owner, 2026-11-26): Source Serif 4 for headings,
- * Plus Jakarta Sans for everything else. Nunito, Inter, Lora and Roboto Mono
+ * One face for the whole site (UI audit, 2026-12-19): Plus Jakarta Sans for text
+ * and headings. Source Serif 4 is kept only for the home page's headings;
+ * styles.css points --font-source-serif-4 at Plus Jakarta Sans everywhere else. Nunito, Inter, Lora and Roboto Mono
  * are no longer loaded; styles.css maps their old variables (--font-nunito,
  * --font-inter, --font-lora, --font-roboto-mono) onto these two, so existing
  * callers keep working.
  */
 const sourceSerif4 = Source_Serif_4({
-  variable: "--font-source-serif-4",
+  variable: "--font-ck-home-serif",
   subsets: ["latin"],
   // Italic too: the home sections' italic serif lines (formerly Fraunces) use it.
   style: ["normal", "italic"],
@@ -124,7 +125,7 @@ export default async function RootLayout({
   if (!locales.includes(locale as (typeof locales)[number])) notFound();
   // Lets next-intl read the locale without request headers, so pages stay static.
   setRequestLocale(locale);
-  const messages = await getMessages();
+  const messages = await getMessages({ locale });
   const catalogue = await getInterfaceCatalogue(isTranslationLocale(locale) ? locale : "en");
   // English drops the `ui` lookup table from the browser payload (output is
   // identical, see clientMessages.ts); every other locale gets everything.
@@ -168,7 +169,7 @@ export default async function RootLayout({
           </HiddenOnStaffPage>
           <SiteTracking />
         </HiddenOnVolunteerPage>
-        <NextIntlClientProvider messages={clientMessages}>
+        <NextIntlClientProvider locale={locale} messages={clientMessages}>
             <AuthProvider>
               <NotificationsProvider>
                 <NeedProfileGateProvider>

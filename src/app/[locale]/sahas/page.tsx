@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
 import SahasHubClient from "./SahasHubClient";
 import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
 import { UiText } from "@/components/UiText";
@@ -13,7 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/sahas" },
 };
 
-export default async function SahasHubPage() {
+export default async function SahasHubPage({ params }: { params: Promise<{ locale: string }> }) {
+  // Without this the server-rendered cards below are always English.
+  setRequestLocale((await params).locale);
   // Plain links to every live campaign for crawlers that do not run JavaScript:
   // the campaign cards are drawn in the browser, so without this the campaign
   // pages have no inbound link in the first HTML. Hidden from JS browsers.

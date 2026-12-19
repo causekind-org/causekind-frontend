@@ -114,6 +114,11 @@
 }
 
 @theme inline {
+  /* Read at the element, so the home page can keep its own faces (see the body rule
+     "One face site-wide" below). */
+  --font-sans: var(--ck-face-sans, ui-sans-serif, system-ui, sans-serif);
+  --font-serif: var(--ck-face-serif, ui-serif, Georgia, serif);
+
   /* NGO components use this palette directly, including primary button backgrounds. */
   --color-ngo-50: #f0f9f4;
   --color-ngo-100: #dcf0e4;
@@ -4952,6 +4957,24 @@ body {
   --font-inter: var(--font-plus-jakarta-sans);
   --font-lora: var(--font-source-serif-4);
   --font-roboto-mono: var(--font-plus-jakarta-sans);
+}
+
+/* One face site-wide (UI audit, 2026-12-19): Plus Jakarta Sans for all text and
+   headings. Pages had mixed the computer's own font with Source Serif 4. Every
+   rule that asks for the serif now gets Plus Jakarta Sans through this variable.
+   The home page is left as it was: it keeps its serif headings. */
+body {
+  --font-source-serif-4: var(--font-plus-jakarta-sans);
+  --ck-face-sans: var(--font-plus-jakarta-sans), system-ui, sans-serif;
+  --ck-face-serif: var(--font-plus-jakarta-sans), system-ui, sans-serif;
+  font-family: var(--ck-face-sans);
+}
+.ck-home-page {
+  --font-source-serif-4: var(--font-ck-home-serif);
+  --font-lora: var(--font-ck-home-serif);
+  --ck-face-sans: ui-sans-serif, system-ui, sans-serif;
+  --ck-face-serif: ui-serif, Georgia, serif;
+  font-family: var(--ck-face-sans);
 }
 
 /* Desktop hero CTAs — calm rectangular buttons (owner, 2026-12-01: "better
