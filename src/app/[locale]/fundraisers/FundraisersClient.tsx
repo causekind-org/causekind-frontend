@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "@/components/AppLink";
 import { FEATURES } from "@/lib/features";
 import { fundraisers, type FundraiserCard, type FundraisingCategory } from "@/lib/api";
@@ -11,6 +12,7 @@ import s from "@/features/fundraising/fundraising.module.css";
 import { FundraiserStoryRotator } from "@/features/fundraising/FundraiserStoryRotator";
 
 const ORANGE = "#E07032";
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 const CATS: (FundraisingCategory | undefined)[] = [undefined, "MEDICAL", "EDUCATION", "EMERGENCY_HOUSEHOLD", "OTHER"];
 
@@ -45,6 +47,7 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
   const [cards, setCards] = useState<FundraiserCard[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState("");
+  const reduce = useReducedMotion();
 
   const load = useCallback(() => {
     setCards(null); setFailed(false);
@@ -76,7 +79,9 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
             <h1 className={s.serif} style={{ fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.05, color: "#fff" }}><UiText>Help one person, fully checked.</UiText></h1>
             <p style={{ fontSize: 18, lineHeight: 1.6, color: "#d6d3d1", maxWidth: 500 }}><UiText>Money for one person in need. Our team checks every fundraiser before anyone can see it.</UiText></p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <a href="#all-fundraisers" style={{ background: ORANGE, color: "#1c1917", textDecoration: "none", padding: "14px 24px", borderRadius: 999, fontWeight: 700, minHeight: 48 }}><UiText>Browse fundraisers</UiText></a>
+              <a href="#all-fundraisers"
+                onClick={(e) => { e.preventDefault(); document.getElementById("all-fundraisers")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }}
+                style={{ background: ORANGE, color: "#1c1917", textDecoration: "none", padding: "14px 24px", borderRadius: 999, fontWeight: 700, minHeight: 48 }}><UiText>Browse fundraisers</UiText></a>
               <Link href="/fundraisers/my-donations" style={{ border: "1px solid #57534e", color: "#f5f5f4", textDecoration: "none", padding: "14px 24px", borderRadius: 999, fontWeight: 600, minHeight: 48 }}><UiText>Your fundraiser donations</UiText></Link>
             </div>
             <p className={s.small} style={{ color: "#a8a29e" }}>
@@ -98,7 +103,8 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
               <button key={c ?? "all"} type="button" aria-pressed={on} onClick={() => setCat(c)}
                 style={{ textAlign: "left", padding: "16px 18px", borderRadius: 16, cursor: "pointer", font: "inherit", minHeight: 44,
                   border: on ? `2px solid ${ORANGE}` : "1px solid #e7e0d8", background: on ? "#fdf1ea" : "#fff", color: "#1f140c",
-                  display: "flex", flexDirection: "column", gap: 4 }}>
+                  display: "flex", flexDirection: "column", gap: 4,
+                  transition: "border-color .3s cubic-bezier(.22,1,.36,1), background-color .3s cubic-bezier(.22,1,.36,1), box-shadow .3s cubic-bezier(.22,1,.36,1)" }}>
                 <strong style={{ fontSize: 16 }}>{c ? categoryLabel(c) : ui("All", "fundraising category")}</strong>
                 <span className={s.small} style={{ color: "#57534e" }}>{c ? catHint[c] : ui("Every live fundraiser")}</span>
               </button>
@@ -129,11 +135,18 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
             {cards.length === 0 ? <Link href="/requests" className={s.small}><UiText>Donate items</UiText></Link> : <button type="button" className={`${s.btn} ${s.bq}`} onClick={() => setQ("")}><UiText>Clear search</UiText></button>}
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 20 }}>
+          <motion.div layout={!reduce} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 20 }}>
+            <AnimatePresence mode="popLayout" initial={false}>
             {shown.map((c) => {
               const pct = c.target ? Math.min(100, Math.round((c.raised / c.target) * 100)) : 0;
               return (
-                <Link key={c.id} href={`/fundraisers/${c.id}`} className={s.card} style={{ display: "flex", flexDirection: "column", overflow: "hidden", textDecoration: "none", color: "inherit" }}>
+                <motion.div key={c.id} layout={!reduce}
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+                  transition={{ duration: reduce ? 0.15 : 0.45, ease: EASE }}
+                  style={{ display: "flex" }}>
+                <Link href={`/fundraisers/${c.id}`} className={s.card} style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", textDecoration: "none", color: "inherit" }}>
                   {c.coverUrl
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={c.coverUrl} alt={c.coverAltText ?? ""} style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover" }} />
@@ -147,9 +160,11 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
                     {c.endDate && <p className={`${s.small} ${s.muted}`}>{t("endsOn", { date: endDate(c.endDate) })}</p>}
                   </div>
                 </Link>
+                </motion.div>
               );
             })}
-          </div>
+            </AnimatePresence>
+          </motion.div>
         )}
         <ol aria-label={ui("How it works")} style={{ listStyle: "none", padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 24, borderTop: "1px solid #e7e0d8", paddingTop: 32, marginTop: 8 }}>
           {[ui("A person asks for help and sends papers that prove the need."), ui("Our team checks everything before the fundraiser goes live."), ui("You give. Only money that was really paid is counted.")].map((txt, k) => (
