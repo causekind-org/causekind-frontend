@@ -100,7 +100,9 @@ export type SahasDonateState = { active: boolean; amount: number | null; title: 
 export function pageAmountsOf(d: SahasCampaignDetail | null | undefined): number[] {
   if (!d) return [];
   const unit = unitOf(d.card);
-  return (d.page?.amounts ?? []).filter((n) => Number.isSafeInteger(n) && n >= minOf(d.card) && fitsUnit(n, unit));
+  // No repeats: two cards with one amount (say while one is being typed) would share a React key
+  // and leave a stale card behind in the preview.
+  return [...new Set((d.page?.amounts ?? []).filter((n) => Number.isSafeInteger(n) && n >= minOf(d.card) && fitsUnit(n, unit)))];
 }
 
 export function SahasDonateForm({ slug, onClose, onState, preview }: {
@@ -477,8 +479,8 @@ export function SahasDonateForm({ slug, onClose, onState, preview }: {
         ? <PreviewBundleCards tiers={data.page?.tiers ?? []} edit={editPreview} />
         : <PreviewAmountCards amounts={quick} onChange={(list) => editPreview("amounts", list.join(","))} />)}
       {quick.length > 0 && <div className={`mt-2 grid gap-2 ${bundles.length ? "grid-cols-4" : gifts.length ? "grid-cols-3" : "grid-cols-3"}`}>
-        {quick.map((p) => (
-          <button key={p} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
+        {quick.map((p, i) => (
+          <button key={`${i}-${p}`} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
             className={`relative isolate min-h-[48px] rounded-xl border-[1.5px] font-bold transition-colors ${giftNames.has(p) ? "cksd-gift" : ""} ${value === p ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#e8b791] dark:bg-zinc-900"}`}>
             {value === p && !santaPage && !giftNames.has(p) && <motion.span layoutId={`sahas-amount-${slug}`} aria-hidden className="absolute -inset-[1.5px] -z-10 rounded-xl bg-[#e07032] shadow-[0_0_14px_-3px_rgba(224,112,50,.45)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
             {giftKinds.get(p)?.length ? <span className="cksd-toys" aria-hidden>
@@ -491,8 +493,8 @@ export function SahasDonateForm({ slug, onClose, onState, preview }: {
         ))}
       </div>}
       {bundles.length > 0 && <div className="grid grid-cols-2 gap-2">
-        {bundles.map((b) => (
-          <button key={b.value} type="button" aria-pressed={value === b.value} onClick={() => setAmount(String(b.value))}
+        {bundles.map((b, i) => (
+          <button key={`${i}-${b.value}`} type="button" aria-pressed={value === b.value} onClick={() => setAmount(String(b.value))}
             className={`relative flex min-h-[64px] flex-col items-start justify-center gap-0.5 rounded-xl border-[1.5px] px-3 py-2 text-start transition-colors ${value === b.value ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#e8b791] dark:bg-zinc-900"}`}>
             <b className="text-base">₹{b.value.toLocaleString("en-IN")}</b>
             {badge.amount === b.value && !quick.includes(b.value) && <GiftBadge label={badge.label} />}
@@ -865,17 +867,21 @@ function PanelHead({ icon, title, note }: { icon: React.ReactNode; title: string
  */
 function PreviewAmountCards({ amounts, onChange }: { amounts: number[]; onChange: (amounts: number[]) => void }) {
   const [rows, setRows] = useState(() => amounts.map(String));
+  const [typing, setTyping] = useState(false);
   const shown = amounts.join(",");
-  // The form changed the cards (or turned a typed one down): show what it holds now.
+  // Each change goes to the form and comes back a moment later; while a box is in use those late
+  // copies would overwrite what is being typed, so the boxes catch up only once it is left.
   useEffect(() => {
+    if (typing) return;
     setRows((current) => (current.map(Number).filter((n) => n > 0).join(",") === shown ? current : shown ? shown.split(",") : []));
-  }, [shown]);
+  }, [shown, typing]);
   const send = (next: string[]) => {
     setRows(next);
     onChange(next.map((r) => Number(r)).filter((n) => Number.isSafeInteger(n) && n > 0));
   };
   return (
-    <div className="mb-2 flex flex-col gap-2 rounded-xl border-2 border-dashed border-[#E07032]/50 p-2.5">
+    <div className="mb-2 flex flex-col gap-2 rounded-xl border-2 border-dashed border-[#E07032]/50 p-2.5"
+      onFocus={(e) => setTyping(e.target instanceof HTMLInputElement)} onBlur={() => setTyping(false)}>
       <p className="m-0 text-xs font-bold text-[#90360f]">Amount cards (edit here, up to 6)</p>
       <div className="flex flex-wrap gap-1.5">
         {rows.map((row, i) => (
@@ -902,22 +908,32 @@ function PreviewBundleCards({ tiers, edit }: {
   tiers: { amount: string | null; text: string | null }[];
   edit: (field: `tier:${number}:${"amount" | "text" | "remove"}` | "tier:add", value: string) => void;
 }) {
+  // A local copy, for the same reason as PreviewAmountCards: late echoes must not undo typing.
+  const [rows, setRows] = useState(tiers);
+  const [typing, setTyping] = useState(false);
+  const shown = JSON.stringify(tiers);
+  useEffect(() => { if (!typing) setRows(JSON.parse(shown)); }, [shown, typing]);
+  const change = (i: number, key: "amount" | "text", value: string) => {
+    setRows((r) => r.map((t, n) => (n === i ? { ...t, [key]: value } : t)));
+    edit(`tier:${i}:${key}`, value);
+  };
   return (
-    <div className="mb-2 flex flex-col gap-2 rounded-xl border-2 border-dashed border-[#E07032]/50 p-2.5">
+    <div className="mb-2 flex flex-col gap-2 rounded-xl border-2 border-dashed border-[#E07032]/50 p-2.5"
+      onFocus={(e) => setTyping(e.target instanceof HTMLInputElement)} onBlur={() => setTyping(false)}>
       <p className="m-0 text-xs font-bold text-[#90360f]">Amount cards (edit here, up to 6)</p>
-      {tiers.map((t, i) => (
+      {rows.map((t, i) => (
         <div key={i} className="flex items-center gap-1.5">
           <input aria-label={`Amount card ${i + 1}`} value={t.amount ?? ""} maxLength={40} placeholder="₹500"
-            onChange={(e) => edit(`tier:${i}:amount`, e.target.value)}
+            onChange={(e) => change(i, "amount", e.target.value)}
             className="w-20 rounded-lg border border-[#D9C9B8] bg-white px-2 py-1.5 text-sm font-bold dark:bg-zinc-900" />
           <input aria-label={`What amount card ${i + 1} does`} value={t.text ?? ""} maxLength={200} placeholder="What it does"
-            onChange={(e) => edit(`tier:${i}:text`, e.target.value)}
+            onChange={(e) => change(i, "text", e.target.value)}
             className="min-w-0 flex-1 rounded-lg border border-[#D9C9B8] bg-white px-2 py-1.5 text-sm dark:bg-zinc-900" />
           <button type="button" aria-label={`Remove amount card ${i + 1}`} onClick={() => edit(`tier:${i}:remove`, "")}
             className="px-1.5 py-1.5 text-stone-500 hover:text-red-700">×</button>
         </div>
       ))}
-      {tiers.length < 6 && <button type="button" onClick={() => edit("tier:add", "")}
+      {rows.length < 6 && <button type="button" onClick={() => edit("tier:add", "")}
         className="self-start rounded-lg border border-dashed border-[#E07032] px-3 py-1.5 text-sm font-bold text-[#90360f]">+ Add</button>}
     </div>
   );
