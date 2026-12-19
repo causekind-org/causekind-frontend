@@ -91,7 +91,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
     const url = window.location.origin + window.location.pathname;
     if (navigator.share) {
       try {
-        await navigator.share({ title: c.title, url });
+        await navigator.share({ title: c.title, text: data.page?.shareText || undefined, url });
         return;
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return;

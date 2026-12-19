@@ -7,7 +7,8 @@ import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { fundraisers, type FundraiserDetail, type SahasCampaignDetail, type SahasPageContent } from "@/lib/api";
-import { Donors, H, SahasCampaignPoster, Story, tile } from "@/features/sahas/SahasCampaignPoster";
+import { Donors, H, SahasCampaignPoster, tile } from "@/features/sahas/SahasCampaignPoster";
+import { StoryBody, plainStory, storyPhotos } from "@/features/fundraising/storyPhotos";
 import { Faqs, SahasDonors } from "@/features/sahas/SahasCampaignSections";
 import { OtherCampaigns } from "@/features/sahas/SahasMobileSections";
 import { CampaignKindProvider, SAHAS_KIND, type CampaignKind, type OtherTile } from "@/features/sahas/campaignKind";
@@ -83,11 +84,14 @@ export function asCampaign(d: FundraiserDetail, category: string | null): SahasC
       slug: String(c.id), title: c.title ?? "Fundraiser", summary: null, city: c.location, state: null,
       imageUrl: c.coverUrl, coverAltText: c.coverAltText, collectsItems: false, collectsMoney: true,
       targetAmount: c.target, amountRaised: c.raised, startDate: null, endDate: c.endDate,
-      phase, featured: false, description: d.story, moneyOpen: d.acceptingDonations,
+      phase, featured: false, description: plainStory(d.story), moneyOpen: d.acceptingDonations,
     },
-    description: d.story, category, updatedAt: "", items: [], outcome: null, moneyOpen: d.acceptingDonations, campaignId: c.id,
+    description: plainStory(d.story), category, updatedAt: "", items: [], outcome: null, moneyOpen: d.acceptingDonations, campaignId: c.id,
     updates: [],
-    page: { ...EMPTY_PAGE, heroBadge: d.taxReceiptOffered ? "80G tax benefit" : null },
+    page: {
+      ...EMPTY_PAGE, heroBadge: d.taxReceiptOffered ? "80G tax benefit" : null,
+      gallery: storyPhotos(d.story).map((p) => ({ file: null, url: p.url, caption: null, altText: p.alt || null })),
+    },
     // Supporters come biggest first; the recent list is by date.
     donors: {
       count: c.donationCount,
@@ -122,7 +126,7 @@ function StoryTab({ d, donors }: { d: FundraiserDetail; donors: SahasCampaignDet
       {d.pauseNotice || ui("Donations are paused while we review some information.")}</p>}
     <section id="story" className={ftile}>
       <H icon={BookOpen}>{d.beneficiary ? `${ui("The story of")} ${d.beneficiary}` : <UiText>Story</UiText>}</H>
-      {d.story ? <Story text={d.story} /> : <p className="m-0 text-[#6B5A4E]"><UiText>The organiser hasn&apos;t written a story yet.</UiText></p>}
+      {d.story ? <StoryBody story={d.story} /> : <p className="m-0 text-[#6B5A4E]"><UiText>The organiser hasn&apos;t written a story yet.</UiText></p>}
       {docs.length > 0 && (
         <div id="documents" className="flex flex-col gap-3 border-t border-[#EFE7DE] pt-5 dark:border-zinc-800">
           <h3 className="m-0 flex items-center gap-2 text-[17px] font-extrabold"><FileText size={18} aria-hidden className="text-[#e07032]" /><UiText>Documents</UiText></h3>

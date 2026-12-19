@@ -7563,6 +7563,17 @@ export const fundraisingCampaigns = {
     invalidateRequestCache();
     return (await res.json()) as FundraisingCampaign;
   },
+  /** A photo to place in the story (a line `![description](url)`); returns its public link. */
+  async uploadStoryPhoto(id: number, file: File) {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${BASE_URL}${FC}/${id}/story-photo`, { method: "POST", credentials: "include", body: fd });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, body?.message ?? body?.detail ?? "The photo didn't upload. Try again.", body);
+    }
+    return (await res.json()) as { url: string };
+  },
   admin: {
     queue: (status?: CampaignFlowStatus) => request<FundraisingCampaignQueueRow[]>(status ? `${FC_ADMIN}?status=${status}` : FC_ADMIN),
     get: (id: number) => request<FundraisingAdminCampaign>(`${FC_ADMIN}/${id}`),

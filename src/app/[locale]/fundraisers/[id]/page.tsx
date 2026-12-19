@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { plainStory } from "@/features/fundraising/storyText";
 import { notFound } from "next/navigation";
 import FundraiserClient from "./FundraiserClient";
 
@@ -19,7 +20,7 @@ async function loadFundraiser(id: string): Promise<{ title?: string; description
     if (res.status === 404) return "missing";
     if (!res.ok) return null;
     const d = (await res.json()) as { card?: { title?: string; location?: string | null }; story?: string | null };
-    return { title: d.card?.title, city: d.card?.location ?? undefined, description: d.story ?? undefined };
+    return { title: d.card?.title, city: d.card?.location ?? undefined, description: d.story ? plainStory(d.story) : undefined };
   } catch {
     return null;
   }
