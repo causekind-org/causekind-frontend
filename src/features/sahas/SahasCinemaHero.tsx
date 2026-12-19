@@ -16,18 +16,17 @@ const solid = "inline-flex min-h-[54px] items-center justify-center rounded-full
  * /sahas hero, "Cinematic light" (owner pick, 2026-12-19): one large rounded photo
  * panel per active campaign, featured first, crossfading on a loop. Light page around
  * it; the photo keeps a warm veil only where the words sit, so they stay readable.
- * Pauses on hover and focus, has Pause/Previous/Next (WCAG 2.2.2), and stays still
- * when the reader asks for reduced motion.
+ * Pauses on hover and focus, has Previous/Next arrows on the photo's sides (owner
+ * removed the Pause button, 2026-12-19), and stays still under reduced motion.
  */
 export function SahasCinemaHero({ cards }: { cards: SahasCampaignCard[] }) {
   const ui = useUiText();
   const reduce = useReducedMotion();
   const order = useMemo(() => [...cards].sort((a, b) => Number(b.featured) - Number(a.featured)), [cards]);
   const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const n = order.length;
-  const running = n > 1 && !paused && !hovering && !reduce;
+  const running = n > 1 && !hovering && !reduce;
 
   useEffect(() => {
     if (!running) return;
@@ -69,22 +68,18 @@ export function SahasCinemaHero({ cards }: { cards: SahasCampaignCard[] }) {
       </div>
 
       {n > 1 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 lg:absolute lg:right-8 lg:top-8 lg:mt-0 lg:rounded-full lg:bg-white/80 lg:p-1.5 lg:backdrop-blur-md">
-          <button type="button" onClick={() => go(-1)} aria-label={ui("Previous campaign")} className={ctrl}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+        <>
+          {/* Arrows on the left and right edges of the photo (owner, 2026-12-19). */}
+          <button type="button" onClick={() => go(-1)} aria-label={ui("Previous campaign")} className={`${arrow} left-3 lg:left-5`}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
           </button>
-          <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? ui("Play stories") : ui("Pause stories")} aria-pressed={paused} className={ctrl}>
-            {paused
-              ? <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-              : <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>}
-          </button>
-          <button type="button" onClick={() => go(1)} aria-label={ui("Next campaign")} className={ctrl}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          <button type="button" onClick={() => go(1)} aria-label={ui("Next campaign")} className={`${arrow} right-3 lg:right-5`}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
           {n > 8 ? (
-            <span className="px-2 text-sm tabular-nums text-[#1F140D]">{idx + 1} / {n}</span>
+            <span className="absolute right-4 top-4 rounded-full bg-white/85 px-3 lg:bottom-6 lg:right-8 lg:top-auto py-1.5 text-sm tabular-nums text-[#1F140D] backdrop-blur-md">{idx + 1} / {n}</span>
           ) : (
-            <div className="flex gap-1 px-1">
+            <div className="absolute right-4 top-4 flex gap-1 rounded-full bg-white/80 px-2 py-1 backdrop-blur-md lg:bottom-6 lg:right-8 lg:top-auto">
               {order.map((o, k) => (
                 <button key={o.slug} type="button" onClick={() => setI(k)} aria-label={`${ui("Campaign")} ${k + 1}`} aria-current={k === idx}
                   className="grid size-6 cursor-pointer place-items-center border-0 bg-transparent p-0">
@@ -94,7 +89,7 @@ export function SahasCinemaHero({ cards }: { cards: SahasCampaignCard[] }) {
               ))}
             </div>
           )}
-        </div>
+        </>
       )}
     </section>
   );
@@ -113,7 +108,7 @@ function Slide({ c, reduce }: { c: SahasCampaignCard; reduce: boolean }) {
       </motion.div>
       {/* Warm light veil: bottom on phones, left on desktop, where the words are. */}
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(251,247,242,0)_25%,rgba(251,247,242,0.92)_62%,#FBF7F2_100%)] lg:bg-[linear-gradient(90deg,rgba(251,247,242,0.97)_0%,rgba(251,247,242,0.86)_38%,rgba(251,247,242,0)_68%)]" />
-      <div className="relative flex min-h-[600px] flex-col justify-end gap-5 p-6 text-[#1F140D] sm:p-10 lg:min-h-[620px] lg:max-w-[600px] lg:justify-center lg:p-16">
+      <div className="relative flex min-h-[600px] flex-col justify-end gap-5 p-6 text-[#1F140D] sm:p-10 lg:min-h-[620px] lg:max-w-[640px] lg:justify-center lg:p-16 lg:pl-24">
         <motion.span initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }}
           className="self-start rounded-full border border-[#1F140D]/10 bg-white/80 px-3.5 py-2 text-xs font-semibold tracking-wide text-[#6b3410] backdrop-blur-md">
           {c.featured ? <UiText>Featured campaign</UiText> : <UiText>Active campaign</UiText>}{place ? ` · ${place}` : ""}
@@ -142,4 +137,4 @@ function Slide({ c, reduce }: { c: SahasCampaignCard; reduce: boolean }) {
   );
 }
 
-const ctrl = "grid size-11 cursor-pointer place-items-center rounded-full border border-[#1F140D]/15 bg-white text-[#1F140D] transition-colors duration-200 hover:bg-[#F3EADF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E07032]";
+const arrow = "absolute top-1/2 z-10 grid size-12 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#1F140D]/10 bg-white/85 text-[#1F140D] shadow-[0_8px_24px_-12px_rgba(31,20,13,0.5)] backdrop-blur-md transition-[background-color,transform] duration-200 hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E07032]";
