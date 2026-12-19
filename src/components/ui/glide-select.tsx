@@ -80,6 +80,8 @@ export interface GlideSelectProps {
   style?: CSSProperties;
   "aria-invalid"?: boolean | "true" | "false";
   "aria-describedby"?: string;
+  /** The form field this is, so an error link can find and focus it. */
+  "data-field"?: string;
   onBlur?: () => void;
 }
 
@@ -451,6 +453,7 @@ export function GlideSelect({
         aria-label={ariaLabel}
         aria-invalid={aria["aria-invalid"]}
         aria-describedby={aria["aria-describedby"]}
+        data-field={aria["data-field"]}
         aria-required={required || undefined}
         disabled={disabled}
         className={`glide-select__trigger${triggerClassName ? ` ${triggerClassName}` : ""}`}

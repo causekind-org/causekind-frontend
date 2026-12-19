@@ -113,6 +113,7 @@ function Select({
       ariaLabel={(t["aria-label"] as string) ?? (typeof acc.placeholder === "string" ? acc.placeholder : "Select")}
       aria-invalid={t["aria-invalid"] as boolean | undefined}
       aria-describedby={t["aria-describedby"]}
+      data-field={t.name}
       triggerClassName={cn(wizard ? WIZARD : BASE, h, t.className)}
     />
   );

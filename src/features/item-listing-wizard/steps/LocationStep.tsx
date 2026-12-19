@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 type LatLng = { lat: number; lng: number };
 
 /**
- * Step 4 — "Where is the item?".
+ * Step 3 — "Where is the item?".
  *
  * <p>The map pin is the source of truth for coordinates (matching measures the
  * 10 km radius from it). Searching for a place, "Use my current location", or

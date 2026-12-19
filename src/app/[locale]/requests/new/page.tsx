@@ -13,6 +13,8 @@ import {
   getMyItemRequests,
   getMyVerificationDocuments,
   getMyRequestVerificationDetails,
+  getMyCourierAnswer,
+  saveMyCourierAnswer,
   createItemRequestDraft,
   updateItemRequestDraft,
   submitItemRequestDraft,
@@ -38,6 +40,7 @@ import {
   Shield, Award, Lock, UploadCloud, X, FileCheck2, AlertTriangle, Trash2,
   Camera, Upload, Info, House, Wallet, UsersRound, FileText, ArrowLeft, ArrowRight, Download,
 } from "lucide-react";
+import { CourierQuestion } from "@/features/donee-request-wizard/CourierQuestion";
 import { CameraCaptureDialog } from "@/components/CameraCaptureDialog";
 import { useLocations } from "@/hooks/useLocations";
 import { LocationPinPicker } from "@/components/LocationPinPicker";
@@ -566,6 +569,8 @@ function NewRequestForm() {
   /** Optional; saved at the front of the request's city text ("Locality, City, ST, CC"). */
   const [locality, setLocality] = useState("");
   const [addressLine, setAddressLine] = useState("");
+  /** "Will you pay the courier charges?" — null until answered. */
+  const [paysCourier, setPaysCourier] = useState<boolean | null>(null);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   /** The latest typed address could not be placed: the pin no longer matches the fields. */
   const [typedFailed, setTypedFailed] = useState(false);
@@ -754,6 +759,10 @@ function NewRequestForm() {
               return next;
             });
           })
+          .catch(() => {});
+        // Never over an answer the donee has just given.
+        getMyCourierAnswer(idNum)
+          .then((a) => setPaysCourier((prev) => prev ?? a.pays ?? null))
           .catch(() => {});
         // Prefill step 2 (household & situation) with the previously saved answers
         getMyRequestVerificationDetails(idNum)
@@ -977,6 +986,7 @@ function NewRequestForm() {
       if (!gpsCoords) e.gps = mapDown
         ? ui("We couldn't place this address — check the city and PIN code.")
         : ui("Place the pin — search, use your current location, or tap the map");
+      if (paysCourier === null) e.courier = ui("Tell us if you will pay the courier charges");
     }
     if (s === "household-situation" && verification.requestingForSomeoneElse && !verification.beneficiaryDetails?.trim()) e.beneficiaryDetails = ui("Describe the person you are requesting for");
     if (s === "household-situation") {
@@ -1030,6 +1040,11 @@ function NewRequestForm() {
     return proceedNext();
   }
 
+  /** Saves what the location step owns besides the draft fields. Nothing to save until answered. */
+  async function saveCourierAnswer(id: number) {
+    if (step === "location" && paysCourier !== null) await saveMyCourierAnswer(id, paysCourier);
+  }
+
   async function proceedNext() {
     if (step === "household-situation" && docsBusy) return;
     if (!validateStep(step)) { toast.error(ui("Please fix the highlighted fields")); return; }
@@ -1040,6 +1055,7 @@ function NewRequestForm() {
       if (savesRequestDraft) {
         await updateItemRequestDraft(id, buildPayload());
       }
+      await saveCourierAnswer(id);
       if (step === "location" && addressLine.trim()) {
         await saveRequestVerificationDetails(id, { ...verification, addressLandmark: addressLine.trim() });
       }
@@ -1085,6 +1101,7 @@ function NewRequestForm() {
     try {
       const id = await ensureDraft();
       if (savesRequestDraft) await updateItemRequestDraft(id, buildPayload());
+      await saveCourierAnswer(id);
       if (step === "household-situation") await saveRequestVerificationDetails(id, verification);
       setSaveStatus("saved");
       router.push("/dashboard");
@@ -1102,6 +1119,7 @@ function NewRequestForm() {
     try {
       const id = await ensureDraft();
       if (savesRequestDraft) await updateItemRequestDraft(id, buildPayload());
+      await saveCourierAnswer(id);
       if (step === "household-situation") await saveRequestVerificationDetails(id, verification);
       setSaveStatus("saved");
     } catch {
@@ -1253,6 +1271,13 @@ function NewRequestForm() {
   async function handleSubmit() {
     if (!validateStep("review")) { toast.error(ui("Please fix the highlighted fields")); return; }
     if (!draftId) return;
+    // Fix & Resubmit can open past the location step, so an older draft may never have been asked.
+    if (paysCourier === null) {
+      goToStep("location", -1);
+      setFieldErrors({ courier: ui("Tell us if you will pay the courier charges") });
+      toast.error(ui("Please fix the highlighted fields"));
+      return;
+    }
     setSubmitting(true);
     try {
       // Record consent before submitting. A failure here must not block the
@@ -1533,6 +1558,8 @@ function NewRequestForm() {
             )}
           </WizardField>
         </div>
+        <CourierQuestion value={paysCourier} error={fieldErrors.courier}
+          onChange={(v) => { setPaysCourier(v); setFieldErrors((prev) => ({ ...prev, courier: "" })); }} />
       </div>
     </section>
   );
@@ -1855,6 +1882,7 @@ function NewRequestForm() {
                       city={showCityFreeText ? cityFreeText : cityValue}
                       locality={locality}
                       pincode={pincode}
+                      paysCourier={paysCourier}
                       verification={verification}
                       uploadedDocs={uploadedDocs}
                       onEdit={(s) => goToStep(s, -1)}

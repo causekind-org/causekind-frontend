@@ -280,10 +280,11 @@ async function deriveNotifications(rawRole: string): Promise<DerivedNotification
       if (l.status === "MANUAL_REVIEW") {
         notifs.push(notice(`listing-manual-review-${l.id}`, "listingManualReview", "info", "/dashboard", ts, p));
       }
-      if (l.status === "SOFT_RESERVED" || l.status === "MATCHED" || l.status === "RESERVED") {
+      // Items given to the CauseKind centre get their own bells from the server.
+      if (l.handoverRoute !== "INVENTORY" && (l.status === "SOFT_RESERVED" || l.status === "MATCHED" || l.status === "RESERVED")) {
         notifs.push(notice(`listing-matched-${l.id}`, "listingMatched", "match", "/dashboard", ts, p));
       }
-      if (l.status === "PARTIALLY_DONATED" || l.status === "DONATED" || l.status === "FULFILLED") {
+      if (l.handoverRoute !== "INVENTORY" && (l.status === "PARTIALLY_DONATED" || l.status === "DONATED" || l.status === "FULFILLED")) {
         notifs.push(notice(`listing-fulfilled-${l.id}`, "listingFulfilled", "fulfilled", "/dashboard", ts, p));
       }
     });

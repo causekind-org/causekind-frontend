@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { WhatsAppMatchSource } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import type { StatusTone } from "@/components/staff/primitives";
 
@@ -42,10 +43,14 @@ export function WhatsAppSelect({ value, onChange, options, label }: {
   );
 }
 
-export function WhatsAppTable({ head, children, empty }: { head: string[]; children: ReactNode; empty?: boolean }) {
+export function WhatsAppTable({ head, children, empty, narrow }: {
+  head: string[]; children: ReactNode; empty?: boolean;
+  /** Wrap the text instead of scrolling sideways, for two tables next to each other. */
+  narrow?: boolean;
+}) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-[color:var(--wa-line,#e5e7eb)] bg-white">
-      <table className="w-full min-w-[680px] text-sm">
+      <table className={`w-full text-sm ${narrow ? "min-w-[420px]" : "min-w-[680px]"}`}>
         <thead className="border-b text-left">
           <tr>{head.map((h) => <th key={h} className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">{h}</th>)}</tr>
         </thead>
@@ -63,4 +68,13 @@ export function waPhone(raw: string | null | undefined): string {
   if (!raw) return "";
   const s = raw.trim().replace(/^\+/, "");
   return /^91.{10}$/.test(s) ? s.slice(2) : s;
+}
+
+/** Where the item was given or the request was made: it decides how that person is told. */
+export function SourceLabel({ source }: { source?: WhatsAppMatchSource }) {
+  const site = source === "WEBSITE";
+  return (
+    <span className={`ml-1.5 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+      site ? "bg-blue-100 text-blue-900" : "bg-emerald-100 text-emerald-900"}`}>{site ? "From website" : "From WhatsApp"}</span>
+  );
 }

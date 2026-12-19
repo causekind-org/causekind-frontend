@@ -26,8 +26,10 @@ import { PhoneHandoffPanel } from "./steps/PhoneHandoffPanel";
 import { useOfferVideo, LISTING_VIDEO_ENDPOINTS } from "@/features/donation-offer-wizard/useOfferVideo";
 import { BasicsStep } from "./steps/BasicsStep";
 import { ConditionDetailsStep } from "./steps/ConditionDetailsStep";
+import { OptionalDetails } from "./steps/OptionalDetails";
 import { LocationStep, type LocationStepHandle } from "./steps/LocationStep";
 import { ReviewSubmitStep } from "./steps/ReviewSubmitStep";
+import { HandoverQuestion } from "./HandoverQuestion";
 import { useListingDraft } from "./useListingDraft";
 import { useListingPhotos } from "./useListingPhotos";
 import { materialDigest } from "./wizardSerializer";
@@ -36,30 +38,23 @@ import { fieldsFor } from "./wizardFields";
 import { cardVariants } from "@/features/wizard-kit/wizardMotion";
 import { STEP_FIELDS, validateAll, validateStep, stepForField } from "./wizardSchema";
 import {
-  EDITOR_STEPS, WIZARD_STEPS, emptyModel, screenFor, isSubcategoryValid, modelFromListing,
+  WIZARD_STEPS, emptyModel, isSubcategoryValid, modelFromListing,
   needsDimensions, needsWorkingStatus, normalizeWorkingStatus, stepCountWord, stepIndex, uploadedUrls,
   type WizardMode, type WizardModel, type WizardPhoto, type WizardStep,
 } from "./wizardModel";
 
 const STEP_LABELS: Record<WizardStep, string> = {
   photos: "Add photos",
-  basics: "Item basics",
-  condition: "Condition & details",
-  location: "Item location",
-  review: "Check & submit",
-};
-
-/** Card headings, where they differ from the rail label. */
-const STEP_HEADINGS: Partial<Record<WizardStep, string>> = {
-  location: "Where is the item?",
+  basics: "Item details",
+  location: "How you'll give it",
+  review: "Review & submit",
 };
 
 const STEP_INTROS: Record<WizardStep, string> = {
   photos: "Good, clear photos help a lot.",
-  basics: "What is it, and how many?",
-  condition: "How is it doing, and what should a recipient know?",
-  location: "We use this to match your item with needs within 10 km of you.",
-  review: "We wrote this from your photos. Fix anything that looks wrong.",
+  basics: "What is it, and what condition is it in?",
+  location: "Hand it over yourself, or send it to our centre.",
+  review: "One last look before it goes to our team.",
 };
 
 /** Plain names for the "Still needed" popup. */
@@ -69,10 +64,11 @@ const FIELD_LABELS: Record<string, string> = {
   condition: "Condition", workingStatus: "Does it work?", noDefects: "Damage", knownDefects: "Damage",
   accessoriesIncluded: "What comes with it", dimensions: "Size", approximateWeight: "Weight",
   description: "Description", latitude: "Pickup pin on the map", countryIso: "Country", stateIso: "State",
-  city: "City", locality: "Area", pincode: "Pickup PIN code", declarationsConfirmed: "Your agreement",
+  city: "City", locality: "Area", pincode: "Pickup PIN code",
+  handoverRoute: "How you donate it", inboundMethod: "How you send it to us", declarationsConfirmed: "Your agreement",
 };
 /** Screen order, so the popup walks top to bottom. */
-const FIELD_ORDER: string[] = (["photos", "basics", "condition", "location", "review"] as const)
+const FIELD_ORDER: string[] = WIZARD_STEPS
   .flatMap(s => STEP_FIELDS[s] as readonly string[]);
 
 const GROUP_TITLES = {
@@ -111,15 +107,10 @@ export function ItemListingWizard({
   const isRtl = locale === "ar" || locale === "ur";
 
   const [model, setModel] = useState<WizardModel>(() => listing ? modelFromListing(listing) : emptyModel);
-  // A legacy initialStep naming a field group lands on the check screen with that group open.
-  const [step, setStepRaw] = useState<WizardStep>(screenFor(initialStep ?? "photos"));
+  const [step, setStepRaw] = useState<WizardStep>(initialStep ?? "photos");
   const [direction, setDirection] = useState(1);
-  /** The field group open for editing on the check screen, if any. */
   /** The "Still needed" popup after a Submit with gaps. */
   const [coach, setCoach] = useState<{ items: CoachItem[]; index: number } | null>(null);
-  const [openSection, setOpenSection] = useState<WizardStep | null>(
-    initialStep && EDITOR_STEPS.includes(initialStep) ? initialStep : null,
-  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -474,7 +465,7 @@ export function ItemListingWizard({
             stateIso: dirtyRef.current.has("stateIso") ? prev.stateIso : (prev.stateIso || parsed.stateIso),
             city: dirtyRef.current.has("city") ? prev.city : (prev.city || parsed.city),
             // No coordinates from the profile: the donor places this listing's
-            // pin on step 4 (the map only opens on the profile location).
+            // pin on step 3 (the map only opens on the profile location).
           };
           modelRef.current = next;
           return next;
@@ -502,24 +493,33 @@ export function ItemListingWizard({
     modelRef, commit: commitLocation, clearPinError, profileCenter,
   });
 
+  /** "Give directly" needs a pickup place; our centre does not, so its errors go too. */
+  const chooseRoute = useCallback((route: "DIRECT" | "INVENTORY") => {
+    setField("handoverRoute", route);
+    setCoach(null); // its list was for the other route, such as a pickup pin our centre does not need
+    setErrors(prev => ({ ...prev, ...Object.fromEntries(STEP_FIELDS.location.map(f => [f, ""])) }));
+    setLocationBusy(false); // the map goes away with "Give to CauseKind"
+  }, [setField]);
+
   // ── Navigation ────────────────────────────────────────────────────────────
   const focusField = useCallback((field: string) => {
     const target = stepForField(field);
-    const screen = screenFor(target);
-    if (screen !== step) { setDirection(-1); setStepRaw(screen); }
-    if (EDITOR_STEPS.includes(target)) setOpenSection(target);
-    // Two frames: the editor has to mount before its field can take focus.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (target !== step) { setDirection(-1); setStepRaw(target); }
+    // The other step mounts only after this one has animated out.
+    let tries = 0;
+    const find = () => {
       const el = document.querySelector<HTMLElement>(`[name="${field}"], [data-field="${field}"]`);
-      el?.focus();
-      el?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
-    }));
+      if (!el) { if (tries++ < 20) setTimeout(find, 100); return; }
+      el.focus();
+      el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    };
+    find();
   }, [step, reduced, setStepRaw]);
 
   const goTo = useCallback((next: WizardStep, dir: number) => {
     setDirection(dir);
     setErrors({});
-    setOpenSection(null);
+    setCoach(null);
     setStepRaw(next);
   }, [setStepRaw]);
 
@@ -537,16 +537,16 @@ export function ItemListingWizard({
     : null;
 
   const locationRef = useRef<LocationStepHandle>(null);
-  /** Step 4 is working out a new location (GPS, search, pin lookup, typed address). */
+  /** Step 3 is working out a new location (GPS, search, pin lookup, typed address). */
   const [locationBusy, setLocationBusy] = useState(false);
-  const locationHeld = step === "review" && openSection === "location" && locationBusy;
+  const locationHeld = step === "location" && locationBusy;
   const [checkingLocation, setCheckingLocation] = useState(false);
   /** On the location step: wait for any pending lookup. False = stay on the step. */
   const settleLocation = useCallback(async () => {
-    if (step !== "review" || openSection !== "location" || !locationRef.current) return true;
+    if (step !== "location" || !locationRef.current) return true;
     setCheckingLocation(true);
     try { return await locationRef.current.flush(); } finally { setCheckingLocation(false); }
-  }, [step, openSection]);
+  }, [step]);
 
   const handleContinue = useCallback(async () => {
     if (photosBusy || locationHeld) return;
@@ -561,7 +561,7 @@ export function ItemListingWizard({
       setErrors(stepErrors);
       const first = Object.keys(stepErrors)[0];
       requestAnimationFrame(() => {
-        const el = document.querySelector<HTMLElement>(`[name="${first}"]`);
+        const el = document.querySelector<HTMLElement>(`[name="${first}"], [data-field="${first}"]`);
         el?.focus();
         el?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
       });
@@ -573,12 +573,6 @@ export function ItemListingWizard({
       // Transition starts now. The save queue keeps running behind it — the old
       // flow awaited the network and then a 380ms timer before moving.
       goTo(WIZARD_STEPS[idx + 1], 1);
-      // Arriving at the check screen: open the first group the AI could not
-      // complete (usually the pickup PIN code), so the donor sees what is left.
-      if (WIZARD_STEPS[idx + 1] === "review") {
-        const firstGap = EDITOR_STEPS.find(s => Object.keys(validateStep(s, model)).length > 0);
-        if (firstGap) setOpenSection(firstGap);
-      }
     } else {
       // Through the ref: this callback is not rebuilt when the model changes,
       // and a captured handleSubmit validated the model as it was on arrival at
@@ -638,12 +632,10 @@ export function ItemListingWizard({
   }, [step, ensureDraft, flush, mode, router, setStepRaw]);
   const handleSubmitRef = useRef(handleSubmit);
 
-  /** Brings a missing field on screen: its screen, and its editor if it has one. */
+  /** Brings a missing field's step on screen. */
   function showCoachItem(field: string) {
     const target = stepForField(field);
-    const screen = screenFor(target);
-    if (screen !== step) { setDirection(-1); setStepRaw(screen); }
-    if (EDITOR_STEPS.includes(target)) setOpenSection(target);
+    if (target !== step) { setDirection(-1); setStepRaw(target); }
   }
   const coachNext = useCallback(() => {
     setCoach(c => {
@@ -680,12 +672,6 @@ export function ItemListingWizard({
     }
     return out;
   }, [reached, stepValid, model, draft]);
-
-  /** Field groups on the check screen that still fail validation. */
-  const needsInput = useMemo(
-    () => new Set(EDITOR_STEPS.filter(s => Object.keys(validateStep(s, model)).length > 0)),
-    [model],
-  );
 
   // Focus the new step heading so keyboard and screen-reader users land in the
   // right place rather than at the top of the document.
@@ -742,10 +728,9 @@ export function ItemListingWizard({
           </div>
 
           <div ref={scrollRef} className="flex-1 px-4 py-5">
-            {/* Both screens take the whole area beside the left bar on desktop:
-                photos since 2026-10-08 (design option A), check & submit since
-                2026-12-02 (design H, "use the full page"). */}
-            <div className={`mx-auto w-full max-w-[680px] lg:max-w-[1160px]`}>
+            {/* Photos and review use the whole area beside the left bar on desktop;
+                the form steps keep a readable 760px. */}
+            <div className={`mx-auto w-full max-w-[680px] ${step === "photos" || step === "review" ? "lg:max-w-[1160px]" : "lg:max-w-[760px]"}`}>
               <div className="mb-4 hidden items-center justify-between lg:flex">
                 <p className="text-2xs font-bold uppercase tracking-wider text-stone-400">
                   Step {stepIndex(step) + 1} of {WIZARD_STEPS.length}
@@ -789,7 +774,7 @@ export function ItemListingWizard({
                     className="text-base font-bold text-stone-900 outline-none sm:text-lg dark:text-stone-100"
                     style={{ fontFamily: "var(--font-source-serif-4), serif" }}
                   >
-                    {STEP_HEADINGS[step] ?? STEP_LABELS[step]}
+                    {STEP_LABELS[step]}
                   </StepHeading>
                   <p className="mb-2 mt-0.5 text-xs text-stone-500 dark:text-stone-400">{STEP_INTROS[step]}</p>
                   </div>
@@ -822,10 +807,36 @@ export function ItemListingWizard({
                       }
                     />
                   )}
-                  {step === "review" && aiRunning && (
+                  {step !== "photos" && aiRunning && (
                     <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-2xs font-semibold text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
                       Still reading your photos. The details will fill in by themselves.
                     </p>
+                  )}
+                  {step === "basics" && (
+                    <div className="space-y-3">
+                      <BasicsStep model={model} errors={errors} aiFilled={aiFilled} uncertain={uncertain} onChange={setField} />
+                      <ConditionDetailsStep model={model} errors={errors} aiFilled={aiFilled} uncertain={uncertain} onChange={setField} />
+                      <OptionalDetails model={model} errors={errors} aiFilled={aiFilled} uncertain={uncertain} onChange={setField} />
+                    </div>
+                  )}
+                  {step === "location" && (
+                    <div className="space-y-4">
+                      <HandoverQuestion
+                        route={model.handoverRoute} method={model.inboundMethod} errors={errors}
+                        onRoute={chooseRoute} onMethod={v => setField("inboundMethod", v)}
+                      />
+                      {model.handoverRoute === "DIRECT" && (
+                        <section className="rounded-2xl border border-stone-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+                          <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">Where is the item?</h3>
+                          <p className="mb-4 mt-0.5 text-xs text-stone-600 dark:text-stone-400">We use this to match your item with needs within 10 km of you.</p>
+                          <LocationStep
+                            model={model} errors={errors} lookup={lookup} profileCenter={profileCenter}
+                            onChange={(k, v) => setField(k, v as WizardModel[typeof k])} onPin={handlePin} onGeocodeTyped={handleGeocodeTyped} controlRef={locationRef}
+                            onBusyChange={setLocationBusy}
+                          />
+                        </section>
+                      )}
+                    </div>
                   )}
                   {step === "review" && (
                     <ReviewSubmitStep
@@ -834,24 +845,10 @@ export function ItemListingWizard({
                       errors={errors}
                       groupTitles={GROUP_TITLES}
                       declarationsInvalidated={declarationsInvalidated}
-                      onJump={s => (screenFor(s) === "photos" ? goTo("photos", -1) : setOpenSection(s))}
+                      onJump={s => goTo(s, -1)}
                       onChange={setField}
                       resubmit={mode === "needs-info"}
-                      openSection={openSection}
-                      onCloseSection={() => void settleLocation().then(ok => { if (ok) setOpenSection(null); })}
                       uncertain={uncertain}
-                      needsInput={needsInput}
-                      editors={{
-                        basics: <BasicsStep model={model} errors={errors} aiFilled={aiFilled} uncertain={uncertain} onChange={setField} />,
-                        condition: <ConditionDetailsStep model={model} errors={errors} aiFilled={aiFilled} uncertain={uncertain} onChange={setField} />,
-                        location: (
-                          <LocationStep
-                            model={model} errors={errors} lookup={lookup} profileCenter={profileCenter}
-                            onChange={(k, v) => setField(k, v as WizardModel[typeof k])} onPin={handlePin} onGeocodeTyped={handleGeocodeTyped} controlRef={locationRef}
-                            onBusyChange={setLocationBusy}
-                          />
-                        ),
-                      }}
                     />
                   )}
                   </div>

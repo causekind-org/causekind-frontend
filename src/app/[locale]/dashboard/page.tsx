@@ -27,6 +27,10 @@ import { MyTasksCard } from "@/components/MyTasksCard";
 import { ListingDetailsPanel } from "@/components/listings/ListingDetailsPanel";
 import { RequestDetailsPanel } from "@/components/requests/RequestDetailsPanel";
 import { useEntityUpdates } from "@/hooks/useEntityUpdates";
+import { getMyInventoryDonations, getMyInventoryMatches, type InventoryDonation, type InventoryMatch } from "@/lib/api";
+import { InventoryDonationCard, InventoryReviewNote, needsDonor } from "@/features/inventory-match/InventoryDonationCard";
+import { InventoryMatchCard } from "@/features/inventory-match/InventoryMatchCard";
+import { isClosed, isLive, isReceived, needsDonee } from "@/features/inventory-match/inventoryMatch";
 import { DriveProofCard, DriveProofCardLoader } from "@/features/ngo-drives/components/DriveProofCard";
 import { DonorMatchReviewCard } from "@/components/matches/DonorMatchReviewCard";
 import {
@@ -283,8 +287,11 @@ function DonorListingRow({
   listingMatches = [],
   onOpenMatches,
   review,
+  donation,
 }: {
   listing: ItemListing;
+  /** Set once an item given to the CauseKind centre is approved. */
+  donation?: InventoryDonation;
   index: number;
   listingActionLoading: number | null;
   onAction: (id: number, action: "pause" | "resume" | "withdraw") => void;
@@ -303,7 +310,11 @@ function DonorListingRow({
   const jt = useJourneyText();
   const dt = useTranslations("dashFlow");
   const dc = useDashCopy();
-  const badge = getListingStatusBadge(l.status);
+  const inventory = l.handoverRoute === "INVENTORY";
+  const listingBadge = getListingStatusBadge(l.status);
+  // For an item given to our centre, "Soft Reserved" only means it is not live for automatic matching.
+  const badge = inventory && l.status === "SOFT_RESERVED"
+    ? { ...listingBadge, label: donation?.stage === "RECEIVED" ? "At our centre" : "Approved" } : listingBadge;
   const isDraft = l.status === "DRAFT";
   const needsInfo = l.status === "NEEDS_INFORMATION";
   const isLive = l.status === "ELIGIBLE_FOR_MATCHING" || l.status === "AVAILABLE";
@@ -385,7 +396,7 @@ function DonorListingRow({
               {listingActionLoading === l.id ? "…" : ui("Resume")}
             </button>
           )}
-          {canWithdrawListing(l.status) && (
+          {canWithdrawListing(l.status) && (!donation || (donation.stage === "SEND" && donation.matches.length === 0)) && (
             <button
               onClick={() => onWithdrawPrompt(l.id)}
               disabled={listingActionLoading === l.id}
@@ -501,7 +512,10 @@ function DonorListingRow({
       )}
 
       {/* Always open (owner, 2026-10-09): no Show details toggle. */}
-      {!isDraft && <ListingDetailsPanel listing={l} {...listingJourneyStage(l.status)} review={review} />}
+      {inventory
+        ? donation ? <InventoryDonationCard donation={donation} />
+          : ["SUBMITTED", "AI_SCREENING", "MANUAL_REVIEW"].includes(l.status) && <InventoryReviewNote />
+        : !isDraft && <ListingDetailsPanel listing={l} {...listingJourneyStage(l.status)} review={review} />}
     </motion.div>
   );
 }
@@ -3094,6 +3108,8 @@ function DoneeDashboard({
   // Offers load after the rest of the dashboard; the default tab waits for them,
   // since an offer awaiting review is what decides it.
   const [offersLoaded, setOffersLoaded] = useState(false);
+  // Items sent from the CauseKind centre; each opens its own page.
+  const [inventoryMatches, setInventoryMatches] = useState<InventoryMatch[]>([]);
   // Read once, so rows don't hop between "live" and "history" mid-visit.
   const [now] = useState(() => Date.now());
   // Null until the donee picks a tab (or arrives with one in the URL hash).
@@ -3103,7 +3119,10 @@ function DoneeDashboard({
   const [matchesFilter, setMatchesFilter] = useState<"all" | "active" | "completed" | "closed">("all");
 
   useEffect(() => {
-    getOffersForMyRequests().then(setIncomingOffers).catch(() => { }).finally(() => setOffersLoaded(true));
+    Promise.all([
+      getOffersForMyRequests().then(setIncomingOffers).catch(() => { }),
+      getMyInventoryMatches().then(setInventoryMatches).catch(() => { }),
+    ]).finally(() => setOffersLoaded(true));
     const fromHash = window.location.hash.slice(1);
     if (isDoneeSection(fromHash)) setChosenSection(fromHash);
   }, []);
@@ -3112,6 +3131,10 @@ function DoneeDashboard({
   // component's own, and were fetched once — a new offer only showed on reload.
   useEntityUpdates(["OFFER", "HANDOVER"], () => {
     getOffersForMyRequests().then(setIncomingOffers).catch(() => { });
+  });
+  useEntityUpdates(["INVENTORY_MATCH"], () => {
+    invalidateRequestCache();
+    getMyInventoryMatches().then(setInventoryMatches).catch(() => { });
   });
 
   function selectSection(next: DoneeSection) {
@@ -3197,7 +3220,10 @@ function DoneeDashboard({
   const committedRequestIds = new Set<number>([
     ...activeMatches.filter(m => m.requestId != null && COMMITTED_MATCH_STATUSES.has(m.status)).map(m => m.requestId as number),
     ...activeOffers.filter(o => COMMITTED_OFFER_STATUSES.has(o.status)).map(o => o.requestId),
+    ...inventoryMatches.filter(m => isLive(m) && m.status !== "ASSIGNED").map(m => m.requestId),
   ]);
+  const liveInventory = inventoryMatches.filter(isLive);
+  const inventoryNeedsYou = liveInventory.some(needsDonee);
   const pastOffers = incomingOffers.filter(o => isPastOffer(o, now));
   const offersNeedYou = activeOffers.some(o => OFFER_NEEDS_DONEE.has(o.status));
   // Owner, 2026-10-07: Your Requests holds requests not yet in a live flow (plus
@@ -3225,11 +3251,13 @@ function DoneeDashboard({
   const doneeCompletedCount = completedOffers.length + completedMatches.length;
   const doneeClosedCount = closedOffers.length + closedMatches.length;
   const doneeMatchesFilterOptions: FilterOption<"all" | "active" | "completed" | "closed">[] = [
-    { key: "all", label: "All", count: flowMatches.length + activeOffers.length },
-    { key: "active", label: "Active", count: flowMatches.length + activeOffersOnly.length },
-    { key: "completed", label: "Completed", count: completedMatches.length + completedOffers.length },
-    { key: "closed", label: "Closed", count: closedMatches.length + closedOffers.length },
+    { key: "all", label: "All", count: flowMatches.length + activeOffers.length + liveInventory.length },
+    { key: "active", label: "Active", count: flowMatches.length + activeOffersOnly.length + liveInventory.length },
+    { key: "completed", label: "Completed", count: completedMatches.length + completedOffers.length + inventoryMatches.filter(isReceived).length },
+    { key: "closed", label: "Closed", count: closedMatches.length + closedOffers.length + inventoryMatches.filter(isClosed).length },
   ];
+  const displayedInventory = matchesFilter === "completed" ? inventoryMatches.filter(isReceived)
+    : matchesFilter === "closed" ? inventoryMatches.filter(isClosed) : liveInventory;
 
   const displayedOffers = matchesFilter === "all"
     ? activeOffers
@@ -3254,7 +3282,7 @@ function DoneeDashboard({
     // on the donee's yes/no sits in Your Requests ("offers" is now History).
     ?? (!offersLoaded ? ""
       : awaitingDoneeMatches.length > 0 ? "requests"
-        : offersNeedYou || matchesNeedYou ? "matches"
+        : offersNeedYou || matchesNeedYou || inventoryNeedsYou ? "matches"
           : "requests");
   // True only when the backend matching engine is actually working on something:
   // a request past admin verification, in the matching phase.
@@ -3350,7 +3378,7 @@ function DoneeDashboard({
             <SectionTab value="requests" icon={Package} label={ui("Your Requests")} shortLabel={ui("Requests")}
               count={visibleRequests.length} attention={awaitingDoneeMatches.length > 0} tour="requests-list" role="donee" />
             <SectionTab value="matches" icon={Handshake} label={ui("Matches")} shortLabel={ui("Matches")}
-              count={flowMatches.length + activeOffers.length} attention={flowMatches.some(m => MATCH_NEEDS_DONEE.has(m.status)) || offersNeedYou} tour="matches" role="donee" />
+              count={flowMatches.length + activeOffers.length + liveInventory.length} attention={flowMatches.some(m => MATCH_NEEDS_DONEE.has(m.status)) || offersNeedYou || inventoryNeedsYou} tour="matches" role="donee" />
             <SectionTab value="offers" icon={Heart} label={ui("History")} shortLabel={ui("History")}
               count={pastOffers.length + pastMatches.length + fulfilledRequests.length} attention={false} tour="offers" role="donee" />
           </TabsList>
@@ -3482,6 +3510,11 @@ function DoneeDashboard({
                 idPrefix="donee-matches-filter"
               />
               <div className="pt-3.5 sm:pt-5">
+                {displayedInventory.length > 0 && (
+                  <div className="mb-4 space-y-3">
+                    {displayedInventory.map(m => <InventoryMatchCard key={m.id} match={m} />)}
+                  </div>
+                )}
                 {/* Live donation offers are flows in progress too (owner, 2026-10-07). */}
                 {displayedOffers.length > 0 && (
                 <div className="mb-4">
@@ -3636,7 +3669,8 @@ function DoneeDashboard({
 
                 </div>
                 )}
-                {displayedMatches.length === 0 && displayedOffers.length === 0 ? (
+                {displayedMatches.length === 0 && (displayedOffers.length > 0 || displayedInventory.length > 0) ? null
+                : displayedMatches.length === 0 ? (
                   matchesFilter !== "all" ? (
                     <div className="py-8 sm:py-12 text-center space-y-2">
                       <p className="text-sm text-stone-500 dark:text-stone-400">
@@ -3888,6 +3922,12 @@ export default function DashboardPage() {
   // Floating match chat — same thread as the Handover Hub, popped over the dashboard
   const [chatMatch, setChatMatch] = useState<ItemMatch | null>(null);
 
+  // Items given to the CauseKind centre, by listing id.
+  const [inventoryDonations, setInventoryDonations] = useState<ReadonlyMap<number, InventoryDonation>>(new Map());
+  const refreshDonations = () => {
+    getMyInventoryDonations().then(all => setInventoryDonations(new Map(all.map(d => [d.listingId, d])))).catch(() => { /* silent */ });
+  };
+
   const refreshListings = async () => {
     try { const fresh = await getMyItemListings(); setItemListings(fresh); } catch { /* silent */ }
   };
@@ -3901,8 +3941,9 @@ export default function DashboardPage() {
   };
 
   // NGO_DRIVE_OFFER / NGO_DRIVE: a drive handover completing updates Matches > NGO, History and the stats live.
-  useEntityUpdates(["OFFER", "REQUEST", "LISTING", "MATCH", "HANDOVER", "NGO_DRIVE_OFFER", "NGO_DRIVE"], () => {
+  useEntityUpdates(["OFFER", "REQUEST", "LISTING", "MATCH", "HANDOVER", "NGO_DRIVE_OFFER", "NGO_DRIVE", "INVENTORY_MATCH"], () => {
     invalidateRequestCache();
+    refreshDonations();
     refreshListings();
     refreshMatches();
     getMyItemRequests().then(setItemRequests).catch(() => {});
@@ -4002,6 +4043,7 @@ export default function DashboardPage() {
     if (!user) { router.push("/login"); return; }
     if (isNgoRole(user.role)) { router.push("/dashboard/ngo"); return; }
 
+    refreshDonations();
     Promise.all([
       getMyProfile().then((p) => {
         setMyProfile(p);
@@ -4156,6 +4198,7 @@ export default function DashboardPage() {
       onDelete={handleDeleteListing}
       onSelect={setSelectedListing}
       listingMatches={liveMatchesByListing.get(l.id)}
+      donation={inventoryDonations.get(l.id)}
       onOpenMatches={() => selectDonorSection("matches")}
       review={reviewByListing.has(l.id) ? renderDonorReview(reviewByListing.get(l.id) as ItemMatch, true) : undefined}
     />
@@ -4185,7 +4228,7 @@ export default function DashboardPage() {
     }
   }, [ngoOffersNeedYou, donorOffersNeedYou, flowDonorMatches.length, liveDonorOffers.length]);
   const donorMatchesNeedYou = activeDonorMatches.some(m => MATCH_NEEDS_DONOR.has(m.status));
-  const donorItemsNeedYou = itemListings.some(l => l.status === "NEEDS_INFORMATION");
+  const donorItemsNeedYou = itemListings.some(l => l.status === "NEEDS_INFORMATION") || [...inventoryDonations.values()].some(needsDonor);
   // Open on whatever is waiting; then on offers for a donor with no inventory
   // yet, since landing them on an empty ledger hides the work they have in play.
   const donorSection: DonorSection = chosenDonorSection
@@ -4304,7 +4347,7 @@ export default function DashboardPage() {
               // the tab's count can't disagree about what "active" means.
               // Drive offers count once: live ones as active matches, completed ones as donations.
               { n: activeDonorMatches.length + acceptedNgoOffers.length, label: ui("active matches") },
-              { n: donorMatches.filter(m => ["FULFILLED", "COMPLETED"].includes(m.status)).length + donationOffers.filter(o => isDriveOffer(o) && o.status === "COMPLETED").length, label: ui("donations completed") },
+              { n: donorMatches.filter(m => ["FULFILLED", "COMPLETED"].includes(m.status)).length + donationOffers.filter(o => isDriveOffer(o) && o.status === "COMPLETED").length + [...inventoryDonations.values()].filter(d => d.stage === "DELIVERED").length, label: ui("donations completed") },
             ].map((stat, i) => (
               <motion.div key={stat.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15 + i * 0.1 }}
                 className={`py-3.5 sm:py-5 ${i > 0 ? "border-l border-white/10 pl-3.5 sm:pl-8" : ""}`}>
@@ -4434,7 +4477,7 @@ export default function DashboardPage() {
                         </div>
                       ) : (
                         <div className="mt-4">
-                          {inventoryFilter === "completed" && (
+                          {inventoryFilter === "completed" && filteredInventory.some(l => l.handoverRoute !== "INVENTORY") && (
                             <p className="mb-3 text-2xs text-stone-400">
                               <UiText>Certificates for these are under History &rarr; Matched Donations.</UiText>
                             </p>
@@ -4446,9 +4489,9 @@ export default function DashboardPage() {
                       )
                     ) : visibleDonorListings.length === 0 ? (
                       <div className="py-7 sm:py-12 text-center space-y-2">
-                        <p className="text-sm text-stone-400"><UiText>You haven&apos;t listed any items to donate yet.</UiText></p>
+                        <p className="text-sm text-stone-400">{itemListings.length > 0 ? <UiText>No items in progress. Your finished items are under Completed and Closed.</UiText> : <UiText>You haven&apos;t listed any items to donate yet.</UiText>}</p>
                         <Link href="/items/new" className="inline-block mt-3">
-                          <Button size="sm" className="bg-[var(--ck-role-accent)] text-white"><UiText>List your first item</UiText></Button>
+                          <Button size="sm" className="bg-[var(--ck-role-accent)] text-white">{itemListings.length > 0 ? <UiText>List an item</UiText> : <UiText>List your first item</UiText>}</Button>
                         </Link>
                       </div>
                     ) : (
