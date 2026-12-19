@@ -285,7 +285,7 @@ async function request<T>(
       if (res.status === 500) {
         const body500 = await res.json().catch(() => ({}));
         const errorId500 = errorIdOf({ data: body500 });
-        if (errorId500 && !isGet) toastErrorId(errorId500);
+        if (errorId500 && !isGet) toastErrorId(errorId500, typeof body500?.detail === "string" ? body500.detail : null);
         throw new ApiError(500, "Something went wrong on our end. Please try again.", body500);
       }
       // Errors don't always arrive as JSON — a proxy or gateway can return plain
@@ -318,7 +318,7 @@ async function request<T>(
         plainText ??
         `Something went wrong (${res.status})`;
       const errorId = errorIdOf({ data: body });
-      if (errorId && !isGet) toastErrorId(errorId);
+      if (errorId && !isGet) toastErrorId(errorId, String(msg));
       throw new ApiError(res.status, String(msg), body);
     }
 
