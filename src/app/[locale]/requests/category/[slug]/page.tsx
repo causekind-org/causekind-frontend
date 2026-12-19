@@ -12,7 +12,7 @@ import { CategoryFaq, type FaqItem } from "./CategoryFaq";
 // entry, so the page has its own text even when few requests are live.
 const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: { name: string; href: string }[] }> = {
   clothing: {
-    intro: "Looking for clothes donation near you (kapde daan), or want to donate old clothes? Give clean, wearable clothes for children, women and men directly to verified people and NGOs nearby. Every request is checked by our team before it goes live, so you can see who needs what: a school uniform in a certain size, a sweater before winter, or work clothes for a new job. Pick a request you can fully meet, wash and fold the clothes, and offer them. You and the receiver agree a handover time and place in the app, so there is no donation centre to find and no pickup to wait for. See the current clothing requests above, or read a guide first.",
+    intro: "To donate clothes near you (kapde daan), choose a verified request on this page, offer clean clothes that match it, and agree a handover with the receiver. It is free. You can give old clothes that are still wearable, for children, women and men, to verified people and NGOs nearby. Every request is checked by our team before it goes live, so you can see who needs what: a school uniform in a certain size, a sweater before winter, or work clothes for a new job. Pick a request you can fully meet, wash and fold the clothes, and offer them. You and the receiver agree a handover time and place in the app, so there is no donation centre to find and no pickup to wait for. See the current clothing requests above, or read a guide first.",
     links: [
       { name: "Complete guide to donating clothes in India", href: "/blog/complete-guide-donating-clothes-india" },
       { name: "Where to donate clothes near you", href: "/blog/where-to-donate-clothes-near-me-india" },
@@ -94,6 +94,8 @@ const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: 
 // Real questions about how giving works for these categories (no invented facts).
 const CATEGORY_FAQS: Record<string, FaqItem[]> = {
   clothing: [
+    { q: "Where can I donate clothes near me?", a: "Start with the verified clothing requests on this page. If none match, list your clothes and we look for someone who needs them within about 10 km. You can also ask a local NGO or shelter what it needs." },
+    { q: "Can I make an online clothes donation?", a: "Yes. You choose a request or list your clothes online, then agree the handover with the receiver in the app." },
     { q: "Should I wash clothes before donating?", a: "Yes. Wash, dry them fully in the sun and fold them. Unwashed clothes are often thrown away, and they can spread skin infections." },
     { q: "What clothes are not accepted?", a: "Torn, stained or very faded clothes, used innerwear, and anything you would not give to a relative. If the request asks for a size or type, give that." },
     { q: "Does CauseKind pick up clothes from my home?", a: "No. You and the receiver agree a handover time and place in the app after your offer is accepted." },

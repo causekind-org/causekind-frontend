@@ -271,10 +271,17 @@ export const blogPosts: BlogPost[] = [
     authorImage: "https://lh3.googleusercontent.com/aida-public/AB6AXuABI5YAyEovE5yILtURhCjGmz70ZuJqw9kfN-8nHKa8zURaO7lpuqGNObVYVt3RgTrWsJ-m5xXjj-smC7fnViISgB6_JDgE9nLFaES7yojtrsEJQMVdx1pIMbj8dKgQhwicZZTgLAG7Pigs6qwUyecmaxz-zqzhspdTu6rlOuwDWBNIPBp5DFK_sF_jQfpzqtMCMP8cZFsIyWjWySFeFUXllOu5UjIq-PwOS4LvFzmJ_DZYEnaJm406FB15rr9csPOr_RUN16gBOcTI",
     publishedDate: "November 2026",
     datePublished: "2026-11-30T00:00:00+05:30",
-    dateModified: "2026-12-14T00:00:00+05:30",
+    dateModified: "2026-12-19T00:00:00+05:30",
     seoTitle: "Old Shoes Donation: Where to Donate Old Shoes",
     seoDescription: "Donate old shoes in India: which pairs help, how to clean and pair them, and where to give them free to verified people near you. No pickup needed.",
     readTime: "4 min read",
+    // Same text as the questions in blogContent.ts.
+    faq: [
+      { question: "Where can I donate old shoes near me?", answer: "On CauseKind, look at clothing and footwear requests near you, or list the pair so we can look for someone who needs that size. Local NGOs, shelters and school collection drives may also take footwear; call first to check." },
+      { question: "How should I pack shoes for donation?", answer: "Clean and fully dry them, tie each pair together, write the size on a slip of paper and put them in a dry bag. Keep shoes apart from clean clothes." },
+      { question: "Can I donate used sports shoes?", answer: "Yes, if the grip and sole are still good and the pair is clean. Say the size and the sport they were made for." },
+      { question: "What can I do with torn or single shoes?", answer: "Do not donate them. Ask a cobbler whether the pair can be repaired. If not, look for a footwear recycling point in your city." },
+    ],
   },
   {
     slug: "how-to-help-ngo-without-money-india",
@@ -574,10 +581,17 @@ export const blogPosts: BlogPost[] = [
     authorImage: "https://lh3.googleusercontent.com/aida-public/AB6AXuABI5YAyEovE5yILtURhCjGmz70ZuJqw9kfN-8nHKa8zURaO7lpuqGNObVYVt3RgTrWsJ-m5xXjj-smC7fnViISgB6_JDgE9nLFaES7yojtrsEJQMVdx1pIMbj8dKgQhwicZZTgLAG7Pigs6qwUyecmaxz-zqzhspdTu6rlOuwDWBNIPBp5DFK_sF_jQfpzqtMCMP8cZFsIyWjWySFeFUXllOu5UjIq-PwOS4LvFzmJ_DZYEnaJm406FB15rr9csPOr_RUN16gBOcTI",
     publishedDate: "April 2026",
     datePublished: "2026-04-01T00:00:00+05:30",
-    dateModified: "2026-12-12T00:00:00+05:30",
+    dateModified: "2026-12-19T00:00:00+05:30",
     seoTitle: "Where to Donate Old Clothes Near Me in India",
     seoDescription: "Where to donate clothes near you in India: match with verified people and NGOs within about 10 km, find other drop-off options, and know what to check first.",
     readTime: "6 min read",
+    // Same text as the questions in blogContent.ts.
+    faq: [
+      { question: "How do I donate clothes near me?", answer: "Wash and sort the clothes by size, find a verified request near you on CauseKind, offer what matches, and agree a handover time and place with the receiver in the app." },
+      { question: "Can I donate old clothes online?", answer: "Yes. You choose the request or list the clothes online, then hand them over in person. You can do everything except the handover from your phone." },
+      { question: "Is there free pickup for old clothes donation near me?", answer: "CauseKind does not run a pickup service. Some organisations collect in certain cities, so check their website for areas, minimum quantity and charges. On CauseKind, you can also agree that the receiver collects the clothes from you." },
+      { question: "Can I donate used clothes?", answer: "Yes, if they are clean, wearable and free of big stains or tears. Used underwear should not be donated." },
+    ],
       },
   {
     slug: "what-clothes-should-not-be-donated-india",
