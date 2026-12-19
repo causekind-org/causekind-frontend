@@ -46,7 +46,8 @@ export function CampaignPhonePreview({ d, f }: { d: SahasAdminDetail; f: SahasUp
   const data = previewData(d, f, page);
   const json = JSON.stringify(data);
 
-  useEffect(() => { sahasAdmin.page(d.id).then((r) => setPage(r.content)).catch(() => {}); }, [d.id]);
+  // The page sections are a nicety: if they can't load, the preview just goes without them.
+  useEffect(() => { Promise.resolve().then(() => sahasAdmin.page(d.id)).then((r) => setPage(r.content)).catch(() => {}); }, [d.id]);
 
   // Send the latest form whenever it changes, and when the frame says it's ready.
   useEffect(() => {
