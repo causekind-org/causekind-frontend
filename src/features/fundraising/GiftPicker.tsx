@@ -264,7 +264,17 @@ export function CampaignPicker({ cards, extras, setExtras }: {
     el.scrollBy({ left: direction * sign * step, behavior: reduce ? "instant" : "smooth" });
   }
 
+  // "Added successfully" for a few seconds after a campaign is added (owner, 2026-12-19).
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (addedTimer.current) clearTimeout(addedTimer.current); }, []);
+
   function update(slug: string, amount?: string) {
+    if (amount !== undefined && extras[slug] === undefined) {
+      setJustAdded(cards.find(card => card.slug === slug)?.title ?? "");
+      if (addedTimer.current) clearTimeout(addedTimer.current);
+      addedTimer.current = setTimeout(() => setJustAdded(null), 3500);
+    }
     if (amount === undefined || extras[slug] === undefined) setEditing(null);
     setExtras(previous => {
       const next = { ...previous };
@@ -291,6 +301,15 @@ export function CampaignPicker({ cards, extras, setExtras }: {
     <p className="m-0 mb-2 font-sans text-sm font-medium leading-5 text-[#994115] dark:text-[#f0b97a]">
       <UiText>A little more can fill a lunchbox.</UiText>
     </p>
+    <div aria-live="polite" className="empty:hidden">
+      {justAdded !== null && (
+        <motion.p key={justAdded} initial={reduce ? false : { opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+          className="m-0 mb-2 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-[#195941] dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full bg-[#1E7A4F] text-white"><Check size={13} strokeWidth={3} /></span>
+          <span className="min-w-0"><UiText>Added successfully</UiText>{justAdded && <span className="font-normal">: {justAdded}</span>}</span>
+        </motion.p>
+      )}
+    </div>
     <div ref={rail}
       onDragStart={event => event.preventDefault()}
       onPointerDown={event => {
@@ -337,6 +356,9 @@ export function CampaignPicker({ cards, extras, setExtras }: {
               <span className="absolute inset-y-2 start-2 w-[30%] overflow-hidden rounded-xl bg-[#efe3d7]">
                 {card.imageUrl && <img src={card.imageUrl} alt="" loading="lazy"
                   className="size-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105" />}
+                {chosen && <span aria-hidden className="absolute start-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-[#1E7A4F] text-white shadow-[0_0_0_2px_#fff]">
+                  <Check size={14} strokeWidth={3} />
+                </span>}
               </span>
               {/* No location on these cards (owner, 2026-12-18). */}
               {chosen && <span className="inline-flex items-center gap-1 self-start rounded-full bg-emerald-50 px-2 text-xs font-bold text-[#195941]">
