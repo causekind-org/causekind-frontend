@@ -14,6 +14,7 @@ import Link from "@/components/AppLink";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError, combinedCheckout, sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
 import { UiText, useUiText } from "@/components/UiText";
+import { usePreviewEdit } from "@/features/sahas/previewEdit";
 import { PageSkeleton } from "@/components/skeletons";
 import { SAHAS_NAME, formatDate, serif } from "@/features/sahas/sahasUi";
 import { isSecretSanta } from "@/features/sahas/secretSanta";
@@ -95,8 +96,22 @@ type Result = "pending" | "success" | "failed";
 /** What the popup needs to ask before closing: is a donation in progress, for how much, to what. */
 export type SahasDonateState = { active: boolean; amount: number | null; title: string };
 
-export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onClose?: () => void; onState?: (s: SahasDonateState) => void }) {
+/** The admin's amount cards that this campaign can take, in their order. */
+export function pageAmountsOf(d: SahasCampaignDetail | null | undefined): number[] {
+  if (!d) return [];
+  const unit = unitOf(d.card);
+  // No repeats: two cards with one amount (say while one is being typed) would share a React key
+  // and leave a stale card behind in the preview.
+  return [...new Set((d.page?.amounts ?? []).filter((n) => Number.isSafeInteger(n) && n >= minOf(d.card) && fitsUnit(n, unit)))];
+}
+
+export function SahasDonateForm({ slug, onClose, onState, preview }: {
+  slug: string; onClose?: () => void; onState?: (s: SahasDonateState) => void;
+  /** The admin form's phone preview: show this campaign as given, fetch nothing, and never take a payment. */
+  preview?: SahasCampaignDetail;
+}) {
   const ui = useUiText();
+  const editPreview = usePreviewEdit();
   const locale = useLocale();
   const { user } = useAuth();
   const [about, setAbout] = useState(false);
@@ -134,13 +149,26 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const [paid, setPaid] = useState<{ id: number; token: string } | null>(null);
 
   const popup = !!onClose;
+  // The preview's amount cards: pick the first again only when the cards themselves change.
+  const previewCards = preview ? JSON.stringify([bundlesOf(preview), pageAmountsOf(preview)]) : null;
+  const latestPreview = useRef(preview);
+  useEffect(() => { latestPreview.current = preview; if (preview) setData(preview); }, [preview]);
   useEffect(() => {
+    const d = latestPreview.current;
+    if (previewCards === null || !d) return;
+    const left = Math.max(0, (d.card.targetAmount ?? 0) - (d.card.amountRaised ?? 0)) || Infinity;
+    const first = bundlesOf(d).find((b) => b.value <= left)?.value ?? pageAmountsOf(d).find((n) => n <= left)
+      ?? PRESETS.find((n) => n >= minOf(d.card) && n <= left);
+    if (first) setAmount(String(first));
+  }, [previewCards]);
+  useEffect(() => {
+    if (preview) return;
     sahasCampaigns.detail(slug).then((d) => {
       setData(d);
       // The first bundle that still fits is picked for the donor; they can change it.
       const left = Math.max(0, (d.card.targetAmount ?? 0) - (d.card.amountRaised ?? 0));
       const first = bundlesOf(d).find((b) => b.value <= left);
-      const gift = giftAmountsOf(d).find((n) => n >= minOf(d.card) && n <= left && fitsUnit(n, unitOf(d.card)));
+      const gift = [...giftAmountsOf(d), ...pageAmountsOf(d)].find((n) => n >= minOf(d.card) && n <= left && fitsUnit(n, unitOf(d.card)));
       const unit = unitOf(d.card);
       // A link such as ?amount=700 (a gift on the Secret Santa page) comes first; the donor can still change it.
       const asked = popup ? 0 : Number(new URLSearchParams(window.location.search).get("amount"));
@@ -156,7 +184,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       if (/^[1-9]\d{0,6}$/.test(a)) setAmount(String(Math.min(Number(a), unit !== null ? Math.floor(left / unit) * unit : left) || a));
       if (q.get("hide") === "1") setAnonymous(true);
     }).catch(() => setData(null));
-  }, [slug, popup]);
+  }, [slug, popup, preview]);
   const tracked = useRef(false);
   /** Donations started for a combined checkout, reused while the basket and details stay the same. */
   const basket = useRef<{ key: string; items: { id: number; token: string }[] } | null>(null);
@@ -174,7 +202,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const [leaveTo, setLeaveTo] = useState<null | (() => void)>(null);
   const leaving = useRef(false);
   const guarded = useRef(false);
-  const guardOn = !popup && !!data && data.moneyOpen && data.card.phase !== "PAUSED" && result === null;
+  const guardOn = !popup && !preview && !!data && data.moneyOpen && data.card.phase !== "PAUSED" && result === null;
   useEffect(() => {
     if (!guardOn) return;
     if (!guarded.current) { history.pushState(history.state, ""); guarded.current = true; }
@@ -269,7 +297,9 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const gifts = giftList.map((g) => g.value);
   const giftNames = new Map(giftList.map((g) => [g.value, g.names]));
   const giftKinds = new Map(giftList.map((g) => [g.value, g.kinds.filter((k) => toys[k])]));
-  const quick = (bundles.length ? smallOnes : gifts.length ? gifts : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
+  // The admin's amount cards (owner, 2026-12-19) replace the usual amounts, never Secret Santa's gifts.
+  const own = pageAmountsOf(data);
+  const quick = (bundles.length ? smallOnes : gifts.length ? gifts : own.length ? own : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
     .filter((p) => p >= min && fitsUnit(p, unit) && p <= remaining);
   const badge = donationBadge(c.amountRaised, [...quick, ...bundles.map(bundle => bundle.value)]);
   // The smallest gift is only mentioned to someone who goes below it.
@@ -357,6 +387,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   };
 
   const pay = async (): Promise<boolean> => {
+    if (preview) { setError(ui("Payments are off in the preview.")); return false; }
     if (multiple) return payTogether();
     setBusy(true); setError(null);
     try {
@@ -444,9 +475,12 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       initial={reduceMotion ? false : { opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
     {step === 0 && <>
     <section className={box}>
+      {editPreview && !gifts.length && (bundles.length
+        ? <PreviewBundleCards tiers={data.page?.tiers ?? []} edit={editPreview} />
+        : <PreviewAmountCards amounts={quick} onChange={(list) => editPreview("amounts", list.join(","))} />)}
       {quick.length > 0 && <div className={`mt-2 grid gap-2 ${bundles.length ? "grid-cols-4" : gifts.length ? "grid-cols-3" : "grid-cols-3"}`}>
-        {quick.map((p) => (
-          <button key={p} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
+        {quick.map((p, i) => (
+          <button key={`${i}-${p}`} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
             className={`relative isolate min-h-[48px] rounded-xl border-[1.5px] font-bold transition-colors ${giftNames.has(p) ? "cksd-gift" : ""} ${value === p ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#e8b791] dark:bg-zinc-900"}`}>
             {value === p && !santaPage && !giftNames.has(p) && <motion.span layoutId={`sahas-amount-${slug}`} aria-hidden className="absolute -inset-[1.5px] -z-10 rounded-xl bg-[#e07032] shadow-[0_0_14px_-3px_rgba(224,112,50,.45)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
             {giftKinds.get(p)?.length ? <span className="cksd-toys" aria-hidden>
@@ -459,8 +493,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
         ))}
       </div>}
       {bundles.length > 0 && <div className="grid grid-cols-2 gap-2">
-        {bundles.map((b) => (
-          <button key={b.value} type="button" aria-pressed={value === b.value} onClick={() => setAmount(String(b.value))}
+        {bundles.map((b, i) => (
+          <button key={`${i}-${b.value}`} type="button" aria-pressed={value === b.value} onClick={() => setAmount(String(b.value))}
             className={`relative flex min-h-[64px] flex-col items-start justify-center gap-0.5 rounded-xl border-[1.5px] px-3 py-2 text-start transition-colors ${value === b.value ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#e8b791] dark:bg-zinc-900"}`}>
             <b className="text-base">₹{b.value.toLocaleString("en-IN")}</b>
             {badge.amount === b.value && !quick.includes(b.value) && <GiftBadge label={badge.label} />}
@@ -823,6 +857,84 @@ function PanelHead({ icon, title, note }: { icon: React.ReactNode; title: string
     <div className="flex items-center gap-3">
       <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fbefe4] text-[#e07032] dark:bg-[#2e1d14]">{icon}</span>
       <span><b className="block text-[17px]">{title}</b>{note && <small className="text-[13px] text-[#6B5A4E] dark:text-stone-400">{note}</small>}</span>
+    </div>
+  );
+}
+
+/**
+ * The amount cards as the admin edits them in the phone preview (owner, 2026-12-19): each box is one
+ * card, in order, up to 6. Every change goes back to the admin form, which saves it with the page.
+ */
+function PreviewAmountCards({ amounts, onChange }: { amounts: number[]; onChange: (amounts: number[]) => void }) {
+  const [rows, setRows] = useState(() => amounts.map(String));
+  const [typing, setTyping] = useState(false);
+  const shown = amounts.join(",");
+  // Each change goes to the form and comes back a moment later; while a box is in use those late
+  // copies would overwrite what is being typed, so the boxes catch up only once it is left.
+  useEffect(() => {
+    if (typing) return;
+    setRows((current) => (current.map(Number).filter((n) => n > 0).join(",") === shown ? current : shown ? shown.split(",") : []));
+  }, [shown, typing]);
+  const send = (next: string[]) => {
+    setRows(next);
+    onChange(next.map((r) => Number(r)).filter((n) => Number.isSafeInteger(n) && n > 0));
+  };
+  return (
+    <div className="mb-2 flex flex-col gap-2 rounded-xl border-2 border-dashed border-[#E07032]/50 p-2.5"
+      onFocus={(e) => setTyping(e.target instanceof HTMLInputElement)} onBlur={() => setTyping(false)}>
+      <p className="m-0 text-xs font-bold text-[#90360f]">Amount cards (edit here, up to 6)</p>
+      <div className="flex flex-wrap gap-1.5">
+        {rows.map((row, i) => (
+          <span key={i} className="inline-flex items-center rounded-lg border border-[#D9C9B8] bg-white ps-2 dark:bg-zinc-900">
+            ₹<input aria-label={`Amount card ${i + 1}`} value={row} inputMode="numeric" maxLength={8}
+              onChange={(e) => send(rows.map((r, n) => (n === i ? e.target.value.replace(/\D/g, "") : r)))}
+              className="w-16 bg-transparent px-1 py-1.5 text-sm font-bold outline-none" />
+            <button type="button" aria-label={`Remove amount card ${i + 1}`} onClick={() => send(rows.filter((_, n) => n !== i))}
+              className="px-2 py-1.5 text-stone-500 hover:text-red-700">×</button>
+          </span>
+        ))}
+        {rows.length < 6 && <button type="button" onClick={() => send([...rows, ""])}
+          className="rounded-lg border border-dashed border-[#E07032] px-3 py-1.5 text-sm font-bold text-[#90360f]">+ Add</button>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * For a campaign whose payment page shows the "How your contribution helps" cards: each card's
+ * amount and text, edited in the phone preview and sent to the Page content form.
+ */
+function PreviewBundleCards({ tiers, edit }: {
+  tiers: { amount: string | null; text: string | null }[];
+  edit: (field: `tier:${number}:${"amount" | "text" | "remove"}` | "tier:add", value: string) => void;
+}) {
+  // A local copy, for the same reason as PreviewAmountCards: late echoes must not undo typing.
+  const [rows, setRows] = useState(tiers);
+  const [typing, setTyping] = useState(false);
+  const shown = JSON.stringify(tiers);
+  useEffect(() => { if (!typing) setRows(JSON.parse(shown)); }, [shown, typing]);
+  const change = (i: number, key: "amount" | "text", value: string) => {
+    setRows((r) => r.map((t, n) => (n === i ? { ...t, [key]: value } : t)));
+    edit(`tier:${i}:${key}`, value);
+  };
+  return (
+    <div className="mb-2 flex flex-col gap-2 rounded-xl border-2 border-dashed border-[#E07032]/50 p-2.5"
+      onFocus={(e) => setTyping(e.target instanceof HTMLInputElement)} onBlur={() => setTyping(false)}>
+      <p className="m-0 text-xs font-bold text-[#90360f]">Amount cards (edit here, up to 6)</p>
+      {rows.map((t, i) => (
+        <div key={i} className="flex items-center gap-1.5">
+          <input aria-label={`Amount card ${i + 1}`} value={t.amount ?? ""} maxLength={40} placeholder="₹500"
+            onChange={(e) => change(i, "amount", e.target.value)}
+            className="w-20 rounded-lg border border-[#D9C9B8] bg-white px-2 py-1.5 text-sm font-bold dark:bg-zinc-900" />
+          <input aria-label={`What amount card ${i + 1} does`} value={t.text ?? ""} maxLength={200} placeholder="What it does"
+            onChange={(e) => change(i, "text", e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-[#D9C9B8] bg-white px-2 py-1.5 text-sm dark:bg-zinc-900" />
+          <button type="button" aria-label={`Remove amount card ${i + 1}`} onClick={() => edit(`tier:${i}:remove`, "")}
+            className="px-1.5 py-1.5 text-stone-500 hover:text-red-700">×</button>
+        </div>
+      ))}
+      {rows.length < 6 && <button type="button" onClick={() => edit("tier:add", "")}
+        className="self-start rounded-lg border border-dashed border-[#E07032] px-3 py-1.5 text-sm font-bold text-[#90360f]">+ Add</button>}
     </div>
   );
 }

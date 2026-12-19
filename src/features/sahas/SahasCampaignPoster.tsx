@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { EditableText, usePreviewEdit } from "@/features/sahas/previewEdit";
 import * as Tabs from "@radix-ui/react-tabs";
 import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
 import { Roboto_Condensed } from "next/font/google";
@@ -50,6 +51,7 @@ function SlidingPhoto({ photo, index, direction, contain = false }: {
 export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampaignDetail; locale: string; mobile: boolean }) {
   const ui = useUiText();
   const kind = useCampaignKind();
+  const editing = !!usePreviewEdit();
   const phaseLabel = usePhaseLabel();
   const reduce = useReducedMotion();
   const c = data.card;
@@ -150,7 +152,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
             <button type="button" aria-label={ui("Photos")} aria-haspopup="dialog" className="absolute inset-0 lg:hidden"
               {...swipe} onClick={() => viewer.current?.showModal()} />
             {data.page?.heroBadge && <span className={styles.badge}><BadgeCheck size={16} aria-hidden className="shrink-0" />{data.page.heroBadge}</span>}
-            {data.category && <span className={styles.category}>{data.category}</span>}
+            {(data.category || editing) && <span className={styles.category}><EditableText field="category" value={data.category ?? ""} className="pointer-events-auto empty:before:text-stone-400 empty:before:content-['Tap_to_write']">{data.category}</EditableText></span>}
           </div>
         )}
         <div aria-hidden className="absolute inset-0 -z-10 max-lg:hidden bg-[linear-gradient(90deg,rgba(14,9,5,.82)_0%,rgba(14,9,5,.42)_55%,rgba(14,9,5,.12)_100%),linear-gradient(180deg,transparent_45%,rgba(14,9,5,.6)_100%)]" />
@@ -172,7 +174,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
               {c.collectsItems && <span className="inline-flex items-center gap-1 rounded-full bg-[#F3EEE8] max-lg:dark:bg-zinc-800 max-lg:dark:text-stone-300 lg:bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#2a1d14]"><Package size={14} aria-hidden /><UiText context="sahas contribution type">Items</UiText></span>}
               {data.page?.heroBadge && <span className="rounded-full bg-[var(--brand-terra)] px-3 py-1 text-[13px] font-semibold text-white lg:bg-[#e07032]">{data.page.heroBadge}</span>}
             </div>
-            <h1 className={`${styles.title} ${serif} m-0 [overflow-wrap:anywhere] lg:[text-wrap:balance] lg:max-w-[20ch] lg:leading-[1.04] lg:[text-shadow:0_2px_24px_rgba(0,0,0,.35)] lg:text-[64px]`}>{c.title}</h1>
+            <h1 className={`${styles.title} ${serif} m-0 [overflow-wrap:anywhere] lg:[text-wrap:balance] lg:max-w-[20ch] lg:leading-[1.04] lg:[text-shadow:0_2px_24px_rgba(0,0,0,.35)] lg:text-[64px]`}><EditableText field="title" value={c.title}>{c.title}</EditableText></h1>
             <p className="m-0 hidden flex-wrap items-center gap-x-3 gap-y-2 text-[17px] text-white/90 lg:inline-flex">
               <span className="inline-flex items-center gap-1.5"><BadgeCheck size={17} aria-hidden className="text-[#f6d3b8]" /><UiText>Organised by</UiText> <b className="text-white">{kind.organiser}</b></span>
               {dates && <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} aria-hidden />{dates}</span>}

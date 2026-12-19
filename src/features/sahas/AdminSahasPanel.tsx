@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CampaignPhonePreview } from "./campaignPreview";
 import { AdminSahasPageContent } from "./AdminSahasPageContent";
 import {
   ApiError, sahasAdmin, type NgoDriveOfferResponse, type SahasAdminDetail, type SahasAdminLine, type SahasAdminRow,
@@ -181,7 +182,7 @@ function CampaignEditor({ id, onBack }: { id: number; onBack: () => void }) {
       </div>
       {error && <p role="alert" className="m-0 text-sm text-red-700">{error}</p>}
       {tab === "details" && <Details d={d} onSaved={setD} onError={setError} />}
-      {tab === "page" && <AdminSahasPageContent campaignId={d.id} onChanged={load} onError={setError} />}
+      {tab === "page" && <AdminSahasPageContent campaignId={d.id} d={d} onChanged={load} onError={setError} />}
       {tab === "items" && <Items d={d} onChanged={load} onError={setError} />}
       {tab === "offers" && <Offers campaignId={d.id} onError={setError} />}
       {tab === "payments" && <Payments campaignId={d.id} target={d.targetAmount} onError={setError} />}
@@ -324,6 +325,7 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
       </div>
 
       <div className="flex flex-col gap-4">
+        <CampaignPhonePreview d={d} f={f} onEdit={(field, value) => set(field, value)} />
         {d.status === "DRAFT" && (
           <div className={`${box} flex flex-col gap-3`}>
             <h3 className="m-0 text-base font-bold">Ready to publish?</h3>
