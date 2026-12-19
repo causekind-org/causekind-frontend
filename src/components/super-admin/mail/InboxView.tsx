@@ -204,7 +204,7 @@ export function InboxView({ isDark, onUnreadChange, onOpenCampaign }: {
         <button type="button" aria-label="Refresh" onClick={() => { load(); loadBoxes(); }} className={btn}><RefreshCw className="h-3.5 w-3.5" /></button>
         {gmailSync && <button type="button" onClick={syncGmail} className={btn}><RefreshCw className="h-3.5 w-3.5" /> Sync Gmail</button>}
         <button type="button" aria-label="Keyboard shortcuts" onClick={() => setShowKeys((x) => !x)} className={btn}><Keyboard className="h-3.5 w-3.5" /></button>
-        <button type="button" onClick={() => startCompose("NEW")} className={`${btn} ${t.btnAccent}`}><PencilLine className="h-3.5 w-3.5" /> Compose</button>
+        <button type="button" onClick={() => startCompose("NEW")} className={`${btn.replace(t.btn, t.btnAccent)}`}><PencilLine className="h-3.5 w-3.5" /> Compose</button>
       </div>
       {showKeys && <p className={`text-xs ${t.muted}`}>Shortcuts: {SHORTCUTS}</p>}
       {syncNote && <p role="status" className={`text-xs ${t.muted}`}>{syncNote}</p>}
