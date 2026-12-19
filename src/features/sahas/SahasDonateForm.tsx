@@ -4,7 +4,7 @@ import { PayButton } from "@/components/ui/PayButton";
 import { donorLimits, donorPhone, donorPan, validDonorEmail, validDonorPhone } from "@/lib/donorFields";
 import { useEffect, useRef, useState } from "react";
 import { animate, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, HeartHandshake, Mail, MapPin, ReceiptText, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, HeartHandshake, LockKeyhole, Mail, MapPin, ReceiptText, ShieldCheck, UserRound } from "lucide-react";
 import { GlideSelect } from "@/components/ui/glide-select";
 import { useRouter } from "next/navigation";
 import { LeavePrompt } from "@/features/fundraising/LeavePrompt";
@@ -340,7 +340,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     }
   };
 
-  const bill = <GiftSummary review={step === 2} lines={lines} tipValue={tipValue} paidCount={result === "success" ? lines.length : paymentIndex} />;
+  const bill = <GiftSummary hidePayments review={step === 2} lines={lines} tipValue={tipValue} paidCount={result === "success" ? lines.length : paymentIndex} />;
   if (multiple && result === "success") return shell(<><h1 className={`${serif} text-3xl`}><UiText>Thank you for your donations</UiText></h1>{bill}{leave}</>);
   if (result === "success") {
     return <SahasThankYou donorName={user?.fullName ?? name} amount={value} tip={tipValue} title={c.title}
@@ -499,9 +499,13 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       if (head && head.getBoundingClientRect().top < 100) head.scrollIntoView?.({ block: "start" });
     });
   }
-  const actionBar = santaPage || onClose ? "" : "sticky bottom-[var(--ck-bottom-chrome,0px)] z-10 rounded-2xl border border-[#eadfd3] bg-white p-2 shadow-[0_-6px_18px_-10px_#47271140] dark:border-zinc-700 dark:bg-zinc-900";
+  // Phones: a full-width bar fixed to the bottom edge (the dock is hidden on this page), with the
+  // secure-payment line above a large pay button (owner, 2026-12-18, from a reference).
+  const actionBar = santaPage || onClose ? "" : "sticky bottom-[var(--ck-bottom-chrome,0px)] z-10 rounded-2xl border border-[#eadfd3] bg-white p-2 shadow-[0_-6px_18px_-10px_#47271140] dark:border-zinc-700 dark:bg-zinc-900 max-lg:bottom-0 max-sm:-mx-3 sm:max-lg:-mx-6 max-lg:rounded-b-none max-lg:rounded-t-[22px] max-lg:border-x-0 max-lg:border-b-0 max-lg:px-4 max-lg:pt-2.5 max-lg:pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] max-lg:shadow-[0_-10px_30px_-14px_#47271166] max-lg:[&_button.flex-1]:min-h-[54px] max-lg:[&_button.flex-1]:rounded-2xl max-lg:[&_button.flex-1]:uppercase max-lg:[&_button.flex-1]:tracking-wide";
+  const secure = actionBar && <p className="col-span-full m-0 flex w-full items-center justify-center gap-1.5 text-[11.5px] font-medium text-[#6B5A4E] lg:hidden dark:text-stone-400"><LockKeyhole size={12} aria-hidden /><UiText>All payments go through a secure gateway</UiText></p>;
   const back = step > 0 && paymentIndex === 0 && !busy && <button type="button" onClick={() => { setError(null); changeStep(step - 1); }} className="min-h-[52px] rounded-xl border-[1.5px] border-[#D9C9B8] bg-white px-5 text-[15px] font-semibold hover:border-[#e07032] hover:text-[#e07032] dark:bg-zinc-900"><UiText>Back</UiText></button>;
   const footer = step < 2 ? <div data-checkout-actions={actionBar ? true : undefined} className={`${actionBar} grid items-center gap-2 ${step === 0 && !santaPage ? "grid-cols-[1.15fr_1fr]" : ""}`}>
+    {secure}
     {step === 0 && <div className="flex min-w-0 flex-wrap items-center gap-x-2 rounded-xl px-1 text-xs font-semibold text-[#1F140D] dark:bg-[#2e1d14] dark:text-stone-100">
       <span className="text-lg font-extrabold tabular-nums"><span className="text-xs font-semibold"><UiText>You pay</UiText> </span>{valid ? <RollingRupees value={total} /> : "₹—"}</span>
       {valid && <SummaryButton>{bill}</SummaryButton>}</div>}
@@ -515,9 +519,14 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     </div>
   </div> : <>
     {error && <p role="alert" className="m-0 text-sm text-red-700">{error}</p>}
-    <div data-checkout-actions={actionBar ? true : undefined} className={`flex gap-2 ${actionBar}`}>
+    <div data-checkout-actions={actionBar ? true : undefined} className={`flex flex-wrap gap-2 ${actionBar}`}>
+    {secure}
     {back}
-    <PayButton label={todo ?? `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`}
+    {/* Several campaigns: the button shows the whole total (what's left once part is paid); each
+        campaign is still its own Razorpay payment (owner, 2026-12-18). */}
+    <PayButton label={todo ?? (multiple
+      ? `${paymentIndex > 0 ? ui("Pay remaining") : ui("Pay")} ₹${(payment.due + payment.remaining).toLocaleString("en-IN")}`
+      : `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`)}
       busy={busy} disabled={!valid || !detailsOk || !taxOk} onPay={() => void pay()} />
     </div>
     <p className="m-0 text-center text-xs text-[#6B5A4E]"><UiText>No refunds</UiText> · <UiText>Secured by Razorpay</UiText></p>
@@ -528,7 +537,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     const ends = formatDate(c.endDate, locale);
     const place = [c.city, c.state].filter(Boolean).join(", ");
     return (
-      <div className="min-h-[70vh] bg-[#F6F2EA] px-3 pb-10 pt-3 sm:pt-6 text-[#1F140D] sm:px-6 dark:bg-zinc-950 dark:text-stone-100">
+      <div data-sahas-checkout data-no-dock className="min-h-[70vh] bg-[#F6F2EA] px-3 pb-10 max-lg:pb-0 pt-3 sm:pt-6 text-[#1F140D] sm:px-6 dark:bg-zinc-950 dark:text-stone-100">
         <LeavePrompt open={leaveTo !== null} amount={valid ? value : null} title={c.title}
           onStay={stay} onLeave={() => { const go = leaveTo; setLeaveTo(null); go?.(); }} />
         <div className="mx-auto flex max-w-[1100px] flex-col gap-3 sm:gap-5">
@@ -543,15 +552,27 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
                 )}
                 <span className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md"><BadgeCheck size={13} aria-hidden />{SAHAS_NAME}</span>
               </div>
-              <div className="flex flex-col gap-1 p-2.5 lg:gap-2.5 lg:p-5">
-                <div className="flex items-center gap-2 lg:block">
-                  <Link href={`/sahas/${slug}`} aria-label={ui("Back to the campaign")} className="grid size-10 shrink-0 place-items-center rounded-full border border-stone-200 sm:hidden">
-                    <ArrowLeft size={18} aria-hidden />
-                  </Link>
-                  {c.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.imageUrl} alt="" className="size-12 shrink-0 rounded-xl object-cover lg:hidden" />
-                  )}
+              {/* Phones and tablets: photo with its category tag beside the title and progress
+                  (owner, 2026-12-18, from a reference); no back arrow. */}
+              <div className="flex gap-3 p-3 lg:hidden">
+                {c.imageUrl && (
+                  <div className="relative h-[92px] w-[118px] shrink-0 overflow-hidden rounded-2xl bg-[#EFE4D8] dark:bg-zinc-800">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={c.imageUrl} alt="" className="h-full w-full object-cover" />
+                    {data.category && <span className="absolute bottom-2 start-0 max-w-full truncate rounded-e-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#c95d22] shadow-sm dark:bg-zinc-900 dark:text-orange-300">{data.category}</span>}
+                  </div>
+                )}
+                <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+                  <p className="m-0 text-[11px] font-semibold text-[#6B5A4E] dark:text-stone-400"><UiText>You&apos;re donating to</UiText></p>
+                  <b className={`${serif} line-clamp-2 text-[15px] leading-snug`}>{c.title}</b>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[#EFE7DE] dark:bg-zinc-800">
+                    <motion.div className="h-full rounded-full bg-gradient-to-r from-[#e07032] to-[#f0954f]" initial={reduceMotion ? false : { width: 0 }} animate={{ width: `${pctNum}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
+                  </div>
+                  <p className="m-0 text-[11.5px] tabular-nums text-[#6B5A4E] dark:text-stone-400"><b className="text-[#1F140D] dark:text-stone-100">₹{(c.amountRaised ?? 0).toLocaleString("en-IN")}</b> {ui("of")} ₹{(c.targetAmount ?? 0).toLocaleString("en-IN")} · ₹{remaining.toLocaleString("en-IN")} {ui("still needed")}</p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2.5 p-5 max-lg:hidden">
+                <div>
                   <div className="min-w-0">
                     <p className="m-0 text-xs text-[#6B5A4E] dark:text-stone-400"><UiText>You&apos;re donating to</UiText></p>
                     <b className={`${serif} block text-sm leading-snug lg:text-lg`}>{c.title}</b>

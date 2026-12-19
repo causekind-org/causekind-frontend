@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowRight, Check, Gift, HandHeart, Images, LayoutGrid, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
+import { animate, motion, useAnimationFrame, useMotionValue, useReducedMotion } from "framer-motion";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Gift, HandHeart, Images, LayoutGrid, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import { sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
@@ -11,7 +12,7 @@ import { CampaignTile, Faqs, Proof, SahasDonors, SahasStory, Trust } from "./Sah
 import { usePhaseLabel } from "./sahasUi";
 import styles from "./SahasMobileSections.module.css";
 
-function Heading({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+export function Heading({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
     <h2 className="m-0 flex items-center gap-2 text-xl font-extrabold tracking-tight">
       <Icon size={20} className="shrink-0 text-[#e07032]" aria-hidden />{children}
@@ -29,15 +30,17 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
   const { card: c, page, donors } = data;
   const story = data.description || c.description || c.summary;
   const summary = c.summary?.trim();
+  // A tab tap brings the tabs up under the header (owner, 2026-12-18), as on desktop.
+  const jump = () => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    root.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
+  };
   return (
-    <Tabs.Root ref={root} id="campaign-tabs" defaultValue="details" className={styles.tabs} onValueChange={() => {
-      const node = root.current;
-      if (node && node.getBoundingClientRect().top < 0) node.scrollIntoView({ block: "start", behavior: "instant" });
-    }}>
+    <Tabs.Root ref={root} id="campaign-tabs" defaultValue="details" className={styles.tabs}>
       <Tabs.List aria-label={ui("CauseKind Campaigns")} className={styles.bar}>
-        <Tabs.Trigger value="details"><UiText>Details</UiText></Tabs.Trigger>
-        <Tabs.Trigger value="impact"><UiText>Impact</UiText></Tabs.Trigger>
-        <Tabs.Trigger value="trust"><UiText>Why Trust Us</UiText></Tabs.Trigger>
+        <Tabs.Trigger value="details" onClick={jump}><UiText>Details</UiText></Tabs.Trigger>
+        <Tabs.Trigger value="impact" onClick={jump}><UiText>Impact</UiText></Tabs.Trigger>
+        <Tabs.Trigger value="trust" onClick={jump}><UiText>Why Trust Us</UiText></Tabs.Trigger>
       </Tabs.List>
 
       <Tabs.Content value="details" className={styles.panel}>
@@ -45,11 +48,11 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
           <Heading icon={HandHeart}><UiText>The Need</UiText></Heading>
           <SahasStory text={story} />
         </section>}
-        {donors && <div id="donors"><SahasDonors donors={donors} /></div>}
         {c.collectsMoney && summary && summary !== story?.trim() && <section className={card}>
           <Heading icon={Wallet}><UiText>Where your money goes</UiText></Heading>
           <SahasStory text={summary} />
         </section>}
+        {donors && <div id="donors"><SahasDonors donors={donors} /></div>}
         {!story && !donors && <p className={card}><UiText>Campaign updates will appear here.</UiText></p>}
       </Tabs.Content>
 
@@ -82,7 +85,7 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
   );
 }
 
-function GiftOptions({ data, amount, setAmount }: {
+export function GiftOptions({ data, amount, setAmount }: {
   data: SahasCampaignDetail; amount: string; setAmount: (value: string) => void;
 }) {
   const ui = useUiText();
@@ -162,7 +165,7 @@ function GiftOptions({ data, amount, setAmount }: {
   );
 }
 
-function OtherCampaigns({ slug }: { slug: string }) {
+export function OtherCampaigns({ slug, wide }: { slug: string; /** Three across, for the full-width desktop band. */ wide?: boolean }) {
   const ui = useUiText();
   const phase = usePhaseLabel();
   const [campaigns, setCampaigns] = useState<SahasCampaignCard[] | null>(null);
@@ -182,10 +185,72 @@ function OtherCampaigns({ slug }: { slug: string }) {
   </div>;
   if (!campaigns) return <p role="status" className={card}><UiText>Loading campaigns…</UiText></p>;
   if (!campaigns.length) return <p className={card}><UiText>No other campaigns are available right now.</UiText></p>;
+  const tiles = campaigns.map(c => <CampaignTile key={c.slug} href={`/sahas/${c.slug}`} title={c.title} image={c.imageUrl} alt={c.coverAltText}
+    meta={[phase(c.phase), c.city].filter(Boolean).join(" · ")} raised={c.amountRaised ?? 0} target={c.targetAmount} label={ui("View campaign")} />);
+  if (wide && tiles.length > 3) return <CampaignCarousel>{tiles}</CampaignCarousel>;
   return (
-    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-      {campaigns.map(c => <CampaignTile key={c.slug} href={`/sahas/${c.slug}`} title={c.title} image={c.imageUrl} alt={c.coverAltText}
-        meta={[phase(c.phase), c.city].filter(Boolean).join(" · ")} raised={c.amountRaised ?? 0} target={c.targetAmount} label={ui("View campaign")} />)}
+    <div className={`grid min-w-0 gap-4 sm:grid-cols-2 ${wide ? "lg:grid-cols-3 lg:gap-6" : ""}`}>
+      {tiles}
+    </div>
+  );
+}
+
+/**
+ * Other campaigns on desktop (owner, 2026-12-18: "make it move by itself, animated"): an endless
+ * row that glides right to left. Hovering slows it rather than stopping it; arrows push it along
+ * with a spring. Cards lift with a warm glow and their photo slowly zooms. Reduced motion keeps
+ * it still, as a row you can scroll.
+ */
+function CampaignCarousel({ children }: { children: ReactNode[] }) {
+  const ui = useUiText();
+  const reduce = useReducedMotion();
+  const track = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const speed = useRef(1);
+  const want = useRef(1);
+  const busy = useRef(false);
+  // One copy's width; the track holds two copies, so shifting by it is seamless.
+  const span = () => (track.current?.scrollWidth ?? 0) / 2;
+  const wrap = (v: number) => {
+    const w = span();
+    if (!w) return v;
+    return ((v % w) - w) % w;
+  };
+  useAnimationFrame((_, delta) => {
+    if (reduce || busy.current || document.hidden) return;
+    speed.current += (want.current - speed.current) * 0.06;
+    x.set(wrap(x.get() - 0.055 * Math.min(delta, 64) * speed.current));
+  });
+  const push = (dir: 1 | -1) => {
+    const card = (track.current?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 360;
+    busy.current = true;
+    animate(x, x.get() - dir * card, {
+      type: "spring", stiffness: 120, damping: 20,
+      onComplete: () => { x.set(wrap(x.get())); busy.current = false; },
+    });
+  };
+  const arrow = "absolute top-[40%] z-10 grid size-12 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#E3D6C8] bg-white/95 text-[#1F140D] shadow-[0_10px_24px_-10px_rgba(90,40,10,.45)] backdrop-blur transition hover:scale-110 hover:border-[#e07032] hover:bg-[#e07032] hover:text-white dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-100";
+  const copy = (key: string, hidden: boolean) => children.map((tile, i) => (
+    <motion.div key={`${key}${i}`} aria-hidden={hidden || undefined} inert={hidden || undefined}
+      whileHover={reduce ? undefined : { y: -10, scale: 1.02 }} transition={{ type: "spring", stiffness: 260, damping: 22 }}
+      className="w-[340px] shrink-0 pe-6 [&>article]:h-full [&>article]:transition-shadow [&>article]:duration-500 hover:[&>article]:shadow-[0_28px_50px_-24px_rgba(224,112,50,.55)] [&_article>div:first-child]:overflow-hidden [&_article_img]:transition-transform [&_article_img]:duration-[1.2s] hover:[&_article_img]:scale-110">
+      {tile}
+    </motion.div>
+  ));
+  return (
+    <div role="group" aria-roledescription="carousel" aria-label={ui("Other Campaigns")} className="relative min-w-0"
+      onMouseEnter={() => { want.current = 0.18; }} onMouseLeave={() => { want.current = 1; }}
+      onFocus={() => { want.current = 0; }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) want.current = 1; }}>
+      <div className={`py-4 [mask-image:linear-gradient(to_right,transparent,black_7%,black_93%,transparent)] ${reduce ? "overflow-x-auto" : "overflow-hidden"}`}>
+        <motion.div ref={track} style={reduce ? undefined : { x }} className="flex w-max">
+          {copy("a", false)}
+          {!reduce && copy("b", true)}
+        </motion.div>
+      </div>
+      {!reduce && <>
+        <button type="button" aria-label={ui("Previous")} onClick={() => push(-1)} className={`${arrow} -start-6`}><ChevronLeft size={22} strokeWidth={2.5} aria-hidden /></button>
+        <button type="button" aria-label={ui("Next")} onClick={() => push(1)} className={`${arrow} -end-6`}><ChevronRight size={22} strokeWidth={2.5} aria-hidden /></button>
+      </>}
     </div>
   );
 }

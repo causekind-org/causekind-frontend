@@ -25,6 +25,8 @@ export const FAQ_ITEMS: readonly { category: FaqCategory; q: string; a: string }
  */
 export const FAQ_LINKS: Readonly<Record<string, { href: string; label: string }>> = {
   item19A: { href: "/blog/qr-codes-impact-certificates-and-the-future-of-verified-giving", label: "certificateGuideLink" },
+  // The city donor guides are listed on /requests, under the request list.
+  item13A: { href: "/requests", label: "cityGuidesLink" },
 };
 
 /** Tab order on the page. `null` is the "All" tab. */

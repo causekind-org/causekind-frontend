@@ -45,7 +45,7 @@ it("offers only campaign add-ons and confirms each payment separately", async ()
   vi.stubGlobal("scrollTo", vi.fn());
   try {
     render(<DonatePage />);
-    const causes = await screen.findByRole("region", { name: "CauseKind campaigns" });
+    const causes = await screen.findByRole("region", { name: "Causes you need to know" });
     expect(screen.queryByText("Other fundraisers")).toBeNull();
     expect(within(causes).queryByText("Student 46")).toBeNull();
     fireEvent.click(within(causes).getByRole("button", { name: "Add campaign Meals" }));

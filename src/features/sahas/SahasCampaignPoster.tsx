@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import * as Tabs from "@radix-ui/react-tabs";
 import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
 import { Roboto_Condensed } from "next/font/google";
 import { toast } from "@/lib/toast";
-import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, Gift, HandHeart, Heart, MapPin, Package, Quote, Share2, Truck, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CalendarDays, ChevronLeft, ChevronRight, Gift, HandHeart, Heart, Images, LayoutGrid, ListChecks, MapPin, Megaphone, Package, Quote, Share2, ShieldCheck, Sparkles, Truck, Users, Wallet, X } from "lucide-react";
 import { SahasLogo } from "@/components/money-donation/SahasLogo";
 import styles from "./SahasCampaignPoster.module.css";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import type { SahasCampaignDetail, SahasItemLine } from "@/lib/api";
-import { SahasMobileSections } from "./SahasMobileSections";
-import { SahasFloatingDonate } from "@/features/sahas/SahasCampaignSections";
+import { GiftOptions, OtherCampaigns, SahasMobileSections } from "./SahasMobileSections";
+import { Faqs, LinkOut, Proof, SahasFloatingDonate } from "@/features/sahas/SahasCampaignSections";
 import { SahasQuickDonate } from "@/features/sahas/SahasQuickDonate";
 import { SAHAS_NAME, formatDate, itemTotals, serif, usePhaseLabel } from "@/features/sahas/sahasUi";
 
@@ -79,9 +80,6 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
     }
   }, [shown, reduce]);
 
-  const heroStats = (data.page?.heroStats ?? [])
-    .filter((s) => s.value && s.value.trim().toUpperCase() !== "80G")
-    .map((s) => ({ value: s.value as string, label: s.label ?? "" }));
   const donors = data.donors;
   const reveal = (i = 0) => (reduce ? {} : {
     initial: { opacity: 0, y: 26 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" },
@@ -104,12 +102,18 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
       window.prompt(ui("Copy link"), url);
     }
   };
+  const glance = ([
+    [ui("Organised by"), SAHAS_NAME],
+    [ui("Location"), place || null],
+    [ui("Status"), phaseLabel(c.phase)],
+    ...(c.collectsMoney && target > 0 ? [[ui("Target"), `₹${target.toLocaleString("en-IN")}`]] : []),
+  ] as [string, string | null][]).filter((r): r is [string, string] => !!r[1]);
   const dateFmt = (iso: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
   return (
-    <div className={`${styles.campaign} ${mobileHeading.variable} min-h-screen bg-[#FBF7F2] lg:bg-[#F6F2EA] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-20 dark:bg-zinc-950 dark:text-stone-100`}>
+    <div data-no-dock className={`${styles.campaign} ${mobileHeading.variable} min-h-screen bg-[#FBF7F2] lg:bg-[#F6F2EA] pb-[calc(var(--ck-bottom-chrome)+2rem)] text-[#1F140D] lg:pb-20 dark:bg-zinc-950 dark:text-stone-100`}>
       {/* ── Banner ─────────────────────────────────────── */}
-      <header className={`${styles.banner} relative isolate flex flex-col overflow-hidden lg:text-white lg:min-h-[520px] lg:flex-row lg:items-end lg:bg-gradient-to-br lg:from-[#3b2418] lg:via-[#24402f] lg:to-[#5c3420]`}>
+      <header className={`${styles.banner} lg:hidden relative isolate flex flex-col overflow-hidden lg:text-white lg:min-h-[520px] lg:flex-row lg:items-end lg:bg-gradient-to-br lg:from-[#3b2418] lg:via-[#24402f] lg:to-[#5c3420]`}>
         {photo && (
           <div className="relative w-full aspect-[4/3] overflow-hidden max-sm:max-h-[max(15rem,65vw,36svh)] max-lg:bg-[#E6D5C3] sm:aspect-[16/9] lg:absolute lg:inset-0 lg:-z-20 lg:aspect-auto">
             <AnimatePresence initial={false}>
@@ -179,8 +183,8 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
       </dialog>}
 
       {/* ── Body ───────────────────────────────────────── */}
-      <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 items-start gap-6 px-4 pt-5 sm:px-8 lg:pt-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10">
-        <aside aria-label={ui("Choose how to help")} className="relative z-10 flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--ck-nav-h,5rem)+16px)] lg:order-2 lg:-mt-[260px]">
+      <div className="mx-auto grid w-full max-w-[1480px] lg:max-w-[1204px] grid-cols-1 items-start gap-6 px-4 pt-5 sm:px-8 lg:pt-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10">
+        <aside aria-label={ui("Choose how to help")} className="relative z-10 flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--ck-nav-h,5rem)+16px)] lg:order-2">
           {!c.collectsMoney && <div className="rounded-2xl border border-[#E3D6C8] bg-white p-4 lg:hidden dark:border-zinc-800 dark:bg-zinc-900">
             <Organizer place={place} phase={phaseLabel(c.phase)} />
           </div>}
@@ -219,8 +223,10 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
         </aside>
 
         <div className="flex min-w-0 flex-col gap-5 lg:order-1">
+          {!mobile && <DesktopHero title={c.title} badge={data.page?.heroBadge ?? null} category={data.category ?? null}
+            photos={photos} shown={shown} setShown={setShown} step={step} openViewer={() => viewer.current?.showModal()} />}
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+          {!mobile ? <DesktopSections data={data} glance={glance} dateFmt={dateFmt} locale={locale} /> : <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             {!mobile && data.description && (
               <motion.section {...reveal()} id="need" className="relative scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-4 dark:border-zinc-800 dark:bg-zinc-900">
                 <Quote aria-hidden className="absolute end-6 top-6 h-14 w-14 text-[#fbefe4] dark:text-[#2e1d14]" />
@@ -229,7 +235,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
               </motion.section>
             )}
 
-            <motion.section {...reveal(1)} id="campaign-details" aria-label={ui("At a glance")} className={`scroll-mt-[calc(var(--ck-nav-h,5rem)+16px)] self-start overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white text-[#1F140D] dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-100 ${!mobile && data.description ? "md:col-span-2" : "md:col-span-6"}`}>
+            <motion.section {...reveal(1)} id="campaign-details" aria-label={ui("At a glance")} className={`max-md:hidden scroll-mt-[calc(var(--ck-nav-h,5rem)+16px)] self-start overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white text-[#1F140D] dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-100 ${!mobile && data.description ? "md:col-span-2" : "md:col-span-6"}`}>
               <header className="flex items-center gap-3 bg-[#38251B] px-5 py-4 text-white">
                 <span aria-hidden className="h-5 w-1 shrink-0 rounded-full bg-[#e07032]" />
                 <h2 className={`m-0 ${serif} text-xl font-semibold leading-tight`}><UiText>At a glance</UiText></h2>
@@ -251,14 +257,6 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
               </dl>
             </motion.section>
 
-            {!mobile && heroStats.length > 0 && heroStats.map((s, i) => (
-              <motion.div {...reveal(i)} key={`${s.value}${s.label}`} className="flex flex-col justify-center rounded-[22px] border border-[#E3D6C8] bg-white p-5 md:col-span-2 dark:border-zinc-800 dark:bg-zinc-900">
-                <dl className="m-0 flex flex-col-reverse">
-                  <dt className="mt-1 text-sm text-[#4A3B30] dark:text-stone-300">{s.label}</dt>
-                  <dd className={`${serif} m-0 text-[30px] font-bold leading-none text-[#e07032]`}>{s.value}</dd>
-                </dl>
-              </motion.div>
-            ))}
 
             {items.length > 0 && (
               <motion.section {...reveal()} id="items" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
@@ -272,6 +270,199 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
 
             {data.outcome && (
               <motion.section {...reveal()} id="delivered" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-3 rounded-[26px] border border-[#CFE5D8] bg-[#F2F8F4] p-6 sm:p-8 md:col-span-6 dark:border-emerald-900 dark:bg-emerald-950/30">
+                <DeliveredBody outcome={data.outcome} dateFmt={dateFmt} />
+              </motion.section>
+            )}
+
+            {data.updates.length > 0 && (
+              <motion.section {...reveal()} id="updates" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 className={`${serif} m-0 text-[26px]`}><UiText>Updates</UiText></h2>
+                <UpdatesList updates={data.updates} dateFmt={dateFmt} locale={locale} />
+              </motion.section>
+            )}
+
+            {!mobile && donors && (
+              <motion.section {...reveal()} id="donors" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><Users size={22} aria-hidden className="text-[#e07032]" /><UiText>Donors</UiText>
+                  {donors.count > 0 && <span className="rounded-full bg-[#fbefe4] px-2.5 py-0.5 text-sm font-bold text-[#e07032]">{donors.count}</span>}</h2>
+                <Donors donors={donors} />
+                <p className="m-0 text-[13px] leading-normal text-[#6B5A4E] dark:text-stone-400"><UiText>Only confirmed donations appear here. Tick “Don’t show my name publicly” when donating and you’ll show as Anonymous.</UiText></p>
+              </motion.section>
+            )}
+          </div>}
+        </div>
+      </div>
+
+      {/* Outside the tabs and below the two columns, so they always show, centred, and the
+          donate card stops following the page here (owner, 2026-12-18). */}
+      {!mobile && (
+        <div className="mx-auto flex w-full max-w-[1204px] flex-col gap-14 px-8 pt-16 max-lg:hidden">
+          <section className="flex min-w-0 flex-col items-center gap-6">
+            <h2 className="m-0 flex items-center gap-2.5 text-[28px] font-extrabold tracking-tight">
+              <LayoutGrid size={24} aria-hidden className="text-[#e07032]" /><UiText>Other Campaigns</UiText>
+            </h2>
+            <div className="w-full"><OtherCampaigns slug={c.slug} wide /></div>
+          </section>
+          {data.page && <section className="mx-auto w-full max-w-[860px] rounded-[26px] border border-[#E3D6C8] bg-white p-8 empty:hidden dark:border-zinc-800 dark:bg-zinc-900">
+            <Faqs page={data.page} title={data.page.faqTitle || ui("FAQ")} />
+          </section>}
+        </div>
+      )}
+
+      {takingMoney && <SahasFloatingDonate mobile={mobile} slug={c.slug} />}
+    </div>
+  );
+}
+
+const tile = "flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+96px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-7 dark:border-zinc-800 dark:bg-zinc-900";
+
+function H({ icon: Icon, children, extra }: { icon: typeof Gift; children: ReactNode; extra?: ReactNode }) {
+  return (
+    <h2 className="m-0 flex items-center gap-2.5 text-[22px] font-extrabold tracking-tight">
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fbefe4] text-[#e07032] dark:bg-[#2e1d14]"><Icon size={19} /></span>
+      {children}{extra}
+    </h2>
+  );
+}
+
+/**
+ * Desktop body under the hero (owner, 2026-12-18): the phone layout's tabs (Details, Impact,
+ * Why Trust Us, plus Updates when there are any); Other Campaigns and the FAQ sit below the page. Each tab
+ * holds desktop versions of the tiles that used to stack here. Phones keep their own layout.
+ */
+function DesktopSections({ data, glance, dateFmt, locale }: { data: SahasCampaignDetail; glance: [string, string][]; dateFmt: (iso: string) => string; locale: string }) {
+  const ui = useUiText();
+  const [amount, setAmount] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const { card: c, page, donors, items } = data;
+  const open = c.phase === "OPEN";
+  const story = data.description || c.description || c.summary;
+  const summary = c.summary?.trim();
+  const moneyGoes = c.collectsMoney && summary && summary !== story?.trim() ? summary : null;
+  const hasUpdates = data.updates.length > 0;
+  const reduce = useReducedMotion();
+  // A tab click brings its section up under the header, scrolling the hero away (owner, 2026-12-18).
+  const jump = () => root.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
+  const trust = (page?.trust ?? []).filter((t) => t.title);
+  const tabs: [string, string, typeof Gift][] = [
+    ["details", ui("Details"), ListChecks],
+    ["impact", ui("Impact"), Sparkles],
+    ...(hasUpdates ? [["updates", ui("Updates"), Megaphone] as [string, string, typeof Gift]] : []),
+    ["trust", ui("Why Trust Us"), ShieldCheck],
+  ];
+  return (
+    <Tabs.Root ref={root} defaultValue="details" className="flex min-w-0 scroll-mt-[calc(var(--ck-nav-h,5rem)+4px)] flex-col gap-6 pt-2">
+      <Tabs.List aria-label={ui("Campaign sections")}
+        className="sticky top-[calc(var(--ck-nav-h,5rem)+12px)] z-20 flex gap-1 rounded-2xl bg-[#f8e8dc] p-1.5 shadow-[0_0_0_6px_#F6F2EA] dark:bg-[#35241c] dark:shadow-[0_0_0_6px_#09090b]">
+        {tabs.map(([value, label, Icon]) => (
+          <Tabs.Trigger key={value} value={value} onClick={jump}
+            className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 bg-transparent px-3 text-[15px] font-extrabold tracking-tight text-[#64361d] transition-colors hover:bg-white/60 data-[state=active]:bg-[#e07032] data-[state=active]:text-white data-[state=active]:shadow-[0_4px_14px_-4px_rgba(224,112,50,.55)] dark:text-[#ffe1cd] dark:hover:bg-white/5">
+            <Icon size={17} aria-hidden />{label}
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+
+      <Tabs.Content value="details" className="flex min-w-0 flex-col gap-5 outline-none">
+        {story && (
+          <section id="need" className={`${tile} relative overflow-hidden`}>
+            <Quote aria-hidden className="absolute end-7 top-7 h-14 w-14 text-[#fbefe4] dark:text-[#2e1d14]" />
+            <H icon={HandHeart}><UiText>The Need</UiText></H>
+            <Story text={story} />
+          </section>
+        )}
+          {moneyGoes && (
+            <section className={tile}>
+              <H icon={Wallet}><UiText>Where your money goes</UiText></H>
+              <p className="m-0 whitespace-pre-line text-[16px] leading-relaxed text-[#2E2219] dark:text-stone-200 ck-user-text">{moneyGoes}</p>
+            </section>
+          )}
+          <section id="campaign-details" aria-label={ui("At a glance")} className="min-w-0 overflow-hidden rounded-[26px] border border-[#E3D6C8] bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <header className="flex items-center gap-3 bg-[#38251B] px-6 py-4 text-white">
+              <span aria-hidden className="h-5 w-1 shrink-0 rounded-full bg-[#e07032]" />
+              <h2 className="m-0 text-lg font-extrabold leading-tight tracking-tight"><UiText>At a glance</UiText></h2>
+            </header>
+            <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-x-5 px-6 py-2">
+              {glance.map(([k, v]) => (
+                <div key={k} className="min-w-0 py-3">
+                  <dt className="text-xs font-medium text-[#695C52] dark:text-stone-400">{k}</dt>
+                  <dd className="m-0 mt-1 text-[15px] font-semibold leading-snug tabular-nums">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        {items.length > 0 && (
+          <section id="items" className={tile}>
+            <H icon={Package}><UiText>Items needed</UiText></H>
+            <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+              {items.map((i) => <ItemCard key={i.driveId} i={i} slug={c.slug} open={open} />)}
+            </div>
+            <Handover items={items} />
+          </section>
+        )}
+        {donors && (
+          <section id="donors" className={tile}>
+            <H icon={Users} extra={donors.count > 0 && <span className="rounded-full bg-[#fbefe4] px-2.5 py-0.5 text-sm font-bold text-[#e07032] dark:bg-[#2e1d14]">{donors.count}</span>}><UiText>Donors</UiText></H>
+            <Donors donors={donors} />
+            <p className="m-0 text-[13px] leading-normal text-[#6B5A4E] dark:text-stone-400"><UiText>Only confirmed donations appear here. Tick “Don’t show my name publicly” when donating and you’ll show as Anonymous.</UiText></p>
+          </section>
+        )}
+      </Tabs.Content>
+
+      <Tabs.Content value="impact" className="flex min-w-0 flex-col gap-5 outline-none">
+        <section className={tile}><GiftOptions data={data} amount={amount} setAmount={setAmount} /></section>
+        {/* Proof's small value-and-label stat tiles stay off desktop (owner, 2026-12-18). */}
+        {page && <section className={`${tile} empty:hidden`}>
+          <Proof page={{ ...page, stats: [] }} title={c.title} carousel galleryHeading={<H icon={Images}><UiText>Distribution Photo Gallery</UiText></H>} />
+        </section>}
+        {data.outcome && (
+          <section id="delivered" className="flex min-w-0 flex-col gap-3 rounded-[26px] border border-[#CFE5D8] bg-[#F2F8F4] p-7 dark:border-emerald-900 dark:bg-emerald-950/30">
+            <DeliveredBody outcome={data.outcome} dateFmt={dateFmt} />
+          </section>
+        )}
+      </Tabs.Content>
+
+      {hasUpdates && (
+        <Tabs.Content value="updates" className="flex min-w-0 flex-col gap-5 outline-none">
+          <section id="updates" className={tile}>
+            <H icon={Megaphone}><UiText>Updates</UiText></H>
+            <UpdatesList updates={data.updates} dateFmt={dateFmt} locale={locale} />
+          </section>
+        </Tabs.Content>
+      )}
+
+      <Tabs.Content value="trust" className="flex min-w-0 flex-col gap-5 outline-none">
+        <section className={tile}>
+          {!page?.trustTitle && <H icon={ShieldCheck}><UiText>Donation Safety</UiText></H>}
+          {trust.length > 0 ? <>
+            {(page?.trustTitle || page?.trustSubtitle) && <div>
+              {page?.trustTitle && <H icon={ShieldCheck}>{page.trustTitle}</H>}
+              {page?.trustSubtitle && <p className="m-0 mt-2 text-[16px] text-[#4A3B30] dark:text-stone-300">{page.trustSubtitle}</p>}
+            </div>}
+            <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 xl:grid-cols-2">
+              {trust.map((t) => (
+                <li key={t.title} className="flex gap-3 rounded-2xl bg-[#FBF7F2] p-4 dark:bg-zinc-950">
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#E6F2EC] text-[#1E5B42] dark:bg-emerald-950"><BadgeCheck size={18} /></span>
+                  <div className="min-w-0 text-[15px] leading-normal text-[#2E2219] dark:text-stone-200"><b className="block">{t.title}</b>{t.text} <LinkOut l={t} className="text-[#b04a15]" /></div>
+                </li>
+              ))}
+            </ul>
+            {page?.trustClosing && <p className="m-0 text-[16px] font-semibold">{page.trustClosing}</p>}
+          </> : (
+            <div className="flex flex-col gap-1 rounded-2xl bg-[#fbefe4] p-4 dark:bg-[#2e1d14]">
+              <b><UiText>Secured by Razorpay</UiText></b>
+              <span className="text-sm"><UiText>Counts confirmed payments only.</UiText></span>
+            </div>
+          )}
+        </section>
+      </Tabs.Content>
+
+    </Tabs.Root>
+  );
+}
+
+function DeliveredBody({ outcome, dateFmt }: { outcome: NonNullable<SahasCampaignDetail["outcome"]>; dateFmt: (iso: string) => string }) {
+  const data = { outcome };
+  return <>
                 <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><BadgeCheck size={24} aria-hidden className="text-[#e07032]" /><UiText>What was delivered</UiText></h2>
                 {data.outcome.summary && <p className="m-0 whitespace-pre-line text-[16px] leading-relaxed ck-user-text">{data.outcome.summary}</p>}
                 <div className="overflow-x-auto">
@@ -296,13 +487,13 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
                 </div>
                 {data.outcome.leftoverNote && <p className="m-0 text-sm text-[#24402F] dark:text-emerald-200 ck-user-text">{data.outcome.leftoverNote}</p>}
                 {data.outcome.approvedAt && <p className="m-0 text-xs text-[#24402F] dark:text-emerald-300"><UiText>Checked and published by Sahas on</UiText> {dateFmt(data.outcome.approvedAt)}</p>}
-              </motion.section>
-            )}
+  </>;
+}
 
-            {data.updates.length > 0 && (
-              <motion.section {...reveal()} id="updates" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
-                <h2 className={`${serif} m-0 text-[26px]`}><UiText>Updates</UiText></h2>
-                <ol className="m-0 flex list-none flex-col gap-5 border-s-2 border-[#f6d3b8] p-0 ps-5">
+function UpdatesList({ updates, dateFmt, locale }: { updates: SahasCampaignDetail["updates"]; dateFmt: (iso: string) => string; locale: string }) {
+  const data = { updates };
+  return (
+<ol className="m-0 flex list-none flex-col gap-5 border-s-2 border-[#f6d3b8] p-0 ps-5">
                   {data.updates.map((u) => (
                     <li key={u.id} className="relative">
                       <span aria-hidden className="absolute -start-[27px] top-1.5 h-3 w-3 rounded-full border-[3px] border-white bg-[#e07032] dark:border-zinc-900" />
@@ -315,23 +506,50 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
                     </li>
                   ))}
                 </ol>
-              </motion.section>
-            )}
+  );
+}
 
-            {!mobile && donors && (
-              <motion.section {...reveal()} id="donors" className="flex scroll-mt-[calc(var(--ck-nav-h,5rem)+80px)] flex-col gap-4 rounded-[26px] border border-[#E3D6C8] bg-white p-6 sm:p-8 md:col-span-6 dark:border-zinc-800 dark:bg-zinc-900">
-                <h2 className={`${serif} m-0 flex items-center gap-2 text-[26px]`}><Users size={22} aria-hidden className="text-[#e07032]" /><UiText>Donors</UiText>
-                  {donors.count > 0 && <span className="rounded-full bg-[#fbefe4] px-2.5 py-0.5 text-sm font-bold text-[#e07032]">{donors.count}</span>}</h2>
-                <Donors donors={donors} />
-                <p className="m-0 text-[13px] leading-normal text-[#6B5A4E] dark:text-stone-400"><UiText>Only confirmed donations appear here. Tick “Don’t show my name publicly” when donating and you’ll show as Anonymous.</UiText></p>
-              </motion.section>
-            )}
-          </div>
+/**
+ * Desktop hero (owner, 2026-12-18, from a reference): a rounded photo slider with the tax badge,
+ * category tag, dots and arrows, then the title in the condensed heading face. The donate card
+ * sits beside it in the right column. Phones keep the full-bleed banner above.
+ */
+function DesktopHero({ title, badge, category, photos, shown, setShown, step, openViewer }: {
+  title: string; badge: string | null; category: string | null; photos: { url: string; alt: string }[];
+  shown: number; setShown: (i: number) => void; step: (delta: number) => void; openViewer: () => void;
+}) {
+  const ui = useUiText();
+  const reduce = useReducedMotion();
+  const photo = photos[shown] ?? photos[0];
+  const arrow = "absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white text-[#1F140D] shadow-[0_4px_14px_rgba(0,0,0,.18)] transition-transform hover:scale-105";
+  return (
+    <section aria-label={ui("Campaign")} className="flex max-h-[calc(100svh-var(--ck-nav-h,5.5rem)-3rem)] flex-col gap-6 max-lg:hidden">
+      {/* Photo and title share one screen: on a short window the photo gives up the height a
+          two-line title needs (owner, 2026-12-18), never going under 320px. */}
+      {photo && (
+        <div className="relative aspect-[4/3] min-h-[320px] shrink overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
+          <AnimatePresence initial={false}>
+            <motion.img key={photo.url} src={photo.url} alt={photo.alt} className="absolute inset-0 h-full w-full object-cover"
+              initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.35 }} />
+          </AnimatePresence>
+          <button type="button" aria-label={ui("Photos")} aria-haspopup="dialog" onClick={openViewer} className="absolute inset-0 cursor-zoom-in border-0 bg-transparent p-0" />
+          {badge && <span className="absolute end-0 top-0 inline-flex items-center gap-1.5 rounded-bl-2xl bg-[#e07032] px-4 py-1.5 text-sm font-bold text-white">
+            <BadgeCheck size={15} aria-hidden />{badge}</span>}
+          {category && <span className="absolute bottom-12 start-0 rounded-e-md bg-white px-5 py-1.5 text-[15px] font-semibold text-[#c95d22] shadow-[0_2px_10px_rgba(0,0,0,.12)] dark:bg-zinc-900 dark:text-orange-300">{category}</span>}
+          {photos.length > 1 && <>
+            {shown > 0 && <button type="button" aria-label={ui("Previous photo")} onClick={() => step(-1)} className={`${arrow} start-5`}><ChevronLeft size={18} strokeWidth={2.5} aria-hidden /></button>}
+            <button type="button" aria-label={ui("Next photo")} onClick={() => step(1)} className={`${arrow} end-5`}><ChevronRight size={18} strokeWidth={2.5} aria-hidden /></button>
+            <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-2" dir="ltr">
+              {photos.map((p, i) => (
+                <button key={p.url} type="button" onClick={() => setShown(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
+                  className={`h-3.5 cursor-pointer rounded-full border-2 p-0 transition-all ${i === shown ? "w-11 border-[#2a2a2a] bg-[#2a2a2a]" : "w-3.5 border-[#2a2a2a] bg-white/80"}`} />
+              ))}
+            </div>
+          </>}
         </div>
-      </div>
-
-      {takingMoney && <SahasFloatingDonate mobile={mobile} slug={c.slug} />}
-    </div>
+      )}
+      <h1 className="m-0 font-[family-name:var(--campaign-heading)] text-[46px] font-extrabold leading-[1.3] tracking-tight text-[#2a2a2a] [text-wrap:balance] dark:text-stone-100">{title}</h1>
+    </section>
   );
 }
 
@@ -361,7 +579,6 @@ function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount, share, place,
   const facts: [string | number, string][] = [
     [`${pct}%`, ui("funded")],
     ...(donorCount != null ? [[donorCount, ui("donors")] as [number, string]] : []),
-    ...(daysLeft != null ? [[daysLeft, ui("days left")] as [number, string]] : []),
   ];
   return (
     <section className="flex min-w-0 flex-col gap-4 lg:rounded-[28px] lg:border lg:border-[#E3D6C8] lg:bg-white lg:p-6 lg:shadow-[0_30px_60px_-34px_rgba(30,40,30,.55)] lg:dark:border-zinc-800 lg:dark:bg-zinc-900">
@@ -382,7 +599,7 @@ function MoneyCard({ data, pct, daysLeft, takingMoney, donorCount, share, place,
           <div className="h-full rounded-full bg-[var(--campaign-orange)]" style={{ width: `${pct}%` }} />
           <span className={styles.marker} style={{ left: `clamp(14px, ${pct}%, 100% - 14px)` }}><Heart size={15} fill="currentColor" aria-hidden /></span>
         </div>
-        <a href="#campaign-details" className="flex min-h-11 flex-wrap items-center justify-center gap-x-2 text-[13px] font-semibold text-[var(--brand-terra)] underline underline-offset-4 dark:text-orange-300">
+        <a href="#campaign-details" className="max-md:pointer-events-none max-md:no-underline flex min-h-11 flex-wrap items-center justify-center gap-x-2 text-[13px] font-semibold text-[var(--brand-terra)] underline underline-offset-4 dark:text-orange-300">
           <span className="sr-only"><UiText>View details</UiText> </span>
           <span>{pct}% {ui("funded")}</span>
           {daysLeft != null && <><span aria-hidden>·</span><span>{daysLeft} {ui("days left")}</span></>}

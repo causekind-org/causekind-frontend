@@ -189,10 +189,12 @@ export function MobileBottomNav() {
   }
 
   // Hidden only inside super-admin and the admin dashboard (their own navigation).
-  // Shown on every other page, wizards included, since 1 Dec 2026 (owner).
+  // Shown on every other page, wizards included, since 1 Dec 2026 (owner), except the CauseKind
+  // campaign donate page, whose own pay bar takes the bottom (owner, 2026-12-18).
   if (
     pathname?.startsWith("/super-admin") ||
     pathname?.startsWith("/admin/dashboard") ||
+    /\/sahas\/[^/]+\/donate\/?$/.test(pathname ?? "") ||
     user?.role === "SUPER_ADMIN"
   ) return null;
 

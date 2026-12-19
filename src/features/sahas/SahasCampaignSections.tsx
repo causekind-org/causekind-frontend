@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import { fundraisers, sahasCampaigns, type FundraiserCard, type SahasCampaignCard, type SahasCampaignDetail, type SahasPageContent, type SahasPageLink, type SahasPublicDonor } from "@/lib/api";
@@ -121,14 +122,14 @@ export function SahasDonors({ donors }: { donors: NonNullable<SahasCampaignDetai
   );
 }
 
-function LinkOut({ l, className }: { l: SahasPageLink; className?: string }) {
+export function LinkOut({ l, className }: { l: SahasPageLink; className?: string }) {
   if (!l.linkHref || !l.linkLabel) return null;
   return l.linkHref.startsWith("/")
     ? <Link href={l.linkHref} className={className}>{l.linkLabel}</Link>
     : <a href={l.linkHref} target="_blank" rel="noreferrer" className={className}>{l.linkLabel}</a>;
 }
 
-export function Proof({ page, title, galleryHeading }: { page: SahasPageContent; title?: string | null; galleryHeading?: React.ReactNode }) {
+export function Proof({ page, title, galleryHeading, carousel }: { page: SahasPageContent; title?: string | null; galleryHeading?: React.ReactNode; /** One photo at a time with arrows, dots and thumbnails (desktop). */ carousel?: boolean }) {
   const stats = (page.stats ?? []).filter((s) => s.value);
   const gallery = (page.gallery ?? []).filter((g) => g.url);
   const videos = (page.videos ?? []).filter((v) => v.url);
@@ -146,7 +147,8 @@ export function Proof({ page, title, galleryHeading }: { page: SahasPageContent;
         </div>
       )}
       {gallery.length > 0 && galleryHeading}
-      {gallery.length > 0 && (
+      {gallery.length > 0 && carousel && <GalleryCarousel photos={gallery.map((g, i) => ({ url: g.url as string, caption: g.caption ?? null, alt: g.altText || g.caption || (title ? `${title}: photo ${i + 1}` : "") }))} />}
+      {gallery.length > 0 && !carousel && (
         <div className="grid auto-rows-[170px] grid-cols-2 gap-2.5 sm:auto-rows-[220px] lg:grid-cols-4 lg:gap-4">
           {gallery.map((g, i) => (
             <figure key={g.url} className={`relative m-0 overflow-hidden rounded-[14px] ${i % 5 === 0 || i % 5 === 3 ? "row-span-2" : ""}`}>
@@ -166,6 +168,52 @@ export function Proof({ page, title, galleryHeading }: { page: SahasPageContent;
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * The distribution photos as a slider (owner, 2026-12-18: the mixed-height grid looked uneven):
+ * one 16:9 photo with arrows, dots and a counter, its caption on the photo, thumbnails below.
+ */
+function GalleryCarousel({ photos }: { photos: { url: string; caption: string | null; alt: string }[] }) {
+  const ui = useUiText();
+  const [shown, setShown] = useState(0);
+  const strip = useRef<HTMLDivElement>(null);
+  const many = photos.length > 1;
+  const go = (i: number) => setShown((i + photos.length) % photos.length);
+  const photo = photos[shown] ?? photos[0];
+  useEffect(() => {
+    // Keep the chosen thumbnail in view without scrolling the page.
+    const el = strip.current?.children[shown] as HTMLElement | undefined;
+    const box = strip.current;
+    if (el && box) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [shown]);
+  const arrow = "absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white text-[#1F140D] shadow-[0_4px_14px_rgba(0,0,0,.18)] transition-transform hover:scale-105";
+  return (
+    <div className="flex min-w-0 flex-col gap-3" role="group" aria-roledescription="carousel" aria-label={ui("Photos")}
+      onKeyDown={(e) => { if (e.key === "ArrowRight") go(shown + 1); if (e.key === "ArrowLeft") go(shown - 1); }}>
+      <div className="relative aspect-[16/9] overflow-hidden rounded-[18px] bg-[#EFE4D8] dark:bg-zinc-800">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img key={photo.url} src={photo.url} alt={photo.alt} className="absolute inset-0 h-full w-full object-cover" />
+        {photo.caption && <p className="absolute inset-x-0 bottom-0 m-0 bg-gradient-to-t from-black/70 to-transparent px-5 pb-4 pt-10 text-[15px] font-semibold text-white">{photo.caption}</p>}
+        {many && <>
+          <button type="button" aria-label={ui("Previous photo")} onClick={() => go(shown - 1)} className={`${arrow} start-4`}><ChevronLeft size={18} strokeWidth={2.5} aria-hidden /></button>
+          <button type="button" aria-label={ui("Next photo")} onClick={() => go(shown + 1)} className={`${arrow} end-4`}><ChevronRight size={18} strokeWidth={2.5} aria-hidden /></button>
+          <span aria-live="polite" dir="ltr" className="absolute end-4 top-4 rounded-full bg-black/55 px-2.5 py-1 text-xs font-bold tabular-nums text-white">{shown + 1} / {photos.length}</span>
+        </>}
+      </div>
+      {many && (
+        <div ref={strip} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+          {photos.map((p, i) => (
+            <button key={p.url} type="button" onClick={() => go(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
+              className={`h-16 w-24 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 p-0 transition-opacity ${i === shown ? "border-[#e07032]" : "border-transparent opacity-60 hover:opacity-100"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
