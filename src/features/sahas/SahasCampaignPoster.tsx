@@ -20,6 +20,27 @@ const mobileHeading = Roboto_Condensed({
   subsets: ["latin"], weight: "800", variable: "--campaign-heading", preload: false,
 });
 
+type Photo = { url: string; alt: string };
+const slideVariants = {
+  enter: (direction: number) => ({ x: direction > 0 ? "100%" : "-100%" }),
+  center: { x: "0%" },
+  exit: (direction: number) => ({ x: direction > 0 ? "-100%" : "100%" }),
+};
+
+function SlidingPhoto({ photo, index, direction, contain = false }: {
+  photo: Photo; index: number; direction: number; contain?: boolean;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <AnimatePresence initial={false} custom={direction}>
+      <motion.img key={index} src={photo.url} alt={photo.alt}
+        className={`absolute inset-0 h-full w-full ${contain ? "object-contain" : "object-cover"}`}
+        custom={direction} variants={slideVariants} initial="enter" animate="center" exit="exit"
+        transition={{ type: "tween", duration: reduce ? 0 : 0.36, ease: [0.22, 0.72, 0.22, 1] }} />
+    </AnimatePresence>
+  );
+}
+
 /**
  * The full CauseKind campaign page, "poster" layout (owner, 2026-12-15: "make it best, surprise me").
  * A cinematic photo banner with the title on it, a donate card overlapping it, then a bento of
@@ -46,18 +67,25 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
   const dates = [formatDate(c.startDate, locale), formatDate(c.endDate, locale)].filter(Boolean).join(" – ");
   const firstOpen = items.find((i) => i.quantityLeft > 0);
 
-  // Banner photos: the cover, then the admin's gallery; thumbnails crossfade the banner.
+  // Keep the requested direction when swiping across the first/last photo boundary.
   const photos = [
     ...(c.imageUrl ? [{ url: c.imageUrl, alt: c.coverAltText || c.title }] : []),
     ...(data.page?.gallery ?? []).filter((g) => g.url).map((g, i) => ({ url: g.url as string, alt: g.altText || g.caption || `${c.title}: photo ${i + 1}` })),
   ];
-  const [shown, setShown] = useState(0);
+  const [{ shown, direction }, setSlide] = useState({ shown: 0, direction: 1 });
+  const setShown = (index: number) => setSlide(current => index === current.shown ? current
+    : { shown: index, direction: Math.sign(index - current.shown) });
   const photo = photos[shown] ?? photos[0];
   const viewer = useRef<HTMLDialogElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
-  const step = (delta: number) => setShown((i) => (i + delta + photos.length) % photos.length);
+  const step = (delta: number) => setSlide(current => ({
+    shown: (current.shown + delta + photos.length) % photos.length, direction: delta,
+  }));
   const swipe = {
+    // Override the global button touch action so horizontal swipes stay in the gallery.
+    style: { touchAction: "pan-y pinch-zoom" },
+    onTouchCancel() { start.current = null; },
     onTouchStart(e: React.TouchEvent) {
       const touch = e.touches[0];
       start.current = e.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
@@ -118,13 +146,8 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
       <header className={`${styles.banner} lg:hidden relative isolate flex flex-col overflow-hidden lg:text-white lg:min-h-[520px] lg:flex-row lg:items-end lg:bg-gradient-to-br lg:from-[#3b2418] lg:via-[#24402f] lg:to-[#5c3420]`}>
         {photo && (
           <div className="relative w-full aspect-[4/3] overflow-hidden max-sm:max-h-[max(15rem,65vw,36svh)] max-lg:bg-[#E6D5C3] sm:aspect-[16/9] lg:absolute lg:inset-0 lg:-z-20 lg:aspect-auto">
-            <AnimatePresence initial={false}>
-              <motion.img key={photo.url} src={photo.url} alt={photo.alt}
-                className="absolute inset-0 h-full w-full object-cover max-lg:transform-none!"
-                initial={reduce ? false : { opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1.02 }} exit={{ opacity: 0 }}
-                transition={{ opacity: { duration: reduce ? 0 : 0.35 }, scale: { duration: 2.2, ease: [0.22, 1, 0.36, 1] } }} />
-            </AnimatePresence>
-            <button type="button" aria-label={ui("Photos")} aria-haspopup="dialog" className="absolute inset-0 touch-pan-y touch-pinch-zoom lg:hidden"
+            <SlidingPhoto photo={photo} index={shown} direction={direction} />
+            <button type="button" aria-label={ui("Photos")} aria-haspopup="dialog" className="absolute inset-0 lg:hidden"
               {...swipe} onClick={() => viewer.current?.showModal()} />
             {data.page?.heroBadge && <span className={styles.badge}><BadgeCheck size={16} aria-hidden className="shrink-0" />{data.page.heroBadge}</span>}
             {data.category && <span className={styles.category}>{data.category}</span>}
@@ -175,8 +198,9 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
           if (e.key === "ArrowLeft") step(-1);
         }}>
         <button type="button" className="self-end" aria-label={ui("Close")} onClick={() => viewer.current?.close()}><X /></button>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo.url} alt={photo.alt} className="min-h-0 w-full flex-1 object-contain" {...swipe} />
+        <div className="relative min-h-0 w-full flex-1 overflow-hidden" {...swipe}>
+          <SlidingPhoto photo={photo} index={shown} direction={direction} contain />
+        </div>
         {photos.length > 1 && <div className="flex items-center justify-center gap-6">
           <button type="button" aria-label={ui("Previous photo")} onClick={() => step(-1)}><ArrowLeft /></button>
           <span aria-live="polite" dir="ltr" className="tabular-nums">{shown + 1} / {photos.length}</span>
@@ -226,7 +250,7 @@ export function SahasCampaignPoster({ data, locale, mobile }: { data: SahasCampa
 
         <div className="flex min-w-0 flex-col gap-5 lg:order-1">
           {!mobile && <DesktopHero title={c.title} badge={data.page?.heroBadge ?? null} category={data.category ?? null}
-            photos={photos} shown={shown} setShown={setShown} step={step} openViewer={() => viewer.current?.showModal()} />}
+            photos={photos} shown={shown} direction={direction} setShown={setShown} step={step} openViewer={() => viewer.current?.showModal()} />}
 
           {!mobile ? kind.sections ? <KindTabs sections={kind.sections} /> : <DesktopSections data={data} glance={glance} dateFmt={dateFmt} locale={locale} /> : <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
             {!mobile && data.description && (
@@ -547,12 +571,11 @@ function UpdatesList({ updates, dateFmt, locale }: { updates: SahasCampaignDetai
  * category tag, dots and arrows, then the title in the condensed heading face. The donate card
  * sits beside it in the right column. Phones keep the full-bleed banner above.
  */
-function DesktopHero({ title, badge, category, photos, shown, setShown, step, openViewer }: {
-  title: string; badge: string | null; category: string | null; photos: { url: string; alt: string }[];
+function DesktopHero({ title, badge, category, photos, shown, direction, setShown, step, openViewer }: {
+  title: string; badge: string | null; category: string | null; photos: Photo[]; direction: number;
   shown: number; setShown: (i: number) => void; step: (delta: number) => void; openViewer: () => void;
 }) {
   const ui = useUiText();
-  const reduce = useReducedMotion();
   const photo = photos[shown] ?? photos[0];
   const arrow = "absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white text-[#1F140D] shadow-[0_4px_14px_rgba(0,0,0,.18)] transition-transform hover:scale-105";
   return (
@@ -561,10 +584,7 @@ function DesktopHero({ title, badge, category, photos, shown, setShown, step, op
           two-line title needs (owner, 2026-12-18), never going under 320px. */}
       {photo && (
         <div className="relative aspect-[4/3] min-h-[320px] shrink overflow-hidden rounded-[20px] bg-[#E6D5C3] dark:bg-zinc-800">
-          <AnimatePresence initial={false}>
-            <motion.img key={photo.url} src={photo.url} alt={photo.alt} className="absolute inset-0 h-full w-full object-cover"
-              initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.35 }} />
-          </AnimatePresence>
+          <SlidingPhoto photo={photo} index={shown} direction={direction} />
           <button type="button" aria-label={ui("Photos")} aria-haspopup="dialog" onClick={openViewer} className="absolute inset-0 cursor-zoom-in border-0 bg-transparent p-0" />
           {badge && <span className="absolute end-0 top-0 inline-flex items-center gap-1.5 rounded-bl-2xl bg-[#e07032] px-4 py-1.5 text-sm font-bold text-white">
             <BadgeCheck size={15} aria-hidden />{badge}</span>}
