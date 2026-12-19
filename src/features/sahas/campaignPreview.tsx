@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { PreviewField } from "./previewEdit";
 import { sahasAdmin, type SahasAdminDetail, type SahasCampaignDetail, type SahasPageContent, type SahasUpsert } from "@/lib/api";
 
 /** The message the admin page sends to its phone preview frame. */
 export const PREVIEW_MESSAGE = "ck-campaign-preview";
+const EDITABLE: PreviewField[] = ["title", "category", "description", "summary"];
+/** The same limits as the form fields. */
+const LIMITS: Record<PreviewField, number> = { title: 120, category: 80, description: 5000, summary: 300 };
 
 const EMPTY_PAGE: SahasPageContent = {
   heroBadge: null, heroStats: null, showDonors: true, proofEyebrow: null, proofTitle: null, proofIntro: null, stats: null,
@@ -40,7 +44,7 @@ export function previewData(d: SahasAdminDetail, f: SahasUpsert, page: SahasPage
  * layout, inside a 390px frame scaled to fit, updated as the form changes. It loads the campaign's
  * page content once so its sections show too.
  */
-export function CampaignPhonePreview({ d, f }: { d: SahasAdminDetail; f: SahasUpsert }) {
+export function CampaignPhonePreview({ d, f, onEdit }: { d: SahasAdminDetail; f: SahasUpsert; onEdit?: (field: PreviewField, value: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [page, setPage] = useState<SahasPageContent | null>(null);
   const data = previewData(d, f, page);
@@ -54,16 +58,21 @@ export function CampaignPhonePreview({ d, f }: { d: SahasAdminDetail; f: SahasUp
     const send = () => frame.current?.contentWindow?.postMessage({ type: PREVIEW_MESSAGE, data: JSON.parse(json) }, window.location.origin);
     send();
     const onMessage = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && e.data?.type === `${PREVIEW_MESSAGE}:ready`) send();
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === `${PREVIEW_MESSAGE}:ready`) send();
+      // Text edited in the phone goes into the form, as if typed there.
+      if (e.data?.type === `${PREVIEW_MESSAGE}:edit` && EDITABLE.includes(e.data.field) && typeof e.data.value === "string") {
+        onEdit?.(e.data.field, e.data.value.slice(0, LIMITS[e.data.field as PreviewField]));
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [json]);
+  }, [json, onEdit]);
 
   return (
     <section className="flex flex-col items-center gap-2 rounded-xl border border-stone-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
       <h3 className="m-0 self-start text-base font-bold">Phone preview</h3>
-      <p className="m-0 self-start text-xs text-stone-500">Changes show here as you type. Nothing is saved or public until you press Save.</p>
+      <p className="m-0 self-start text-xs text-stone-500">Changes show here as you type, and you can tap the title, category, The Need or Where your money goes in the phone to edit them there. Nothing is saved or public until you press Save.</p>
       {/* 390 x 780 phone, shown at 78% so it fits the column. */}
       <div className="relative h-[608px] w-[304px] overflow-hidden rounded-[32px] border-[6px] border-stone-800 bg-white shadow-lg">
         <iframe ref={frame} title="Phone preview of the campaign page" src="/preview/campaign"

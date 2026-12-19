@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { EditableText, usePreviewEdit } from "./previewEdit";
 import * as Tabs from "@radix-ui/react-tabs";
 import { animate, motion, useAnimationFrame, useMotionValue, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Gift, HandHeart, Images, LayoutGrid, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
@@ -29,6 +30,7 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
   const [amount, setAmount] = useState("");
   const root = useRef<HTMLDivElement>(null);
   const kind = useCampaignKind();
+  const editing = !!usePreviewEdit();
   const { card: c, page, donors } = data;
   const story = data.description || c.description || c.summary;
   const summary = c.summary?.trim();
@@ -58,13 +60,13 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
       </Tabs.List>
 
       <Tabs.Content value="details" className={styles.panel}>
-        {story && <section id="need" className={card}>
+        {(story || editing) && <section id="need" className={card}>
           <Heading icon={HandHeart}><UiText>The Need</UiText></Heading>
-          <SahasStory text={story} />
+          <EditableText field="description" value={data.description ?? ""} multiline className="text-[17px] leading-relaxed empty:before:text-stone-400 empty:before:content-['Tap_to_write']"><SahasStory text={story ?? ""} /></EditableText>
         </section>}
-        {c.collectsMoney && summary && summary !== story?.trim() && <section className={card}>
+        {c.collectsMoney && (editing || (summary && summary !== story?.trim())) && <section className={card}>
           <Heading icon={Wallet}><UiText>Where your money goes</UiText></Heading>
-          <SahasStory text={summary} />
+          <EditableText field="summary" value={c.summary ?? ""} multiline className="text-[17px] leading-relaxed empty:before:text-stone-400 empty:before:content-['Tap_to_write']"><SahasStory text={summary ?? ""} /></EditableText>
         </section>}
         {kind.extraDetails}
         {donors && <div id="donors"><SahasDonors donors={donors} /></div>}

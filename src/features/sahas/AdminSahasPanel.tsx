@@ -325,7 +325,7 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
       </div>
 
       <div className="flex flex-col gap-4">
-        <CampaignPhonePreview d={d} f={f} />
+        <CampaignPhonePreview d={d} f={f} onEdit={(field, value) => set(field, value)} />
         {d.status === "DRAFT" && (
           <div className={`${box} flex flex-col gap-3`}>
             <h3 className="m-0 text-base font-bold">Ready to publish?</h3>
