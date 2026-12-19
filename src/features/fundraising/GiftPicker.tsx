@@ -177,6 +177,67 @@ export function CampaignPicker({ cards, extras, setExtras }: {
   const active = cards.find(card => card.slug === editing && extras[card.slug] !== undefined);
   const reduce = useReducedMotion();
   const [edges, setEdges] = useState({ first: true, last: false });
+  // Phones (owner, 2026-12-19): the row moves by itself and loops, and an added campaign goes to the
+  // end of the row, out of view, so the donor sees the next cause rather than the one just added.
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia?.("(max-width: 1023.98px)");
+    if (!query) return;
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  const added = Object.keys(extras).map(slug => cards.find(card => card.slug === slug)).filter((card): card is GiftCard => !!card);
+  const ordered = phone ? [...cards.filter(card => extras[card.slug] === undefined), ...added] : cards;
+  const loop = phone && !reduce && ordered.length > 1;
+  const hold = useRef(0); // until when (ms) the row stays still after a touch
+  const busyRow = !!active || !!preview;
+  useEffect(() => {
+    const el = rail.current;
+    if (!loop || !el || getComputedStyle(el).direction === "rtl") return;
+    // One copy's width: where the second copy starts.
+    const span = () => {
+      const first = el.children[0] as HTMLElement | undefined;
+      const copy = el.children[ordered.length] as HTMLElement | undefined;
+      return first && copy ? copy.offsetLeft - first.offsetLeft : 0;
+    };
+    const wrap = () => {
+      const w = span();
+      if (!w) return;
+      if (el.scrollLeft >= w) el.scrollLeft -= w;
+      else if (el.scrollLeft <= 0) el.scrollLeft += w;
+    };
+    let frame = 0;
+    let last = 0;
+    let carry = 0;
+    const tick = (now: number) => {
+      const dt = last ? Math.min(now - last, 64) : 0;
+      last = now;
+      if (!document.hidden && !busyRow && now > hold.current && !el.matches(":focus-within")) {
+        carry += dt * 0.03; // about 30px a second
+        const whole = Math.floor(carry);
+        if (whole) { el.scrollLeft += whole; carry -= whole; }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const pause = () => { hold.current = performance.now() + 3500; };
+    el.addEventListener("scroll", wrap, { passive: true });
+    el.addEventListener("touchstart", pause, { passive: true });
+    el.addEventListener("touchmove", pause, { passive: true });
+    el.addEventListener("pointerdown", pause);
+    el.addEventListener("wheel", pause, { passive: true });
+    if (el.scrollLeft <= 0) el.scrollLeft = 1;
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("scroll", wrap);
+      el.removeEventListener("touchstart", pause);
+      el.removeEventListener("touchmove", pause);
+      el.removeEventListener("pointerdown", pause);
+      el.removeEventListener("wheel", pause);
+    };
+  }, [loop, ordered.length, busyRow]);
   useEffect(() => {
     const el = rail.current;
     if (!el) return;
@@ -195,6 +256,7 @@ export function CampaignPicker({ cards, extras, setExtras }: {
   }, [cards]);
 
   function move(direction: number) {
+    hold.current = performance.now() + 3500;
     const el = rail.current;
     if (!el?.firstElementChild) return;
     const step = el.firstElementChild.getBoundingClientRect().width + 12;
@@ -215,12 +277,12 @@ export function CampaignPicker({ cards, extras, setExtras }: {
   return <section aria-label={heading} className="@container min-w-0 border-t border-[#e6dad0] pt-3 dark:border-zinc-700">
     <div className="mb-1 flex items-center justify-between gap-2">
       <h2 className={`${serif} m-0 text-lg leading-tight`}>{heading}</h2>
-      {!(edges.first && edges.last) && <div className="flex shrink-0 gap-1.5">
-        <button type="button" aria-label={ui("Previous campaign")} disabled={edges.first} onClick={() => move(-1)}
+      {(loop || !(edges.first && edges.last)) && <div className="flex shrink-0 gap-1.5">
+        <button type="button" aria-label={ui("Previous campaign")} disabled={!loop && edges.first} onClick={() => move(-1)}
           className="grid size-9 place-items-center rounded-full border border-stone-300 hover:border-orange-600 disabled:opacity-35 dark:border-zinc-600">
           <ArrowLeft size={17} aria-hidden className="rtl:rotate-180" />
         </button>
-        <button type="button" aria-label={ui("Next campaign")} disabled={edges.last} onClick={() => move(1)}
+        <button type="button" aria-label={ui("Next campaign")} disabled={!loop && edges.last} onClick={() => move(1)}
           className="grid size-9 place-items-center rounded-full border border-stone-300 hover:border-orange-600 disabled:opacity-35 dark:border-zinc-600">
           <ArrowRight size={17} aria-hidden className="rtl:rotate-180" />
         </button>
@@ -257,13 +319,16 @@ export function CampaignPicker({ cards, extras, setExtras }: {
         }
         drag.current = null;
       }}
-      className="flex select-none [&_input]:select-text [@media(any-pointer:fine)]:cursor-grab active:cursor-grabbing snap-x snap-mandatory gap-3 overflow-x-auto pb-1 pt-1 [scrollbar-width:none] [@media(any-pointer:fine)]:snap-none [@media(any-pointer:fine)]:[scrollbar-width:thin] [scrollbar-color:#bd7045_transparent]">
-      {cards.map(card => {
+      className={`flex select-none [&_input]:select-text [@media(any-pointer:fine)]:cursor-grab active:cursor-grabbing ${loop ? "" : "snap-x snap-mandatory"} gap-3 overflow-x-auto pb-1 pt-1 [scrollbar-width:none] [@media(any-pointer:fine)]:snap-none [@media(any-pointer:fine)]:[scrollbar-width:thin] [scrollbar-color:#bd7045_transparent]`}>
+      {/* A moving row repeats its cards once, so it can loop forever; the copy is for show only. */}
+      {(loop ? [...ordered, ...ordered] : ordered).map((card, index) => {
+        const copy = index >= ordered.length;
         const chosen = extras[card.slug] !== undefined;
         const flipped = active?.slug === card.slug;
         const base = campaignOptions(card).amounts[0];
         const amount = Number(extras[card.slug]);
-        return <article key={card.slug} className={`relative grid shrink-0 snap-start [perspective:900px] ${cards.length === 1 ? "w-full" : "w-[min(91%,310px)] @[540px]:w-[calc((100%-12px)/2)]"}`}>
+        return <article key={copy ? `copy-${card.slug}` : card.slug} inert={copy || undefined} aria-hidden={copy || undefined}
+          className={`relative grid shrink-0 snap-start [perspective:900px] ${cards.length === 1 ? "w-full" : "w-[min(91%,310px)] @[540px]:w-[calc((100%-12px)/2)]"}`}>
           <div inert={flipped} aria-hidden={flipped}
             className={`relative col-start-1 row-start-1 flex min-w-0 flex-col justify-between gap-1 rounded-2xl border bg-white p-2 ps-[36%] [backface-visibility:hidden] motion-safe:transition-transform motion-safe:duration-300 dark:bg-zinc-900 ${flipped ? "[transform:rotateY(-180deg)]" : ""} ${chosen ? "border-[#ce692e] ring-1 ring-inset ring-[#ce692e]" : "border-[#e3d6c8] dark:border-zinc-700"}`}>
             <button type="button" aria-haspopup="dialog" aria-label={ui("View details") + " " + card.title}
@@ -297,7 +362,7 @@ export function CampaignPicker({ cards, extras, setExtras }: {
               </button>
             )}
           </div>
-          {flipped && <CampaignAmount card={card} amount={extras[card.slug]} update={update} done={() => setEditing(null)} />}
+          {flipped && !copy && <CampaignAmount card={card} amount={extras[card.slug]} update={update} done={() => setEditing(null)} />}
         </article>;
       })}
     </div>
