@@ -182,7 +182,7 @@ function CampaignEditor({ id, onBack }: { id: number; onBack: () => void }) {
       </div>
       {error && <p role="alert" className="m-0 text-sm text-red-700">{error}</p>}
       {tab === "details" && <Details d={d} onSaved={setD} onError={setError} />}
-      {tab === "page" && <AdminSahasPageContent campaignId={d.id} onChanged={load} onError={setError} />}
+      {tab === "page" && <AdminSahasPageContent campaignId={d.id} d={d} onChanged={load} onError={setError} />}
       {tab === "items" && <Items d={d} onChanged={load} onError={setError} />}
       {tab === "offers" && <Offers campaignId={d.id} onError={setError} />}
       {tab === "payments" && <Payments campaignId={d.id} target={d.targetAmount} onError={setError} />}

@@ -2,8 +2,11 @@
 
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 
-/** A form field the phone preview can edit in place (owner, 2026-12-19). */
-export type PreviewField = "title" | "category" | "description" | "summary";
+/**
+ * A form field the phone preview can edit in place (owner, 2026-12-19): a Details field, or an amount
+ * card from Page content as `tier:<row>:amount` / `tier:<row>:text`, or `tier:add` for a new card.
+ */
+export type PreviewField = "title" | "category" | "description" | "summary" | `tier:${number}:${"amount" | "text"}` | "tier:add";
 
 /** Set only inside the admin's phone preview: what to do with a text edited there. */
 const Edit = createContext<((field: PreviewField, value: string) => void) | null>(null);

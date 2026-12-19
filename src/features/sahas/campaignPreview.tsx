@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { PreviewField } from "./previewEdit";
 import { sahasAdmin, type SahasAdminDetail, type SahasCampaignDetail, type SahasPageContent, type SahasUpsert } from "@/lib/api";
 
 /** The message the admin page sends to its phone preview frame. */
 export const PREVIEW_MESSAGE = "ck-campaign-preview";
-const EDITABLE: PreviewField[] = ["title", "category", "description", "summary"];
+const EDITABLE = ["title", "category", "description", "summary"] as const;
 /** The same limits as the form fields. */
-const LIMITS: Record<PreviewField, number> = { title: 120, category: 80, description: 5000, summary: 300 };
+/** A Details form field the phone can edit. */
+export type DetailField = (typeof EDITABLE)[number];
+const LIMITS: Record<DetailField, number> = { title: 120, category: 80, description: 5000, summary: 300 };
 
 const EMPTY_PAGE: SahasPageContent = {
   heroBadge: null, heroStats: null, showDonors: true, proofEyebrow: null, proofTitle: null, proofIntro: null, stats: null,
@@ -44,14 +45,23 @@ export function previewData(d: SahasAdminDetail, f: SahasUpsert, page: SahasPage
  * layout, inside a 390px frame scaled to fit, updated as the form changes. It loads the campaign's
  * page content once so its sections show too.
  */
-export function CampaignPhonePreview({ d, f, onEdit }: { d: SahasAdminDetail; f: SahasUpsert; onEdit?: (field: PreviewField, value: string) => void }) {
+export function CampaignPhonePreview({ d, f, onEdit, page: livePage, onEditTier }: {
+  d: SahasAdminDetail; f: SahasUpsert; onEdit?: (field: DetailField, value: string) => void;
+  /** The Page content tab's unsaved sections; without it the saved ones are loaded. */
+  page?: SahasPageContent;
+  /** An amount card edited in the phone: its row and part, or row -1 for a new card. */
+  onEditTier?: (row: number, key: "amount" | "text", value: string) => void;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [page, setPage] = useState<SahasPageContent | null>(null);
-  const data = previewData(d, f, page);
+  const data = previewData(d, f, livePage ?? page);
   const json = JSON.stringify(data);
 
   // The page sections are a nicety: if they can't load, the preview just goes without them.
-  useEffect(() => { Promise.resolve().then(() => sahasAdmin.page(d.id)).then((r) => setPage(r.content)).catch(() => {}); }, [d.id]);
+  useEffect(() => {
+    if (livePage) return;
+    Promise.resolve().then(() => sahasAdmin.page(d.id)).then((r) => setPage(r.content)).catch(() => {});
+  }, [d.id, livePage]);
 
   // Send the latest form whenever it changes, and when the frame says it's ready.
   useEffect(() => {
@@ -61,18 +71,21 @@ export function CampaignPhonePreview({ d, f, onEdit }: { d: SahasAdminDetail; f:
       if (e.origin !== window.location.origin) return;
       if (e.data?.type === `${PREVIEW_MESSAGE}:ready`) send();
       // Text edited in the phone goes into the form, as if typed there.
-      if (e.data?.type === `${PREVIEW_MESSAGE}:edit` && EDITABLE.includes(e.data.field) && typeof e.data.value === "string") {
-        onEdit?.(e.data.field, e.data.value.slice(0, LIMITS[e.data.field as PreviewField]));
-      }
+      if (e.data?.type !== `${PREVIEW_MESSAGE}:edit` || typeof e.data.value !== "string") return;
+      const field = String(e.data.field);
+      if ((EDITABLE as readonly string[]).includes(field)) onEdit?.(field as DetailField, e.data.value.slice(0, LIMITS[field as DetailField]));
+      const tier = /^tier:(\d+):(amount|text)$/.exec(field);
+      if (tier) onEditTier?.(Number(tier[1]), tier[2] as "amount" | "text", e.data.value.slice(0, tier[2] === "amount" ? 40 : 300));
+      if (field === "tier:add") onEditTier?.(-1, "amount", "");
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [json, onEdit]);
+  }, [json, onEdit, onEditTier]);
 
   return (
     <section className="flex flex-col items-center gap-2 rounded-xl border border-stone-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
       <h3 className="m-0 self-start text-base font-bold">Phone preview</h3>
-      <p className="m-0 self-start text-xs text-stone-500">Changes show here as you type, and you can tap the title, category, The Need or Where your money goes in the phone to edit them there. Nothing is saved or public until you press Save.</p>
+      <p className="m-0 self-start text-xs text-stone-500">Changes show here as you type. Tap any outlined text in the phone to edit it there{onEditTier ? ", including the amount cards under Impact" : ""}. Nothing is saved or public until you save.</p>
       {/* 390 x 780 phone, shown at 78% so it fits the column. */}
       <div className="relative h-[608px] w-[304px] overflow-hidden rounded-[32px] border-[6px] border-stone-800 bg-white shadow-lg">
         <iframe ref={frame} title="Phone preview of the campaign page" src="/preview/campaign"

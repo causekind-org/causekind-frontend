@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { sahasAdmin, type SahasPageContent, type SahasPageLink, type SahasPageMedia, type SahasPageStat } from "@/lib/api";
+import { CampaignPhonePreview } from "./campaignPreview";
+import { sahasAdmin, type SahasAdminDetail, type SahasPageContent, type SahasPageLink, type SahasPageMedia, type SahasPageStat } from "@/lib/api";
 
 /**
  * Admin "Page content" tab: every section below the campaign's details on the public page.
@@ -132,7 +133,7 @@ function MediaRows({ title, kind, rows, max, campaignId, onChange, onError }: { 
   );
 }
 
-export function AdminSahasPageContent({ campaignId, onChanged, onError }: { campaignId: number; onChanged: () => void; onError: (m: string | null) => void }) {
+export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { campaignId: number; d?: SahasAdminDetail; onChanged: () => void; onError: (m: string | null) => void }) {
   const [p, setP] = useState<SahasPageContent | null>(null);
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -168,7 +169,18 @@ export function AdminSahasPageContent({ campaignId, onChanged, onError }: { camp
     } catch (e) { onError(e instanceof Error ? e.message : "Couldn't save. Try again."); } finally { setBusy(false); }
   };
 
+  // An amount card edited in the phone preview: change that row, or add a new one (row -1).
+  const editTier = (row: number, key: "amount" | "text", value: string) => {
+    const tiers = [...(p.tiers ?? [])];
+    if (row < 0) { if (tiers.length < 6) patch({ tiers: [...tiers, { amount: null, text: null }] }); return; }
+    if (!tiers[row]) return;
+    tiers[row] = { ...tiers[row], [key]: value };
+    patch({ tiers });
+  };
+
   return (
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+    {d && <div className="xl:sticky xl:top-24 xl:order-2"><CampaignPhonePreview d={d} f={{}} page={p} onEditTier={editTier} /></div>}
     <div className="flex max-w-3xl flex-col gap-4">
       <div className={`${box} flex flex-wrap items-center justify-between gap-3`}>
         <p className="m-0 max-w-md text-sm text-stone-600 dark:text-stone-300">Leave a section empty to hide it on the public page. The story, &quot;Where your money goes&quot;, category and cover photo are on the Details tab; other campaigns and fundraisers show by themselves.</p>
@@ -211,6 +223,7 @@ export function AdminSahasPageContent({ campaignId, onChanged, onError }: { camp
         <button type="button" className={primary} disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save page content"}</button>
         {saved && <span role="status" className="text-sm font-semibold text-emerald-800">Saved</span>}
       </div>
+    </div>
     </div>
   );
 }

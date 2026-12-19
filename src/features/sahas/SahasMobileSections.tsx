@@ -108,6 +108,7 @@ export function GiftOptions({ data, amount, setAmount }: {
 }) {
   const ui = useUiText();
   const kind = useCampaignKind();
+  const editPreview = usePreviewEdit();
   const c = data.card;
   const left = c.targetAmount == null ? Infinity : Math.floor(c.targetAmount - (c.amountRaised ?? 0));
   const unit = unitOf(c) ?? 1;
@@ -121,6 +122,33 @@ export function GiftOptions({ data, amount, setAmount }: {
   if (!data.moneyOpen || c.phase !== "OPEN" || left < minimum) {
     return <p className={card}>{left <= 0 && c.targetAmount
       ? <UiText>Target reached. Thank you.</UiText> : <UiText>Donations aren&apos;t open right now.</UiText>}</p>;
+  }
+
+  // In the admin's phone preview: every amount card as typed, editable in place (owner, 2026-12-19).
+  if (editPreview) {
+    const tiers = data.page?.tiers ?? [];
+    return (
+      <section className="grid min-w-0 gap-3">
+        <Heading icon={Gift}>{data.page?.helpTitle || <UiText>Donation Impact Table</UiText>}</Heading>
+        <div className="overflow-hidden rounded-2xl border border-[#EADFD3] bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <table className={styles.impactTable} aria-label={ui("Donation Impact Table")}>
+            <thead><tr><th scope="col"><UiText>Donation Amount</UiText></th><th scope="col"><UiText>Impact</UiText></th></tr></thead>
+            <tbody>
+              {tiers.map((t, i) => (
+                <tr key={i}>
+                  <th scope="row" className="p-3"><EditableText field={`tier:${i}:amount`} value={t.amount ?? ""} className="font-bold empty:before:text-stone-400 empty:before:content-['Tap_to_write']">{t.amount}</EditableText></th>
+                  <td className="p-3"><EditableText field={`tier:${i}:text`} value={t.text ?? ""} multiline className="empty:before:text-stone-400 empty:before:content-['Tap_to_write']">{t.text}</EditableText></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <button type="button" className="min-h-11 cursor-pointer rounded-xl border-[1.5px] border-dashed border-[#E07032] bg-[#fff8f2] text-sm font-bold text-[#963b10]" onClick={() => editPreview("tier:add", "")}>
+          + <UiText>Add amount</UiText>
+        </button>
+        <p className="m-0 text-xs text-stone-500"><UiText>Write amounts like ₹500. Cards show to donors when the amount is one the donate form accepts.</UiText></p>
+      </section>
+    );
   }
 
   // Only show published impacts with a single amount that checkout can accept.

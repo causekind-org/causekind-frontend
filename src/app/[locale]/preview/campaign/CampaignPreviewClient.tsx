@@ -16,6 +16,22 @@ import { PreviewEditProvider, type PreviewField } from "@/features/sahas/preview
 export default function CampaignPreviewClient() {
   const locale = useLocale();
   const [data, setData] = useState<SahasCampaignDetail | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  // A preview must not navigate: Donate Now and every other link stay put, with a short note.
+  useEffect(() => {
+    let hide: ReturnType<typeof setTimeout>;
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.("a[href]");
+      if (!link) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setBlocked(true);
+      clearTimeout(hide);
+      hide = setTimeout(() => setBlocked(false), 2200);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => { document.removeEventListener("click", onClick, true); clearTimeout(hide); };
+  }, []);
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.data?.type !== PREVIEW_MESSAGE) return;
@@ -30,5 +46,10 @@ export default function CampaignPreviewClient() {
   // Text tapped and changed here goes back to the admin form, which owns the values.
   const edit = (field: PreviewField, value: string) =>
     window.parent?.postMessage({ type: `${PREVIEW_MESSAGE}:edit`, field, value }, window.location.origin);
-  return <PreviewEditProvider value={edit}><SahasCampaignPoster data={data} locale={locale} mobile /></PreviewEditProvider>;
+  return (
+    <PreviewEditProvider value={edit}>
+      <SahasCampaignPoster data={data} locale={locale} mobile />
+      {blocked && <p role="status" className="fixed inset-x-4 bottom-4 z-[200] m-0 rounded-xl bg-stone-900/90 px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">Buttons and links don&apos;t open in the preview.</p>}
+    </PreviewEditProvider>
+  );
 }
