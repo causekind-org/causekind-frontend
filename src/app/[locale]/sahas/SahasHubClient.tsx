@@ -9,7 +9,7 @@ import { sahasCampaigns, type SahasCampaignCard } from "@/lib/api";
 import { UiText, useUiText } from "@/components/UiText";
 import { SAHAS_NAME, serif, tabOf, type SahasTab } from "@/features/sahas/sahasUi";
 import { SahasHubList } from "@/features/sahas/SahasHubList";
-import { SahasStoryRotator } from "@/features/sahas/SahasStoryRotator";
+import { SahasCinemaHero } from "@/features/sahas/SahasCinemaHero";
 import { motion, useReducedMotion } from "framer-motion";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -17,9 +17,10 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const TABS: SahasTab[] = ["active", "upcoming", "completed"];
 
 /**
- * /sahas — the CauseKind Campaigns hub. Redesign 2026-12-19, same story-led look as
- * /fundraisers: a dark hero with rotating active campaigns, the approved intro, status
- * tabs, a card grid, then the approved explainer.
+ * /sahas — the CauseKind Campaigns hub. "Cinematic light" (owner pick, 2026-12-19):
+ * a light page, a large rounded photo hero rotating through active campaigns, tall
+ * photo cards with progress rings, a "why give" panel, and the approved intro and
+ * explainer text kept word for word.
  */
 export default function SahasHubPage({ intro, outro }: { intro?: ReactNode; outro?: ReactNode }) {
   if (!FEATURES.sahas) notFound();
@@ -60,51 +61,39 @@ function SahasHub({ intro, outro }: { intro?: ReactNode; outro?: ReactNode }) {
   }, [cards]);
   const shown = (cards ?? []).filter((c) => tabOf(c.phase) === tab);
   const active = useMemo(() => (cards ?? []).filter((c) => tabOf(c.phase) === "active"), [cards]);
-  const toList = () => document.getElementById("campaigns")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   const tabLabel: Record<SahasTab, string> = {
     active: ui("Active", "sahas hub tab"), upcoming: ui("Upcoming", "sahas hub tab"), completed: ui("Completed", "sahas hub tab"),
   };
 
   return (
     <div className="min-h-screen bg-[#FBF7F2] text-[#1F140D] dark:bg-zinc-950 dark:text-stone-100">
-      <section className="bg-[#1c1917] text-stone-100">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-10 px-4 py-10 sm:px-10 lg:gap-14 lg:py-14">
-          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-5">
-            <nav aria-label={ui("Breadcrumb")} className="text-sm text-stone-400">
-              <Link href="/" className="text-inherit hover:text-stone-200 hover:underline"><UiText>Home</UiText></Link> › <UiText>CauseKind Campaigns</UiText>
+      <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-4 pt-6 sm:px-8 lg:pt-10">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+          <div className="flex flex-col gap-2">
+            <nav aria-label={ui("Breadcrumb")} className="text-sm text-[#6B5A4E] dark:text-stone-400">
+              <Link href="/" className="text-inherit hover:underline"><UiText>Home</UiText></Link> › <UiText>CauseKind Campaigns</UiText>
             </nav>
-            <p className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-[#E07032]">
-              <UiText>Organised by</UiText> {SAHAS_NAME}
-            </p>
-            <h1 className={`${serif} m-0 text-[clamp(40px,6vw,64px)] leading-[1.03] text-white`}><UiText>CauseKind Campaigns</UiText></h1>
-            <p className="m-0 max-w-[520px] text-lg leading-relaxed text-stone-300">
+            <h1 className={`${serif} m-0 text-[clamp(34px,4.4vw,52px)] leading-[1.05] tracking-[-0.02em]`}><UiText>CauseKind Campaigns</UiText></h1>
+          </div>
+          <div className="flex max-w-[460px] flex-col gap-2 pb-1">
+            <p className="m-0 text-[15px] leading-relaxed text-[#4A3B30] dark:text-stone-300">
               <UiText>Things people need right now. Give the items on the list, and see what was received and given out.</UiText>
             </p>
-            <ul className="m-0 flex list-none flex-wrap gap-2 p-0 text-[13px] text-stone-200">
-              {[ui("12A and 80G approved"), ui("Thank-you certificate by email"), ui("UPI, card, net banking or wallet")].map((t) => (
-                <li key={t} className="flex items-center gap-2 rounded-full border border-stone-700 px-3 py-1.5">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E07032" strokeWidth="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>{t}
-                </li>
-              ))}
-            </ul>
-            <div className="flex flex-wrap gap-3">
-              <a href="#campaigns" onClick={(e) => { e.preventDefault(); toList(); }}
-                className="inline-flex min-h-12 items-center rounded-full bg-[#E07032] px-6 font-bold text-[#1c1917] no-underline transition-[filter,transform] duration-200 hover:brightness-95 active:scale-[0.98]">
-                <UiText>See all campaigns</UiText>
-              </a>
-              <Link href="/donate" className="inline-flex min-h-12 items-center rounded-full border border-stone-600 px-6 font-semibold text-stone-100 no-underline transition-colors duration-200 hover:border-stone-400">
-                <UiText>Give to Sahas directly</UiText>
-              </Link>
-            </div>
+            <p className="m-0 text-xs font-semibold text-[#6b3410] dark:text-[#f3a273]"><UiText>Organised by</UiText> {SAHAS_NAME} · 12A &amp; 80G</p>
           </div>
-          {active.length > 0 && <SahasStoryRotator cards={active} />}
         </div>
-      </section>
+        {active.length > 0 && <SahasCinemaHero cards={active} />}
+      </div>
 
-      <div id="campaigns" className="mx-auto flex w-full max-w-7xl scroll-mt-20 flex-col gap-6 px-4 py-10 sm:px-10 lg:py-14">
+      <div id="campaigns" className="mx-auto flex w-full max-w-[1320px] scroll-mt-20 flex-col gap-6 px-4 py-12 sm:px-8 lg:py-16">
         {/* Server-rendered intro (from page.tsx), visible without JS. */}
         {intro}
 
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="m-0 mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#6b3410] dark:text-[#f3a273]"><UiText>Campaigns</UiText></p>
+            <h2 className={`${serif} m-0 text-[clamp(30px,3.6vw,44px)] leading-tight tracking-[-0.02em]`}><UiText>More campaigns from Sahas</UiText></h2>
+          </div>
         <div role="tablist" aria-label={ui("Campaign status")} className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-[#D9C9B8] bg-white p-1 dark:border-zinc-700 dark:bg-zinc-900">
           {TABS.map((t) => {
             const on = tab === t;
@@ -117,6 +106,7 @@ function SahasHub({ intro, outro }: { intro?: ReactNode; outro?: ReactNode }) {
               </button>
             );
           })}
+        </div>
         </div>
 
         {failed ? (
@@ -146,6 +136,22 @@ function SahasHub({ intro, outro }: { intro?: ReactNode; outro?: ReactNode }) {
         )}
 
         {/* Server-rendered explainer below the list (page.tsx), visible without JS. */}
+        <section aria-label={ui("Why give through CauseKind Campaigns")} className="mt-6 grid grid-cols-1 gap-6 rounded-[28px] border border-[#E6D9CB] bg-white/80 p-7 backdrop-blur-md sm:grid-cols-2 sm:p-10 lg:grid-cols-4 dark:border-zinc-800 dark:bg-zinc-900/80">
+          <h2 className={`${serif} m-0 text-[28px] leading-tight sm:col-span-2 lg:col-span-4`}><UiText>Why give through CauseKind Campaigns</UiText></h2>
+          {[
+            [ui("Registered charity"), ui("Run by Sahas Charitable Trust, Palghar, with 12A and 80G approval.")],
+            [ui("80G tax receipt"), ui("Tick the box and add your PAN and address on the donation form.")],
+            [ui("A certificate for you"), ui("Every donor gets a thank-you certificate by email.")],
+            [ui("See where it went"), ui("Each campaign shows what was received and given out.")],
+          ].map(([h, t]) => (
+            <div key={h} className="flex flex-col gap-2">
+              <span aria-hidden="true" className="size-2.5 rounded-full bg-[#E07032]" />
+              <b className="text-[17px]">{h}</b>
+              <span className="text-sm leading-relaxed text-[#5c4a3d] dark:text-stone-400">{t}</span>
+            </div>
+          ))}
+        </section>
+
         {outro}
       </div>
     </div>
