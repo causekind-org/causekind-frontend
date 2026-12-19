@@ -26,6 +26,16 @@ export function isPreviewPath(pathname: string) {
   return pathname.startsWith("/preview/") || /^\/[a-z]{2}(-[A-Za-z]{2})?\/preview\//.test(pathname);
 }
 
+/**
+ * A public campaign or fundraiser page itself (/sahas/<slug>, /fundraisers/<id>), which admins open
+ * from "View public page" to check what donors see (2026-12-19). Read-only: their donate, give and
+ * report pages still send admins back to the dashboard.
+ */
+export function isPublicCausePagePath(pathname: string) {
+  const path = pathname.replace(/^\/[a-z]{2}(-[A-Za-z]{2})?(?=\/)/, "");
+  return /^\/(sahas|fundraisers)\/[^/]+\/?$/.test(path);
+}
+
 /** Staff consoles with their own shell, where admins and super admins also work. */
 export function isStaffConsolePath(pathname: string) {
   return isCrmPath(pathname) || isWhatsAppAdminPath(pathname);
@@ -40,7 +50,7 @@ export function AdminRedirect() {
     if (isLoading || !user) return;
     // /crm and /whatsapp-admin are staff consoles: admins (their staff logins included) work there too.
     // The admin form's phone preview frame shows a public page on purpose (2026-12-19).
-    if (user.role === "ADMIN" && !pathname.startsWith("/admin") && !isStaffConsolePath(pathname) && !isPreviewPath(pathname)) {
+    if (user.role === "ADMIN" && !pathname.startsWith("/admin") && !isStaffConsolePath(pathname) && !isPreviewPath(pathname) && !isPublicCausePagePath(pathname)) {
       router.replace("/admin/dashboard");
     }
   }, [user, isLoading, pathname, router]);
