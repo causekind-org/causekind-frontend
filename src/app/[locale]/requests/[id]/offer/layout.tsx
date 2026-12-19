@@ -10,6 +10,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// The form is drawn in the browser, so a crawler that does not run JavaScript
+// sees no heading. This `<noscript>` gives it one; JS browsers never show it.
 export default function OfferLayout({ children }: { children: ReactNode }) {
-  return children;
+  return (
+    <>
+      <noscript>
+        <h1>Offer an Item to a Verified Request</h1>
+        <p>Offer an item you own or will buy to a verified request near you. You and the receiver agree the handover in the app.</p>
+        <p><a href="/requests">Browse verified requests</a> · <a href="/faq">Donation FAQ</a></p>
+      </noscript>
+      {children}
+    </>
+  );
 }
