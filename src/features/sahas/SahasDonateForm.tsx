@@ -12,7 +12,7 @@ import { captureUtm, trackDonationSuccess, trackInitiateCheckout, trackSahasDona
 import { useLocale } from "next-intl";
 import Link from "@/components/AppLink";
 import { useAuth } from "@/hooks/useAuth";
-import { ApiError, sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
+import { ApiError, combinedCheckout, sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
 import { UiText, useUiText } from "@/components/UiText";
 import { PageSkeleton } from "@/components/skeletons";
 import { SAHAS_NAME, formatDate, serif } from "@/features/sahas/sahasUi";
@@ -158,6 +158,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     }).catch(() => setData(null));
   }, [slug, popup]);
   const tracked = useRef(false);
+  /** Donations started for a combined checkout, reused while the basket and details stay the same. */
+  const basket = useRef<{ key: string; items: { id: number; token: string }[] } | null>(null);
   useEffect(() => () => { if (poll.current) clearTimeout(poll.current); }, []);
   // Tells the popup whether closing should ask first: only while a donation is being filled in,
   // never once the payment has started or finished.
@@ -285,13 +287,10 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       if (s.status === "FAILED") { setResult("failed"); return; }
       if (s.status === "COMPLETED") {
         if (multiple) {
-          trackDonationSuccess(current.amount);
+          // Combined checkout: the server completed every campaign in the basket with this payment.
+          if (!tracked.current) { tracked.current = true; trackDonationSuccess(total); }
           setBusy(false);
-          if (paymentIndex + 1 < lines.length) {
-            setPaymentIndex(paymentIndex + 1);
-            setPaid(null);
-            setResult(null);
-          } else setResult("success");
+          setResult("success");
           return;
         }
         setResult("success");
@@ -307,7 +306,58 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     }).catch(() => { if (tries < 20) poll.current = setTimeout(() => watch(id, token, tries + 1), 3000); });
   };
 
+  /**
+   * Several campaigns (owner, 2026-12-19): each donation is started as before, then ONE Razorpay
+   * order pays them all (combinedCheckout). The same basket on a retry reuses the donations started.
+   */
+  const payTogether = async (): Promise<boolean> => {
+    setBusy(true); setError(null);
+    try {
+      if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); setBusy(false); return false; }
+      const key = JSON.stringify({ lines: lines.map(l => [l.card.slug, l.amount]), tipValue, anonymous, name, email, cleanPhone, pan, address, wants80g });
+      let items = basket.current?.key === key ? basket.current.items : null;
+      if (!items) {
+        items = [];
+        let before = 0;
+        for (const line of lines) {
+          const share = paymentAmounts(before, line.amount, subtotal, tipValue).support;
+          before += line.amount;
+          const campaignId = line.card.slug === c.slug ? data.campaignId : (await sahasCampaigns.detail(line.card.slug)).campaignId;
+          const start = await sahasCampaigns.donate(campaignId, {
+            amount: line.amount, fullName: name.trim(), email: email.trim(), mobileNumber: cleanPhone, tipAmount: share, anonymous,
+            panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search),
+          });
+          items.push({ id: start.donationId, token: start.panUploadToken ?? "" });
+        }
+        basket.current = { key, items };
+      }
+      const order = await combinedCheckout(items.map(i => ({ donationId: i.id, token: i.token })));
+      if (order.amountInPaise !== total * 100 || order.currency !== "INR") {
+        setError(ui("The payment amount changed. Please review your donation and try again."));
+        setBusy(false);
+        return false;
+      }
+      const first = items[0];
+      setPaid({ id: first.id, token: first.token });
+      trackInitiateCheckout(total);
+      new window.Razorpay({
+        key: order.razorpayKeyId, amount: order.amountInPaise, currency: order.currency,
+        name: "Sahas Charitable Trust", description: `${lines.length} ${ui("campaigns")}`, order_id: order.razorpayOrderId,
+        prefill: { email: user?.email ?? email.trim(), contact: cleanPhone }, theme: { color: palette.rzp },
+        // The server completes the whole basket at once, so the first donation's status speaks for all.
+        handler: () => { basket.current = null; setResult("pending"); watch(first.id, first.token); },
+        modal: { ondismiss: () => setBusy(false) },
+      }).open();
+      return true;
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : ui("Something went wrong. Nothing was charged."));
+      setBusy(false);
+      return false;
+    }
+  };
+
   const pay = async (): Promise<boolean> => {
+    if (multiple) return payTogether();
     setBusy(true); setError(null);
     try {
       if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); setBusy(false); return false; }
@@ -521,11 +571,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     <div data-checkout-actions={actionBar ? true : undefined} className={`flex flex-wrap gap-2 ${actionBar}`}>
     {secure}
     {back}
-    {/* Several campaigns: the button shows the whole total (what's left once part is paid); each
-        campaign is still its own Razorpay payment (owner, 2026-12-18). */}
-    <PayButton label={todo ?? (multiple
-      ? `${paymentIndex > 0 ? ui("Pay remaining") : ui("Pay")} ₹${(payment.due + payment.remaining).toLocaleString("en-IN")}`
-      : `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`)}
+    {/* Several campaigns: one combined payment for the whole total (owner, 2026-12-19). */}
+    <PayButton label={todo ?? (multiple ? `${ui("Pay")} ₹${total.toLocaleString("en-IN")}` : `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`)}
       busy={busy} disabled={!valid || !detailsOk || !taxOk} onPay={() => void pay()} />
     </div>
     <p className="m-0 text-center text-xs text-[#6B5A4E]"><UiText>No refunds</UiText> · <UiText>Secured by Razorpay</UiText></p>

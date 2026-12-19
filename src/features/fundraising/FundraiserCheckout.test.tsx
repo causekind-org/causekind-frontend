@@ -11,6 +11,7 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/razorpayLoader", () => ({ loadRazorpayCheckout: async () => true }));
 vi.mock("@/components/AppLink", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
 const orders: number[] = [];
+const baskets: { donationId: number; token?: string | null }[][] = [];
 const fundraiser = (id: number) => ({ id, title: "Student " + id, raised: 0, target: 5000, donationCount: 0 });
 const meals = { slug: "meals", title: "Meals", targetAmount: 10000, amountRaised: 0, moneyOpen: true, collectsMoney: true, phase: "OPEN" };
 const order = (donationId: number, amountInPaise: number) => ({ donationId, amountInPaise, currency: "INR" });
@@ -30,9 +31,13 @@ vi.mock("@/lib/api", async importOriginal => ({
     donationCheckout: async () => order(48, 10600),
     donationStatus: async () => ({ status: "COMPLETED" }),
   },
+  combinedCheckout: async (items: { donationId: number; token?: string | null }[]) => {
+    baskets.push(items);
+    return { razorpayOrderId: "order_basket", amountInPaise: 115600, currency: "INR", razorpayKeyId: "key", donationIds: items.map(i => i.donationId) };
+  },
 }));
 
-it("offers only campaign add-ons and confirms each payment separately", async () => {
+it("offers only campaign add-ons and pays the fundraiser and campaign together in one payment", async () => {
   vi.stubGlobal("ResizeObserver", class {
     constructor(private callback: (entries: { contentRect: { width: number } }[]) => void) {}
     observe() { this.callback([{ contentRect: { width: 320 } }]); }
@@ -57,20 +62,17 @@ it("offers only campaign add-ons and confirms each payment separately", async ()
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
     fireEvent.click(screen.getByText("Continue"));
-    // Same as the campaign donate page (2026-12-18): no per-payment box; the button shows the whole
-    // total, then what is left, while each cause is still charged on its own.
-    for (let i = 1; i <= 2; i++) {
-      const pay = await screen.findByRole("button", { name: i === 1 ? /^Pay ₹1,156$/ : /^Pay remaining ₹106$/ });
-      expect(screen.getAllByText("Your donation summary")).toHaveLength(1);
-      expect(screen.getByText(/platform fee/).closest("strong")?.textContent).toContain("5%");
-      expect(screen.queryByText("You pay now")).toBeNull();
-      expect(screen.queryByText("Payment " + i + " of 2")).toBeNull();
-      expect(screen.getByText("Total").parentElement?.textContent).toContain("₹1,156");
-      fireEvent.click(pay);
-      await waitFor(() => expect(orders).toHaveLength(i));
-    }
+    // Combined checkout (2026-12-19): both causes are one Razorpay payment for the whole total.
+    const pay = await screen.findByRole("button", { name: /^Pay ₹1,156$/ });
+    expect(screen.getAllByText("Your donation summary")).toHaveLength(1);
+    expect(screen.getByText(/platform fee/).closest("strong")?.textContent).toContain("5%");
+    expect(screen.queryByText("Payment 1 of 2")).toBeNull();
+    fireEvent.click(pay);
+    await waitFor(() => expect(orders).toHaveLength(1));
     expect(await screen.findByText("Thank you for your donations")).toBeTruthy();
-    expect(orders).toEqual([105000, 10600]);
+    expect(orders).toEqual([115600]);
+    // The fundraiser gift (guest token) and the campaign gift (its own token), in one basket.
+    expect(baskets).toEqual([[{ donationId: 45, token: "test" }, { donationId: 48, token: "test" }]]);
   } finally {
     vi.unstubAllGlobals();
     sessionStorage.clear();

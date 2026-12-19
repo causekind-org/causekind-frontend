@@ -20,7 +20,7 @@ import Link from "@/components/AppLink";
 import { useAuth } from "@/hooks/useAuth";
 import { FEATURES } from "@/lib/features";
 import { loginUrlFor } from "@/lib/safeRedirect";
-import { fundraisers, sahasCampaigns, ApiError, type DonationOrder, type FundraiserDetail } from "@/lib/api";
+import { combinedCheckout, fundraisers, sahasCampaigns, ApiError, type DonationOrder, type FundraiserDetail } from "@/lib/api";
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
@@ -116,6 +116,8 @@ function FundraiserCheckout({ id }: { id: string }) {
   const { causes, extras, setExtras, additional } = useFundraiserGifts();
   const { paid, checking, setChecking, delayed, retry, failed, setFailed } = useGiftConfirmation();
   const campaignOrder = useRef<PaymentRef | null>(null);
+  /** Donations started for the combined checkout, reused while the basket and details stay the same. */
+  const basketRef = useRef<{ key: string; items: { id: number; token?: string; kind: "fundraiser" | "campaign" }[] } | null>(null);
   const router = useRouter();
   const { user, isLoading, isRestoring } = useAuth();
   const [d, setD] = useState<FundraiserDetail | null>(null);
@@ -264,7 +266,74 @@ function FundraiserCheckout({ id }: { id: string }) {
   const tax: Tax | null = taxProblems.length === 0 && (d.taxReceiptOffered || !current.card.fundraiserId)
     ? { panNumber: ticked80G ? panClean : "", address: ticked80G ? address.trim() : "", mobileNumber: phoneClean, wants80g: ticked80G } : null;
 
+  /**
+   * Several causes (owner, 2026-12-19): each donation is started as before, then ONE Razorpay order
+   * pays them all (combinedCheckout). The same basket on a retry reuses the donations already started.
+   */
+  async function payTogether(): Promise<boolean> {
+    if (busy || checking || invalid) return false;
+    setBusy(true); setError(null); setPrior(null); setFailed(false);
+    try {
+      const ok = await loadRazorpayCheckout();
+      const Rzp = rzpCtor();
+      if (!ok || !Rzp) { setError(ERR_OPEN); setBusy(false); return false; }
+      const key = JSON.stringify({ lines: lines.map(l => [l.card.slug, l.amount]), supportValue, anonymous, donorEmail, phoneClean, panClean, address, ticked80G });
+      let items = basketRef.current?.key === key ? basketRef.current.items : null;
+      if (!items) {
+        items = [];
+        let before = 0;
+        for (const line of lines) {
+          const share = paymentAmounts(before, line.amount, subtotal, supportValue).support;
+          before += line.amount;
+          const lineTax: Tax | null = taxProblems.length === 0 && (d!.taxReceiptOffered || !line.card.fundraiserId)
+            ? { panNumber: ticked80G ? panClean : "", address: ticked80G ? address.trim() : "", mobileNumber: phoneClean, wants80g: ticked80G } : null;
+          if (line.card.fundraiserId) {
+            const taxDetails = lineTax ? { panNumber: lineTax.panNumber || undefined, address: lineTax.address || undefined, mobileNumber: lineTax.mobileNumber, wants80g: lineTax.wants80g } : undefined;
+            const started = guest
+              ? await fundraisers.donateAsGuest(line.card.fundraiserId, line.amount, anonymous, guest, taxDetails, share)
+              : await fundraisers.donate(line.card.fundraiserId, line.amount, anonymous, taxDetails, share);
+            if (started.guestToken) rememberGuestToken(started.donationId, started.guestToken);
+            items.push({ id: started.donationId, token: started.guestToken ?? undefined, kind: "fundraiser" });
+          } else {
+            const campaign = await sahasCampaigns.detail(line.card.slug);
+            const started = await sahasCampaigns.donate(campaign.campaignId, {
+              amount: line.amount, tipAmount: share, anonymous, fullName: donorName, email: donorEmail,
+              mobileNumber: phoneClean, panNumber: lineTax?.panNumber ?? "", address: lineTax?.address ?? "",
+              wants80g: !!lineTax?.wants80g, utm: captureUtm(window.location.search),
+            });
+            if (!started.panUploadToken) throw new Error("Missing donation token");
+            items.push({ id: started.donationId, token: started.panUploadToken, kind: "campaign" });
+          }
+        }
+        basketRef.current = { key, items };
+      }
+      const order = await combinedCheckout(items.map(i => ({ donationId: i.id, token: i.token ?? null })));
+      if (order.amountInPaise !== Math.round((subtotal + supportValue) * 100) || order.currency !== "INR") {
+        setError(ui("The payment amount changed. Please check your donation."));
+        setBusy(false);
+        return false;
+      }
+      // Confirmation follows the first donation; the server completes the whole basket at once.
+      const group: PaymentRef[] = items.map(i => ({ id: i.id, token: i.kind === "campaign" ? i.token : undefined }));
+      const rzp = new Rzp({
+        key: order.razorpayKeyId, amount: order.amountInPaise, currency: order.currency,
+        name: "CauseKind", description: `${lines.length} ${ui("causes")}`, order_id: order.razorpayOrderId,
+        prefill: { email: donorEmail, name: donorName, contact: phoneClean },
+        theme: { color: "#e07032" },
+        handler: () => { basketRef.current = null; setChecking({ ...group[0], group }); setBusy(false); },
+        modal: { ondismiss: () => setBusy(false) },
+      });
+      rzp.open();
+      return true;
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : ERR_START);
+      setBusy(false);
+      return false;
+    }
+  }
+
   async function pay(fresh = false): Promise<boolean> {
+    if (multiple) return payTogether();
     if (busy || checking || invalid) return false;
     setBusy(true); setError(null); setPrior(null); setFailed(false);
     try {
@@ -359,9 +428,8 @@ function FundraiserCheckout({ id }: { id: string }) {
       <motion.div className="h-full rounded-full bg-gradient-to-r from-[#e07032] to-[#f0954f]" initial={reduceMotion ? false : { width: 0 }} animate={{ width: `${pctNum}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
     </div>
   );
-  const payLabel = multiple
-    ? `${paid.length > 0 ? ui("Pay remaining") : ui("Pay")} ${formatINR(due + payment.remaining)}`
-    : `${ui("Pay")} ${formatINR(due)}`;
+  // Several causes are one payment now (combined checkout).
+  const payLabel = multiple ? `${ui("Pay")} ${formatINR(subtotal + supportValue)}` : `${ui("Pay")} ${formatINR(due)}`;
   return (
     <div data-sahas-checkout data-no-dock className="min-h-[70vh] bg-[#F6F2EA] px-3 pb-10 max-lg:pb-0 pt-3 text-[#1F140D] sm:px-6 sm:pt-6 dark:bg-zinc-950 dark:text-stone-100">
       <LeavePrompt open={leave !== null} amount={subtotal > 0 ? subtotal - previousAmount : null} title={multiple ? ui("your selected causes") : primary.title}

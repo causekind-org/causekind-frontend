@@ -7624,6 +7624,15 @@ export function uploadDonationPanPhoto(donationId: number, file: File, guestToke
 
 export type TopDonor = { name: string; total: number; donations: number };
 
+/**
+ * Combined checkout (2026-12-19): several donations already started (campaigns and fundraisers)
+ * paid with ONE Razorpay order. Each item carries its token: a campaign donation's panUploadToken,
+ * a guest fundraiser gift's guestToken, or none for a signed-in donor's own fundraiser gift.
+ */
+export type BasketOrder = { razorpayOrderId: string; amountInPaise: number; currency: string; razorpayKeyId: string; donationIds: number[] };
+export const combinedCheckout = (items: { donationId: number; token?: string | null }[]) =>
+  request<BasketOrder>("/api/v1/donations/basket-checkout", { method: "POST", body: JSON.stringify({ items }) });
+
 export const fundraisers = {
   live: (category?: FundraisingCategory) =>
     request<FundraiserCard[]>(`/api/v1/fundraising/public/campaigns${category ? `?category=${category}` : ""}`, { silent401: true }),
