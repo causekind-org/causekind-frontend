@@ -25,8 +25,10 @@ export function SahasCinemaHero({ cards }: { cards: SahasCampaignCard[] }) {
   const order = useMemo(() => [...cards].sort((a, b) => Number(b.featured) - Number(a.featured)), [cards]);
   const [i, setI] = useState(0);
   const [hovering, setHovering] = useState(false);
+  // Once someone taps an arrow they are choosing for themselves: the loop stops for this visit.
+  const [stopped, setStopped] = useState(false);
   const n = order.length;
-  const running = n > 1 && !hovering && !reduce;
+  const running = n > 1 && !stopped && !hovering && !reduce;
 
   useEffect(() => {
     if (!running) return;
@@ -70,10 +72,10 @@ export function SahasCinemaHero({ cards }: { cards: SahasCampaignCard[] }) {
       {n > 1 && (
         <>
           {/* Arrows on the left and right edges of the photo (owner, 2026-12-19). */}
-          <button type="button" onClick={() => go(-1)} aria-label={ui("Previous campaign")} className={`${arrow} left-3 lg:left-5`}>
+          <button type="button" onClick={() => { setStopped(true); go(-1); }} aria-label={ui("Previous campaign")} className={`${arrow} left-3 lg:left-5`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
           </button>
-          <button type="button" onClick={() => go(1)} aria-label={ui("Next campaign")} className={`${arrow} right-3 lg:right-5`}>
+          <button type="button" onClick={() => { setStopped(true); go(1); }} aria-label={ui("Next campaign")} className={`${arrow} right-3 lg:right-5`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
           {n > 8 ? (
