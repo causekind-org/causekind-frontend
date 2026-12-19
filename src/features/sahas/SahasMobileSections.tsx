@@ -271,8 +271,8 @@ function CampaignCarousel({ children }: { children: ReactNode[] }) {
         </motion.div>
       </div>
       {!reduce && <>
-        <button type="button" aria-label={ui("Previous")} onClick={() => push(-1)} className={`${arrow} -start-6`}><ChevronLeft size={22} strokeWidth={2.5} aria-hidden /></button>
-        <button type="button" aria-label={ui("Next")} onClick={() => push(1)} className={`${arrow} -end-6`}><ChevronRight size={22} strokeWidth={2.5} aria-hidden /></button>
+        <button type="button" aria-label={ui("Previous")} onClick={() => push(-1)} className={`${arrow} -start-2 sm:-start-6`}><ChevronLeft size={22} strokeWidth={2.5} aria-hidden /></button>
+        <button type="button" aria-label={ui("Next")} onClick={() => push(1)} className={`${arrow} -end-2 sm:-end-6`}><ChevronRight size={22} strokeWidth={2.5} aria-hidden /></button>
       </>}
     </div>
   );
