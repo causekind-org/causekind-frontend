@@ -1,0 +1,73 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { sahasAdmin, type SahasAdminDetail, type SahasCampaignDetail, type SahasPageContent, type SahasUpsert } from "@/lib/api";
+
+/** The message the admin page sends to its phone preview frame. */
+export const PREVIEW_MESSAGE = "ck-campaign-preview";
+
+const EMPTY_PAGE: SahasPageContent = {
+  heroBadge: null, heroStats: null, showDonors: true, proofEyebrow: null, proofTitle: null, proofIntro: null, stats: null,
+  gallery: null, videosTitle: null, videos: null, helpTitle: null, tiers: null, helpNote: null,
+  trustTitle: null, trustSubtitle: null, trust: null, trustClosing: null,
+  moreTitle: null, moreSubtitle: null, showFundraisers: null, moreCards: null,
+  shareTitle: null, shareSubtitle: null, shareText: null, faqTitle: null, faqs: null,
+};
+
+/** The campaign as the public page would get it, from the saved campaign plus the unsaved form edits. */
+export function previewData(d: SahasAdminDetail, f: SahasUpsert, page: SahasPageContent | null): SahasCampaignDetail {
+  const v = <K extends keyof SahasUpsert>(k: K) => (k in f ? f[k] : (d as unknown as SahasUpsert)[k]);
+  const str = (k: keyof SahasUpsert) => ((v(k) as string | undefined) ?? "").trim() || null;
+  const unit = Number(v("donationUnitAmount") ?? 0);
+  const min = Number(v("minDonationAmount") ?? 0);
+  const description = str("description");
+  return {
+    card: {
+      slug: str("slug") ?? "preview", title: str("title") ?? "Your campaign title", summary: str("summary"),
+      city: str("city"), state: str("state"), imageUrl: d.imageUrl, coverAltText: str("coverAltText"),
+      collectsItems: Boolean(v("collectsItems")), collectsMoney: Boolean(v("collectsMoney")),
+      targetAmount: (v("targetAmount") as number | undefined) ?? null, amountRaised: d.amountRaised ?? 0,
+      startDate: str("startDate"), endDate: str("endDate"), phase: "OPEN", featured: Boolean(v("featured")),
+      description, moneyOpen: true, donationUnitAmount: unit > 0 ? unit : null, minDonationAmount: min > 0 ? min : null,
+    },
+    description, category: str("category"), updatedAt: "", items: [], updates: [], outcome: null,
+    moneyOpen: true, campaignId: d.id, page: { ...EMPTY_PAGE, ...(page ?? {}) }, donors: { count: 0, top: [], recent: [] },
+  };
+}
+
+/**
+ * The phone preview beside the admin form (owner, 2026-12-19): the real campaign page in its phone
+ * layout, inside a 390px frame scaled to fit, updated as the form changes. It loads the campaign's
+ * page content once so its sections show too.
+ */
+export function CampaignPhonePreview({ d, f }: { d: SahasAdminDetail; f: SahasUpsert }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [page, setPage] = useState<SahasPageContent | null>(null);
+  const data = previewData(d, f, page);
+  const json = JSON.stringify(data);
+
+  useEffect(() => { sahasAdmin.page(d.id).then((r) => setPage(r.content)).catch(() => {}); }, [d.id]);
+
+  // Send the latest form whenever it changes, and when the frame says it's ready.
+  useEffect(() => {
+    const send = () => frame.current?.contentWindow?.postMessage({ type: PREVIEW_MESSAGE, data: JSON.parse(json) }, window.location.origin);
+    send();
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.data?.type === `${PREVIEW_MESSAGE}:ready`) send();
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [json]);
+
+  return (
+    <section className="flex flex-col items-center gap-2 rounded-xl border border-stone-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+      <h3 className="m-0 self-start text-base font-bold">Phone preview</h3>
+      <p className="m-0 self-start text-xs text-stone-500">Changes show here as you type. Nothing is saved or public until you press Save.</p>
+      {/* 390 x 780 phone, shown at 78% so it fits the column. */}
+      <div className="relative h-[608px] w-[304px] overflow-hidden rounded-[32px] border-[6px] border-stone-800 bg-white shadow-lg">
+        <iframe ref={frame} title="Phone preview of the campaign page" src="/preview/campaign"
+          className="absolute left-0 top-0 h-[780px] w-[390px] origin-top-left scale-[0.78] border-0" />
+      </div>
+    </section>
+  );
+}

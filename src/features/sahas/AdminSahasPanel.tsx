@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CampaignPhonePreview } from "./campaignPreview";
 import { AdminSahasPageContent } from "./AdminSahasPageContent";
 import {
   ApiError, sahasAdmin, type NgoDriveOfferResponse, type SahasAdminDetail, type SahasAdminLine, type SahasAdminRow,
@@ -324,6 +325,7 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
       </div>
 
       <div className="flex flex-col gap-4">
+        <CampaignPhonePreview d={d} f={f} />
         {d.status === "DRAFT" && (
           <div className={`${box} flex flex-col gap-3`}>
             <h3 className="m-0 text-base font-bold">Ready to publish?</h3>
