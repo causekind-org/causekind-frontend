@@ -161,7 +161,7 @@ export function MailCenterPanel({ isDark }: { isDark: boolean }) {
           openId={openList} onOpen={setOpenList}
           onSendCampaign={(id) => { setOpenList(null); setView("campaigns"); setEditing({ ...EMPTY, segments: [audienceKey(id)] }); }} />
       ) : view === "inbox" ? (
-        <InboxView isDark={isDark} onUnreadChange={setUnread} />
+        <InboxView isDark={isDark} onUnreadChange={setUnread} onOpenCampaign={(id) => { setEditing(null); setOpenReport(id); setView("campaigns"); }} />
       ) : view === "reports" ? (
         <ReportsView isDark={isDark} onOpenCampaign={(id) => { setView("campaigns"); setEditing(null); setOpenReport(id); }} />
       ) : view === "activity" ? (

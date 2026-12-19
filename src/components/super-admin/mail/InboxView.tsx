@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { saTheme } from "@/components/super-admin/saTheme";
 import {
-  mcMailboxes, mcThreads, mcThread, mcInboxAction, mcDownloadInboxAttachment,
+  mcMailboxes, mcGmailSyncNow, mcThreads, mcThread, mcInboxAction, mcDownloadInboxAttachment,
   mcDrafts, mcCreateDraft,
   type McFolder, type McInboxAction, type McMailbox, type McThread, type McThreadRow, type McDraft, type McComposeMode,
 } from "@/lib/api";
@@ -41,7 +41,15 @@ function frameDoc(html: string, images: boolean) {
     + `<base target="_blank"><style>body{font-family:Arial,sans-serif;font-size:14px;color:#111;margin:12px;word-wrap:break-word}img{max-width:100%;height:auto}</style></head><body>${html}</body></html>`;
 }
 
-export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnreadChange?: (n: number) => void }) {
+const SOURCE_BADGE: Record<McThreadRow["source"], { l: string; c: string }> = {
+  GMAIL: { l: "Gmail", c: "bg-red-500/15 text-red-600" },
+  WEBSITE: { l: "Website", c: "bg-emerald-500/15 text-emerald-700" },
+  BULK: { l: "Bulk", c: "bg-violet-500/15 text-violet-700" },
+};
+
+export function InboxView({ isDark, onUnreadChange, onOpenCampaign }: {
+  isDark: boolean; onUnreadChange?: (n: number) => void; onOpenCampaign?: (campaignId: number) => void;
+}) {
   const t = saTheme(isDark);
   const [boxes, setBoxes] = useState<McMailbox[] | null>(null);
   const [mailbox, setMailbox] = useState<number | null>(null);
@@ -60,10 +68,12 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
   const [showImages, setShowImages] = useState(false);
   const [busy, setBusy] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
+  const [gmailSync, setGmailSync] = useState(false);
+  const [syncNote, setSyncNote] = useState<string | null>(null);
   const btn = `inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold ${t.btn}`;
 
   const loadBoxes = useCallback(() => {
-    mcMailboxes().then((b) => { setBoxes(b.mailboxes); onUnreadChange?.(b.unreadTotal); }).catch(() => setBoxes([]));
+    mcMailboxes().then((b) => { setBoxes(b.mailboxes); setGmailSync(b.gmailSync); onUnreadChange?.(b.unreadTotal); }).catch(() => setBoxes([]));
   }, [onUnreadChange]);
 
   const load = useCallback(() => {
@@ -104,6 +114,16 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
     } catch (e) { setLoadError(errText(e)); } finally { setBusy(false); }
   };
 
+  const syncGmail = async () => {
+    try {
+      const r = await mcGmailSyncNow();
+      setSyncNote(!r.configured ? "Gmail sync is not set up on the server." : r.started ? "Syncing Gmail… new mail appears in a minute or two." : "A Gmail sync is already running.");
+    } catch (e) { setSyncNote(errText(e)); }
+  };
+  const openRow = (r: McThreadRow) => {
+    if (r.kind === "CAMPAIGN") { onOpenCampaign?.(r.id); return; }
+    openThread(r.id);
+  };
   const openThread = async (id: number) => {
     setOpenError(null); setShowImages(false);
     try {
@@ -141,7 +161,7 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
         case "/": run(() => (document.querySelector('input[aria-label="Search mail"]') as HTMLInputElement | null)?.focus()); break;
         case "j": run(() => setCursor((i) => Math.min(i + 1, Math.max(list.length - 1, 0)))); break;
         case "k": run(() => setCursor((i) => Math.max(i - 1, 0))); break;
-        case "o": case "Enter": if (cur) run(() => openThread(cur.id)); break;
+        case "o": case "Enter": if (cur) run(() => openRow(cur)); break;
         case "u": run(() => setOpen(null)); break;
         case "e": if (target) run(() => act([target.id], "ARCHIVE")); break;
         case "#": if (target) run(() => act([target.id], "TRASH")); break;
@@ -157,7 +177,8 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
   });
 
   const toggle = (id: number) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const allSelected = !!rows?.length && rows.every((r) => selected.has(r.id));
+  const threadRows = rows?.filter((r) => r.kind !== "CAMPAIGN") ?? [];
+  const allSelected = threadRows.length > 0 && threadRows.every((r) => selected.has(r.id));
   const sel = [...selected];
 
   if (boxes && boxes.length === 0) {
@@ -181,16 +202,24 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
         <input type="search" aria-label="Search mail" placeholder="Search subject, sender, text" value={q} onChange={(e) => setQ(e.target.value)}
           className={`ml-auto w-full max-w-xs rounded-xl border px-3 py-2 text-xs ${t.input}`} />
         <button type="button" aria-label="Refresh" onClick={() => { load(); loadBoxes(); }} className={btn}><RefreshCw className="h-3.5 w-3.5" /></button>
+        {gmailSync && <button type="button" onClick={syncGmail} className={btn}><RefreshCw className="h-3.5 w-3.5" /> Sync Gmail</button>}
         <button type="button" aria-label="Keyboard shortcuts" onClick={() => setShowKeys((x) => !x)} className={btn}><Keyboard className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={() => startCompose("NEW")} className={`${btn} ${t.btnAccent}`}><PencilLine className="h-3.5 w-3.5" /> Compose</button>
       </div>
       {showKeys && <p className={`text-xs ${t.muted}`}>Shortcuts: {SHORTCUTS}</p>}
+      {syncNote && <p role="status" className={`text-xs ${t.muted}`}>{syncNote}</p>}
+      {gmailSync && boxes?.filter((b) => b.gmailSyncError && (mailbox == null || b.id === mailbox)).map((b) => (
+        <p key={b.id} role="alert" className="text-xs text-red-500">Gmail sync for {b.address} failed: {b.gmailSyncError}</p>
+      ))}
+      {gmailSync && boxes?.some((b) => !b.gmailBackfillDone && !b.gmailSyncError && (mailbox == null || b.id === mailbox)) && (
+        <p className={`text-xs ${t.muted}`}>Copying older Gmail mail in the background. It keeps appearing here until the whole mailbox is copied.</p>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className={`${open ? "hidden lg:block" : ""} space-y-2`}>
           <div className="flex flex-wrap items-center gap-1.5">
             <label className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(rows?.map((r) => r.id)))} aria-label="Select all loaded conversations" />
+              <input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(threadRows.map((r) => r.id)))} aria-label="Select all loaded conversations" />
               {selected.size ? `${selected.size} selected` : "Select"}
             </label>
             {selected.size > 0 && (
@@ -237,12 +266,14 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
           ) : (
             <ul className={`divide-y overflow-hidden rounded-2xl border ${t.card}`}>
               {rows.map((r) => (
-                <li key={r.id} className={`flex items-start gap-2 p-2.5 ${open?.id === r.id ? "bg-sky-500/10" : ""} ${rows.indexOf(r) === cursor ? "ring-1 ring-inset ring-sky-500/50" : ""}`}>
-                  <input type="checkbox" className="mt-1" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.subject}`} />
-                  <button type="button" aria-label={r.starred ? "Unstar" : "Star"} onClick={() => act([r.id], r.starred ? "UNSTAR" : "STAR")} className="mt-0.5">
-                    <Star className={`h-3.5 w-3.5 ${r.starred ? "fill-amber-400 text-amber-400" : t.muted}`} />
-                  </button>
-                  <button type="button" onClick={() => openThread(r.id)} className="min-w-0 flex-1 text-left">
+                <li key={`${r.kind}-${r.id}`} className={`flex items-start gap-2 p-2.5 ${r.kind !== "CAMPAIGN" && open?.id === r.id ? "bg-sky-500/10" : ""} ${rows.indexOf(r) === cursor ? "ring-1 ring-inset ring-sky-500/50" : ""}`}>
+                  {r.kind === "CAMPAIGN" ? <span className="w-[2.1rem] shrink-0" aria-hidden /> : <>
+                    <input type="checkbox" className="mt-1" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.subject}`} />
+                    <button type="button" aria-label={r.starred ? "Unstar" : "Star"} onClick={() => act([r.id], r.starred ? "UNSTAR" : "STAR")} className="mt-0.5">
+                      <Star className={`h-3.5 w-3.5 ${r.starred ? "fill-amber-400 text-amber-400" : t.muted}`} />
+                    </button>
+                  </>}
+                  <button type="button" onClick={() => openRow(r)} className="min-w-0 flex-1 text-left">
                     <div className="flex items-baseline gap-2">
                       <span className={`truncate text-sm ${r.unread ? `font-black ${t.heading}` : t.text}`}>{r.fromName || r.fromAddress || "(unknown)"}</span>
                       {r.messageCount > 1 && <span className={`text-3xs ${t.muted}`}>{r.messageCount}</span>}
@@ -251,8 +282,9 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
                     <p className={`truncate text-xs ${r.unread ? `font-bold ${t.heading}` : t.text}`}>{r.subject}</p>
                     <p className={`truncate text-3xs ${t.muted}`}>{r.snippet}</p>
                     <p className="mt-0.5 flex flex-wrap gap-1">
+                      <span className={`rounded-full px-1.5 text-3xs font-bold ${SOURCE_BADGE[r.source ?? "WEBSITE"].c}`}>{SOURCE_BADGE[r.source ?? "WEBSITE"].l}</span>
                       {mailbox == null && r.mailbox && <span className={`rounded-full border px-1.5 text-3xs ${t.badgeAccent}`}>{r.mailbox}</span>}
-                      {r.campaignName && <span className="rounded-full bg-sky-500/15 px-1.5 text-3xs text-sky-600">Reply to “{r.campaignName}”</span>}
+                      {r.kind !== "CAMPAIGN" && r.campaignName && <span className="rounded-full bg-sky-500/15 px-1.5 text-3xs text-sky-600">Reply to “{r.campaignName}”</span>}
                       {r.automated && <span className="rounded-full bg-stone-500/15 px-1.5 text-3xs text-stone-500">Automated</span>}
                     </p>
                   </button>
@@ -303,6 +335,7 @@ export function InboxView({ isDark, onUnreadChange }: { isDark: boolean; onUnrea
                     <div className="flex flex-wrap items-baseline gap-2 text-xs">
                       <span className={`font-bold ${t.heading}`}>{m.fromName ? `${m.fromName} <${m.fromAddress}>` : m.fromAddress}</span>
                       {m.direction === "OUT" && <span className="rounded-full bg-emerald-500/15 px-1.5 text-3xs text-emerald-600">Sent</span>}
+                      <span className={`rounded-full px-1.5 text-3xs font-bold ${SOURCE_BADGE[m.source ?? "WEBSITE"].c}`}>{m.direction === "OUT" ? "Sent" : "Received"} · {SOURCE_BADGE[m.source ?? "WEBSITE"].l}</span>
                       {m.automated && <span className="rounded-full bg-stone-500/15 px-1.5 text-3xs text-stone-500">Automated</span>}
                       <span className={`ml-auto ${t.muted}`}>{full(m.sentAt ?? m.receivedAt)}</span>
                     </div>

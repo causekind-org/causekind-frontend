@@ -8680,18 +8680,27 @@ export const mcResolveUncertain = (campaignId: number, action: "MARK_SENT" | "MA
 // ---- Mail Center inbox (Phase 4b)
 export type McFolder = "INBOX" | "STARRED" | "SENT" | "ALL" | "TRASH";
 export type McInboxAction = "STAR" | "UNSTAR" | "ARCHIVE" | "UNARCHIVE" | "TRASH" | "RESTORE" | "READ" | "UNREAD";
-export interface McMailbox { id: number; address: string; displayName: string; status: string; receiveReady: boolean; unread: number }
+export interface McMailbox {
+  id: number; address: string; displayName: string; status: string; receiveReady: boolean; unread: number;
+  gmailSyncedAt: string | null; gmailBackfillDone: boolean; gmailSyncError: string | null;
+}
 export interface McThreadRow {
   id: number; identityId: number; mailbox: string | null; subject: string;
   fromName: string | null; fromAddress: string | null; snippet: string | null;
   lastMessageAt: string; messageCount: number; unread: number;
   starred: boolean; archived: boolean; trashed: boolean; automated: boolean;
   campaignId: number | null; campaignName: string | null;
+  /** THREAD = a conversation; CAMPAIGN = one bulk campaign (Sent folder only, id is the campaign id). */
+  kind: "THREAD" | "CAMPAIGN";
+  /** GMAIL = copied from Gmail; WEBSITE = sent/received by the Mail Center; BULK = a campaign. */
+  source: "GMAIL" | "WEBSITE" | "BULK";
+  recipients?: number;
 }
 export interface McThreadMessage {
   id: number; direction: "IN" | "OUT"; fromName: string | null; fromAddress: string | null;
   to: string[]; cc: string[]; subject: string | null; sentAt: string | null; receivedAt: string;
   html: string | null; text: string | null; automated: boolean; read: boolean; skippedParts: number | null;
+  source: "GMAIL" | "WEBSITE";
   attachments: { id: number; fileName: string; contentType: string; sizeBytes: number }[];
 }
 export interface McThread {
@@ -8699,7 +8708,8 @@ export interface McThread {
   starred: boolean; archived: boolean; trashed: boolean; automated: boolean;
   campaignId: number | null; campaignName: string | null; messages: McThreadMessage[];
 }
-export const mcMailboxes = () => request<{ mailboxes: McMailbox[]; unreadTotal: number }>(`${MC}/inbox/mailboxes`);
+export const mcMailboxes = () => request<{ mailboxes: McMailbox[]; unreadTotal: number; gmailSync: boolean }>(`${MC}/inbox/mailboxes`);
+export const mcGmailSyncNow = () => mcPost<{ configured: boolean; started: boolean }>("/inbox/gmail-sync");
 export const mcThreads = (p: { mailbox?: number | null; folder: McFolder; q: string; before?: string; beforeId?: number; size?: number }) => {
   const qs = new URLSearchParams({ folder: p.folder, q: p.q, size: String(p.size ?? 30) });
   if (p.mailbox != null) qs.set("mailbox", String(p.mailbox));
