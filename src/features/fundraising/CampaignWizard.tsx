@@ -197,7 +197,6 @@ export function Basics({ c, set, setC, nav, inApplication = false, neededBy = nu
 
 // F14 — C2 Story
 export function Story({ c, set, nav }: { c: FundraisingCampaign; set: SetFn; nav: React.ReactNode }) {
-  const t = useTranslations("fundraiserFlow");
   const ui = useUiText();
   return (
     <>
@@ -208,7 +207,6 @@ export function Story({ c, set, nav }: { c: FundraisingCampaign; set: SetFn; nav
             <label className={s.lbl} htmlFor="st"><UiText>Your story</UiText> <FieldInfo localize k="st" /></label>
             <p className={`${s.muted} ${s.small}`} style={{ marginBottom: 8 }}><UiText>Who needs help? What happened? What will the funds cover? What difference will support make? We&apos;ve started it from your application — edit freely.</UiText></p>
             <StoryEditor id="st" campaignId={c.id} className={s.in} rows={14} value={c.story ?? ""} onChange={(story) => set({ story })} />
-            <p className={s.hint}>{t("charsOf", { count: (c.story ?? "").length, max: 5000 })}</p>
           </div>
           {nav}
         </div>
