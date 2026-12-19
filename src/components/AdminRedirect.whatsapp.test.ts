@@ -16,3 +16,12 @@ describe("WhatsApp admin path (kept out of the admin redirects)", () => {
     expect(isStaffConsolePath("/crm")).toBe(true);
   });
 });
+
+describe("admin page previews", () => {
+  it("lets the admin form's phone preview show the public page", async () => {
+    const { isPreviewPath } = await import("./AdminRedirect");
+    expect(isPreviewPath("/preview/campaign")).toBe(true);
+    expect(isPreviewPath("/hi/preview/campaign")).toBe(true);
+    expect(isPreviewPath("/sahas/preview")).toBe(false);
+  });
+});

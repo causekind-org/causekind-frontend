@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { isStaffConsolePath } from "./AdminRedirect";
+import { isPreviewPath, isStaffConsolePath } from "./AdminRedirect";
 
 /**
  * Super admins only see the staff consoles. If an authenticated SUPER_ADMIN
@@ -20,7 +20,7 @@ export function SuperAdminRedirect() {
     if (isLoading || !user) return;
     // /admin is the one admin console; super admins work there too.
     if (user.role === "SUPER_ADMIN" && !pathname.startsWith("/super-admin") && !pathname.startsWith("/admin")
-        && !isStaffConsolePath(pathname)) {
+        && !isStaffConsolePath(pathname) && !isPreviewPath(pathname)) {
       router.replace("/admin/dashboard");
     }
   }, [user, isLoading, pathname, router]);
