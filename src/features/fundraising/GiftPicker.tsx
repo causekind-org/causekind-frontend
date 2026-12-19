@@ -51,12 +51,12 @@ export function acceptsGift(card: SahasCampaignCard) {
 const money = (n: number) => "\u20b9" + n.toLocaleString("en-IN");
 /**
  * The one tag over the amount cards, for campaigns and fundraisers alike (owner, 2026-12-18):
- * nothing given yet, "Be the first" on the first card; otherwise "Most donated" on the second.
+ * nothing given yet, "Be the first" on the first card; otherwise "Most popular" on the second.
  * `amount` is undefined (no tag) when that card doesn't exist.
  */
 export function donationBadge(raised: number | null | undefined, options: number[]) {
   return (raised ?? 0) > 0
-    ? { amount: options[1] as number | undefined, label: "Most donated" }
+    ? { amount: options[1] as number | undefined, label: "Most popular" }
     : { amount: options[0] as number | undefined, label: "Be the first" };
 }
 

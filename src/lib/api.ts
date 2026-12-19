@@ -8124,6 +8124,8 @@ export type SahasPageContent = {
   moreTitle: string | null; moreSubtitle: string | null; showFundraisers: boolean | null; moreCards: SahasPageLink[] | null;
   shareTitle: string | null; shareSubtitle: string | null; shareText: string | null;
   faqTitle: string | null; faqs: { question: string | null; answer: string | null }[] | null;
+  /** The donate page's amount cards, in order; empty or missing keeps the usual amounts. */
+  amounts?: number[] | null;
 };
 export type SahasDonationInput = {
   amount: number; fullName?: string; email?: string; mobileNumber?: string; anonymous?: boolean; panNumber: string; tipAmount?: number; address: string; wants80g: boolean; utm?: { source: string; medium: string; campaign: string; content: string };

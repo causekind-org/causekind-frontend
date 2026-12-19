@@ -219,7 +219,7 @@ function FundraiserCheckout({ id }: { id: string }) {
   const options = FUNDRAISER_AMOUNTS.filter(n => remaining == null || n <= remaining);
   if (!options.length && remaining != null && remaining >= 1) options.push(Math.floor(remaining));
   const badge = d.card.raised > 0
-    ? { amount: options[1], label: "Most donated" }
+    ? { amount: options[1], label: "Most popular" }
     : { amount: options[0], label: "Be the first" };
   const lines = [{ card: primary, amount: value }, ...additional];
   const multiple = additional.length > 0;

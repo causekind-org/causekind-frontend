@@ -164,14 +164,15 @@ export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { c
   const save = async () => {
     setBusy(true); onError(null); setSaved(false);
     try {
-      const r = await sahasAdmin.savePage(campaignId, version, p);
+      const r = await sahasAdmin.savePage(campaignId, version, { ...p, amounts: (p.amounts ?? []).filter((n) => n > 0) });
       setP({ ...EMPTY, ...r.content }); setVersion(r.version); setSaved(true); onChanged();
     } catch (e) { onError(e instanceof Error ? e.message : "Couldn't save. Try again."); } finally { setBusy(false); }
   };
 
   // An amount card edited in the phone preview: change that row, or add a new one (row -1).
-  const editTier = (row: number, key: "amount" | "text", value: string) => {
+  const editTier = (row: number, key: "amount" | "text" | "remove", value: string) => {
     const tiers = [...(p.tiers ?? [])];
+    if (key === "remove") { patch({ tiers: tiers.filter((_, n) => n !== row) }); return; }
     if (row < 0) { if (tiers.length < 6) patch({ tiers: [...tiers, { amount: null, text: null }] }); return; }
     if (!tiers[row]) return;
     tiers[row] = { ...tiers[row], [key]: value };
@@ -180,7 +181,7 @@ export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { c
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-    {d && <div className="xl:sticky xl:top-24 xl:order-2"><CampaignPhonePreview d={d} f={{}} page={p} onEditTier={editTier} /></div>}
+    {d && <div className="xl:sticky xl:top-24 xl:order-2"><CampaignPhonePreview d={d} f={{}} page={p} onEditTier={editTier} onEditAmounts={(amounts) => patch({ amounts })} /></div>}
     <div className="flex max-w-3xl flex-col gap-4">
       <div className={`${box} flex flex-wrap items-center justify-between gap-3`}>
         <p className="m-0 max-w-md text-sm text-stone-600 dark:text-stone-300">Leave a section empty to hide it on the public page. The story, &quot;Where your money goes&quot;, category and cover photo are on the Details tab; other campaigns and fundraisers show by themselves.</p>
@@ -207,6 +208,22 @@ export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { c
         {line("helpTitle", "Heading")}
         <Rows<{ amount: string | null; text: string | null }> title="Amounts (up to 6)" rows={p.tiers ?? []} cols={[{ key: "amount", label: "Amount" }, { key: "text", label: "What it does" }]} blank={{ amount: null, text: null }} max={6} onChange={(tiers) => patch({ tiers })} />
         {line("helpNote", "Note below", true)}
+      </>)}
+      {section("Payment page amount cards", <>
+        <p className="m-0 text-sm text-stone-600 dark:text-stone-300">The amounts a donor can tap on the payment page, in this order (up to 6). Leave empty to show the usual amounts. A card below the campaign&apos;s minimum, or not a multiple of its unit, is not shown. A campaign with a minimum or unit amount shows the &quot;How your contribution helps&quot; amounts and their text instead; edit those above. With nothing raised yet the first card says &quot;Be the first&quot;; after that the second says &quot;Most popular&quot;.</p>
+        <div className="flex flex-wrap items-end gap-2">
+          {(p.amounts ?? []).map((n, i) => (
+            <label key={i} className="flex flex-col gap-1 text-xs font-semibold">Card {i + 1}
+              <span className="flex items-center gap-1">
+                <input className={`${field} w-28`} inputMode="numeric" value={n || ""} aria-label={`Amount card ${i + 1} in rupees`}
+                  onChange={(e) => patch({ amounts: (p.amounts ?? []).map((v, k) => (k === i ? Number(e.target.value.replace(/\D/g, "").slice(0, 8)) : v)) })} />
+                <button type="button" className={secondary} aria-label={`Remove amount card ${i + 1}`}
+                  onClick={() => patch({ amounts: (p.amounts ?? []).filter((_, k) => k !== i) })}>Remove</button>
+              </span>
+            </label>
+          ))}
+          {(p.amounts ?? []).length < 6 && <button type="button" className={secondary} onClick={() => patch({ amounts: [...(p.amounts ?? []), 0] })}>Add amount card</button>}
+        </div>
       </>)}
       {section("Your donation is safe", <>
         {line("trustTitle", "Heading")}
