@@ -6,6 +6,7 @@ import Link from "@/components/AppLink";
 import { FEATURES } from "@/lib/features";
 import { fundraisers, type FundraiserCard, type FundraisingCategory } from "@/lib/api";
 import { formatINR } from "@/features/fundraising/ui";
+import { isIllustrativePhoto } from "@/features/fundraising/stagingPhotos";
 import { UiText, useUiText } from "@/components/UiText";
 import s from "@/features/fundraising/fundraising.module.css";
 
@@ -107,6 +108,7 @@ export default function FundraisersPage({ intro }: { intro?: ReactNode } = {}) {
                     ? <img src={c.coverUrl} alt={c.coverAltText ?? ""} style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover" }} />
                     : <div style={{ aspectRatio: "16 / 9", background: "#e4dbd0" }} />}
                   <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+                    {isIllustrativePhoto(c.coverUrl) && <span className={s.small}><UiText>Illustrative image</UiText></span>}
                     <span className={`${s.chip} ${s.cM}`} style={{ alignSelf: "flex-start" }}>{c.category ? categoryLabel(c.category) : ui("Fundraiser")}{c.location ? ` · ${c.location}` : ""}</span>
                     <h2 style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.3, color: "#1f140c" }}>{c.title}</h2>
                     {c.organiser && <p className={`${s.small} ${s.muted}`}>{t("byOrganiser", { organiser: c.organiser })}</p>}

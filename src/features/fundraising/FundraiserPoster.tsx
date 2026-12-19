@@ -9,6 +9,7 @@ import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { fundraisers, type FundraiserDetail, type SahasCampaignDetail, type SahasPageContent } from "@/lib/api";
 import { Donors, H, SahasCampaignPoster, tile } from "@/features/sahas/SahasCampaignPoster";
 import { StoryBody, plainStory, storyPhotos } from "@/features/fundraising/storyPhotos";
+import { isIllustrativePhoto } from "./stagingPhotos";
 import { Faqs, SahasDonors } from "@/features/sahas/SahasCampaignSections";
 import { OtherCampaigns } from "@/features/sahas/SahasMobileSections";
 import { CampaignKindProvider, SAHAS_KIND, type CampaignKind, type OtherTile } from "@/features/sahas/campaignKind";
@@ -89,8 +90,10 @@ export function asCampaign(d: FundraiserDetail, category: string | null): SahasC
     description: plainStory(d.story), category, updatedAt: "", items: [], outcome: null, moneyOpen: d.acceptingDonations, campaignId: c.id,
     updates: [],
     page: {
-      ...EMPTY_PAGE, heroBadge: d.taxReceiptOffered ? "80G tax benefit" : null,
-      gallery: storyPhotos(d.story).map((p) => ({ file: null, url: p.url, caption: null, altText: p.alt || null })),
+      ...EMPTY_PAGE, heroBadge: isIllustrativePhoto(c.coverUrl) ? "Illustrative images" : d.taxReceiptOffered ? "80G tax benefit" : null,
+      gallery: storyPhotos(d.story)
+        .filter(p => !isIllustrativePhoto(p.url) || p.url !== c.coverUrl)
+        .map((p) => ({ file: null, url: p.url, caption: null, altText: p.alt || null })),
     },
     // Supporters come biggest first; the recent list is by date.
     donors: {

@@ -19,6 +19,7 @@ import { filterVisibleListings, hideListingLocally } from "./listingActions";
 import { errorIdOf, toastErrorId } from "./errorId";
 import { takeTurnstileHeader } from "./turnstile";
 import { captureUtm } from "@/features/scan-donation/tracking";
+import { stagingCard, stagingDetail, stagingHost } from "@/features/fundraising/stagingPhotos";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
@@ -7635,8 +7636,11 @@ export const combinedCheckout = (items: { donationId: number; token?: string | n
 
 export const fundraisers = {
   live: (category?: FundraisingCategory) =>
-    request<FundraiserCard[]>(`/api/v1/fundraising/public/campaigns${category ? `?category=${category}` : ""}`, { silent401: true }),
-  detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true }),
+    request<FundraiserCard[]>(`/api/v1/fundraising/public/campaigns${category ? `?category=${category}` : ""}`, { silent401: true })
+      .then(cards => typeof window !== "undefined" && window.location.hostname === stagingHost
+        ? cards.map(card => stagingCard(card, stagingHost)) : cards),
+  detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true })
+    .then(detail => typeof window === "undefined" ? detail : stagingDetail(detail, window.location.hostname)),
   /** Home "Community giving" card (2026-12-09): donors by total given across all fundraisers, biggest first. */
   topDonors: (limit = 5) => request<TopDonor[]>(`/api/v1/fundraising/public/campaigns/top-donors?limit=${limit}`, { silent401: true }),
   /** Donor-only: asks Razorpay directly when the webhook is late (or never comes, e.g. localhost). */

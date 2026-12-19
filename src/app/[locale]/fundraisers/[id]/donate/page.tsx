@@ -6,6 +6,7 @@ import {
   GiftBadge, GiftSummary, SummaryButton, paymentAmounts, validGift,
 } from "@/features/fundraising/GiftPicker";
 import { useFundraiserGifts, useGiftConfirmation, type PaymentRef } from "@/features/fundraising/useFundraiserGifts";
+import { isIllustrativePhoto } from "@/features/fundraising/stagingPhotos";
 import { loadRazorpayCheckout } from "@/lib/razorpayLoader";
 import { captureUtm } from "@/features/scan-donation/tracking";
 
@@ -444,6 +445,7 @@ function FundraiserCheckout({ id }: { id: string }) {
               {c.coverUrl && <img src={c.coverUrl} alt={c.coverAltText ?? ""} className="h-full w-full object-cover" />}
               {c.organiser && <span className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md"><BadgeCheck size={13} aria-hidden />{c.organiser}</span>}
             </div>
+            {isIllustrativePhoto(c.coverUrl) && <p className="mx-4 mt-2 text-xs font-semibold"><UiText>Illustrative image</UiText></p>}
             {/* Phones and tablets: photo with its category tag beside the title and progress. */}
             <div className="flex gap-3 p-3 lg:hidden">
               {c.coverUrl && (
