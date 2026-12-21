@@ -13,6 +13,7 @@ import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/useAuth";
 import { initiateRegistration, verifyRegistrationOtp, resendRegistrationOtp, registerNgo, registerNgoWithGoogle, googleAuth, googleComplete, ApiError } from "@/lib/api";
+import { usePhoneCode } from "@/features/phone-verification/usePhoneCode";
 import { trackCompleteRegistration } from "@/lib/metaEvents";
 import { Eye, EyeOff, MapPin, Phone } from "lucide-react";
 import { AnimatedEmailOtp } from "@/components/auth/AnimatedEmailOtp";
@@ -276,6 +277,7 @@ function RegisterContent() {
   const [formError, setFormError] = useState<string | null>(null);
   const reducedMotion = !!useReducedMotion();
   const v = useTimedFieldValidation();
+  const { run: withPhoneCode, phoneCodeDialog } = usePhoneCode();
 
   const { countries: countryOptions, states: stateOptions, cities: cityOptions, dialCodes: dialCodeOptions } = useLocations(countryIso, stateIso);
 
@@ -348,7 +350,8 @@ function RegisterContent() {
       setGooglePopupOpen(false);
       setGoogleLoading(true);
       try {
-        const res = await googleAuth(tokenResponse.access_token);
+        const res = await withPhoneCode((proof) => googleAuth(tokenResponse.access_token, proof));
+        if (!res) return; // went back from the phone code
         if (res.needsCompletion) {
           sessionStorage.setItem("ck_google_token", tokenResponse.access_token);
           sessionStorage.setItem("ck_google_profile", JSON.stringify({ email: res.email, fullName: res.fullName }));
@@ -564,8 +567,8 @@ function RegisterContent() {
         toast.success("NGO account created! Welcome to CauseKind.");
         router.replace("/");
       } else if (isSocialFlow && googleToken) {
-        const res = await googleComplete(googleToken, fullPhone, cityStr, form.role);
-        if (!res.needsCompletion) {
+        const res = await withPhoneCode((proof) => googleComplete(googleToken, fullPhone, cityStr, form.role, proof));
+        if (res && !res.needsCompletion) {
           sessionStorage.removeItem("ck_google_token");
           sessionStorage.removeItem("ck_google_profile");
           setUser({ email: res.email, role: res.role, fullName: res.fullName });
@@ -574,7 +577,9 @@ function RegisterContent() {
           goAfterAuth(res.role, router.push);
         }
       } else {
-        await initiateRegistration({ ...form, phone: fullPhone, city: cityStr });
+        // The server may ask for a WhatsApp code first; null = the person went back to the form.
+        const started = await withPhoneCode((proof) => initiateRegistration({ ...form, phone: fullPhone, city: cityStr }, proof));
+        if (started === null) return;
         setPendingEmail(form.email);
         // Value, error, cooldown and animation state are all owned by
         // AnimatedEmailOtp, which mounts fresh here.
@@ -706,6 +711,7 @@ function RegisterContent() {
       style={themeVars}
       className="w-full mx-auto space-y-4 sm:space-y-6 relative z-10 bg-white/85 dark:bg-zinc-900/75 backdrop-blur-sm border border-white/60 dark:border-zinc-700/30 rounded-2xl sm:rounded-3xl px-5 py-6 sm:px-8 sm:py-10 shadow-xl transition-all duration-300 max-w-[460px]"
     >
+      {phoneCodeDialog}
       {/* Heading */}
       <Reveal>
         <div className="space-y-1 sm:space-y-1.5">

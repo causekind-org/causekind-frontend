@@ -363,11 +363,49 @@ async function request<T>(
 
 // Fix #4: login now returns email + role from the JSON body; the JWT itself is
 // delivered as an httpOnly cookie — the frontend never sees or stores the token.
+type LoginResult = { token: null; email: string; role: string; userId: number; fullName?: string };
+
+/** The server sent a WhatsApp code: confirm it, then repeat the call with the request id as `phoneProof`. */
+export type NeedsPhoneCode = { needsPhoneCode: true; requestId: string; phoneHint: string };
+
 export function login(email: string, password: string, rememberMe = false) {
-  return request<{ token: null; email: string; role: string; userId: number; fullName?: string }>(
+  return request<LoginResult>(
     "/api/v1/auth/login",
     { method: "POST", body: JSON.stringify({ email, password, rememberMe }) }
   );
+}
+
+/** Website login: an account made on WhatsApp needs a phone code the first time. */
+export function loginOrPhoneCode(email: string, password: string, rememberMe: boolean, phoneProof?: string) {
+  return request<LoginResult | NeedsPhoneCode>("/api/v1/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password, rememberMe, phoneProof }),
+  });
+}
+
+export function confirmPhoneProof(requestId: string, code: string) {
+  return request<{ code: string; message: string }>("/api/v1/auth/phone/confirm-proof", {
+    method: "POST",
+    body: JSON.stringify({ requestId, code }),
+  });
+}
+
+export function sendPhoneCode(phone: string) {
+  return request<{ code: string; message: string }>("/api/v1/auth/phone/send-code", {
+    method: "POST",
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export function confirmPhoneCode(code: string) {
+  return request<{ code: string; message: string }>("/api/v1/auth/phone/confirm", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function getSession() {
+  return request<{ authenticated: boolean; phone?: string; phoneVerificationRequired?: boolean }>("/api/v1/auth/session");
 }
 
 // Registration is email-OTP-gated: initiate sends the code, verify confirms it
@@ -379,10 +417,10 @@ export function initiateRegistration(data: {
   city: string;
   password: string;
   role: string;
-}) {
-  return request<{ message: string }>("/api/v1/auth/register/initiate", {
+}, phoneProof?: string) {
+  return request<{ message: string } | NeedsPhoneCode>("/api/v1/auth/register/initiate", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: JSON.stringify({ ...data, phoneProof }),
   });
 }
 
@@ -577,19 +615,19 @@ export type GoogleAuthResponse =
   | { needsCompletion: false; userId: number; email: string; role: string; fullName?: string }
   | { needsCompletion: true; email: string; fullName: string };
 
-export function googleAuth(accessToken: string) {
-  return request<GoogleAuthResponse>("/api/v1/auth/google", {
+export function googleAuth(accessToken: string, phoneProof?: string) {
+  return request<GoogleAuthResponse | NeedsPhoneCode>("/api/v1/auth/google", {
     method: "POST",
     // Backend reads `idToken` for both the ID-token verify and the access-token
     // userinfo fallback, so the access token must be sent under `idToken`.
-    body: JSON.stringify({ idToken: accessToken, accessToken }),
+    body: JSON.stringify({ idToken: accessToken, accessToken, phoneProof }),
   });
 }
 
-export function googleComplete(accessToken: string, phone: string, city: string, role: string) {
-  return request<GoogleAuthResponse>("/api/v1/auth/google", {
+export function googleComplete(accessToken: string, phone: string, city: string, role: string, phoneProof?: string) {
+  return request<GoogleAuthResponse | NeedsPhoneCode>("/api/v1/auth/google", {
     method: "POST",
-    body: JSON.stringify({ idToken: accessToken, accessToken, phone, city, role }),
+    body: JSON.stringify({ idToken: accessToken, accessToken, phone, city, role, phoneProof }),
   });
 }
 
@@ -4876,6 +4914,8 @@ export type SaUserProfile = {
   /** Whether a PAN / PAN photo exists to reveal. Absent from older backends. */
   panOnFile?: boolean;
   panPhotoOnFile?: boolean;
+  /** Proven with a WhatsApp code, or marked by the team. */
+  phoneVerified?: boolean;
 };
 
 export type SaRecordType = "REQUEST" | "LISTING" | "OFFER" | "OFFER_RECEIVED" | "MATCH"
@@ -4939,6 +4979,11 @@ export function superAdminDirectory(filters: SaDirectoryFilters = {}, page = 0, 
 
 export function superAdminUserProfile(id: number) {
   return request<SaUserProfile>(`/api/v1/super-admin/users/${id}/profile`);
+}
+
+/** For someone without WhatsApp who contacted support. */
+export function superAdminVerifyPhone(id: number) {
+  return request<{ message: string }>(`/api/v1/super-admin/users/${id}/verify-phone`, { method: "POST" });
 }
 
 /** One file a user has anywhere on the site (12-08). `url` is ready to open. */

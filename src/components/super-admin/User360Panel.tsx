@@ -11,6 +11,7 @@ import {
   superAdminRestrictionMeta,
   superAdminRestrictions,
   superAdminRevokeRestriction,
+  superAdminVerifyPhone,
   superAdminUserProfile,
   superAdminUserRecords,
   superAdminUserTimeline,
@@ -151,7 +152,7 @@ export function User360Panel({
         <TabButton active={tab === "restrictions"} onClick={() => setTab("restrictions")} t={t}>Restrictions</TabButton>
       </div>
 
-      {tab === "identity" && <IdentityTab profile={profile} t={t} />}
+      {tab === "identity" && <IdentityTab profile={profile} t={t} onChanged={() => setReloadKey((k) => k + 1)} />}
       {tab === "documents" && <UserDocumentsTab userId={userId} t={t} />}
       {tab === "timeline" && <TimelineTab userId={userId} t={t} isDark={isDark} />}
       {tab === "records" && <RecordsTab userId={userId} t={t} isDark={isDark} isNgo={profile?.role === "NGO_PARTNER"} />}
@@ -505,7 +506,7 @@ function IdentityHeader({ profile, t, isDark = true }: { profile: SaUserProfile;
 
 // ── Identity tab ──────────────────────────────────────────────────────────────
 
-function IdentityTab({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
+function IdentityTab({ profile, t, onChanged }: { profile: SaUserProfile; t: SaTheme; onChanged: () => void }) {
   const s = profile.accountState;
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -513,6 +514,9 @@ function IdentityTab({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
         <h3 className={`mb-3 text-sm font-bold ${t.heading}`}>Contact</h3>
         <Field label="Email" value={profile.email} t={t} />
         <Field label="Phone" value={profile.phone} t={t} />
+        {profile.phoneVerified !== undefined && (
+          <PhoneVerifiedRow userId={profile.id} verified={profile.phoneVerified} t={t} onChanged={onChanged} />
+        )}
         <Field
           label="Registered"
           value={profile.registeredAt ? serverDate(profile.registeredAt).toLocaleString("en-GB") : null}
@@ -539,6 +543,43 @@ function IdentityTab({ profile, t }: { profile: SaUserProfile; t: SaTheme }) {
         <h3 className={`mb-2 mt-2 text-xs font-bold uppercase tracking-wider ${t.dim}`}>All stored details</h3>
       </div>
       <UserDetailSections userId={profile.id} t={t} />
+    </div>
+  );
+}
+
+/** Someone without WhatsApp contacts support; the team checks who they are, then marks the number here. */
+function PhoneVerifiedRow({ userId, verified, t, onChanged }: { userId: number; verified: boolean; t: SaTheme; onChanged: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function mark() {
+    setBusy(true);
+    try {
+      await superAdminVerifyPhone(userId);
+      toast.success("Phone marked as verified");
+      onChanged();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't mark the phone as verified");
+      setBusy(false);
+      setAsking(false);
+    }
+  }
+
+  const btn = `rounded-lg border px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50`;
+  return (
+    <div>
+      <Field label="Phone verified" value={verified ? "Yes" : "No"} t={t} />
+      {!verified && (asking ? (
+        <div className="mb-2 space-y-2">
+          <p className={`text-xs ${t.muted}`}>Only after you have confirmed that this person owns the number. WhatsApp chats from it will use this account.</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={mark} disabled={busy} className={`${btn} ${t.btnAccent}`}>{busy ? "Saving..." : "Yes, mark as verified"}</button>
+            <button type="button" onClick={() => setAsking(false)} disabled={busy} className={`${btn} ${t.btn}`}>Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAsking(true)} className={`mb-2 ${btn} ${t.btn}`}>Mark phone as verified</button>
+      ))}
     </div>
   );
 }
