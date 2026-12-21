@@ -19,6 +19,7 @@ import { filterVisibleListings, hideListingLocally } from "./listingActions";
 import { errorIdOf, toastErrorId } from "./errorId";
 import { takeTurnstileHeader } from "./turnstile";
 import { captureUtm } from "@/features/scan-donation/tracking";
+import { stagingCard, stagingDetail, stagingHost } from "@/features/fundraising/stagingPhotos";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
@@ -285,7 +286,7 @@ async function request<T>(
       if (res.status === 500) {
         const body500 = await res.json().catch(() => ({}));
         const errorId500 = errorIdOf({ data: body500 });
-        if (errorId500 && !isGet) toastErrorId(errorId500);
+        if (errorId500 && !isGet) toastErrorId(errorId500, typeof body500?.detail === "string" ? body500.detail : null);
         throw new ApiError(500, "Something went wrong on our end. Please try again.", body500);
       }
       // Errors don't always arrive as JSON — a proxy or gateway can return plain
@@ -318,7 +319,7 @@ async function request<T>(
         plainText ??
         `Something went wrong (${res.status})`;
       const errorId = errorIdOf({ data: body });
-      if (errorId && !isGet) toastErrorId(errorId);
+      if (errorId && !isGet) toastErrorId(errorId, String(msg));
       throw new ApiError(res.status, String(msg), body);
     }
 
@@ -7639,6 +7640,17 @@ export const fundraisingCampaigns = {
     invalidateRequestCache();
     return (await res.json()) as FundraisingCampaign;
   },
+  /** A photo to place in the story (a line `![description](url)`); returns its public link. */
+  async uploadStoryPhoto(id: number, file: File) {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${BASE_URL}${FC}/${id}/story-photo`, { method: "POST", credentials: "include", body: fd });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, body?.message ?? body?.detail ?? "The photo didn't upload. Try again.", body);
+    }
+    return (await res.json()) as { url: string };
+  },
   admin: {
     queue: (status?: CampaignFlowStatus) => request<FundraisingCampaignQueueRow[]>(status ? `${FC_ADMIN}?status=${status}` : FC_ADMIN),
     get: (id: number) => request<FundraisingAdminCampaign>(`${FC_ADMIN}/${id}`),
@@ -7689,10 +7701,22 @@ export function uploadDonationPanPhoto(donationId: number, file: File, guestToke
 
 export type TopDonor = { name: string; total: number; donations: number };
 
+/**
+ * Combined checkout (2026-12-19): several donations already started (campaigns and fundraisers)
+ * paid with ONE Razorpay order. Each item carries its token: a campaign donation's panUploadToken,
+ * a guest fundraiser gift's guestToken, or none for a signed-in donor's own fundraiser gift.
+ */
+export type BasketOrder = { razorpayOrderId: string; amountInPaise: number; currency: string; razorpayKeyId: string; donationIds: number[] };
+export const combinedCheckout = (items: { donationId: number; token?: string | null }[]) =>
+  request<BasketOrder>("/api/v1/donations/basket-checkout", { method: "POST", body: JSON.stringify({ items }) });
+
 export const fundraisers = {
   live: (category?: FundraisingCategory) =>
-    request<FundraiserCard[]>(`/api/v1/fundraising/public/campaigns${category ? `?category=${category}` : ""}`, { silent401: true }),
-  detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true }),
+    request<FundraiserCard[]>(`/api/v1/fundraising/public/campaigns${category ? `?category=${category}` : ""}`, { silent401: true })
+      .then(cards => typeof window !== "undefined" && window.location.hostname === stagingHost
+        ? cards.map(card => stagingCard(card, stagingHost)) : cards),
+  detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true })
+    .then(detail => typeof window === "undefined" ? detail : stagingDetail(detail, window.location.hostname)),
   /** Home "Community giving" card (2026-12-09): donors by total given across all fundraisers, biggest first. */
   topDonors: (limit = 5) => request<TopDonor[]>(`/api/v1/fundraising/public/campaigns/top-donors?limit=${limit}`, { silent401: true }),
   /** Donor-only: asks Razorpay directly when the webhook is late (or never comes, e.g. localhost). */
@@ -8180,6 +8204,8 @@ export type SahasPageContent = {
   moreTitle: string | null; moreSubtitle: string | null; showFundraisers: boolean | null; moreCards: SahasPageLink[] | null;
   shareTitle: string | null; shareSubtitle: string | null; shareText: string | null;
   faqTitle: string | null; faqs: { question: string | null; answer: string | null }[] | null;
+  /** The donate page's amount cards, in order; empty or missing keeps the usual amounts. */
+  amounts?: number[] | null;
 };
 export type SahasDonationInput = {
   amount: number; fullName?: string; email?: string; mobileNumber?: string; anonymous?: boolean; panNumber: string; tipAmount?: number; address: string; wants80g: boolean; utm?: { source: string; medium: string; campaign: string; content: string };
@@ -8756,18 +8782,27 @@ export const mcResolveUncertain = (campaignId: number, action: "MARK_SENT" | "MA
 // ---- Mail Center inbox (Phase 4b)
 export type McFolder = "INBOX" | "STARRED" | "SENT" | "ALL" | "TRASH";
 export type McInboxAction = "STAR" | "UNSTAR" | "ARCHIVE" | "UNARCHIVE" | "TRASH" | "RESTORE" | "READ" | "UNREAD";
-export interface McMailbox { id: number; address: string; displayName: string; status: string; receiveReady: boolean; unread: number }
+export interface McMailbox {
+  id: number; address: string; displayName: string; status: string; receiveReady: boolean; unread: number;
+  gmailSyncedAt: string | null; gmailBackfillDone: boolean; gmailSyncError: string | null;
+}
 export interface McThreadRow {
   id: number; identityId: number; mailbox: string | null; subject: string;
   fromName: string | null; fromAddress: string | null; snippet: string | null;
   lastMessageAt: string; messageCount: number; unread: number;
   starred: boolean; archived: boolean; trashed: boolean; automated: boolean;
   campaignId: number | null; campaignName: string | null;
+  /** THREAD = a conversation; CAMPAIGN = one bulk campaign (Sent folder only, id is the campaign id). */
+  kind: "THREAD" | "CAMPAIGN";
+  /** GMAIL = copied from Gmail; WEBSITE = sent/received by the Mail Center; BULK = a campaign. */
+  source: "GMAIL" | "WEBSITE" | "BULK";
+  recipients?: number;
 }
 export interface McThreadMessage {
   id: number; direction: "IN" | "OUT"; fromName: string | null; fromAddress: string | null;
   to: string[]; cc: string[]; subject: string | null; sentAt: string | null; receivedAt: string;
   html: string | null; text: string | null; automated: boolean; read: boolean; skippedParts: number | null;
+  source: "GMAIL" | "WEBSITE";
   attachments: { id: number; fileName: string; contentType: string; sizeBytes: number }[];
 }
 export interface McThread {
@@ -8775,7 +8810,8 @@ export interface McThread {
   starred: boolean; archived: boolean; trashed: boolean; automated: boolean;
   campaignId: number | null; campaignName: string | null; messages: McThreadMessage[];
 }
-export const mcMailboxes = () => request<{ mailboxes: McMailbox[]; unreadTotal: number }>(`${MC}/inbox/mailboxes`);
+export const mcMailboxes = () => request<{ mailboxes: McMailbox[]; unreadTotal: number; gmailSync: boolean }>(`${MC}/inbox/mailboxes`);
+export const mcGmailSyncNow = () => mcPost<{ configured: boolean; started: boolean }>("/inbox/gmail-sync");
 export const mcThreads = (p: { mailbox?: number | null; folder: McFolder; q: string; before?: string; beforeId?: number; size?: number }) => {
   const qs = new URLSearchParams({ folder: p.folder, q: p.q, size: String(p.size ?? 30) });
   if (p.mailbox != null) qs.set("mailbox", String(p.mailbox));
@@ -9046,11 +9082,17 @@ export type WhatsAppConversationRow = {
   /** Delivery of the last message we sent: sent, delivered, read or failed[:code]. */
   lastStatus?: string | null;
 };
+/** What a message we sent lets the person tap: reply buttons, a list, a link button or a form button. */
+export type WhatsAppChatOptions = {
+  kind: "buttons" | "list" | "link" | "form"; label?: string | null;
+  options?: { title: string; description?: string | null }[] | null;
+};
 export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string; photoUrl?: string | null;
   /** A video sent on WhatsApp: short-lived signed link for the Inbox player. */
   videoUrl?: string | null;
   /** Delivery of an outgoing message: sent, delivered, read or failed[:code]. */
-  status?: string | null };
+  status?: string | null;
+  options?: WhatsAppChatOptions | null };
 export type WhatsAppThread = {
   phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
   accountId: number | null; accountRole: string | null; messages: WhatsAppChatLine[];

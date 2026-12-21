@@ -10,6 +10,7 @@ import { useFundraisingLabels, Icon, type SaveState, SaveIndicator, formatINR, C
 import { FieldInfo } from "./FieldInfo";
 import { useTranslations } from "next-intl";
 import s from "./fundraising.module.css";
+import { StoryEditor, plainStory } from "./storyPhotos";
 
 import { UiText, useUiText } from "@/components/UiText";
 export type SetFn = (patch: FundraisingCampaignSave) => void;
@@ -196,7 +197,6 @@ export function Basics({ c, set, setC, nav, inApplication = false, neededBy = nu
 
 // F14 — C2 Story
 export function Story({ c, set, nav }: { c: FundraisingCampaign; set: SetFn; nav: React.ReactNode }) {
-  const t = useTranslations("fundraiserFlow");
   const ui = useUiText();
   return (
     <>
@@ -206,8 +206,7 @@ export function Story({ c, set, nav }: { c: FundraisingCampaign; set: SetFn; nav
           <div>
             <label className={s.lbl} htmlFor="st"><UiText>Your story</UiText> <FieldInfo localize k="st" /></label>
             <p className={`${s.muted} ${s.small}`} style={{ marginBottom: 8 }}><UiText>Who needs help? What happened? What will the funds cover? What difference will support make? We&apos;ve started it from your application — edit freely.</UiText></p>
-            <textarea id="st" className={s.in} rows={14} maxLength={5000} value={c.story ?? ""} onChange={(e) => set({ story: e.target.value })} style={{ resize: "vertical", lineHeight: 1.6 }} />
-            <p className={s.hint}>{t("charsOf", { count: (c.story ?? "").length, max: 5000 })}</p>
+            <StoryEditor id="st" campaignId={c.id} className={s.in} rows={14} value={c.story ?? ""} onChange={(story) => set({ story })} />
           </div>
           {nav}
         </div>
@@ -287,7 +286,7 @@ function Preview({ c, flush, back, onCancel, onSubmitted }: {
       <span className={`${s.chip} ${tone === "ok" ? s.cOk : tone === "warn" ? s.cW : s.cM}`}>{label}</span><span>{text}</span>
     </div>
   );
-  const story = (c.story ?? "").slice(0, 280);
+  const story = plainStory(c.story).slice(0, 280);
   return (
     <>
       <Heading title={ui("Preview your page")} sub={ui("This is exactly what donors will see once it's published.")} />

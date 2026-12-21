@@ -373,7 +373,7 @@ export function SahasStory({ text }: { text: string }) {
 export const MAIN_DONATE_ID = "sahas-main-donate";
 
 /** Keep the floating action clear of the mobile tabs and their own amount controls. */
-export function SahasFloatingDonate({ slug, mobile }: { slug: string; mobile: boolean }) {
+export function SahasFloatingDonate({ href, mobile }: { href: string; mobile: boolean }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const main = document.getElementById(MAIN_DONATE_ID);
@@ -391,10 +391,10 @@ export function SahasFloatingDonate({ slug, mobile }: { slug: string; mobile: bo
     seen.observe(main);
     if (tabs) seen.observe(tabs);
     return () => seen.disconnect();
-  }, [mobile, slug]);
+  }, [mobile, href]);
   if (!show) return null;
   return (
-    <Link href={`/sahas/${slug}/donate`} className="fixed bottom-[calc(var(--ck-bottom-chrome,0px)+1rem)] start-4 z-40 flex min-h-[44px] items-center rounded-full bg-[#b04a15] px-5 text-sm font-semibold text-white no-underline shadow-lg hover:bg-[#9a3f10]">
+    <Link href={href} className="fixed bottom-[calc(var(--ck-bottom-chrome,0px)+1rem)] start-4 z-40 flex min-h-[44px] items-center rounded-full bg-[#b04a15] px-5 text-sm font-semibold text-white no-underline shadow-lg hover:bg-[#9a3f10]">
       <UiText>Donate</UiText>
     </Link>
   );

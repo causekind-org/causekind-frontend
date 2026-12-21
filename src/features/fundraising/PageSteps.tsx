@@ -1,21 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { fundraisingCampaigns, type FundraisingApplication, type FundraisingCampaign, type FundraisingCampaignSave } from "@/lib/api";
+import { ApiError, fundraisingCampaigns, type FundraisingApplication, type FundraisingCampaign, type FundraisingCampaignSave } from "@/lib/api";
 import { Basics, Story, type SetFn } from "./CampaignWizard";
 import { Icon, SaveIndicator, type SaveState } from "./ui";
 import s from "./fundraising.module.css";
-import { UiText } from "@/components/UiText";
+import { UiText, useUiText } from "@/components/UiText";
 
 /**
  * The public-page part of the single application form (owner, 2026-10-27): steps 5–7 of the
  * application wizard reuse the campaign wizard's Basics, Story and Privacy screens. The page draft
  * is created (or reopened) the first time these steps are reached and autosaves on its own.
  */
+/** Why a save failed, in the donee's words: the server's reason, or a sign-in or connection problem. */
+export function saveProblem(e: unknown, ui: (s: string) => string): string {
+  if (e instanceof ApiError) {
+    if (e.status === 401 || e.status === 403) return ui("You've been signed out. Sign in again in another tab, then press Try again here.");
+    if (e.status >= 400 && e.status < 500 && e.message) return e.message;
+    return ui("Our server had a problem saving. Wait a moment and press Try again.");
+  }
+  return ui("Check your connection and try again.");
+}
+
 export function usePageDraft(app: FundraisingApplication, active: boolean) {
+  const ui = useUiText();
   const [page, setPage] = useState<FundraisingCampaign | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [save, setSave] = useState<SaveState>("saved");
+  const [problem, setProblem] = useState<string | null>(null);
   const pending = useRef<FundraisingCampaignSave>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -39,9 +51,11 @@ export function usePageDraft(app: FundraisingApplication, active: boolean) {
         return { ...next, ...keep } as FundraisingCampaign;
       });
       setSave("saved");
+      setProblem(null);
       return true;
-    } catch {
+    } catch (e) {
       pending.current = { ...body, ...pending.current };
+      setProblem(saveProblem(e, ui));
       setSave("error");
       return false;
     }
@@ -57,7 +71,7 @@ export function usePageDraft(app: FundraisingApplication, active: boolean) {
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  return { page, setPage, set, flush, save, loadError, reload: load };
+  return { page, setPage, set, flush, save, problem, loadError, reload: load };
 }
 
 /** What the page still needs before the application can be submitted (mirrors the server's check). */
@@ -80,7 +94,8 @@ export function PageStep({ step, draft, nav, neededBy = null, showConsentError =
   neededBy?: string | null;
   nav: ReactNode;
 }) {
-  const { page, setPage, set, flush, save, loadError, reload } = draft;
+  const ui = useUiText();
+  const { page, setPage, set, flush, save, problem, loadError, reload } = draft;
   if (loadError) {
     return (
       <div role="alert" style={{ maxWidth: 860, display: "flex", gap: 12, alignItems: "center", padding: "14px 16px", borderRadius: 10, background: "#fbeaea", color: "#6f1414", flexWrap: "wrap" }}>
@@ -95,7 +110,7 @@ export function PageStep({ step, draft, nav, neededBy = null, showConsentError =
       <div style={{ display: "flex", justifyContent: "flex-end", maxWidth: 860 }}><SaveIndicator state={save} /></div>
       {save === "error" && (
         <div role="alert" style={{ maxWidth: 860, display: "flex", gap: 12, alignItems: "flex-start", padding: "14px 16px", borderRadius: 10, background: "#fbeaea", color: "#6f1414", flexWrap: "wrap" }}>
-          <Icon name="alert" /><p style={{ flex: "1 1 400px" }}><strong><UiText>Your last changes haven&apos;t been saved.</UiText></strong> <UiText>They&apos;re still on this screen — check your connection and try again.</UiText></p>
+          <Icon name="alert" /><p style={{ flex: "1 1 400px" }}><strong><UiText>Your last changes haven&apos;t been saved.</UiText></strong> <UiText>They&apos;re still on this screen.</UiText> {problem ?? ui("Check your connection and try again.")}</p>
           <button type="button" className={`${s.btn} ${s.bs}`} onClick={() => void flush()}><UiText>Try again</UiText></button>
         </div>
       )}

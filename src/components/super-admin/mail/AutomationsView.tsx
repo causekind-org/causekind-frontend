@@ -52,7 +52,7 @@ export function AutomationsView({ isDark, segments, audiences }: { isDark: boole
           (“Auto: …”), with the same safety rules: no donees, unsubscribe link, daily limits. New rules start switched off.
         </p>
         <button type="button" onClick={() => setHistoryFor(historyFor === undefined ? null : undefined)} className={btn}>Send history</button>
-        <button type="button" onClick={() => setEdit({ ...EMPTY, id: null })} className={`${btn} ${t.btnAccent}`}><Plus className="h-3.5 w-3.5" /> New rule</button>
+        <button type="button" onClick={() => setEdit({ ...EMPTY, id: null })} className={`${btn.replace(t.btn, t.btnAccent)}`}><Plus className="h-3.5 w-3.5" /> New rule</button>
       </div>
       {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
       {historyFor !== undefined && <History isDark={isDark} ruleId={historyFor} />}

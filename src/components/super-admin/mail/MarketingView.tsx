@@ -251,7 +251,7 @@ function PersonPanel({ isDark, person, aiReady, onClose, onChanged }: {
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={!aiReady || !!busy || thread.automated} title="Uses one AI call; nothing is sent"
                 onClick={() => run("draft", async () => { const d = await mcAiDraft(p.threadId!, { brief, useFacts, ctaUrl: cta }); setDraft(d); setP({ ...p, draftReady: true }); onChanged(); })}
-                className={`${btn} ${t.btnAccent}`}>{busy === "draft" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Write reply with AI</button>
+                className={`${btn.replace(t.btn, t.btnAccent)}`}>{busy === "draft" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Write reply with AI</button>
               {p.draftReady && <button type="button" disabled={!!busy} onClick={openExistingDraft} className={btn}>Open draft</button>}
             </div>
             <p className={`text-3xs ${t.dim}`}>The AI writes a draft only. You read and edit it, then press Send yourself.</p>
