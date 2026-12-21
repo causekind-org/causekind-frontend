@@ -844,28 +844,32 @@ export default function AdminDashboardPage() {
       : "All clear — nothing pending";
 
   // Sidebar content for StaffShell (desktop sidebar and the mobile drawer share it).
-  // Groups: review queues, NGO operations, fundraising & Sahas, support, reports.
+  // Group order (owner, 2026-12-21): overview, money, users & support, review queues,
+  // NGO operations, fundraising & Sahas, messages, reports, records, access & platform.
   const adminNav = (
     <div className="space-y-1">
-      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection} groups={["Home"]} />
+      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
+        groups={["Home", "Money", "Users & support"]}
+        extra={(showIssues || showWebsiteAssessment) ? {
+          "Users & support": (
+            <>
+              {showIssues && (
+                <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={!sectionOpen && tab === "issues"}
+                  onClick={() => { selectTab("issues"); setIssueDeepLink(null); }} />
+              )}
+              {showWebsiteAssessment && (
+                <StaffNavItem label="Website Assessment" icon={Bug} active={!sectionOpen && tab === "website-assessment"}
+                  onClick={() => selectTab("website-assessment")} />
+              )}
+            </>
+          ),
+        } : undefined} />
+
       {TABS.length > 0 && (
         <StaffNavGroup title="Review queues">
           {TABS.map(({ key, label, count, icon }) => (
             <StaffNavItem key={key} label={label} title={label} icon={icon} count={count} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
           ))}
-        </StaffNavGroup>
-      )}
-
-      {(showIssues || showWebsiteAssessment) && (
-        <StaffNavGroup title="Support">
-          {showIssues && (
-            <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={!sectionOpen && tab === "issues"}
-              onClick={() => { selectTab("issues"); setIssueDeepLink(null); }} />
-          )}
-          {showWebsiteAssessment && (
-            <StaffNavItem label="Website Assessment" icon={Bug} active={!sectionOpen && tab === "website-assessment"}
-              onClick={() => selectTab("website-assessment")} />
-          )}
         </StaffNavGroup>
       )}
 
@@ -887,6 +891,20 @@ export default function AdminDashboardPage() {
         </StaffNavGroup>
       )}
 
+      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
+        groups={["Messages"]}
+        extra={myPermissions?.WHATSAPP === true || myPermissions?.CRM_ACCESS === true ? {
+          Messages: (
+            <>
+              {myPermissions?.WHATSAPP === true && (
+                <StaffNavItem label="WhatsApp" icon={MessageCircle} active={false} title="Open the WhatsApp inbox" onClick={() => router.push("/whatsapp-admin")} />
+              )}
+              {myPermissions?.CRM_ACCESS === true && (
+                <StaffNavItem label="CRM" icon={Phone} active={false} title="Open the call list" onClick={() => router.push("/crm")} />
+              )}
+            </>
+          ),
+        } : undefined} />
 
       {REPORTS.length > 0 && (
         <StaffNavGroup title="Reports">
@@ -895,14 +913,11 @@ export default function AdminDashboardPage() {
           ))}
         </StaffNavGroup>
       )}
+
       <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
-        groups={["Users & support", "Messages", "Money", "Records", "Access & platform"]}
-        extra={myPermissions?.WHATSAPP === true ? {
-          Messages: <StaffNavItem label="WhatsApp" icon={MessageCircle} active={false} title="Open the WhatsApp inbox" onClick={() => router.push("/whatsapp-admin")} />,
-        } : undefined} />
+        groups={["Records", "Access & platform"]} />
     </div>
   );
-
 
   return (
     <StaffShell

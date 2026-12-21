@@ -59,6 +59,8 @@ export default function CrmPortalPage() {
 
   const current = MENU.find((m) => m.id === view)!;
   const manager = user?.role === "SUPER_ADMIN" || canManage;
+  // CRM-only logins have no admin console (admin/layout.tsx sends them back here).
+  const hasConsole = !!user && !user.email?.endsWith("@crm.causekind");
 
   return (
     <StaffShell
@@ -74,7 +76,7 @@ export default function CrmPortalPage() {
         </StaffNavGroup>
       }
       topbarStart={<StaffTopbarTitle label={current.label} hint="CauseKind CRM" />}
-      topbarEnd={manager ? (
+      topbarEnd={hasConsole ? (
         <Link href="/admin/dashboard"
           className="inline-flex h-8 items-center rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/15">
           {user?.role === "SUPER_ADMIN" ? "Super Admin" : "Admin"}
