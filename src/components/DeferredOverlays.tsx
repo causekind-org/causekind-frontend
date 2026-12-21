@@ -61,6 +61,10 @@ const WelcomeOverlay = dynamic(
   () => import("@/components/WelcomeOverlay").then((m) => m.WelcomeOverlay),
   { ssr: false },
 );
+const PhoneVerificationGate = dynamic(
+  () => import("@/features/phone-verification/PhoneVerificationGate").then((m) => m.PhoneVerificationGate),
+  { ssr: false },
+);
 const TourController = dynamic(
   () => import("@/components/tour/TourController"),
   { ssr: false },
@@ -167,6 +171,7 @@ export function DeferredOverlays() {
   return (
     <>
       {/* Cookie banner switched off — see the note on the import below. */}
+      {user && <PhoneVerificationGate />}
       {user && <WelcomeOverlay />}
       <TourController />
       {role === "DONOR" && !usesGivingHome(pathname, user) && <><DonorCategoryModal /><DonorListingPrompt /><DoneeRequestPrompt /></>}
