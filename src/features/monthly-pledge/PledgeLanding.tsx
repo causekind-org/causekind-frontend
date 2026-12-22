@@ -6,6 +6,7 @@ import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { CAUSES, DEFAULT_AMOUNT, PRESETS, checkoutHref, inr, type CauseSlug } from "./causes";
 import { campaignFor, causeMission, heroCauses, impactFor, photosOf } from "./missionData";
+import { CampaignPhoto } from "./CampaignPhoto";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import m from "./mp.module.css";
 
@@ -24,7 +25,9 @@ export function PledgeLanding() {
   const mission = data ? causeMission(cause.slug, data) : null;
   const campaign = mission ? campaignFor(mission.campaigns, amount) : null;
   const closed = state.status === "ready" && !campaign;
-  const photos = data ? photosOf(Object.values(data.details)).slice(0, 3) : [];
+  // A photo that does not load makes room for the next one.
+  const [dead, setDead] = useState<string[]>([]);
+  const photos = data ? photosOf(Object.values(data.details)).filter((p) => !dead.includes(p.url!)).slice(0, 3) : [];
 
   return (
     <div className={m.root}>
@@ -132,8 +135,7 @@ export function PledgeLanding() {
           <div className={m.bandPhotos}>
             {photos.map((p, i) => (
               <figure key={`${p.url}-${i}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- campaign gallery photo */}
-                <img src={p.url!} alt={p.altText ?? ""} loading="lazy" />
+                <CampaignPhoto src={p.url} alt={p.altText} lazy onDead={() => setDead((d) => [...d, p.url!])} />
                 {p.caption && <figcaption><b>{p.caption}</b></figcaption>}
               </figure>
             ))}

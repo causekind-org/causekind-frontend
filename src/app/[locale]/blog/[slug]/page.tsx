@@ -42,7 +42,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = post.seoDescription ?? post.description;
 
   return {
-    title,
+    // The layout adds " | CauseKind"; a title that already names CauseKind goes out as it is.
+    title: /CauseKind/i.test(title) ? { absolute: title } : title,
     description,
     alternates: { canonical },
     openGraph: {

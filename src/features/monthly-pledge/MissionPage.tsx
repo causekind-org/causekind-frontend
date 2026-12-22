@@ -6,6 +6,7 @@ import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { CAUSES, DEFAULT_AMOUNT, PRESETS, checkoutHref, inr, type CauseSlug } from "./causes";
 import { campaignFor, causeMission, daysLeft, fmtDay, impactFor, shortInr, updatesOf } from "./missionData";
+import { CampaignPhoto } from "./CampaignPhoto";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import m from "./mp.module.css";
 
@@ -38,7 +39,6 @@ export function MissionPage({ slug }: { slug: CauseSlug }) {
   const gallery = (detail?.page?.gallery ?? []).filter((g) => g.url);
   const faqs = (detail?.page?.faqs ?? []).filter((f) => f.question && f.answer).map((f) => ({ q: f.question!, a: f.answer! }));
   const tier = impactFor(detail, amount);
-  const cover = campaign?.imageUrl ?? cause.image;
 
   return (
     <div className={m.root}>
@@ -49,8 +49,7 @@ export function MissionPage({ slug }: { slug: CauseSlug }) {
       </div>
 
       <section className={m.mHero} aria-labelledby="ms-h1">
-        {/* eslint-disable-next-line @next/next/no-img-element -- campaign cover or cause photo */}
-        {cover && <img className={m.heroImg} src={cover} alt={campaign?.coverAltText ?? ""} />}
+        <CampaignPhoto className={m.heroImg} src={campaign?.imageUrl} alt={campaign?.coverAltText} fallback={cause.image} />
         <div className={m.scrimUp} aria-hidden="true" />
         <div className={m.mHeroText}>
           <span className={m.glass}><LandingText>{cause.title}</LandingText>{campaign?.city ? <> · {campaign.city}</> : null}</span>
@@ -114,8 +113,7 @@ export function MissionPage({ slug }: { slug: CauseSlug }) {
                   <div className={m.updates}>
                     {updates.map((u, i) => (
                       <article key={u.id} className={m.upd}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- campaign gallery photo */}
-                        {gallery[i] && <img src={gallery[i].url!} alt={gallery[i].altText ?? ""} loading="lazy" />}
+                        <CampaignPhoto src={gallery[i]?.url} alt={gallery[i]?.altText} lazy />
                         <div>
                           <time dateTime={u.publishedAt ?? undefined}>{fmtDay(u.publishedAt)}</time>
                           <b>{u.title}</b>

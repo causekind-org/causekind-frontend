@@ -1,7 +1,7 @@
 import { PledgeLanding } from "@/features/monthly-pledge/PledgeLanding";
 
 export const metadata = {
-  title: "Monthly pledge | CauseKind",
+  title: "Monthly pledge",
   description: "Give a small amount every month to a cause you care about. Secure autopay, pause or stop any time.",
 };
 

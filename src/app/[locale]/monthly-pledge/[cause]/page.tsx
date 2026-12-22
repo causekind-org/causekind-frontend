@@ -7,7 +7,7 @@ type Props = { params: Promise<{ cause: string }> };
 export async function generateMetadata({ params }: Props) {
   const { cause } = await params;
   const c = CAUSES.find((x) => x.slug === cause);
-  return c ? { title: `${c.title} | Monthly pledge | CauseKind`, description: `Give monthly to ${c.title} and follow the campaign's updates.` } : {};
+  return c ? { title: `${c.title} | Monthly pledge`, description: `Give monthly to ${c.title} and follow the campaign's updates.` } : {};
 }
 
 /** /monthly-pledge/[cause] — one mission: the live campaign behind a cause, with the pledge panel. */
