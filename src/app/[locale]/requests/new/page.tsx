@@ -65,7 +65,8 @@ import { WizardField } from "@/features/wizard-kit/WizardField";
 import { cardVariants } from "@/features/wizard-kit/wizardMotion";
 import type { SaveStatus } from "@/features/wizard-kit/types";
 import { DoneeReviewStep } from "@/features/donee-request-wizard/steps/DoneeReviewStep";
-import { RequestMediaSection } from "@/features/donee-request-wizard/RequestMediaSection";
+import { RequestMediaSection, photoPassed } from "@/features/donee-request-wizard/RequestMediaSection";
+import type { RequestMedia } from "@/lib/api";
 import { useOfferVideo, REQUEST_VIDEO_ENDPOINTS } from "@/features/donation-offer-wizard/useOfferVideo";
 
 import { UiText, useUiText } from "@/components/UiText";
@@ -520,6 +521,8 @@ function NewRequestForm() {
   const [draftId, setDraftId] = useState<number | null>(null);
   // Optional request video (2026-12-02, team-only). Picking one creates the
   // draft through ensureDraft, like the form's other uploads.
+  const [requestPhotos, setRequestPhotos] = useState<RequestMedia[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const videoApi = useOfferVideo(() => ensureDraft(), REQUEST_VIDEO_ENDPOINTS);
   const videoHydratedRef = useRef<number | null>(null);
   useEffect(() => {
@@ -958,15 +961,18 @@ function NewRequestForm() {
       if (!category) e.category = ui("Category is required");
       if (!quantity || quantity < 1) e.quantity = ui("Quantity must be at least 1");
       if (!description || description.length < 30) e.description = wt("describeMin", { count: description.length });
-      // A short video is required (owner, 2026-12-02) — only while video uploads
-      // work; the server applies the same rule on submit.
-      if (videoApi.capability?.available) {
+      // At least one photo OR video (owner, 2026-12-22), and the donee goes on
+      // only once AI screening has passed. The server applies the rule on submit.
+      {
         const v = videoApi.video;
-        if (videoApi.busy) e.video = ui("Please wait for your video to finish uploading");
-        else if (!v || v.status === "REJECTED" || v.status === "FAILED" || v.status === "UPLOADING") {
-          e.video = v?.status === "REJECTED" || v?.status === "FAILED"
-            ? ui("This video can't be used. Please record or choose another one.")
-            : ui("Please add a short video that shows why you need this");
+        const okPhotos = requestPhotos.filter(photoPassed).length;
+        const videoOk = v?.status === "APPROVED" || v?.status === "REVIEW_REQUIRED";
+        const videoChecking = videoApi.busy || (!!v && !videoOk && v.status !== "REJECTED" && v.status !== "FAILED");
+        if (photoBusy || videoChecking) e.media = ui("Please wait, we are still checking your photo or video");
+        else if (!okPhotos && !videoOk) {
+          e.media = (v?.status === "REJECTED" || v?.status === "FAILED" || requestPhotos.some(m => m.status === "REJECTED"))
+            ? ui("Your photo or video can't be used. Please add another one.")
+            : ui("Please add at least one photo or a short video");
         }
       }
       if (isEmergency && !emergencyNature) e.emergencyNature = ui("Select the nature of the emergency");
@@ -1435,8 +1441,9 @@ function NewRequestForm() {
       <RequestMediaSection
         draftId={draftId}
         ensureDraft={ensureDraft}
-        videoRequired={!!videoApi.capability?.available}
-        videoError={fieldErrors.video}
+        mediaError={fieldErrors.media}
+        onPhotosChange={setRequestPhotos}
+        onPhotoBusyChange={setPhotoBusy}
         video={videoApi}
         onPickVideo={file => void videoApi.upload(file)}
         onRemoveVideo={() => void videoApi.remove()}
