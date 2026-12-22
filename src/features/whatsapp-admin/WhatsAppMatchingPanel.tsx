@@ -158,8 +158,8 @@ export function WhatsAppMatchingPanel({ inventoryOnly = false }: {
     <div className="space-y-8">
       {cancelId !== null && (
         <WhatsAppConfirmDialog title="Cancel this match?"
-          message="The item becomes free to give to someone else. The donor and the donee who were already messaged will be told, with your reason."
-          reasonLabel="Why is it cancelled? (they will see this)" confirmLabel="Yes, cancel match"
+          message="The item becomes free to give to someone else. The donor and the donee who were already messaged will be told that it is cancelled, but not the reason."
+          reasonLabel="Why is it cancelled? (only our team sees this)" confirmLabel="Yes, cancel match"
           onConfirm={(reason) => cancelMatch(cancelId, reason)} onClose={() => setCancelId(null)} />
       )}
       {!inventoryOnly && <section className="space-y-2">
