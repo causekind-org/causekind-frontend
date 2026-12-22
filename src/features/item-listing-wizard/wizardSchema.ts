@@ -65,6 +65,8 @@ export const wizardSchema = z.object({
   latitude: z.number().optional(),
   longitude: z.number().optional(),
 
+  handoverRoute: z.enum(["", "DIRECT", "INVENTORY"]).optional(),
+  inboundMethod: z.enum(["", "DROP_OFF", "COURIER"]).optional(),
   declarationsConfirmed: z.boolean(),
 })
   .superRefine((v, ctx) => {
@@ -159,6 +161,14 @@ export const wizardSchema = z.object({
       });
     }
 
+    // ── How it is given ─────────────────────────────────────────────────────
+    if (!v.handoverRoute) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["handoverRoute"], message: "Choose how you would like to donate this item" });
+    }
+    if (v.handoverRoute === "INVENTORY" && !v.inboundMethod) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["inboundMethod"], message: "Choose how you will send it to our centre" });
+    }
+
     // ── The map pin ─────────────────────────────────────────────────────────
     // Coordinates come only from the pin (or, with no map, the typed address).
     if (v.latitude == null || v.longitude == null) {
@@ -185,14 +195,24 @@ export type WizardValues = z.input<typeof wizardSchema>;
  */
 export const STEP_FIELDS: Record<WizardStep, readonly (keyof WizardValues)[]> = {
   photos: ["photos"],
-  basics: ["category", "subcategory", "title", "quantity", "brand", "model"],
-  condition: [
+  basics: [
+    "category", "subcategory", "title", "quantity", "brand", "model",
     "approximateAge", "condition", "workingStatus", "noDefects", "knownDefects",
     "accessoriesIncluded", "dimensions", "approximateWeight", "description",
   ],
-  location: ["latitude", "countryIso", "stateIso", "city", "locality", "pincode"],
+  location: ["handoverRoute", "inboundMethod", "latitude", "countryIso", "stateIso", "city", "locality", "pincode"],
   review: ["declarationsConfirmed"],
 };
+
+/**
+ * An item given to the CauseKind centre is sent on from there, so its pickup place
+ * is not checked: a valid stand-in takes its place, and nothing else is affected.
+ */
+function parse(values: WizardValues) {
+  return wizardSchema.safeParse(values.handoverRoute !== "INVENTORY" ? values : {
+    ...values, countryIso: "IN", stateIso: "MH", city: "-", locality: "", pincode: "401202", latitude: 0, longitude: 0,
+  });
+}
 
 /**
  * Validates one step by running the full schema and keeping only the issues that
@@ -200,7 +220,7 @@ export const STEP_FIELDS: Record<WizardStep, readonly (keyof WizardValues)[]> = 
  * such as working-status-by-category has to see fields the step does not own.
  */
 export function validateStep(step: WizardStep, values: WizardValues): Record<string, string> {
-  const result = wizardSchema.safeParse(values);
+  const result = parse(values);
   if (result.success) return {};
 
   const owned = new Set<string>(STEP_FIELDS[step] as readonly string[]);
@@ -216,7 +236,7 @@ export function validateStep(step: WizardStep, values: WizardValues): Record<str
 
 /** Full-model validation for the final submit. */
 export function validateAll(values: WizardValues): Record<string, string> {
-  const result = wizardSchema.safeParse(values);
+  const result = parse(values);
   if (result.success) return {};
   const errors: Record<string, string> = {};
   for (const issue of result.error.issues) {

@@ -338,7 +338,7 @@ export function MoneyDonationForm() {
         heading={<UiText>Your gift is almost on its way</UiText>}
         body={<>{donation > 0 ? <><strong>₹{donation.toLocaleString('en-IN')}</strong> {ui('to')} </> : <>{ui('Your gift to')} </>}<strong>Sahas Charitable Trust</strong> {ui('helps pay for school, health and help for families in need.')} <UiText>It only takes a minute to finish, and you can come back to it any time.</UiText></>}
         onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
-      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-10">
         <div className="mx-auto flex max-w-[78rem] flex-col gap-3">
 
           {/* ── Header row ───────────────────────────────────────────────────

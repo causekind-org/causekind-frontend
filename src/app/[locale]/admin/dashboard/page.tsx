@@ -20,6 +20,7 @@ import {
   adminGetPendingNgoDriveOffers,
   adminGetNgoDriveProofs,
   adminListIssues,
+  waMatches,
 } from "@/lib/api";
 import { displayReason } from "@/lib/rejectionReason";
 import { useAuth } from "@/hooks/useAuth";
@@ -47,6 +48,7 @@ import { AdminStatusTabs } from "@/components/admin/AdminStatusTabs";
 import { AdminFundraisingNav } from "@/features/fundraising/AdminFundraisingNav";
 import { AdminFundraisingPanel } from "@/features/fundraising/AdminFundraisingPanel";
 import { AdminSahasPanel } from "@/features/sahas/AdminSahasPanel";
+import { InventoryAdminPanel } from "@/features/whatsapp-admin/InventoryAdminPanel";
 import { FEATURES } from "@/lib/features";
 import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
 import { PageHeader } from "@/components/staff/primitives";
@@ -64,7 +66,7 @@ import {
 import { DashboardSkeleton } from "@/components/skeletons";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
-type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas" | "website-assessment";
+type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas" | "website-assessment" | "inventory";
 
 /** Which AdminCapability (see backend AdminCapability enum) gates each tab —
  * used to hide tabs an admin has had revoked rather than just 403ing on click. */
@@ -93,12 +95,15 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   "ai-logs": "LISTING_REVIEW",
   "user-journey": "USER_READ",
   analytics: "PAYMENT_REVIEW",
-  // Fundraising pages render in the panel (2026-10-19); same capability as /admin/fundraising.
-  fundraising: "CAMPAIGNS",
+  // Same capability the backend checks on /admin/fundraising: the "Fundraisers" row in
+  // the permissions panel (was CAMPAIGNS until 2026-12-19, which showed View only on decisions).
+  fundraising: "FUNDRAISER_ADMIN",
   // Sahas campaigns (2026-11-03): same capability as the backend's sahas-campaigns segment.
   sahas: "CAMPAIGNS",
   // QA and UI/UX testing of the website: same capability as the backend's website-assessment segment.
   "website-assessment": "WEBSITE_ASSESSMENT",
+  // Items given to the CauseKind centre: the same API, and so the same permission, as the WhatsApp admin.
+  inventory: "WHATSAPP",
 };
 /** ?tab= values that open an NGO tab (tab keys plus the longer names used in links). */
 const NGO_TAB_LINKS: Record<string, TabKey> = {
@@ -430,6 +435,16 @@ export default function AdminDashboardPage() {
   useEntityUpdates(["NGO_PROFILE_CHANGE"], () => { if (permissionsReady) loadDriveCounts(); });
   useEffect(() => { if (permissionsReady) loadDriveCounts(); }, [loadDriveCounts, permissionsReady]);
 
+  // CauseKind inventory: how many matches wait for our team to ship them.
+  const [readyToShip, setReadyToShip] = useState(0);
+  const loadReadyToShip = useCallback(() => {
+    if (!mayLoad("WHATSAPP")) return;
+    waMatches().then(r => setReadyToShip(r.filter(m => m.matchType === "INVENTORY" && m.status === "READY_TO_SHIP").length))
+      .catch(() => setReadyToShip(0));
+  }, [mayLoad]);
+  useEntityUpdates(["INVENTORY_MATCH"], () => { if (permissionsReady) loadReadyToShip(); });
+  useEffect(() => { if (permissionsReady) loadReadyToShip(); }, [loadReadyToShip, permissionsReady]);
+
   // Issues: open count for the sidebar badge, and the issue a deep link asked for.
   // A 403 (SUPPORT_CASE_MANAGE revoked) only zeroes the badge.
   const [openIssues, setOpenIssues] = useState(0);
@@ -458,6 +473,8 @@ export default function AdminDashboardPage() {
       setTab(NGO_TAB_LINKS[wanted]);
     } else if (wanted === "website-assessment") {
       setTab("website-assessment");
+    } else if (wanted === "inventory") {
+      setTab("inventory");
     } else if (wanted === "offers") {
       // ?tab=offers&view=purchases — the "Purchase to verify" bell.
       setTab("offers");
@@ -715,7 +732,7 @@ export default function AdminDashboardPage() {
   const isDriveTab = tab === "ngo-drives" || tab === "drive-offers" || tab === "drive-proofs";
   const isReportTab = tab === "match-history" || tab === "handover-photos" || tab === "ai-logs"
     || tab === "user-journey" || tab === "analytics" || tab === "fundraising" || tab === "sahas" || tab === "issues"
-    || tab === "website-assessment";
+    || tab === "website-assessment" || tab === "inventory";
   const showIssues = canSeeTab("issues");
   const showWebsiteAssessment = canSeeTab("website-assessment");
 
@@ -725,6 +742,7 @@ export default function AdminDashboardPage() {
     { key: "listings"  as TabKey, label: "Listings",     count: listings.length,    icon: Package,        color: "#a78bfa" },
     { key: "matches"   as TabKey, label: "Matches",      count: matches.length,     icon: Handshake,      color: "#34d399" },
     { key: "offers"    as TabKey, label: "Offers",       count: offersNeedingAction, icon: Gift,          color: "#f472b6" },
+    { key: "inventory" as TabKey, label: "CauseKind inventory", count: readyToShip, icon: Building2, color: "#f59e0b" },
   ].filter(t => canSeeTab(t.key));
 
   // Everything NGO-related lives in its own group; capabilities still apply per tab.
@@ -771,6 +789,7 @@ export default function AdminDashboardPage() {
     : tab === "requests" ? "Requests"
     : tab === "listings" ? "Listings"
     : tab === "matches" ? "Matches"
+    : tab === "inventory" ? "CauseKind inventory"
     : tab === "offers" ? "Offers"
     : "Approval Queue";
 
@@ -778,6 +797,8 @@ export default function AdminDashboardPage() {
     ? `${openIssues} open · every problem report and support case, with its full story`
     : tab === "website-assessment"
     ? "QA and UI/UX testing of the live website by invited and self-signed-up candidates"
+    : tab === "inventory"
+    ? "Items donors gave to our centre, from the website and WhatsApp: receive them, match them with a family and ship them"
     : tab === "ngo-applications"
     ? "Registration review, document checks and verification for NGOs joining CauseKind"
     : tab === "ngo-drives"
@@ -823,28 +844,32 @@ export default function AdminDashboardPage() {
       : "All clear — nothing pending";
 
   // Sidebar content for StaffShell (desktop sidebar and the mobile drawer share it).
-  // Groups: review queues, NGO operations, fundraising & Sahas, support, reports.
+  // Group order (owner, 2026-12-21): overview, money, users & support, review queues,
+  // NGO operations, fundraising & Sahas, messages, reports, records, access & platform.
   const adminNav = (
     <div className="space-y-1">
-      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection} groups={["Home"]} />
+      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
+        groups={["Home", "Money", "Users & support"]}
+        extra={(showIssues || showWebsiteAssessment) ? {
+          "Users & support": (
+            <>
+              {showIssues && (
+                <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={!sectionOpen && tab === "issues"}
+                  onClick={() => { selectTab("issues"); setIssueDeepLink(null); }} />
+              )}
+              {showWebsiteAssessment && (
+                <StaffNavItem label="Website Assessment" icon={Bug} active={!sectionOpen && tab === "website-assessment"}
+                  onClick={() => selectTab("website-assessment")} />
+              )}
+            </>
+          ),
+        } : undefined} />
+
       {TABS.length > 0 && (
         <StaffNavGroup title="Review queues">
           {TABS.map(({ key, label, count, icon }) => (
-            <StaffNavItem key={key} label={label} icon={icon} count={count} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
+            <StaffNavItem key={key} label={label} title={label} icon={icon} count={count} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
           ))}
-        </StaffNavGroup>
-      )}
-
-      {(showIssues || showWebsiteAssessment) && (
-        <StaffNavGroup title="Support">
-          {showIssues && (
-            <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={!sectionOpen && tab === "issues"}
-              onClick={() => { selectTab("issues"); setIssueDeepLink(null); }} />
-          )}
-          {showWebsiteAssessment && (
-            <StaffNavItem label="Website Assessment" icon={Bug} active={!sectionOpen && tab === "website-assessment"}
-              onClick={() => selectTab("website-assessment")} />
-          )}
         </StaffNavGroup>
       )}
 
@@ -866,6 +891,20 @@ export default function AdminDashboardPage() {
         </StaffNavGroup>
       )}
 
+      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
+        groups={["Messages"]}
+        extra={myPermissions?.WHATSAPP === true || myPermissions?.CRM_ACCESS === true ? {
+          Messages: (
+            <>
+              {myPermissions?.WHATSAPP === true && (
+                <StaffNavItem label="WhatsApp" icon={MessageCircle} active={false} title="Open the WhatsApp inbox" onClick={() => router.push("/whatsapp-admin")} />
+              )}
+              {myPermissions?.CRM_ACCESS === true && (
+                <StaffNavItem label="CRM" icon={Phone} active={false} title="Open the call list" onClick={() => router.push("/crm")} />
+              )}
+            </>
+          ),
+        } : undefined} />
 
       {REPORTS.length > 0 && (
         <StaffNavGroup title="Reports">
@@ -874,14 +913,11 @@ export default function AdminDashboardPage() {
           ))}
         </StaffNavGroup>
       )}
+
       <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
-        groups={["Users & support", "Messages", "Money", "Records", "Access & platform"]}
-        extra={myPermissions?.WHATSAPP === true ? {
-          Messages: <StaffNavItem label="WhatsApp" icon={MessageCircle} active={false} title="Open the WhatsApp inbox" onClick={() => router.push("/whatsapp-admin")} />,
-        } : undefined} />
+        groups={["Records", "Access & platform"]} />
     </div>
   );
-
 
   return (
     <StaffShell
@@ -929,7 +965,7 @@ export default function AdminDashboardPage() {
         <PageHeader title={headerTitle} description={headerSubtitle} />
 
         {/* ── Cards feed ── */}
-        <div className={`${tab === "website-assessment" ? "max-w-[1400px]" : tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
+        <div className={`${tab === "website-assessment" ? "max-w-[1400px]" : tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" || tab === "inventory" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
 
           {showIssues && (
             <Suspense fallback={null}><IssueLinkWatcher onOpen={openIssueLink} /></Suspense>
@@ -940,6 +976,9 @@ export default function AdminDashboardPage() {
 
           {/* ── WEBSITE ASSESSMENT — QA and UI/UX testing by candidates ── */}
           {tab === "website-assessment" && <WebsiteAssessmentPanel />}
+
+          {/* ── CAUSEKIND INVENTORY — the same items and matches as in the WhatsApp admin ── */}
+          {tab === "inventory" && <InventoryAdminPanel />}
 
           {/* ── DONATION OFFERS TAB — reuses the same panel as the standalone /admin/offers page ── */}
           {tab === "offers" && <OffersQueuePanel />}
@@ -1720,6 +1759,11 @@ function ListingApprovalCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-bold text-stone-900 leading-snug">{l.title}</p>
+              {l.handoverRoute === "INVENTORY" && (
+                <p className="mt-1 text-xs font-semibold text-[#1e3a60]">
+                  For the CauseKind centre · {l.inboundMethod === "COURIER" ? "donor will courier it" : "donor will drop it off"}
+                </p>
+              )}
               <p className="text-xs text-stone-400 mt-1 leading-relaxed">
                 {[l.donorName, l.city, l.category, l.subcategory && `/ ${l.subcategory}`, l.condition, l.brand, l.model && l.model, `Qty ${l.quantity}`].filter(Boolean).join(" · ")}
               </p>

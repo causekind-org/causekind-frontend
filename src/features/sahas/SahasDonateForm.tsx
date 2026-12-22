@@ -12,8 +12,9 @@ import { captureUtm, trackDonationSuccess, trackInitiateCheckout, trackSahasDona
 import { useLocale } from "next-intl";
 import Link from "@/components/AppLink";
 import { useAuth } from "@/hooks/useAuth";
-import { ApiError, sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
+import { ApiError, combinedCheckout, sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
 import { UiText, useUiText } from "@/components/UiText";
+import { usePreviewEdit } from "@/features/sahas/previewEdit";
 import { PageSkeleton } from "@/components/skeletons";
 import { SAHAS_NAME, formatDate, serif } from "@/features/sahas/sahasUi";
 import { isSecretSanta } from "@/features/sahas/secretSanta";
@@ -95,8 +96,22 @@ type Result = "pending" | "success" | "failed";
 /** What the popup needs to ask before closing: is a donation in progress, for how much, to what. */
 export type SahasDonateState = { active: boolean; amount: number | null; title: string };
 
-export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onClose?: () => void; onState?: (s: SahasDonateState) => void }) {
+/** The admin's amount cards that this campaign can take, in their order. */
+export function pageAmountsOf(d: SahasCampaignDetail | null | undefined): number[] {
+  if (!d) return [];
+  const unit = unitOf(d.card);
+  // No repeats: two cards with one amount (say while one is being typed) would share a React key
+  // and leave a stale card behind in the preview.
+  return [...new Set((d.page?.amounts ?? []).filter((n) => Number.isSafeInteger(n) && n >= minOf(d.card) && fitsUnit(n, unit)))];
+}
+
+export function SahasDonateForm({ slug, onClose, onState, preview }: {
+  slug: string; onClose?: () => void; onState?: (s: SahasDonateState) => void;
+  /** The admin form's phone preview: show this campaign as given, fetch nothing, and never take a payment. */
+  preview?: SahasCampaignDetail;
+}) {
   const ui = useUiText();
+  const editPreview = usePreviewEdit();
   const locale = useLocale();
   const { user } = useAuth();
   const [about, setAbout] = useState(false);
@@ -134,13 +149,26 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const [paid, setPaid] = useState<{ id: number; token: string } | null>(null);
 
   const popup = !!onClose;
+  // The preview's amount cards: pick the first again only when the cards themselves change.
+  const previewCards = preview ? JSON.stringify([bundlesOf(preview), pageAmountsOf(preview)]) : null;
+  const latestPreview = useRef(preview);
+  useEffect(() => { latestPreview.current = preview; if (preview) setData(preview); }, [preview]);
   useEffect(() => {
+    const d = latestPreview.current;
+    if (previewCards === null || !d) return;
+    const left = Math.max(0, (d.card.targetAmount ?? 0) - (d.card.amountRaised ?? 0)) || Infinity;
+    const first = bundlesOf(d).find((b) => b.value <= left)?.value ?? pageAmountsOf(d).find((n) => n <= left)
+      ?? PRESETS.find((n) => n >= minOf(d.card) && n <= left);
+    if (first) setAmount(String(first));
+  }, [previewCards]);
+  useEffect(() => {
+    if (preview) return;
     sahasCampaigns.detail(slug).then((d) => {
       setData(d);
       // The first bundle that still fits is picked for the donor; they can change it.
       const left = Math.max(0, (d.card.targetAmount ?? 0) - (d.card.amountRaised ?? 0));
       const first = bundlesOf(d).find((b) => b.value <= left);
-      const gift = giftAmountsOf(d).find((n) => n >= minOf(d.card) && n <= left && fitsUnit(n, unitOf(d.card)));
+      const gift = [...giftAmountsOf(d), ...pageAmountsOf(d)].find((n) => n >= minOf(d.card) && n <= left && fitsUnit(n, unitOf(d.card)));
       const unit = unitOf(d.card);
       // A link such as ?amount=700 (a gift on the Secret Santa page) comes first; the donor can still change it.
       const asked = popup ? 0 : Number(new URLSearchParams(window.location.search).get("amount"));
@@ -156,8 +184,10 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       if (/^[1-9]\d{0,6}$/.test(a)) setAmount(String(Math.min(Number(a), unit !== null ? Math.floor(left / unit) * unit : left) || a));
       if (q.get("hide") === "1") setAnonymous(true);
     }).catch(() => setData(null));
-  }, [slug, popup]);
+  }, [slug, popup, preview]);
   const tracked = useRef(false);
+  /** Donations started for a combined checkout, reused while the basket and details stay the same. */
+  const basket = useRef<{ key: string; items: { id: number; token: string }[] } | null>(null);
   useEffect(() => () => { if (poll.current) clearTimeout(poll.current); }, []);
   // Tells the popup whether closing should ask first: only while a donation is being filled in,
   // never once the payment has started or finished.
@@ -172,7 +202,7 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const [leaveTo, setLeaveTo] = useState<null | (() => void)>(null);
   const leaving = useRef(false);
   const guarded = useRef(false);
-  const guardOn = !popup && !!data && data.moneyOpen && data.card.phase !== "PAUSED" && result === null;
+  const guardOn = !popup && !preview && !!data && data.moneyOpen && data.card.phase !== "PAUSED" && result === null;
   useEffect(() => {
     if (!guardOn) return;
     if (!guarded.current) { history.pushState(history.state, ""); guarded.current = true; }
@@ -267,9 +297,11 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   const gifts = giftList.map((g) => g.value);
   const giftNames = new Map(giftList.map((g) => [g.value, g.names]));
   const giftKinds = new Map(giftList.map((g) => [g.value, g.kinds.filter((k) => toys[k])]));
-  const quick = (bundles.length ? smallOnes : gifts.length ? gifts : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
+  // The admin's amount cards (owner, 2026-12-19) replace the usual amounts, never Secret Santa's gifts.
+  const own = pageAmountsOf(data);
+  const quick = (bundles.length ? smallOnes : gifts.length ? gifts : own.length ? own : unit !== null ? UNIT_STEPS.map((n) => n * unit) : PRESETS)
     .filter((p) => p >= min && fitsUnit(p, unit) && p <= remaining);
-  const badge = donationBadge(c, data.donors, [...quick, ...bundles.map(bundle => bundle.value)]);
+  const badge = donationBadge(c.amountRaised, [...quick, ...bundles.map(bundle => bundle.value)]);
   // The smallest gift is only mentioned to someone who goes below it.
   const amountError = amount === "" ? null : value < min ? (min > MIN ? `${ui("Please give")} ₹${min.toLocaleString("en-IN")} ${ui("or more.")}` : ui("Enter an amount of ₹1 or more."))
     : unit !== null && !fitsUnit(value, unit) ? `${ui("Give in multiples of")} ₹${unit.toLocaleString("en-IN")} (₹${unit.toLocaleString("en-IN")}, ₹${(unit * 2).toLocaleString("en-IN")} ${ui("and so on")}).`
@@ -285,13 +317,10 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       if (s.status === "FAILED") { setResult("failed"); return; }
       if (s.status === "COMPLETED") {
         if (multiple) {
-          trackDonationSuccess(current.amount);
+          // Combined checkout: the server completed every campaign in the basket with this payment.
+          if (!tracked.current) { tracked.current = true; trackDonationSuccess(total); }
           setBusy(false);
-          if (paymentIndex + 1 < lines.length) {
-            setPaymentIndex(paymentIndex + 1);
-            setPaid(null);
-            setResult(null);
-          } else setResult("success");
+          setResult("success");
           return;
         }
         setResult("success");
@@ -307,7 +336,59 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     }).catch(() => { if (tries < 20) poll.current = setTimeout(() => watch(id, token, tries + 1), 3000); });
   };
 
+  /**
+   * Several campaigns (owner, 2026-12-19): each donation is started as before, then ONE Razorpay
+   * order pays them all (combinedCheckout). The same basket on a retry reuses the donations started.
+   */
+  const payTogether = async (): Promise<boolean> => {
+    setBusy(true); setError(null);
+    try {
+      if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); setBusy(false); return false; }
+      const key = JSON.stringify({ lines: lines.map(l => [l.card.slug, l.amount]), tipValue, anonymous, name, email, cleanPhone, pan, address, wants80g });
+      let items = basket.current?.key === key ? basket.current.items : null;
+      if (!items) {
+        items = [];
+        let before = 0;
+        for (const line of lines) {
+          const share = paymentAmounts(before, line.amount, subtotal, tipValue).support;
+          before += line.amount;
+          const campaignId = line.card.slug === c.slug ? data.campaignId : (await sahasCampaigns.detail(line.card.slug)).campaignId;
+          const start = await sahasCampaigns.donate(campaignId, {
+            amount: line.amount, fullName: name.trim(), email: email.trim(), mobileNumber: cleanPhone, tipAmount: share, anonymous,
+            panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search),
+          });
+          items.push({ id: start.donationId, token: start.panUploadToken ?? "" });
+        }
+        basket.current = { key, items };
+      }
+      const order = await combinedCheckout(items.map(i => ({ donationId: i.id, token: i.token })));
+      if (order.amountInPaise !== total * 100 || order.currency !== "INR") {
+        setError(ui("The payment amount changed. Please review your donation and try again."));
+        setBusy(false);
+        return false;
+      }
+      const first = items[0];
+      setPaid({ id: first.id, token: first.token });
+      trackInitiateCheckout(total);
+      new window.Razorpay({
+        key: order.razorpayKeyId, amount: order.amountInPaise, currency: order.currency,
+        name: "Sahas Charitable Trust", description: `${lines.length} ${ui("campaigns")}`, order_id: order.razorpayOrderId,
+        prefill: { email: user?.email ?? email.trim(), contact: cleanPhone }, theme: { color: palette.rzp },
+        // The server completes the whole basket at once, so the first donation's status speaks for all.
+        handler: () => { basket.current = null; setResult("pending"); watch(first.id, first.token); },
+        modal: { ondismiss: () => setBusy(false) },
+      }).open();
+      return true;
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : ui("Something went wrong. Nothing was charged."));
+      setBusy(false);
+      return false;
+    }
+  };
+
   const pay = async (): Promise<boolean> => {
+    if (preview) { setError(ui("Payments are off in the preview.")); return false; }
+    if (multiple) return payTogether();
     setBusy(true); setError(null);
     try {
       if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); setBusy(false); return false; }
@@ -394,9 +475,12 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       initial={reduceMotion ? false : { opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
     {step === 0 && <>
     <section className={box}>
+      {editPreview && !gifts.length && (bundles.length
+        ? <PreviewBundleCards tiers={data.page?.tiers ?? []} edit={editPreview} />
+        : <PreviewAmountCards amounts={quick} onChange={(list) => editPreview("amounts", list.join(","))} />)}
       {quick.length > 0 && <div className={`mt-2 grid gap-2 ${bundles.length ? "grid-cols-4" : gifts.length ? "grid-cols-3" : "grid-cols-3"}`}>
-        {quick.map((p) => (
-          <button key={p} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
+        {quick.map((p, i) => (
+          <button key={`${i}-${p}`} type="button" aria-pressed={value === p} onClick={() => setAmount(String(p))}
             className={`relative isolate min-h-[48px] rounded-xl border-[1.5px] font-bold transition-colors ${giftNames.has(p) ? "cksd-gift" : ""} ${value === p ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#e8b791] dark:bg-zinc-900"}`}>
             {value === p && !santaPage && !giftNames.has(p) && <motion.span layoutId={`sahas-amount-${slug}`} aria-hidden className="absolute -inset-[1.5px] -z-10 rounded-xl bg-[#e07032] shadow-[0_0_14px_-3px_rgba(224,112,50,.45)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
             {giftKinds.get(p)?.length ? <span className="cksd-toys" aria-hidden>
@@ -409,8 +493,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
         ))}
       </div>}
       {bundles.length > 0 && <div className="grid grid-cols-2 gap-2">
-        {bundles.map((b) => (
-          <button key={b.value} type="button" aria-pressed={value === b.value} onClick={() => setAmount(String(b.value))}
+        {bundles.map((b, i) => (
+          <button key={`${i}-${b.value}`} type="button" aria-pressed={value === b.value} onClick={() => setAmount(String(b.value))}
             className={`relative flex min-h-[64px] flex-col items-start justify-center gap-0.5 rounded-xl border-[1.5px] px-3 py-2 text-start transition-colors ${value === b.value ? palette.on : "border-[#D9C9B8] bg-white hover:border-[#e8b791] dark:bg-zinc-900"}`}>
             <b className="text-base">₹{b.value.toLocaleString("en-IN")}</b>
             {badge.amount === b.value && !quick.includes(b.value) && <GiftBadge label={badge.label} />}
@@ -419,7 +503,6 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
         ))}
       </div>}
       <div className="relative flex flex-col gap-1.5">
-        {badge.amount === undefined && <span className="absolute end-12 top-2"><GiftBadge label={badge.label} /></span>}
         <label htmlFor="sahas-amount" className="max-sm:sr-only text-xs sm:text-sm font-semibold text-[#1F140D] dark:text-stone-200">{bundles.length ? <UiText>Enter your amount (₹)</UiText> : <UiText>Amount (₹)</UiText>}</label>
         <span className={`flex min-h-12 sm:min-h-[56px] items-center gap-2 rounded-2xl border-[1.5px] bg-white px-4 focus-within:border-[#e07032] focus-within:shadow-[0_0_0_4px_rgba(224,112,50,.14)] dark:bg-zinc-950 ${amountError ? "border-red-600" : "border-[#D9C9B8] dark:border-zinc-700"}`}>
           <span aria-hidden className="text-xl font-extrabold text-[#6B5A4E]">₹</span>
@@ -522,11 +605,8 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
     <div data-checkout-actions={actionBar ? true : undefined} className={`flex flex-wrap gap-2 ${actionBar}`}>
     {secure}
     {back}
-    {/* Several campaigns: the button shows the whole total (what's left once part is paid); each
-        campaign is still its own Razorpay payment (owner, 2026-12-18). */}
-    <PayButton label={todo ?? (multiple
-      ? `${paymentIndex > 0 ? ui("Pay remaining") : ui("Pay")} ₹${(payment.due + payment.remaining).toLocaleString("en-IN")}`
-      : `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`)}
+    {/* Several campaigns: one combined payment for the whole total (owner, 2026-12-19). */}
+    <PayButton label={todo ?? (multiple ? `${ui("Pay")} ₹${total.toLocaleString("en-IN")}` : `${ui("Pay")} ₹${payment.due.toLocaleString("en-IN")}`)}
       busy={busy} disabled={!valid || !detailsOk || !taxOk} onPay={() => void pay()} />
     </div>
     <p className="m-0 text-center text-xs text-[#6B5A4E]"><UiText>No refunds</UiText> · <UiText>Secured by Razorpay</UiText></p>
@@ -687,15 +767,16 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
       </article>
 
       <div className="flex min-h-0 min-w-0 flex-col border-[#E3D6C8] bg-white lg:border-s dark:border-zinc-800 dark:bg-zinc-950">
-        <section className="flex flex-col gap-3 bg-[#FBF7F2] px-4 pb-4 pt-4 lg:hidden dark:bg-zinc-900">
-          <span className="inline-flex items-center gap-1.5 pe-10 text-[13px] text-[#5c4a3d] dark:text-stone-400"><BadgeCheck size={14} aria-hidden className="text-[#e07032]" />{SAHAS_NAME}</span>
-          <div className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-3">
-            <div className="h-[84px] overflow-hidden rounded-2xl bg-gradient-to-br from-[#e6d5c3] to-[#dcebe2] dark:from-zinc-800 dark:to-zinc-900">{cover}</div>
-            <div className="min-w-0">
-              <h2 className={`${serif} m-0 mb-1 text-[20px] leading-tight`}>{c.title}</h2>
-              <p className="m-0 text-sm"><b className="tabular-nums"><RollingRupees value={remaining} from={reduceMotion ? remaining : 0} /></b> <UiText>still needed</UiText>{daysLeft != null && <span className="text-[#6B5A4E]"> · {daysLeft} {ui("days left")}</span>}</p>
-            </div>
-          </div>
+        <section className="flex flex-col gap-3 bg-[#FBF7F2] px-4 pb-4 pt-0 lg:hidden dark:bg-zinc-900">
+          {/* Phones: the campaign's photos as on its own page, then the title with a link to the
+              full page right under it (owner, 2026-12-18). */}
+          <PopupPhotos photos={[...new Set([...(c.imageUrl ? [c.imageUrl] : []), ...(data.page?.gallery ?? []).map(g => g.url).filter((u): u is string => !!u)])]}
+            alt={c.coverAltText ?? c.title} badge={data.page?.heroBadge ?? null} category={data.category ?? null} />
+          <span className="inline-flex items-center gap-1.5 text-[13px] text-[#5c4a3d] dark:text-stone-400"><BadgeCheck size={14} aria-hidden className="text-[#e07032]" />{SAHAS_NAME}</span>
+          <h2 className={`${serif} m-0 text-[22px] leading-tight`}>{c.title}</h2>
+          <Link href={`/sahas/${slug}`} className="group inline-flex min-h-10 items-center gap-1.5 self-start rounded-full border border-[#d99770] bg-[#fff8f2] px-4 text-sm font-bold text-[#963b10] no-underline transition-colors hover:border-[#ad4614] hover:bg-[#ffeddd] dark:border-orange-800 dark:bg-orange-950 dark:text-orange-100">
+            <UiText>View full campaign</UiText><ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" /></Link>
+          <p className="m-0 text-sm"><b className="tabular-nums"><RollingRupees value={remaining} from={reduceMotion ? remaining : 0} /></b> <UiText>still needed</UiText>{daysLeft != null && <span className="text-[#6B5A4E]"> · {daysLeft} {ui("days left")}</span>}</p>
           {fill("h-2")}
           {story && <button type="button" aria-expanded={about} onClick={() => setAbout((v) => !v)} className="min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 text-start text-sm font-semibold text-[#e07032] underline"><UiText>Read about this campaign</UiText></button>}
           {about && story && <motion.p initial={reduceMotion ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="m-0 overflow-hidden whitespace-pre-line text-sm leading-relaxed ck-user-text">{story}</motion.p>}
@@ -710,6 +791,44 @@ export function SahasDonateForm({ slug, onClose, onState }: { slug: string; onCl
   );
 }
 
+
+/**
+ * The campaign photos at the top of the phone donate popup, styled like the campaign page's
+ * banner: swipe or tap the dots, the badge top-left (the close button is top-right) and the
+ * category pill bottom-left.
+ */
+function PopupPhotos({ photos, alt, badge, category }: { photos: string[]; alt: string; badge: string | null; category: string | null }) {
+  const ui = useUiText();
+  const [shown, setShown] = useState(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  if (!photos.length) return null;
+  const step = (delta: number) => setShown((i) => (i + delta + photos.length) % photos.length);
+  return (
+    <div className="relative -mx-4 h-[min(32dvh,260px)] touch-pan-y overflow-hidden bg-[#efe3d7] dark:bg-zinc-800"
+      onTouchStart={(e) => { const t = e.touches[0]; touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }}
+      onTouchEnd={(e) => {
+        const from = touch.current; touch.current = null;
+        const t = e.changedTouches[0];
+        if (!from || photos.length < 2) return;
+        const dx = t.clientX - from.x;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(t.clientY - from.y)) step(dx < 0 ? 1 : -1);
+      }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={photos[shown]} src={photos[shown]} alt={shown === 0 ? alt : ""} className="h-full w-full object-cover object-[center_35%]" />
+      {badge && <span className="pointer-events-none absolute start-3.5 top-3.5 max-w-[60%] rounded-full bg-[#e07032] px-3 py-1.5 text-xs font-bold leading-snug text-white shadow-[0_2px_8px_#44210c20]">{badge}</span>}
+      {category && <span className="pointer-events-none absolute bottom-11 start-3.5 flex max-w-[78%] items-center gap-1.5 rounded-full bg-[#fffaf3f2] px-3 py-1.5 text-xs font-bold leading-snug text-[#71320e] shadow-[0_2px_8px_#44210c20,inset_0_0_0_1px_#fff8] backdrop-blur-md">
+        <span aria-hidden className="size-[.46rem] shrink-0 rounded-full bg-[#e07032] shadow-[0_0_0_3px_#ffab6040]" />{category}</span>}
+      {photos.length > 1 && <div className="absolute inset-x-0 bottom-1 flex justify-center" dir="ltr">
+        {photos.map((u, i) => (
+          <button key={u} type="button" onClick={() => setShown(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
+            className={`grid h-9 cursor-pointer place-items-center border-0 bg-transparent p-0 ${i === shown ? "w-8" : "w-6"}`}>
+            <span className={`block h-[.48rem] rounded-full ${i === shown ? "w-[1.35rem] bg-[#e07032] shadow-[0_0_0_1px_#fff9ee,0_1px_6px_#73381366]" : "w-[.48rem] bg-white shadow-[0_0_0_1px_#23160888,0_1px_5px_#23160880]"}`} />
+          </button>
+        ))}
+      </div>}
+    </div>
+  );
+}
 
 /**
  * A rupee amount that rolls to its new value (e.g. the "You pay" total when the amount or support
@@ -738,6 +857,84 @@ function PanelHead({ icon, title, note }: { icon: React.ReactNode; title: string
     <div className="flex items-center gap-3">
       <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fbefe4] text-[#e07032] dark:bg-[#2e1d14]">{icon}</span>
       <span><b className="block text-[17px]">{title}</b>{note && <small className="text-[13px] text-[#6B5A4E] dark:text-stone-400">{note}</small>}</span>
+    </div>
+  );
+}
+
+/**
+ * The amount cards as the admin edits them in the phone preview (owner, 2026-12-19): each box is one
+ * card, in order, up to 6. Every change goes back to the admin form, which saves it with the page.
+ */
+function PreviewAmountCards({ amounts, onChange }: { amounts: number[]; onChange: (amounts: number[]) => void }) {
+  const [rows, setRows] = useState(() => amounts.map(String));
+  const [typing, setTyping] = useState(false);
+  const shown = amounts.join(",");
+  // Each change goes to the form and comes back a moment later; while a box is in use those late
+  // copies would overwrite what is being typed, so the boxes catch up only once it is left.
+  useEffect(() => {
+    if (typing) return;
+    setRows((current) => (current.map(Number).filter((n) => n > 0).join(",") === shown ? current : shown ? shown.split(",") : []));
+  }, [shown, typing]);
+  const send = (next: string[]) => {
+    setRows(next);
+    onChange(next.map((r) => Number(r)).filter((n) => Number.isSafeInteger(n) && n > 0));
+  };
+  return (
+    <div className="mb-2 flex flex-col gap-2 rounded-xl border-2 border-dashed border-[#E07032]/50 p-2.5"
+      onFocus={(e) => setTyping(e.target instanceof HTMLInputElement)} onBlur={() => setTyping(false)}>
+      <p className="m-0 text-xs font-bold text-[#90360f]">Amount cards (edit here, up to 6)</p>
+      <div className="flex flex-wrap gap-1.5">
+        {rows.map((row, i) => (
+          <span key={i} className="inline-flex items-center rounded-lg border border-[#D9C9B8] bg-white ps-2 dark:bg-zinc-900">
+            ₹<input aria-label={`Amount card ${i + 1}`} value={row} inputMode="numeric" maxLength={8}
+              onChange={(e) => send(rows.map((r, n) => (n === i ? e.target.value.replace(/\D/g, "") : r)))}
+              className="w-16 bg-transparent px-1 py-1.5 text-sm font-bold outline-none" />
+            <button type="button" aria-label={`Remove amount card ${i + 1}`} onClick={() => send(rows.filter((_, n) => n !== i))}
+              className="px-2 py-1.5 text-stone-500 hover:text-red-700">×</button>
+          </span>
+        ))}
+        {rows.length < 6 && <button type="button" onClick={() => send([...rows, ""])}
+          className="rounded-lg border border-dashed border-[#E07032] px-3 py-1.5 text-sm font-bold text-[#90360f]">+ Add</button>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * For a campaign whose payment page shows the "How your contribution helps" cards: each card's
+ * amount and text, edited in the phone preview and sent to the Page content form.
+ */
+function PreviewBundleCards({ tiers, edit }: {
+  tiers: { amount: string | null; text: string | null }[];
+  edit: (field: `tier:${number}:${"amount" | "text" | "remove"}` | "tier:add", value: string) => void;
+}) {
+  // A local copy, for the same reason as PreviewAmountCards: late echoes must not undo typing.
+  const [rows, setRows] = useState(tiers);
+  const [typing, setTyping] = useState(false);
+  const shown = JSON.stringify(tiers);
+  useEffect(() => { if (!typing) setRows(JSON.parse(shown)); }, [shown, typing]);
+  const change = (i: number, key: "amount" | "text", value: string) => {
+    setRows((r) => r.map((t, n) => (n === i ? { ...t, [key]: value } : t)));
+    edit(`tier:${i}:${key}`, value);
+  };
+  return (
+    <div className="mb-2 flex flex-col gap-2 rounded-xl border-2 border-dashed border-[#E07032]/50 p-2.5"
+      onFocus={(e) => setTyping(e.target instanceof HTMLInputElement)} onBlur={() => setTyping(false)}>
+      <p className="m-0 text-xs font-bold text-[#90360f]">Amount cards (edit here, up to 6)</p>
+      {rows.map((t, i) => (
+        <div key={i} className="flex items-center gap-1.5">
+          <input aria-label={`Amount card ${i + 1}`} value={t.amount ?? ""} maxLength={40} placeholder="₹500"
+            onChange={(e) => change(i, "amount", e.target.value)}
+            className="w-20 rounded-lg border border-[#D9C9B8] bg-white px-2 py-1.5 text-sm font-bold dark:bg-zinc-900" />
+          <input aria-label={`What amount card ${i + 1} does`} value={t.text ?? ""} maxLength={200} placeholder="What it does"
+            onChange={(e) => change(i, "text", e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-[#D9C9B8] bg-white px-2 py-1.5 text-sm dark:bg-zinc-900" />
+          <button type="button" aria-label={`Remove amount card ${i + 1}`} onClick={() => edit(`tier:${i}:remove`, "")}
+            className="px-1.5 py-1.5 text-stone-500 hover:text-red-700">×</button>
+        </div>
+      ))}
+      {rows.length < 6 && <button type="button" onClick={() => edit("tier:add", "")}
+        className="self-start rounded-lg border border-dashed border-[#E07032] px-3 py-1.5 text-sm font-bold text-[#90360f]">+ Add</button>}
     </div>
   );
 }

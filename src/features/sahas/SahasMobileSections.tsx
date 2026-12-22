@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { EditableText, usePreviewEdit } from "./previewEdit";
 import * as Tabs from "@radix-ui/react-tabs";
 import { animate, motion, useAnimationFrame, useMotionValue, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Gift, HandHeart, Images, LayoutGrid, ShieldCheck, Wallet, type LucideIcon } from "lucide-react";
@@ -10,6 +11,7 @@ import { sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from
 import { minOf, unitOf, validGift } from "@/features/fundraising/GiftPicker";
 import { CampaignTile, Faqs, Proof, SahasDonors, SahasStory, Trust } from "./SahasCampaignSections";
 import { usePhaseLabel } from "./sahasUi";
+import { useCampaignKind, type OtherTile } from "./campaignKind";
 import styles from "./SahasMobileSections.module.css";
 
 export function Heading({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
@@ -27,6 +29,8 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
   const ui = useUiText();
   const [amount, setAmount] = useState("");
   const root = useRef<HTMLDivElement>(null);
+  const kind = useCampaignKind();
+  const editing = !!usePreviewEdit();
   const { card: c, page, donors } = data;
   const story = data.description || c.description || c.summary;
   const summary = c.summary?.trim();
@@ -35,6 +39,18 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     root.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
   };
+  if (kind.sections) {
+    const { tabs, afterTabs, band } = kind.sections;
+    return (
+      <Tabs.Root ref={root} id="campaign-tabs" defaultValue={tabs[0].value} className={styles.tabs}>
+        <Tabs.List aria-label={ui("Sections")} className={styles.bar} style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+          {tabs.map((t) => <Tabs.Trigger key={t.value} value={t.value} onClick={jump}>{t.label}</Tabs.Trigger>)}
+        </Tabs.List>
+        {tabs.map((t) => <Tabs.Content key={t.value} value={t.value} className={styles.panel}>{t.content}</Tabs.Content>)}
+        <div className={styles.panel}>{afterTabs}{band}</div>
+      </Tabs.Root>
+    );
+  }
   return (
     <Tabs.Root ref={root} id="campaign-tabs" defaultValue="details" className={styles.tabs}>
       <Tabs.List aria-label={ui("CauseKind Campaigns")} className={styles.bar}>
@@ -44,14 +60,15 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
       </Tabs.List>
 
       <Tabs.Content value="details" className={styles.panel}>
-        {story && <section id="need" className={card}>
+        {(story || editing) && <section id="need" className={card}>
           <Heading icon={HandHeart}><UiText>The Need</UiText></Heading>
-          <SahasStory text={story} />
+          <EditableText field="description" value={data.description ?? ""} multiline className="text-[17px] leading-relaxed empty:before:text-stone-400 empty:before:content-['Tap_to_write']"><SahasStory text={story ?? ""} /></EditableText>
         </section>}
-        {c.collectsMoney && summary && summary !== story?.trim() && <section className={card}>
+        {c.collectsMoney && (editing || (summary && summary !== story?.trim())) && <section className={card}>
           <Heading icon={Wallet}><UiText>Where your money goes</UiText></Heading>
-          <SahasStory text={summary} />
+          <EditableText field="summary" value={c.summary ?? ""} multiline className="text-[17px] leading-relaxed empty:before:text-stone-400 empty:before:content-['Tap_to_write']"><SahasStory text={summary ?? ""} /></EditableText>
         </section>}
+        {kind.extraDetails}
         {donors && <div id="donors"><SahasDonors donors={donors} /></div>}
         {!story && !donors && <p className={card}><UiText>Campaign updates will appear here.</UiText></p>}
       </Tabs.Content>
@@ -72,11 +89,12 @@ export function SahasMobileSections({ data, letters }: { data: SahasCampaignDeta
             </div>
           )}
         </section>
+        {kind.extraTrust}
       </Tabs.Content>
 
       <div className={styles.panel}>
         <section className="grid min-w-0 gap-3">
-          <Heading icon={LayoutGrid}><UiText>Other Campaigns</UiText></Heading>
+          <Heading icon={LayoutGrid}><UiText>{kind.othersTitle}</UiText></Heading>
           <OtherCampaigns slug={c.slug} />
         </section>
         {page && <Faqs page={page} title={page.faqTitle || ui("FAQ")} />}
@@ -89,8 +107,10 @@ export function GiftOptions({ data, amount, setAmount }: {
   data: SahasCampaignDetail; amount: string; setAmount: (value: string) => void;
 }) {
   const ui = useUiText();
+  const kind = useCampaignKind();
+  const editPreview = usePreviewEdit();
   const c = data.card;
-  const left = Math.floor((c.targetAmount ?? 0) - (c.amountRaised ?? 0));
+  const left = c.targetAmount == null ? Infinity : Math.floor(c.targetAmount - (c.amountRaised ?? 0));
   const unit = unitOf(c) ?? 1;
   const minimum = Math.ceil(minOf(c) / unit) * unit;
   if (!c.collectsMoney) {
@@ -102,6 +122,33 @@ export function GiftOptions({ data, amount, setAmount }: {
   if (!data.moneyOpen || c.phase !== "OPEN" || left < minimum) {
     return <p className={card}>{left <= 0 && c.targetAmount
       ? <UiText>Target reached. Thank you.</UiText> : <UiText>Donations aren&apos;t open right now.</UiText>}</p>;
+  }
+
+  // In the admin's phone preview: every amount card as typed, editable in place (owner, 2026-12-19).
+  if (editPreview) {
+    const tiers = data.page?.tiers ?? [];
+    return (
+      <section className="grid min-w-0 gap-3">
+        <Heading icon={Gift}>{data.page?.helpTitle || <UiText>Donation Impact Table</UiText>}</Heading>
+        <div className="overflow-hidden rounded-2xl border border-[#EADFD3] bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <table className={styles.impactTable} aria-label={ui("Donation Impact Table")}>
+            <thead><tr><th scope="col"><UiText>Donation Amount</UiText></th><th scope="col"><UiText>Impact</UiText></th></tr></thead>
+            <tbody>
+              {tiers.map((t, i) => (
+                <tr key={i}>
+                  <th scope="row" className="p-3"><EditableText field={`tier:${i}:amount`} value={t.amount ?? ""} className="font-bold empty:before:text-stone-400 empty:before:content-['Tap_to_write']">{t.amount}</EditableText></th>
+                  <td className="p-3"><EditableText field={`tier:${i}:text`} value={t.text ?? ""} multiline className="empty:before:text-stone-400 empty:before:content-['Tap_to_write']">{t.text}</EditableText></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <button type="button" className="min-h-11 cursor-pointer rounded-xl border-[1.5px] border-dashed border-[#E07032] bg-[#fff8f2] text-sm font-bold text-[#963b10]" onClick={() => editPreview("tier:add", "")}>
+          + <UiText>Add amount</UiText>
+        </button>
+        <p className="m-0 text-xs text-stone-500"><UiText>Write amounts like ₹500. Cards show to donors when the amount is one the donate form accepts.</UiText></p>
+      </section>
+    );
   }
 
   // Only show published impacts with a single amount that checkout can accept.
@@ -157,7 +204,7 @@ export function GiftOptions({ data, amount, setAmount }: {
       </div>
       {error && <p id="mobile-gift-error" role="alert" className="m-0 text-sm text-red-700 dark:text-red-300">{error}</p>}
       {valid ? (
-        <Link href={`/sahas/${c.slug}/donate?amount=${value}`} className={styles.continue}>
+        <Link href={kind.donateHref(c.slug, value)} className={styles.continue}>
           <UiText>Donate</UiText> {rupees(value)} <ArrowRight size={18} aria-hidden />
         </Link>
       ) : <button type="button" className={styles.continue} disabled><UiText>Continue</UiText></button>}
@@ -168,16 +215,22 @@ export function GiftOptions({ data, amount, setAmount }: {
 export function OtherCampaigns({ slug, wide }: { slug: string; /** Three across, for the full-width desktop band. */ wide?: boolean }) {
   const ui = useUiText();
   const phase = usePhaseLabel();
-  const [campaigns, setCampaigns] = useState<SahasCampaignCard[] | null>(null);
+  const kind = useCampaignKind();
+  const [campaigns, setCampaigns] = useState<OtherTile[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const load = kind.loadOthers;
   useEffect(() => {
     let cancelled = false;
-    sahasCampaigns.live().then(cards => {
-      if (!cancelled) setCampaigns(cards.filter(c => c.slug !== slug && c.phase !== "PAUSED"));
+    (load ? load(slug) : sahasCampaigns.live().then(cards => cards.filter(c => c.slug !== slug && c.phase !== "PAUSED").map((c: SahasCampaignCard): OtherTile => ({
+      key: c.slug, href: `/sahas/${c.slug}`, title: c.title, image: c.imageUrl, alt: c.coverAltText,
+      meta: [phase(c.phase), c.city].filter(Boolean).join(" · "), raised: c.amountRaised ?? 0, target: c.targetAmount,
+    })))).then(tiles => {
+      if (!cancelled) setCampaigns(tiles);
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [slug, attempt]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- phase labels only change with the language
+  }, [slug, attempt, load]);
 
   if (failed) return <div role="alert" className={card}>
     <UiText>Couldn&apos;t load campaigns</UiText>
@@ -185,8 +238,8 @@ export function OtherCampaigns({ slug, wide }: { slug: string; /** Three across,
   </div>;
   if (!campaigns) return <p role="status" className={card}><UiText>Loading campaigns…</UiText></p>;
   if (!campaigns.length) return <p className={card}><UiText>No other campaigns are available right now.</UiText></p>;
-  const tiles = campaigns.map(c => <CampaignTile key={c.slug} href={`/sahas/${c.slug}`} title={c.title} image={c.imageUrl} alt={c.coverAltText}
-    meta={[phase(c.phase), c.city].filter(Boolean).join(" · ")} raised={c.amountRaised ?? 0} target={c.targetAmount} label={ui("View campaign")} />);
+  const tiles = campaigns.map(c => <CampaignTile key={c.key} href={c.href} title={c.title} image={c.image} alt={c.alt}
+    meta={c.meta} raised={c.raised} target={c.target} label={ui("View campaign")} />);
   if (wide && tiles.length > 3) return <CampaignCarousel>{tiles}</CampaignCarousel>;
   return (
     <div className={`grid min-w-0 gap-4 sm:grid-cols-2 ${wide ? "lg:grid-cols-3 lg:gap-6" : ""}`}>
@@ -248,8 +301,8 @@ function CampaignCarousel({ children }: { children: ReactNode[] }) {
         </motion.div>
       </div>
       {!reduce && <>
-        <button type="button" aria-label={ui("Previous")} onClick={() => push(-1)} className={`${arrow} -start-6`}><ChevronLeft size={22} strokeWidth={2.5} aria-hidden /></button>
-        <button type="button" aria-label={ui("Next")} onClick={() => push(1)} className={`${arrow} -end-6`}><ChevronRight size={22} strokeWidth={2.5} aria-hidden /></button>
+        <button type="button" aria-label={ui("Previous")} onClick={() => push(-1)} className={`${arrow} -start-2 sm:-start-6`}><ChevronLeft size={22} strokeWidth={2.5} aria-hidden /></button>
+        <button type="button" aria-label={ui("Next")} onClick={() => push(1)} className={`${arrow} -end-2 sm:-end-6`}><ChevronRight size={22} strokeWidth={2.5} aria-hidden /></button>
       </>}
     </div>
   );

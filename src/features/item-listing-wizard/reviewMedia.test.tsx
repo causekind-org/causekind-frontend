@@ -67,15 +67,15 @@ function renderReview(photos: Photo[], video?: unknown) {
 describe("photos in the review summary", () => {
   it("shows an approved photo as an image", () => {
     renderReview([photo(), photo()]);
-    expect(screen.getAllByAltText(/Item photo/)).toHaveLength(2);
-    expect(screen.getByText(/2 of 2 required photos approved/i)).toBeInTheDocument();
+    expect(screen.getByAltText("Main photo")).toBeInTheDocument();
+    expect(screen.getByText(/2 photos approved/i)).toBeInTheDocument();
   });
 
   it("does not render an unapproved photo as an image", () => {
     // It has no URL — the server does not issue one for unapproved media — so
     // rendering an <img> would be a broken tile at best.
-    renderReview([photo(), photo({ moderationStatus: "REJECTED", moderationCode: "IMAGE_WEAPONS", remoteUrl: null })]);
-    expect(screen.getAllByAltText(/Item photo/)).toHaveLength(1);
+    renderReview([photo({ moderationStatus: "REJECTED", moderationCode: "IMAGE_WEAPONS", remoteUrl: null })]);
+    expect(screen.queryByAltText("Main photo")).not.toBeInTheDocument();
   });
 
   it("labels a rejected photo instead of hiding it", () => {
@@ -92,12 +92,12 @@ describe("photos in the review summary", () => {
 
   it("counts only approved photos in the summary line", () => {
     renderReview([photo(), photo({ moderationStatus: "REVIEW_REQUIRED", remoteUrl: null })]);
-    expect(screen.getByText(/1 of 2 required photos approved/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 photo approved/i)).toBeInTheDocument();
   });
 
   it("says so when there are no photos at all", () => {
     renderReview([]);
-    expect(screen.getByText(/no photos uploaded yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/0 photos approved/i)).toBeInTheDocument();
   });
 });
 

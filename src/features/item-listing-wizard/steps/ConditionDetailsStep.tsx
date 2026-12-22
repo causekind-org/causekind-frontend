@@ -6,7 +6,7 @@ import { fieldsFor } from "../wizardFields";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /**
- * Step 3 — condition and details.
+ * Step 2, second part: condition and details.
  *
  * <p>Conditional fields are revealed immediately below the choice that caused
  * them, not collected in a block at the bottom. Clearing of stale values when a
@@ -22,15 +22,12 @@ export function ConditionDetailsStep({
   uncertain: Set<string>;
   onChange: <K extends keyof WizardModel>(key: K, value: WizardModel[K]) => void;
 }) {
-  // Every optional field on this step comes from the per-category manifest.
   const fields = fieldsFor(model.category, model.subcategory);
   const showWorking = fields.visible("workingStatus");
-  const showDims = fields.visible("dimensions");
-  const showWeight = fields.visible("approximateWeight");
-  const showAccessories = fields.visible("accessoriesIncluded");
 
   return (
     <div className="space-y-2">
+      <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
       <WizardField label="How old is the item?" hint="About how long you have had it." required error={errors.approximateAge} aiFilled={aiFilled.has("approximateAge")} uncertain={uncertain.has("approximateAge")}>
         {({ id, describedBy, invalid }) => (
           // The site's styled dropdown (1 Dec 2026), not the browser's blue list.
@@ -58,6 +55,7 @@ export function ConditionDetailsStep({
           </Select>
         )}
       </WizardField>
+      </div>
 
       <ConditionalField show={showWorking}>
         <WizardField
@@ -112,49 +110,6 @@ export function ConditionDetailsStep({
           </WizardField>
         </ConditionalField>
       </fieldset>
-
-      <ConditionalField show={showAccessories}>
-      <WizardField label={fields.label("accessoriesIncluded")} hint={fields.hint("accessoriesIncluded")} error={errors.accessoriesIncluded}>
-        {({ id, describedBy, invalid }) => (
-          <input
-            id={id} name="accessoriesIncluded" type="text"
-            aria-describedby={describedBy} aria-invalid={invalid}
-            className={controlClass} value={model.accessoriesIncluded}
-            onChange={e => onChange("accessoriesIncluded", e.target.value)}
-          />
-        )}
-      </WizardField>
-      </ConditionalField>
-
-      <ConditionalField show={showDims || showWeight}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {showDims && (
-          <WizardField label={fields.label("dimensions")} hint={fields.hint("dimensions")} error={errors.dimensions} aiFilled={aiFilled.has("dimensions")} uncertain={uncertain.has("dimensions")}>
-            {({ id, describedBy, invalid }) => (
-              <input
-                id={id} name="dimensions" type="text" placeholder={fields.placeholder("dimensions")}
-                aria-describedby={describedBy} aria-invalid={invalid}
-                className={controlClass} value={model.dimensions}
-                onChange={e => onChange("dimensions", e.target.value)}
-              />
-            )}
-          </WizardField>
-          )}
-
-          {showWeight && (
-          <WizardField label={fields.label("approximateWeight")} hint={fields.hint("approximateWeight")} error={errors.approximateWeight} aiFilled={aiFilled.has("approximateWeight")} uncertain={uncertain.has("approximateWeight")}>
-            {({ id, describedBy, invalid }) => (
-              <input
-                id={id} name="approximateWeight" type="text" placeholder={fields.placeholder("approximateWeight")}
-                aria-describedby={describedBy} aria-invalid={invalid}
-                className={controlClass} value={model.approximateWeight}
-                onChange={e => onChange("approximateWeight", e.target.value)}
-              />
-            )}
-          </WizardField>
-          )}
-        </div>
-      </ConditionalField>
 
       <WizardField
         label="Description" required

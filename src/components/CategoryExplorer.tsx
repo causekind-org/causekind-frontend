@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/AppLink";
+import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
 import { CATEGORY_VISUALS } from "@/lib/categoryVisuals";
@@ -28,6 +29,7 @@ export default function CategoryExplorer({
   blurb?: string;
 }) {
   const ui = useUiText();
+  const guide = useTranslations("categoryGuide");
   // Callers pass already-translated text; the defaults translate here.
   const heading = headingProp ?? ui("Browse by category");
   const blurb = blurbProp ?? ui("What each category means, what actually helps, and how to prepare an item before you hand it over.");
@@ -52,7 +54,7 @@ export default function CategoryExplorer({
                 </span>
                 <span className="text-sm font-semibold text-stone-800 dark:text-stone-100"><CategoryName id={cat.name} /></span>
                 <span className="text-xs leading-snug text-stone-500 dark:text-stone-400 line-clamp-2">
-                  {cat.tagline}
+                  {typeof guide.has === "function" && guide.has(`${cat.slug}.tagline`) ? guide(`${cat.slug}.tagline`) : cat.tagline}
                 </span>
               </Link>
             </motion.li>

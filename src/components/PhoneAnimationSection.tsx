@@ -223,7 +223,7 @@ function PhoneDemo({ audience }: { audience: Audience }) {
         <div className="col-start-2 row-start-2 min-w-0 self-center md:hidden">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--pa)] dark:text-[var(--pa-dark)]">{group}</span>
-            <span className="text-xs font-semibold tabular-nums text-stone-400 dark:text-stone-500">{step + 1}/{n}</span>
+            <span className="text-xs font-semibold tabular-nums text-stone-600 dark:text-stone-400">{step + 1}/{n}</span>
           </div>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={step} className="mt-3" aria-live="polite"

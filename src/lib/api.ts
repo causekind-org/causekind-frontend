@@ -19,6 +19,7 @@ import { filterVisibleListings, hideListingLocally } from "./listingActions";
 import { errorIdOf, toastErrorId } from "./errorId";
 import { takeTurnstileHeader } from "./turnstile";
 import { captureUtm } from "@/features/scan-donation/tracking";
+import { stagingCard, stagingDetail, stagingHost } from "@/features/fundraising/stagingPhotos";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
@@ -285,7 +286,7 @@ async function request<T>(
       if (res.status === 500) {
         const body500 = await res.json().catch(() => ({}));
         const errorId500 = errorIdOf({ data: body500 });
-        if (errorId500 && !isGet) toastErrorId(errorId500);
+        if (errorId500 && !isGet) toastErrorId(errorId500, typeof body500?.detail === "string" ? body500.detail : null);
         throw new ApiError(500, "Something went wrong on our end. Please try again.", body500);
       }
       // Errors don't always arrive as JSON — a proxy or gateway can return plain
@@ -318,7 +319,7 @@ async function request<T>(
         plainText ??
         `Something went wrong (${res.status})`;
       const errorId = errorIdOf({ data: body });
-      if (errorId && !isGet) toastErrorId(errorId);
+      if (errorId && !isGet) toastErrorId(errorId, String(msg));
       throw new ApiError(res.status, String(msg), body);
     }
 
@@ -936,6 +937,9 @@ export type ItemListing = {
   policyVersion: string | null;
   declarationsAccepted: boolean;
   rejectedByAi: boolean;
+  /** INVENTORY: given to the CauseKind centre. Null (older listings) means DIRECT. */
+  handoverRoute?: "DIRECT" | "INVENTORY" | null;
+  inboundMethod?: "DROP_OFF" | "COURIER" | null;
 };
 
 // Listings are private donor inventory — the pool endpoint (GET /api/v1/items) is
@@ -1066,6 +1070,8 @@ export type CreateListingPayload = {
   transportPayerPreference?: string;
   policyVersion?: string;
   declarationsAccepted?: boolean;
+  handoverRoute?: "DIRECT" | "INVENTORY";
+  inboundMethod?: "DROP_OFF" | "COURIER";
 };
 
 export function adminGetItemListings(status?: string, opts?: AdminListOptions) {
@@ -1668,6 +1674,77 @@ export function cancelItemRequest(id: number, reason?: string) {
  */
 export function deleteItemRequestDraft(id: number) {
   return request<void>(`/api/v1/item-requests/${id}`, { method: "DELETE" });
+}
+
+/** "Will you pay the courier charges?" — null when not answered yet. */
+export type CourierAnswer = { pays?: boolean | null };
+
+export function getMyCourierAnswer(requestId: number) {
+  return request<CourierAnswer>(`/api/v1/item-requests/${requestId}/courier-answer`);
+}
+
+/** Only while the request is a draft. */
+export function saveMyCourierAnswer(requestId: number, pays: boolean) {
+  return request<CourierAnswer>(`/api/v1/item-requests/${requestId}/courier-answer`, {
+    method: "PUT",
+    body: JSON.stringify({ pays }),
+  });
+}
+
+// ── An item from the CauseKind centre for my request (donee) ─────────────────
+
+export type InventoryMatch = {
+  id: number; requestId: number; requestTitle: string | null; itemName: string; quantity: number;
+  status: "ASSIGNED" | "AWAITING_ADDRESS" | "READY_TO_SHIP" | "SHIPPED" | "AWAITING_PHOTO" | "DELIVERED" | "DECLINED" | "CANCELLED";
+  /** TO_CONFIRM: the donee can't pay, and the donor has not said yes yet. */
+  courierPayer: "DONEE" | "DONOR" | "TO_CONFIRM";
+  deliveryAddress: string | null; courierName: string | null; trackingNumber: string | null; receivedPhotoUrl: string | null;
+  cancelReason: string | null; canMessageDonor: boolean;
+  createdAt: string; updatedAt: string; shippedAt: string | null; deliveredAt: string | null;
+};
+const INVENTORY_MATCHES = "/api/v1/inventory-matches";
+export const getMyInventoryMatches = () => request<InventoryMatch[]>(`${INVENTORY_MATCHES}/mine`);
+export const getInventoryMatch = (id: number) => request<InventoryMatch>(`${INVENTORY_MATCHES}/${id}`);
+export const answerInventoryMatch = (id: number, accept: boolean) =>
+  request<InventoryMatch>(`${INVENTORY_MATCHES}/${id}/answer`, { method: "POST", body: JSON.stringify({ accept }) });
+export const saveInventoryAddress = (id: number, body: { name: string; phone: string; address: string }) =>
+  request<InventoryMatch>(`${INVENTORY_MATCHES}/${id}/address`, { method: "PUT", body: JSON.stringify(body) });
+export const sendInventoryMessage = (id: number, message: string) =>
+  request<InventoryMatch>(`${INVENTORY_MATCHES}/${id}/message`, { method: "POST", body: JSON.stringify({ message }) });
+export async function confirmInventoryReceived(id: number, photo: File): Promise<InventoryMatch> {
+  const fd = new FormData();
+  fd.append("file", photo);
+  const res = await fetch(`${BASE_URL}${INVENTORY_MATCHES}/${id}/received`, { method: "POST", credentials: "include", body: fd });
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not send the photo. Please try again."));
+  invalidateRequestCache();
+  return res.json() as Promise<InventoryMatch>;
+}
+
+// ── My listing given to the CauseKind centre (donor) ─────────────────────────
+
+/** The donor never sees who the family is, only their city. */
+export type InventoryDonationMatch = {
+  id: number; quantity: number; status: "MATCHED" | "ON_THE_WAY" | "DELIVERED"; city: string;
+  /** askCourier: the donor can still answer. mustPay: the family can't pay. pays: the answer, null when not given. */
+  askCourier: boolean; mustPay: boolean; pays: boolean | null;
+  receivedPhotoUrl: string | null; message: string | null; deliveredAt: string | null;
+};
+export type InventoryDonation = {
+  listingId: number; itemName: string; quantity: number; available: number;
+  stage: "SEND" | "RECEIVED" | "DELIVERED" | "CLOSED"; inboundMethod: "DROP_OFF" | "COURIER" | null;
+  centreAddress: string; centreMapUrl: string; certificateNumber: string | null; matches: InventoryDonationMatch[];
+};
+const INVENTORY_DONATIONS = "/api/v1/inventory-donations";
+/** Our centre, shown before the donor chooses so they can see how far it is. */
+export type InventoryCentre = { address: string; mapUrl: string };
+export const getInventoryCentre = () => request<InventoryCentre>(`${INVENTORY_DONATIONS}/centre`);
+export const getMyInventoryDonations = () => request<InventoryDonation[]>(`${INVENTORY_DONATIONS}/mine`);
+export const getInventoryDonation = (listingId: number) => request<InventoryDonation>(`${INVENTORY_DONATIONS}/${listingId}`);
+export const answerDonorCourier = (matchId: number, pays: boolean) =>
+  request<InventoryDonation>(`${INVENTORY_DONATIONS}/matches/${matchId}/courier`, { method: "POST", body: JSON.stringify({ pays }) });
+
+export function adminGetRequestCourierAnswer(requestId: number) {
+  return request<CourierAnswer>(`/api/v1/admin/item-requests/${requestId}/courier-answer`);
 }
 
 /** Read back my saved verification form (step 2 answers); undefined if never saved (204). */
@@ -7563,6 +7640,17 @@ export const fundraisingCampaigns = {
     invalidateRequestCache();
     return (await res.json()) as FundraisingCampaign;
   },
+  /** A photo to place in the story (a line `![description](url)`); returns its public link. */
+  async uploadStoryPhoto(id: number, file: File) {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${BASE_URL}${FC}/${id}/story-photo`, { method: "POST", credentials: "include", body: fd });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, body?.message ?? body?.detail ?? "The photo didn't upload. Try again.", body);
+    }
+    return (await res.json()) as { url: string };
+  },
   admin: {
     queue: (status?: CampaignFlowStatus) => request<FundraisingCampaignQueueRow[]>(status ? `${FC_ADMIN}?status=${status}` : FC_ADMIN),
     get: (id: number) => request<FundraisingAdminCampaign>(`${FC_ADMIN}/${id}`),
@@ -7613,10 +7701,22 @@ export function uploadDonationPanPhoto(donationId: number, file: File, guestToke
 
 export type TopDonor = { name: string; total: number; donations: number };
 
+/**
+ * Combined checkout (2026-12-19): several donations already started (campaigns and fundraisers)
+ * paid with ONE Razorpay order. Each item carries its token: a campaign donation's panUploadToken,
+ * a guest fundraiser gift's guestToken, or none for a signed-in donor's own fundraiser gift.
+ */
+export type BasketOrder = { razorpayOrderId: string; amountInPaise: number; currency: string; razorpayKeyId: string; donationIds: number[] };
+export const combinedCheckout = (items: { donationId: number; token?: string | null }[]) =>
+  request<BasketOrder>("/api/v1/donations/basket-checkout", { method: "POST", body: JSON.stringify({ items }) });
+
 export const fundraisers = {
   live: (category?: FundraisingCategory) =>
-    request<FundraiserCard[]>(`/api/v1/fundraising/public/campaigns${category ? `?category=${category}` : ""}`, { silent401: true }),
-  detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true }),
+    request<FundraiserCard[]>(`/api/v1/fundraising/public/campaigns${category ? `?category=${category}` : ""}`, { silent401: true })
+      .then(cards => typeof window !== "undefined" && window.location.hostname === stagingHost
+        ? cards.map(card => stagingCard(card, stagingHost)) : cards),
+  detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true })
+    .then(detail => typeof window === "undefined" ? detail : stagingDetail(detail, window.location.hostname)),
   /** Home "Community giving" card (2026-12-09): donors by total given across all fundraisers, biggest first. */
   topDonors: (limit = 5) => request<TopDonor[]>(`/api/v1/fundraising/public/campaigns/top-donors?limit=${limit}`, { silent401: true }),
   /** Donor-only: asks Razorpay directly when the webhook is late (or never comes, e.g. localhost). */
@@ -8104,6 +8204,8 @@ export type SahasPageContent = {
   moreTitle: string | null; moreSubtitle: string | null; showFundraisers: boolean | null; moreCards: SahasPageLink[] | null;
   shareTitle: string | null; shareSubtitle: string | null; shareText: string | null;
   faqTitle: string | null; faqs: { question: string | null; answer: string | null }[] | null;
+  /** The donate page's amount cards, in order; empty or missing keeps the usual amounts. */
+  amounts?: number[] | null;
 };
 export type SahasDonationInput = {
   amount: number; fullName?: string; email?: string; mobileNumber?: string; anonymous?: boolean; panNumber: string; tipAmount?: number; address: string; wants80g: boolean; utm?: { source: string; medium: string; campaign: string; content: string };
@@ -8680,18 +8782,27 @@ export const mcResolveUncertain = (campaignId: number, action: "MARK_SENT" | "MA
 // ---- Mail Center inbox (Phase 4b)
 export type McFolder = "INBOX" | "STARRED" | "SENT" | "ALL" | "TRASH";
 export type McInboxAction = "STAR" | "UNSTAR" | "ARCHIVE" | "UNARCHIVE" | "TRASH" | "RESTORE" | "READ" | "UNREAD";
-export interface McMailbox { id: number; address: string; displayName: string; status: string; receiveReady: boolean; unread: number }
+export interface McMailbox {
+  id: number; address: string; displayName: string; status: string; receiveReady: boolean; unread: number;
+  gmailSyncedAt: string | null; gmailBackfillDone: boolean; gmailSyncError: string | null;
+}
 export interface McThreadRow {
   id: number; identityId: number; mailbox: string | null; subject: string;
   fromName: string | null; fromAddress: string | null; snippet: string | null;
   lastMessageAt: string; messageCount: number; unread: number;
   starred: boolean; archived: boolean; trashed: boolean; automated: boolean;
   campaignId: number | null; campaignName: string | null;
+  /** THREAD = a conversation; CAMPAIGN = one bulk campaign (Sent folder only, id is the campaign id). */
+  kind: "THREAD" | "CAMPAIGN";
+  /** GMAIL = copied from Gmail; WEBSITE = sent/received by the Mail Center; BULK = a campaign. */
+  source: "GMAIL" | "WEBSITE" | "BULK";
+  recipients?: number;
 }
 export interface McThreadMessage {
   id: number; direction: "IN" | "OUT"; fromName: string | null; fromAddress: string | null;
   to: string[]; cc: string[]; subject: string | null; sentAt: string | null; receivedAt: string;
   html: string | null; text: string | null; automated: boolean; read: boolean; skippedParts: number | null;
+  source: "GMAIL" | "WEBSITE";
   attachments: { id: number; fileName: string; contentType: string; sizeBytes: number }[];
 }
 export interface McThread {
@@ -8699,7 +8810,8 @@ export interface McThread {
   starred: boolean; archived: boolean; trashed: boolean; automated: boolean;
   campaignId: number | null; campaignName: string | null; messages: McThreadMessage[];
 }
-export const mcMailboxes = () => request<{ mailboxes: McMailbox[]; unreadTotal: number }>(`${MC}/inbox/mailboxes`);
+export const mcMailboxes = () => request<{ mailboxes: McMailbox[]; unreadTotal: number; gmailSync: boolean }>(`${MC}/inbox/mailboxes`);
+export const mcGmailSyncNow = () => mcPost<{ configured: boolean; started: boolean }>("/inbox/gmail-sync");
 export const mcThreads = (p: { mailbox?: number | null; folder: McFolder; q: string; before?: string; beforeId?: number; size?: number }) => {
   const qs = new URLSearchParams({ folder: p.folder, q: p.q, size: String(p.size ?? 30) });
   if (p.mailbox != null) qs.set("mailbox", String(p.mailbox));
@@ -8970,11 +9082,17 @@ export type WhatsAppConversationRow = {
   /** Delivery of the last message we sent: sent, delivered, read or failed[:code]. */
   lastStatus?: string | null;
 };
+/** What a message we sent lets the person tap: reply buttons, a list, a link button or a form button. */
+export type WhatsAppChatOptions = {
+  kind: "buttons" | "list" | "link" | "form"; label?: string | null;
+  options?: { title: string; description?: string | null }[] | null;
+};
 export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: string; body: string | null; at: string; photoUrl?: string | null;
   /** A video sent on WhatsApp: short-lived signed link for the Inbox player. */
   videoUrl?: string | null;
   /** Delivery of an outgoing message: sent, delivered, read or failed[:code]. */
-  status?: string | null };
+  status?: string | null;
+  options?: WhatsAppChatOptions | null };
 export type WhatsAppThread = {
   phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
   accountId: number | null; accountRole: string | null; messages: WhatsAppChatLine[];
@@ -9031,15 +9149,15 @@ export const waReviewReport = (id: number) => request<WhatsAppReportRow>(`${WA}/
 
 export type WhatsAppItemSummary = {
   id: number; phoneMasked: string; donorName: string; itemName: string; quantity: number; condition: string;
-  handoverChoice: string; status: string; createdAt: string;
+  handoverChoice: string; status: string; createdAt: string; source?: WhatsAppMatchSource;
 };
 export type WhatsAppItemDetail = {
-  id: number; phone: string; userId: number | null; donorName: string; donorEmail: string; donorCity: string | null;
-  itemName: string; condition: string; description: string | null; quantity: number; handoverChoice: string; status: string;
+  id: number; phone: string | null; userId: number | null; donorName: string; donorEmail: string; donorCity: string | null;
+  source?: WhatsAppMatchSource; itemName: string; condition: string; description: string | null; quantity: number; handoverChoice: string; status: string;
   adminNote: string | null; handledBy: string | null; createdAt: string; updatedAt: string; closedAt: string | null;
   photoUrls: string[]; windowOpen: boolean; windowClosesAt: string | null;
 };
-export const waItems = (p: { status?: string; q?: string; page?: number }) =>
+export const waItems = (p: { status?: string; q?: string; source?: string; choice?: string; page?: number }) =>
   request<WhatsAppPage<WhatsAppItemSummary>>(`${WA}/item-donations?${waQuery({ ...p, size: 20 })}`);
 export const waItem = (id: number) => request<WhatsAppItemDetail>(`${WA}/item-donations/${id}`);
 export const waUpdateItem = (id: number, body: { status?: string; adminNote?: string }) =>
@@ -9048,23 +9166,27 @@ export const waUpdateItem = (id: number, body: { status?: string; adminNote?: st
 export type WhatsAppStockItem = {
   id: number; itemName: string; condition: string | null; quantity: number; available: number;
   donorName: string | null; donorCity: string | null; handoverChoice: string | null; status: string; updatedAt: string | null;
+  source?: WhatsAppMatchSource;
 };
 export type WhatsAppOpenRequest = {
   id: number; title: string; category: string | null; quantity: number; remaining: number; urgency: string | null;
   city: string | null; doneeName: string | null; status: string; verified: boolean; createdAt: string | null;
   doneeUserId: number | null; doneePhone: string | null; reason: string | null;
-  doneePaysCourier?: boolean | null;
+  doneePaysCourier?: boolean | null; source?: WhatsAppMatchSource;
 };
+/** Where the item was given, or the request was made. */
+export type WhatsAppMatchSource = "WHATSAPP" | "WEBSITE";
 export type WhatsAppMatchType = "INVENTORY" | "DIRECT";
 export type WhatsAppMatch = {
   id: number; matchType: WhatsAppMatchType; itemDonationId: number; itemName: string | null; donorName: string | null;
-  donorPhone: string | null; requestId: number; requestTitle: string | null; doneeName: string | null; doneePhone: string;
+  donorPhone: string | null; requestId: number; requestTitle: string | null; doneeName: string | null; doneePhone: string | null;
   quantity: number; status: string; handover: "COURIER" | "DROPOFF" | null; courierPaidBy: "DONOR" | "DONEE" | null;
   distanceKm: number | null; dropoffAt: string | null; replyDeadline: string | null;
   deliveryAddress: string | null; courierName: string | null; trackingNumber: string | null; receivedPhotoUrl: string | null;
   cancelReason: string | null; certificateNumber: string | null; assignedBy: string; createdAt: string; updatedAt: string; shippedAt: string | null;
   deliveredAt: string | null; messageSent: boolean;
-  doneePaysCourier?: boolean | null; donorOffersCourier?: boolean | null;
+  doneePaysCourier?: boolean | null; donorOffersCourier?: boolean | null; doneeSource?: WhatsAppMatchSource;
+  donorSource?: WhatsAppMatchSource;
 };
 const WA_MATCH = `${WA}/matching`;
 export const waMatchStock = (type: WhatsAppMatchType) => request<WhatsAppStockItem[]>(`${WA_MATCH}/stock?type=${type}`);

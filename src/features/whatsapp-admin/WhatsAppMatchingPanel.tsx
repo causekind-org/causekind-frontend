@@ -1,16 +1,17 @@
 "use client";
 
 import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
+import { useEntityUpdates } from "@/hooks/useEntityUpdates";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
   waAssignMatch, waCancelMatch, waDropoffMatch, waMatchRequests, waMatches, waMatchStock, waShipMatch,
-  type WhatsAppMatch, type WhatsAppMatchType, type WhatsAppOpenRequest, type WhatsAppStockItem,
+  invalidateRequestCache, type WhatsAppMatch, type WhatsAppMatchSource, type WhatsAppMatchType, type WhatsAppOpenRequest, type WhatsAppStockItem,
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type StatusTone } from "@/components/staff/primitives";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
-import { WhatsAppSelect, WhatsAppTable, waWhen, waPhone } from "./WhatsAppAdminBits";
+import { SourceLabel, WhatsAppSelect, WhatsAppTable, waWhen, waPhone } from "./WhatsAppAdminBits";
 
 const STATUS: Record<string, [string, StatusTone]> = {
   DONOR_PENDING: ["Waiting for donor: still has it?", "waiting"],
@@ -37,7 +38,8 @@ function errorText(e: unknown, fallback: string) {
 }
 
 function handoverText(m: WhatsAppMatch) {
-  if (m.matchType === "INVENTORY") return "From CauseKind inventory · donee pays courier";
+  if (m.matchType === "INVENTORY") return `From CauseKind inventory · ${m.courierPaidBy === "DONOR" ? "donor pays courier"
+    : m.doneePaysCourier === false ? "nobody has agreed to pay the courier yet" : "donee pays courier"}`;
   const parts: string[] = [];
   if (m.distanceKm != null) parts.push(`${m.distanceKm} km apart`);
   if (m.handover === "DROPOFF") parts.push("Drop-off by donor");
@@ -49,7 +51,11 @@ function handoverText(m: WhatsAppMatch) {
  * Matching. Inventory (Option A): items received by CauseKind go to WhatsApp item requests and the team ships
  * them. Direct (Option B): the donor sends it straight to the donee, by courier or a drop-off within 10 km.
  */
-export function WhatsAppMatchingPanel() {
+export function WhatsAppMatchingPanel({ inventoryOnly = false }: {
+  /** In the main admin: only items at the CauseKind centre; "donor gives directly" stays a WhatsApp route. */
+  inventoryOnly?: boolean;
+}) {
+  const first = inventoryOnly ? 1 : 2; // the "where is the item?" step is left out
   const [cancelId, setCancelId] = useState<number | null>(null);
   const [type, setType] = useState<WhatsAppMatchType>("INVENTORY");
   const [stock, setStock] = useState<WhatsAppStockItem[]>([]);
@@ -60,6 +66,7 @@ export function WhatsAppMatchingPanel() {
   // null = the most that can be sent; otherwise what was typed (may be empty while typing).
   const [qty, setQty] = useState<string | null>(null);
   const [filter, setFilter] = useState("open");
+  const [source, setSource] = useState<"all" | WhatsAppMatchSource>("all");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<{ id: number; kind: "ship" | "dropoff" } | null>(null);
   const [courier, setCourier] = useState("");
@@ -73,6 +80,8 @@ export function WhatsAppMatchingPanel() {
   }, [type]);
   useEffect(load, [load]);
   useWhatsAppAutoRefresh(load);
+  // A website donee's answer arrives at once; the timer above covers the WhatsApp side.
+  useEntityUpdates(["INVENTORY_MATCH"], () => { invalidateRequestCache(); load(); });
 
   const item = stock.find((s) => s.id === itemId) ?? null;
   const req = requests.find((r) => r.id === requestId) ?? null;
@@ -106,7 +115,8 @@ export function WhatsAppMatchingPanel() {
     try {
       const m = await waAssignMatch({ itemDonationId: item.id, requestId: req.id, quantity });
       const who = type === "DIRECT" ? "donor" : "donee";
-      if (m.messageSent) toast.success(`Assigned. The ${who} was messaged on WhatsApp.`);
+      if (m.doneeSource === "WEBSITE") toast.success("Assigned. The donee was told on the website and by email.");
+      else if (m.messageSent) toast.success(`Assigned. The ${who} was messaged on WhatsApp.`);
       else toast.error(`Assigned, but the WhatsApp message to the ${who} could not be sent. Try the Inbox.`);
       setItemId(null); setRequestId(null); setQty(null);
       load();
@@ -127,10 +137,12 @@ export function WhatsAppMatchingPanel() {
     load();
   }
 
-  const pick = "cursor-pointer border-t align-top hover:bg-[#fdf2f6]";
-  const picked = "bg-[#fbe3ec]";
-  const verified = requests.filter((r) => r.verified);
-  const unverified = requests.length - verified.length;
+  const pick = "cursor-pointer border-t align-top hover:bg-[var(--wa-soft,#fdf2f6)]";
+  const picked = "bg-[var(--wa-picked,#fbe3ec)]";
+  // The donor-gives-directly route stays WhatsApp only.
+  const usable = requests.filter((r) => type === "INVENTORY" ? source === "all" || (r.source ?? "WHATSAPP") === source : r.source !== "WEBSITE");
+  const verified = usable.filter((r) => r.verified);
+  const unverified = usable.length - verified.length;
   const card = (t: WhatsAppMatchType, emoji: string, title: string, lines: string[]) => (
     <button type="button" onClick={() => switchType(t)} aria-pressed={type === t}
       className={`flex-1 rounded-xl border p-4 text-left transition ${type === t
@@ -150,7 +162,7 @@ export function WhatsAppMatchingPanel() {
           reasonLabel="Why is it cancelled? (they will see this)" confirmLabel="Yes, cancel match"
           onConfirm={(reason) => cancelMatch(cancelId, reason)} onClose={() => setCancelId(null)} />
       )}
-      <section className="space-y-2">
+      {!inventoryOnly && <section className="space-y-2">
         <h2 className="text-lg font-semibold">Step 1 · Where is the item?</h2>
         <p className="text-sm text-[color:var(--st-text-2)]">
           When donating on WhatsApp, each donor chose one of these. Pick the same one here.
@@ -159,7 +171,7 @@ export function WhatsAppMatchingPanel() {
           {card("INVENTORY", "🏬", "CauseKind inventory", [
             "Donor tapped: \"CauseKind inventory\"",
             "Item is already with us (marked Received on Items)",
-            "We ship it to the donee; the donee pays the courier",
+            "We ship it. The donee pays the courier, or the donor if the donee can't",
           ])}
           {card("DIRECT", "🤝", "Donor gives directly", [
             "Donor tapped: \"Give directly\"",
@@ -167,18 +179,18 @@ export function WhatsAppMatchingPanel() {
             "Donor drops it off (within 10 km) or sends it by courier",
           ])}
         </div>
-      </section>
+      </section>}
 
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-2">
-          <h2 className="text-lg font-semibold">Step 2 · Pick the item</h2>
+          <h2 className="text-lg font-semibold">Step {first} · Pick the item</h2>
           <p className="text-sm text-[color:var(--st-text-2)]">
             {type === "INVENTORY" ? "Items in our inventory, ready to send." : "Items donors still have and will hand over themselves."}
           </p>
-          <WhatsAppTable head={["Item", "Left", "Donor"]} empty={stock.length === 0}>
+          <WhatsAppTable narrow={inventoryOnly} head={["Item", "Left", "Donor"]} empty={stock.length === 0}>
             {stock.map((s) => (
               <tr key={s.id} className={`${pick} ${s.id === itemId ? picked : ""}`} onClick={() => { setItemId(s.id); setQty(null); }}>
-                <td className="px-3 py-2.5"><span className="font-medium">#{s.id} {s.itemName}</span>
+                <td className="px-3 py-2.5"><span className="font-medium">#{s.id} {s.itemName}</span><SourceLabel source={s.source} />
                   <p className="text-[12px] text-slate-500">{s.condition ?? ""}</p></td>
                 <td className="whitespace-nowrap px-3 py-2.5">{s.available} of {s.quantity}</td>
                 <td className="px-3 py-2.5 text-[13px]">{s.donorName ?? "—"}{s.donorCity ? `, ${s.donorCity}` : ""}</td>
@@ -187,39 +199,49 @@ export function WhatsAppMatchingPanel() {
           </WhatsAppTable>
         </div>
         <div className="space-y-2">
-          <h2 className="text-lg font-semibold">Step 3 · Pick the donee request</h2>
+          <h2 className="text-lg font-semibold">Step {first + 1} · Pick the donee request</h2>
           <p className="text-sm text-[color:var(--st-text-2)]">
             Approved requests only, longest waiting first.
-            {unverified > 0 && <> <b className="text-amber-700">{unverified} waiting for approval</b> in Items → Donee requests.</>}
+            {unverified > 0 && <> <b className="text-amber-700">{unverified} waiting for approval</b>{inventoryOnly ? "." : " in Items → Donee requests."}</>}
           </p>
-          <WhatsAppTable head={["Request", "Needs", "Donee", "Waiting"]} empty={verified.length === 0}>
+          {type === "INVENTORY" && (
+            <WhatsAppSelect label="Requests from" value={source}
+              onChange={(v) => { setSource(v as "all" | WhatsAppMatchSource); setRequestId(null); setQty(null); }}
+              options={[["all", "Website and WhatsApp"], ["WEBSITE", "Website"], ["WHATSAPP", "WhatsApp"]]} />
+          )}
+          <WhatsAppTable narrow={inventoryOnly} head={["Request", "Needs", "Donee", inventoryOnly ? "Since" : "Waiting"]} empty={verified.length === 0}>
             {verified.map((r) => (
               <tr key={r.id} className={`${pick} ${r.id === requestId ? picked : ""}`} onClick={() => { setRequestId(r.id); setQty(null); }}>
-                <td className="px-3 py-2.5"><span className="font-medium">#{r.id} {r.title}</span>
+                <td className="px-3 py-2.5"><span className="font-medium">#{r.id} {r.title}</span><SourceLabel source={r.source} />
                   <p className="text-[12px] text-slate-500">{[r.category, r.urgency].filter(Boolean).join(" · ")}</p></td>
                 <td className="whitespace-nowrap px-3 py-2.5">{r.remaining} of {r.quantity}</td>
                 <td className="px-3 py-2.5 text-[13px]">{r.doneeName ?? "—"}{r.city && r.city !== "-" ? `, ${r.city}` : ""}
                   {r.doneePaysCourier != null && <p className={`text-[12px] ${r.doneePaysCourier ? "text-slate-500" : "font-semibold text-amber-700"}`}>
                     {r.doneePaysCourier ? "Will pay courier" : "Can't pay courier"}</p>}</td>
-                <td className="whitespace-nowrap px-3 py-2.5">{waWhen(r.createdAt)}</td>
+                <td className={`px-3 py-2.5 ${inventoryOnly ? "text-[12px]" : "whitespace-nowrap"}`}>{waWhen(r.createdAt)}</td>
               </tr>
             ))}
           </WhatsAppTable>
         </div>
       </section>
 
-      <section className="flex flex-wrap items-end gap-3 rounded-xl border-2 border-[#d9467a]/40 bg-white p-4">
+      <section className="flex flex-wrap items-end gap-3 rounded-xl border-2 border-[color:var(--wa-assign,#f0b5ca)] bg-white p-4">
         <div className="min-w-[240px] flex-1 text-sm">
-          <p className="font-semibold">Step 4 · Assign</p>
+          <p className="font-semibold">Step {first + 2} · Assign</p>
           <p className="mt-1">
-            {type === "INVENTORY" ? "🏬" : "🤝"} {item ? <b>#{item.id} {item.itemName}</b> : <span className="text-slate-400">pick an item</span>}
+            {inventoryOnly ? "" : type === "INVENTORY" ? "🏬 " : "🤝 "}{item ? <b>#{item.id} {item.itemName}</b> : <span className="text-slate-400">pick an item</span>}
             {" → "}{req ? <b>#{req.id} {req.title} ({req.doneeName ?? "donee"})</b> : <span className="text-slate-400">pick a request</span>}
           </p>
           <p className="mt-1 text-[12px] text-slate-500">
             What happens next: {type === "DIRECT"
               ? "the donor is asked on WhatsApp if they still have it, then drop-off or courier. Each side has 48 hours to reply."
-              : "the donee is asked on WhatsApp to accept and pay the courier, then you ship it and add tracking below."}
+              : `the donee is asked${!req ? "" : req.source === "WEBSITE" ? " on the website and by email" : " on WhatsApp"} to accept, then you ship it and add tracking below.`}
           </p>
+          {type === "INVENTORY" && req?.doneePaysCourier === false && (
+            <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+              This donee can&apos;t pay the courier, so we ask the donor. If the donor says no too, the match ends: the item stays in our stock and the request stays open.
+            </p>
+          )}
         </div>
         <label className="text-sm">
           Quantity
@@ -233,7 +255,7 @@ export function WhatsAppMatchingPanel() {
 
       <section className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-2 text-lg font-semibold">Matches ({type === "INVENTORY" ? "🏬 CauseKind inventory" : "🤝 donor gives directly"})</h2>
+          <h2 className="mr-2 text-lg font-semibold">Matches{inventoryOnly ? "" : ` (${type === "INVENTORY" ? "🏬 CauseKind inventory" : "🤝 donor gives directly"})`}</h2>
           <WhatsAppSelect label="Show" value={filter} onChange={setFilter}
             options={[["open", "In progress"], ["done", "Finished"], ["all", "All"]]} />
         </div>
@@ -249,8 +271,8 @@ export function WhatsAppMatchingPanel() {
                 <td className="px-3 py-2.5 font-medium">#{m.id}<p className="text-[11px] font-normal text-slate-500">by {m.assignedBy}</p></td>
                 <td className="px-3 py-2.5 text-[13px]">
                   <b>{m.quantity} × {m.itemName}</b> from {m.donorName ?? "donor"}
-                  {m.donorPhone && <span className="font-mono text-[11px]"> {waPhone(m.donorPhone)}</span>}
-                  <p>→ {m.requestTitle} for {m.doneeName ?? "donee"} <span className="font-mono text-[11px]">{waPhone(m.doneePhone)}</span></p>
+                  {m.donorPhone && <span className="font-mono text-[11px]"> {waPhone(m.donorPhone)}</span>}<SourceLabel source={m.donorSource} />
+                  <p>→ {m.requestTitle} for {m.doneeName ?? "donee"} {m.doneePhone && <span className="font-mono text-[11px]">{waPhone(m.doneePhone)}</span>}<SourceLabel source={m.doneeSource} /></p>
                 </td>
                 <td className="px-3 py-2.5">
                   <StatusBadge label={label} tone={tone} />
@@ -271,8 +293,8 @@ export function WhatsAppMatchingPanel() {
                   {m.deliveryAddress && <p className="mt-1">{m.deliveryAddress}</p>}
                   {m.dropoffAt && <p className="mt-1">Drop-off: {waWhen(m.dropoffAt)}</p>}
                   {m.courierName && <p className="mt-1">{m.courierName} · {m.trackingNumber}</p>}
-                  {m.receivedPhotoUrl && <a href={m.receivedPhotoUrl} target="_blank" rel="noreferrer" className="mt-1 block text-[#d9467a] underline">Received photo</a>}
-                  {m.certificateNumber && <p className="mt-1 text-[12px]">🏅 Certificate {m.certificateNumber}</p>}
+                  {m.receivedPhotoUrl && <a href={m.receivedPhotoUrl} target="_blank" rel="noreferrer" className="mt-1 block text-[color:var(--wa-accent,#d9467a)] underline">Received photo</a>}
+                  {m.certificateNumber && <p className="mt-1 text-[12px]">{inventoryOnly ? "" : "🏅 "}Certificate {m.certificateNumber}</p>}
                 </td>
                 <td className="px-3 py-2.5">{waWhen(m.updatedAt)}</td>
                 <td className="space-y-2 px-3 py-2.5">

@@ -4,7 +4,7 @@
   .icon { display: flex; color: var(--primary); margin-bottom: .75rem; }
   .icon svg { width: 20px; height: 20px; }
   .copy { min-width: 0; }
-  .copy h3 { margin: 0 0 .3125rem; font: 400 1.75rem/1.1 Georgia, serif; }
+  .copy h3 { margin: 0 0 .3125rem; font-size: 1.5rem; font-weight: 700; line-height: 1.15; }
   .copy p { margin: 0; font-size: .6875rem; line-height: 1.5; color: var(--muted-foreground); }
   .mini button { min-height: 44px; margin-top: auto; padding: .5rem 0 0; text-align: left; color: var(--primary); background: transparent; font-size: .75rem; cursor: pointer; }
   .wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: .625rem; padding-block: .5625rem; }

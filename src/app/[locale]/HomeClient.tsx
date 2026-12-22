@@ -87,6 +87,7 @@ import { NgoDrivesSection } from "@/features/ngo-drives/components/NgoDrivesSect
 import { HomeFundraisers } from "@/components/home/HomeFundraisers";
 import { HomeWhatWeDo } from "@/components/home/give/HomeWhatWeDo";
 import { HomeNeeds } from "@/components/home/give/HomeNeeds";
+import { HomeNearYou } from "@/components/home/give/HomeNearYou";
 import { HomeCampaignStrip } from "@/components/home/give/HomeCampaignStrip";
 import { HomeFundraiserStories } from "@/components/home/give/HomeFundraiserStories";
 import { HomeChooseAmount } from "@/components/home/give/HomeChooseAmount";
@@ -382,6 +383,7 @@ export default function HomeClient({
           <div id="how-it-works" className="scroll-mt-24"><PhoneAnimationSection audience={homeAudience} /></div>
           <HomeWhatWeDo audience={homeAudience} />
           {/* In-kind needs board, right after "Give an item" (2026-12-12). Donees are shown no one else's needs. */}
+          {homeAudience !== "donee" && <HomeNearYou requests={initialPublicRequests} />}
           {homeAudience !== "donee" && <HomeNeeds requests={initialPublicRequests} audience={homeAudience} />}
           {/* Owner, 2026-12-11: the quick donate card first, then CauseKind campaigns and fundraisers. Not for donees. */}
           {homeAudience !== "donee" && <><HomeChooseAmount /><HomeCampaignStrip /><HomeFundraiserStories /></>}

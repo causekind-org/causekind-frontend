@@ -16,3 +16,25 @@ describe("WhatsApp admin path (kept out of the admin redirects)", () => {
     expect(isStaffConsolePath("/crm")).toBe(true);
   });
 });
+
+describe("admin page previews", () => {
+  it("lets the admin form's phone preview show the public page", async () => {
+    const { isPreviewPath } = await import("./AdminRedirect");
+    expect(isPreviewPath("/preview/campaign")).toBe(true);
+    expect(isPreviewPath("/hi/preview/campaign")).toBe(true);
+    expect(isPreviewPath("/sahas/preview")).toBe(false);
+  });
+});
+
+describe("public cause pages for admins", () => {
+  it("lets admins open a campaign or fundraiser page, but not its donate pages", async () => {
+    const { isPublicCausePagePath } = await import("./AdminRedirect");
+    expect(isPublicCausePagePath("/sahas/school-kits")).toBe(true);
+    expect(isPublicCausePagePath("/hi/sahas/school-kits")).toBe(true);
+    expect(isPublicCausePagePath("/fundraisers/45")).toBe(true);
+    expect(isPublicCausePagePath("/sahas/school-kits/donate")).toBe(false);
+    expect(isPublicCausePagePath("/fundraisers/45/donate")).toBe(false);
+    expect(isPublicCausePagePath("/sahas")).toBe(false);
+    expect(isPublicCausePagePath("/dashboard")).toBe(false);
+  });
+});

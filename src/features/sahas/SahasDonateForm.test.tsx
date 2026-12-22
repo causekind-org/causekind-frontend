@@ -99,27 +99,48 @@ describe("smallest gift", () => {
 describe("SahasDonateForm", () => {
   beforeEach(() => { detail.mockReset(); live.mockResolvedValue([]); });
 
+  // One tag rule for every campaign and fundraiser (owner, 2026-12-18): "Most popular" on the
+  // second amount once anything is raised, whatever the donor history says.
   it.each([
-    [3, "Most donated"],
-    [40, "Popular lately"],
-  ] as const)("labels the leading amount using the available history for %i gifts", async (count, label) => {
+    [{ count: 3, top: [], recent: [101, 501, 501].map(amount => ({ name: null, amount })) }],
+    [{ count: 0, top: [], recent: [] }],
+  ])("puts Most popular on the second amount once money is raised", async (donors) => {
     const first = campaign(null);
     first.card.slug = "meals";
     first.card.amountRaised = 1103;
-    first.donors = { count, top: [], recent: [101, 501, 501].map(amount => ({ name: null, amount })) };
+    first.donors = donors;
     detail.mockResolvedValue(first);
     render(<SahasDonateForm slug="meals" />);
-    expect((await screen.findByText(label)).closest("button")?.textContent).toContain("501");
+    expect((await screen.findByText("Most popular")).closest("button")?.textContent).toContain("251");
+    expect(screen.queryByText("Be the first")).toBeNull();
   });
 
-  it("keeps a tag on funded campaigns even when the donor list has no matches", async () => {
+  // Amount cards set by the admin (owner, 2026-12-19) replace the usual amounts, in their order.
+  it("shows the admin's amount cards instead of the usual ones", async () => {
     const first = campaign(null);
-    first.card.amountRaised = 725;
-    first.donors = { count: 0, top: [], recent: [] };
+    first.card.amountRaised = 500;
+    first.page = { ...(first.page ?? {}), amounts: [300, 700, 1500] } as typeof first.page;
     detail.mockResolvedValue(first);
     render(<SahasDonateForm slug={first.card.slug} />);
-    expect(await screen.findByText("7% funded")).toBeTruthy();
-    expect(screen.queryByText("Be the first")).toBeNull();
+    expect((await screen.findByText("Most popular")).closest("button")?.textContent).toContain("700");
+    expect(screen.getByRole("button", { name: /₹300/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /₹251/ })).toBeNull();
+  });
+
+  it("takes no payment in the admin preview", async () => {
+    const first = campaign(null);
+    render(<SahasDonateForm slug={first.card.slug} preview={first} />);
+    expect((await screen.findAllByRole("button", { name: /₹/ })).length).toBeGreaterThan(0);
+    expect(detail).not.toHaveBeenCalled();
+  });
+
+  it("puts Be the first on the first amount while nothing is raised", async () => {
+    const first = campaign(null);
+    first.card.amountRaised = 0;
+    detail.mockResolvedValue(first);
+    render(<SahasDonateForm slug={first.card.slug} />);
+    expect((await screen.findByText("Be the first")).closest("button")?.textContent).toContain("101");
+    expect(screen.queryByText("Most popular")).toBeNull();
   });
 
   it("shows Be the first on the first preset of an added campaign with zero gifts", async () => {

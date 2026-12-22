@@ -149,10 +149,14 @@ describe("Distribution proofs tabs", () => {
 });
 
 describe("Admin sidebar", () => {
-  it("Issues sits above the NGO group; the other entries keep their order", () => {
+  it("keeps the owner's group order, with Issues under Users & support", () => {
     const src = readFileSync(resolve(__dirname, "../dashboard/page.tsx"), "utf8");
-    const sidebar = src.slice(src.indexOf("{TABS.map("), src.indexOf('<AdminFundraisingNav variant="sidebar"'));
-    expect(sidebar.indexOf('selectTab("issues")')).toBeGreaterThan(0);
-    expect(sidebar.indexOf('selectTab("issues")')).toBeLessThan(sidebar.indexOf('title="NGO operations"'));
+    const sidebar = src.slice(src.indexOf("const adminNav = ("));
+    const at = [
+      'groups={["Home", "Money", "Users & support"]}', 'selectTab("issues")', 'title="Review queues"', 'title="NGO operations"',
+      'title="Fundraising &amp; Sahas"', 'groups={["Messages"]}', 'title="Reports"', 'groups={["Records", "Access & platform"]}',
+    ].map((marker) => sidebar.indexOf(marker));
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
   });
 });

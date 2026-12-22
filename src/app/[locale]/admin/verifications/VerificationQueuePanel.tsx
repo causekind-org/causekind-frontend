@@ -1,6 +1,7 @@
 "use client";
 
 
+import { AdminCourierAnswer } from "@/features/donee-request-wizard/AdminCourierAnswer";
 import { AdminRequestMedia } from "@/features/donee-request-wizard/AdminRequestMedia";
 import { serverDate } from "@/lib/serverTime";
 import { useEffect, useState } from "react";
@@ -662,6 +663,7 @@ function VerificationDetail({
           )}
           <div><span className="text-stone-400">City: </span><strong className="text-stone-700 dark:text-stone-200">{request.city}</strong></div>
           {request.pincode && <div><span className="text-stone-400">PIN: </span><strong className="text-stone-700 dark:text-stone-200">{request.pincode}</strong></div>}
+          <AdminCourierAnswer requestId={request.id} />
         </div>
         {request.description && (
           <p className="mt-2 text-stone-600 dark:text-stone-400"><span className="text-stone-400">Description: </span>{request.description}</p>

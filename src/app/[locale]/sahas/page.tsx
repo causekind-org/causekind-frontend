@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
 import SahasHubClient from "./SahasHubClient";
 import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
 import { UiText } from "@/components/UiText";
+import { sahasCampaigns } from "@/lib/api";
+import { FEATURES } from "@/lib/features";
 
 // Server wrapper so the page has its own title, description and canonical.
 export const metadata: Metadata = {
@@ -11,7 +14,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/sahas" },
 };
 
-export default function SahasHubPage() {
+export default async function SahasHubPage({ params }: { params: Promise<{ locale: string }> }) {
+  // Without this the server-rendered cards below are always English.
+  setRequestLocale((await params).locale);
+  // Plain links to every live campaign for crawlers that do not run JavaScript:
+  // the campaign cards are drawn in the browser, so without this the campaign
+  // pages have no inbound link in the first HTML. Hidden from JS browsers.
+  const live = FEATURES.sahas ? await sahasCampaigns.live().catch(() => []) : [];
   // CollectionPage JSON-LD: the hub lists Sahas campaigns. Same name and
   // description as the metadata above.
   const collectionLd = {
@@ -30,6 +39,13 @@ export default function SahasHubPage() {
       />
       {/* Server-rendered intro, passed into the hub so it shows under the
           heading and is in the first HTML (no JS needed to see it). */}
+      {live.length > 0 && (
+        <noscript>
+          <ul>
+            {live.map((c) => <li key={c.slug}><a href={`/sahas/${c.slug}`}>{c.title}</a></li>)}
+          </ul>
+        </noscript>
+      )}
       <SahasHubClient
         intro={
           <SahasIntroCard>

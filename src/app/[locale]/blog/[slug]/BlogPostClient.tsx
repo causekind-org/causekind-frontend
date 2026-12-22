@@ -410,18 +410,6 @@ export default function BlogPostClient({ slug, content }: BlogPostClientProps) {
                 </p>
               </div>
 
-              {/* Byline: who wrote it and when it was last updated (matches dateModified in the JSON-LD). */}
-              <p className="-mt-3 mb-6 text-sm text-stone-500 dark:text-stone-400">
-                <span className="font-semibold text-stone-700 dark:text-stone-300">{post.author}</span>
-                {" "}Editorial Team
-                <span aria-hidden="true"> · </span>
-                <time dateTime={post.dateModified ?? post.datePublished}>
-                  Updated{" "}
-                  {new Date(post.dateModified ?? post.datePublished).toLocaleDateString(locale === "en" ? "en-IN" : locale, { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
-                </time>
-                {post.readTime && (<><span aria-hidden="true"> · </span>{post.readTime}</>)}
-              </p>
-
               {/* Voice Narration (English and Hindi only): desktop-only, as before, now under the subtitle */}
               {canNarrate && narrationSupported && (
                 <div className="hidden md:block space-y-3 mb-6">
@@ -529,7 +517,7 @@ export default function BlogPostClient({ slug, content }: BlogPostClientProps) {
             </aside>
 
             {/* Center Article Content */}
-            <div className="col-span-1 md:col-span-6 lg:col-span-1 min-w-0">
+            <div className="col-span-1 md:col-span-6 lg:col-span-1 min-w-0 lg:mx-auto lg:w-full lg:max-w-[42rem]">
             <div
               className="ck-blog-article-in article-content text-stone-800 dark:text-stone-100"
               // Fix #3: sanitize HTML before injection — strips <script>, onerror, etc.
@@ -557,7 +545,7 @@ export default function BlogPostClient({ slug, content }: BlogPostClientProps) {
                   >
                     <span className="font-sans">
                       <span className="block text-[11px] font-semibold uppercase tracking-wider text-white/75">Ready to give?</span>
-                      <span className="block text-base sm:text-lg font-bold leading-snug">See live {relatedCategory.name.toLowerCase()} requests near you</span>
+                      <span className="block text-base sm:text-lg font-bold leading-snug">See live {relatedCategory.slug === "medical-aid" ? "medical help" : relatedCategory.name.toLowerCase()} requests near you</span>
                     </span>
                     <span aria-hidden="true" className="shrink-0 text-xl transition-transform group-hover:translate-x-1">&rarr;</span>
                   </Link>
@@ -715,7 +703,7 @@ export default function BlogPostClient({ slug, content }: BlogPostClientProps) {
                     )}
                 </div>
 
-                <h2 className="relative z-10 shrink-0 font-display-lg text-[clamp(1rem,2.4vh,1.125rem)] leading-snug whitespace-nowrap text-[#b04a15] dark:text-[#e07b3a] mb-[clamp(0.75rem,2vh,1rem)] pb-0.5 font-bold">{t("readNext")}</h2>
+                <h2 className="relative z-10 shrink-0 font-sans text-[clamp(1rem,2.4vh,1.125rem)] leading-snug whitespace-nowrap text-[#b04a15] dark:text-[#e07b3a] mb-[clamp(0.75rem,2vh,1rem)] pb-0.5 font-bold">{t("readNext")}</h2>
                 <div className="min-h-0 flex-1 overflow-y-auto ck-no-scrollbar flex flex-col gap-[clamp(0.75rem,2.2vh,1.25rem)]">
                   {recommendedPosts.slice(0, 2).map((rec, i) => {
                     const tr = translatePost(rec);

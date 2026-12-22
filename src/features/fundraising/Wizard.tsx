@@ -12,7 +12,7 @@ import {
 } from "@/lib/api";
 import { useFundraisingLabels, Icon, type SaveState, SaveIndicator, Stepper, formatINR } from "./ui";
 import { FieldInfo } from "./FieldInfo";
-import { PageStep, pageGaps, usePageDraft } from "./PageSteps";
+import { PageStep, pageGaps, saveProblem, usePageDraft } from "./PageSteps";
 import { earliestEndDate, endDateOk } from "./endDate";
 import { DisclosureNotice, DocumentVisibility } from "./DocumentConsent";
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -65,6 +65,7 @@ function useRequirementCopy() {
 
 export function Wizard({ initial, onLeftDraft }: { initial: FundraisingApplication; onLeftDraft: (a: FundraisingApplication) => void }) {
   const t = useTranslations("fundraiserFlow");
+  const ui = useUiText();
   const router = useRouter();
   const [app, setApp] = useState(initial);
   const [step, setStep] = useState(0);
@@ -72,6 +73,7 @@ export function Wizard({ initial, onLeftDraft }: { initial: FundraisingApplicati
   // Set when a "Still needed" button on the review step sent the donee here; shows "Back to review".
   const [fixing, setFixing] = useState(false);
   const [save, setSave] = useState<SaveState>("saved");
+  const [problem, setProblem] = useState<string | null>(null);
   const pending = useRef<FundraisingSave>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [profile, setProfile] = useState<DoneeNeedProfile | null>(null);
@@ -96,10 +98,12 @@ export function Wizard({ initial, onLeftDraft }: { initial: FundraisingApplicati
         return { ...next, ...o, payout: o.payout ? { ...o.payout, accountLast4: next.payout.accountLast4 } : next.payout };
       });
       setSave("saved");
+      setProblem(null);
       return true;
-    } catch {
+    } catch (e) {
       // Keep the edits on screen and queue them again — never claim they saved.
       pending.current = { ...body, ...pending.current };
+      setProblem(saveProblem(e, ui));
       setSave("error");
       return false;
     }
@@ -152,7 +156,7 @@ export function Wizard({ initial, onLeftDraft }: { initial: FundraisingApplicati
         {save === "error" && (
           <div role="alert" style={{ maxWidth: 860, display: "flex", gap: 12, alignItems: "flex-start", padding: "14px 16px", borderRadius: 10, background: "#fbeaea", color: "#6f1414", flexWrap: "wrap" }}>
             <Icon name="alert" />
-            <p style={{ flex: "1 1 400px" }}><strong><UiText>Your last changes haven&apos;t been saved.</UiText></strong> <UiText>They&apos;re still on this screen — don&apos;t close it. Check your connection and try again.</UiText></p>
+            <p style={{ flex: "1 1 400px" }}><strong><UiText>Your last changes haven&apos;t been saved.</UiText></strong> <UiText>They&apos;re still on this screen — don&apos;t close it.</UiText> {problem ?? ui("Check your connection and try again.")}</p>
             <button type="button" className={`${s.btn} ${s.bs}`} onClick={() => void flush()}><UiText>Try again</UiText></button>
           </div>
         )}

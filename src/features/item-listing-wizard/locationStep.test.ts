@@ -4,14 +4,14 @@ import { stepForField, validateStep } from "./wizardSchema";
 
 /** The "Item location" step, restored 2026-10-08 with a map pin. */
 describe("List an item: location step", () => {
-  it("is step 4 of 5, with review last", () => {
-    expect(WIZARD_STEPS).toEqual(["photos", "review"]);
-    expect(stepIndex("location") + 1).toBe(4);
-    expect(stepIndex("review") + 1).toBe(5);
+  it("is step 3 of 4, with review last", () => {
+    expect(WIZARD_STEPS).toEqual(["photos", "basics", "location", "review"]);
+    expect(stepIndex("location") + 1).toBe(3);
+    expect(stepIndex("review") + 1).toBe(4);
   });
 
   it("derives the sidebar subtitle from the step count", () => {
-    expect(stepCountWord()).toBe("Two");
+    expect(stepCountWord()).toBe("Four");
   });
 
   it("can never produce a 'Step 0' counter", () => {
@@ -30,7 +30,7 @@ describe("List an item: location step", () => {
 
   it("passes with a pin and a complete address", () => {
     const errors = validateStep("location", {
-      ...emptyModel, countryIso: "IN", stateIso: "MH", city: "Mumbai", pincode: "400053",
+      ...emptyModel, handoverRoute: "DIRECT", countryIso: "IN", stateIso: "MH", city: "Mumbai", pincode: "400053",
       latitude: 19.1197, longitude: 72.8468,
     });
     expect(errors).toEqual({});

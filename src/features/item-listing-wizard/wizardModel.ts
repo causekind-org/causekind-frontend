@@ -18,27 +18,17 @@ import { fieldsFor } from "./wizardFields";
  * matching uses for the 10 km radius. A listing with no pin still falls back to
  * the donor's profile coordinates, so older listings match exactly as before.
  */
-export const ALL_WIZARD_STEPS = ["photos", "basics", "condition", "location", "review"] as const;
+export const ALL_WIZARD_STEPS = ["photos", "basics", "location", "review"] as const;
 export type WizardStep = (typeof ALL_WIZARD_STEPS)[number];
 
 /**
  * The screens the donor walks through — the one source of every count shown.
  *
- * <p>Since 2026-12-02 ("photos in, draft out", owner pick from the design canvas)
- * there are only two: photos, then one check-and-submit screen. The AI fills the
- * draft from the photos; basics, condition and location are no longer screens of
- * their own but editors that open inside the check screen (EDITOR_STEPS). The
- * names stay in ALL_WIZARD_STEPS because the schema groups fields by them.
+ * <p>Four since 2026-12-18 (owner): photos, item details ("basics", which includes
+ * the condition), how it is given ("location") and the review last. The AI still
+ * fills the draft from the photos.
  */
-export const WIZARD_STEPS: readonly WizardStep[] = ["photos", "review"];
-
-/** Field groups edited inline on the check screen, in display order. */
-export const EDITOR_STEPS: readonly WizardStep[] = ["basics", "condition", "location"];
-
-/** The screen a field group lives on: photos is its own, everything else is review. */
-export function screenFor(step: WizardStep): WizardStep {
-  return step === "photos" ? "photos" : "review";
-}
+export const WIZARD_STEPS: readonly WizardStep[] = ALL_WIZARD_STEPS;
 
 /** Zero-based position of a step; never negative, so no counter can read "Step 0". */
 export function stepIndex(step: WizardStep): number {
@@ -188,6 +178,9 @@ export type WizardModel = {
   pincode: string;
   latitude?: number;
   longitude?: number;
+  /** "" until the donor chooses. INVENTORY: given to the CauseKind centre, so no pickup place is needed. */
+  handoverRoute: "" | "DIRECT" | "INVENTORY";
+  inboundMethod: "" | "DROP_OFF" | "COURIER";
   declarationsConfirmed: boolean;
 };
 
@@ -199,6 +192,7 @@ export const emptyModel: WizardModel = {
   dimensions: "", approximateWeight: "", description: "",
   countryIso: "IN", stateIso: "", city: "", locality: "", pincode: "",
   latitude: undefined, longitude: undefined,
+  handoverRoute: "", inboundMethod: "",
   declarationsConfirmed: false,
 };
 
@@ -258,6 +252,9 @@ export function modelFromListing(listing: ItemListing): WizardModel {
     pincode: listing.pincode ?? "",
     latitude: listing.latitude ?? undefined,
     longitude: listing.longitude ?? undefined,
+    // Submitted before this question existed = given directly; a draft is asked.
+    handoverRoute: listing.handoverRoute ?? (listing.status === "DRAFT" ? "" : "DIRECT"),
+    inboundMethod: listing.inboundMethod ?? "",
     declarationsConfirmed: false,
   };
 }

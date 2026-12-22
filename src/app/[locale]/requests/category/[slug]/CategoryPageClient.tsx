@@ -82,7 +82,7 @@ function useFoldReveal(ref: React.RefObject<HTMLElement | null>): "hidden" | "vi
 /* ── Gradient map per-category accent ──────────────────────────────────── */
 
 const CATEGORY_GRADIENT: Record<string, string> = {
-  "Medical aid": "linear-gradient(to top, rgba(14,165,233,0.85) 0%, rgba(14,165,233,0.3) 40%, rgba(0,0,0,0.12) 100%)",
+  "Medical aid": "linear-gradient(to top, rgba(176,74,21,0.85) 0%, rgba(176,74,21,0.3) 40%, rgba(0,0,0,0.12) 100%)",
   Education:    "linear-gradient(to top, rgba(217,119,6,0.8) 0%, rgba(217,119,6,0.25) 40%, rgba(0,0,0,0.12) 100%)",
   Livelihood:   "linear-gradient(to top, rgba(16,185,129,0.8) 0%, rgba(16,185,129,0.25) 40%, rgba(0,0,0,0.12) 100%)",
   Relief:       "linear-gradient(to top, rgba(139,92,246,0.8) 0%, rgba(139,92,246,0.25) 40%, rgba(0,0,0,0.12) 100%)",
@@ -155,7 +155,7 @@ export default function CategoryPageClient({ cat }: Props) {
 
       {/* ── Hero Section (Cinematic + Smooth Frosted Hover Reveal) ── */}
       <motion.header
-        className="ck-cat-hero mt-5"
+        className={`ck-cat-hero mt-5 ${cat.slug === "medical-aid" ? "ck-cat-hero--warm" : ""}`}
         initial={false}
         onMouseEnter={() => setIsHeroHovered(true)}
         onMouseLeave={() => setIsHeroHovered(false)}

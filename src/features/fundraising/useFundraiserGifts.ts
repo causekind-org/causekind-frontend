@@ -22,7 +22,8 @@ export function useFundraiserGifts() {
   return { causes, extras, setExtras, additional };
 }
 
-export type PaymentRef = { id: number; token?: string };
+/** A payment to confirm; `group` lists every donation paid with it in one combined checkout. */
+export type PaymentRef = { id: number; token?: string; group?: PaymentRef[] };
 
 export function useGiftConfirmation() {
   const [paid, setPaid] = useState<PaymentRef[]>([]);
@@ -41,7 +42,8 @@ export function useGiftConfirmation() {
           : await fundraisers.checkDonation(payment.id, guestTokenFor(payment.id));
         if (!active) return;
         if (result.status === "COMPLETED") {
-          setPaid(previous => [...previous, payment]);
+          // One combined payment completes every donation in it at once.
+          setPaid(previous => [...previous, ...(payment.group ?? [payment])]);
           setChecking(null);
           return;
         }

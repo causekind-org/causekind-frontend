@@ -206,10 +206,12 @@ describe("Sahas hub", () => {
   it("lists open campaigns under Active and closed ones under Completed", async () => {
     live.mockResolvedValue([card({ slug: "a", title: "Open one" }), card({ slug: "b", title: "Done one", phase: "CLOSED" })]);
     render(<SahasHubPage />);
-    expect(await screen.findByText("Open one")).toBeTruthy();
-    expect(screen.queryByText("Done one")).toBeNull();
+    // The hero stories repeat active titles, so look inside the campaign list itself.
+    const list = await screen.findByRole("list", { name: "Campaigns" });
+    expect(within(list).getByText("Open one")).toBeTruthy();
+    expect(within(list).queryByText("Done one")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: /Completed/ }));
-    expect(screen.getByText("Done one")).toBeTruthy();
+    expect(within(await screen.findByRole("list", { name: "Campaigns" })).getByText("Done one")).toBeTruthy();
   });
 
   it("shows a retry, not an empty list, when loading fails", async () => {

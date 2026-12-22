@@ -28,13 +28,9 @@ export const PAGE_GROUPS: { label: string; rows: PageRow[] }[] = [
   { label: "Home", rows: [
     { key: "overview", label: "Overview", hint: "Totals and what needs attention", view: ["OVERVIEW"], readOnly: true },
   ] },
-  { label: "Review queues", rows: [
-    { key: "campaigns", label: "Campaigns", view: ["CAMPAIGNS"] },
-    { key: "requests", label: "Requests & NGO queues", hint: "Requests, NGO applications, drives, profile changes", view: ["REQUEST_REVIEW"] },
-    { key: "listings", label: "Listings", view: ["LISTING_REVIEW"] },
-    { key: "offers", label: "Offers", hint: "Including drive offers and handover feedback", view: ["OFFER_REVIEW"] },
-    { key: "matches", label: "Matches", hint: "Including handover photos", view: ["MATCH_INTERVENE"] },
-    { key: "payments", label: "Donations & tips queue", view: ["PAYMENT_REVIEW"] },
+  { label: "Money", rows: [
+    { key: "money", label: "Donations & money", hint: "Edit adds changing donation records", view: ["MONEY_VIEW"], edit: ["MONEY_EDIT"] },
+    { key: "fundraisers", label: "Fundraisers", view: ["FUNDRAISER_ADMIN"] },
   ] },
   { label: "Users & support", rows: [
     { key: "users", label: "Users", hint: "Edit adds changing, restricting and suspending users", view: ["USERS_VIEW", "USER_READ"], edit: ["USERS_EDIT", "USER_SUSPEND"] },
@@ -46,6 +42,14 @@ export const PAGE_GROUPS: { label: string; rows: PageRow[] }[] = [
     { key: "interventions", label: "Interventions", view: ["INTERVENTIONS"] },
     { key: "website-assessment", label: "Website Assessment", hint: "Edit adds building fix prompts", view: ["WEBSITE_ASSESSMENT"], edit: ["WEBSITE_ASSESSMENT_PROMPTS"] },
   ] },
+  { label: "Review queues", rows: [
+    { key: "campaigns", label: "Campaigns", view: ["CAMPAIGNS"] },
+    { key: "requests", label: "Requests & NGO queues", hint: "Requests, NGO applications, drives, profile changes", view: ["REQUEST_REVIEW"] },
+    { key: "listings", label: "Listings", view: ["LISTING_REVIEW"] },
+    { key: "offers", label: "Offers", hint: "Including drive offers and handover feedback", view: ["OFFER_REVIEW"] },
+    { key: "matches", label: "Matches", hint: "Including handover photos", view: ["MATCH_INTERVENE"] },
+    { key: "payments", label: "Donations & tips queue", view: ["PAYMENT_REVIEW"] },
+  ] },
   { label: "Messages", rows: [
     { key: "whatsapp", label: "WhatsApp", view: ["WHATSAPP"] },
     { key: "mail-center", label: "Mail Center", view: ["MAIL_CENTER"] },
@@ -54,10 +58,6 @@ export const PAGE_GROUPS: { label: string; rows: PageRow[] }[] = [
   { label: "Calling CRM", rows: [
     { key: "crm", label: "Call list", view: ["CRM_ACCESS"] },
     { key: "crm-manage", label: "Call team management", hint: "Assigning contacts, team reports", view: ["CRM_MANAGE"] },
-  ] },
-  { label: "Money", rows: [
-    { key: "money", label: "Donations & money", hint: "Edit adds changing donation records", view: ["MONEY_VIEW"], edit: ["MONEY_EDIT"] },
-    { key: "fundraisers", label: "Fundraisers", view: ["FUNDRAISER_ADMIN"] },
   ] },
   { label: "Records", rows: [
     { key: "records", label: "Records", hint: "Campaigns, requests, listings, matches, NGO records", view: ["RECORDS_VIEW"], edit: ["RECORDS_EDIT"] },
@@ -260,21 +260,21 @@ export function AdminPermissionsPanel() {
   const activeCount = staff.filter((a) => a.active).length;
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
-        <Stat label="Staff logins" value={staff.length} />
-        <Stat label="Active" value={activeCount} />
-        <Stat label="Super admins" value={supers.length} />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          Each person gets their own login. Set every page to View, Edit or No access. View opens the page but blocks every change. New logins start with no access.
-        </p>
+    <div className="space-y-3">
+      {/* Compact header (2026-12-19): the three counts on one line instead of three cards. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <dl className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+          <Stat label="Staff logins" value={staff.length} />
+          <Stat label="Active" value={activeCount} />
+          <Stat label="Super admins" value={supers.length} />
+        </dl>
         <Button size="sm" onClick={() => setCreating((v) => !v)}>
           <Plus className="size-4" aria-hidden /> New staff login
         </Button>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Each person gets their own login. Set every page to View, Edit or No access. View opens the page but blocks every change. New logins start with no access.
+      </p>
 
       {creating && (
         <CreateStaffForm
@@ -287,6 +287,8 @@ export function AdminPermissionsPanel() {
         <p className="py-10 text-center text-xs text-muted-foreground">No staff logins yet. Create the first one above.</p>
       )}
 
+      {staff.length > 0 && (
+      <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-card">
       {staff.map((admin) => {
         const isMe = admin.email.toLowerCase() === myEmail;
         const pending = pendingOf(admin);
@@ -296,17 +298,15 @@ export function AdminPermissionsPanel() {
         const openRows = ALL_ROWS.filter((r) => rowLevel(r, levels) !== "NONE").length;
         const expanded = open === admin.id;
         return (
-          <Card key={admin.id}>
-            <CardContent className="space-y-3 py-2">
+          <li key={admin.id} className={expanded ? "bg-muted/30" : undefined}>
+            <div className="space-y-3 px-3 py-2">
               <button type="button" onClick={() => setOpen(expanded ? null : admin.id)}
                 aria-expanded={expanded}
-                className="flex w-full flex-wrap items-center justify-between gap-2 text-left">
-                <span className="flex items-center gap-2">
-                  {expanded ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
-                  <span>
-                    <span className="block font-medium">{admin.fullName}</span>
-                    <span className="block text-xs text-muted-foreground">{admin.email}</span>
-                  </span>
+                className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  <span className="self-center">{expanded ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}</span>
+                  <span className="font-medium">{admin.fullName}</span>
+                  <span className="truncate text-xs text-muted-foreground">{admin.email}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
                   {isMe && <Badge variant="secondary">You</Badge>}
@@ -361,10 +361,12 @@ export function AdminPermissionsPanel() {
                     onToggleActive={() => toggleActive(admin)} onResetPassword={(p) => resetPassword(admin, p)} />
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </li>
         );
       })}
+      </ul>
+      )}
 
       {supers.length > 0 && (
         <div className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
@@ -397,12 +399,10 @@ function SaveBar({ count, saving, disabled, onSave, onDiscard }: {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <Card>
-      <CardContent className="py-2">
-        <p className="text-2xl font-black tabular-nums">{value}</p>
-        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-      </CardContent>
-    </Card>
+    <div className="flex items-baseline gap-1.5">
+      <dt className="order-2 text-xs text-muted-foreground">{label}</dt>
+      <dd className="order-1 text-lg font-bold tabular-nums">{value}</dd>
+    </div>
   );
 }
 
