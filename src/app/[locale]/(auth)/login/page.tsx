@@ -8,7 +8,8 @@ import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/useAuth";
 import { registerUrlPreserving, resolvePostAuthDestination, socialCompletionUrl } from "@/lib/postAuthDestination";
-import { login, googleAuth } from "@/lib/api";
+import { loginOrPhoneCode, googleAuth } from "@/lib/api";
+import { usePhoneCode } from "@/features/phone-verification/usePhoneCode";
 import { ArrowRight, Check, Eye, EyeOff } from "lucide-react";
 import { useGoogleLogin } from "@/lib/lazyGoogleLogin";
 import { preloadGoogleSignIn } from "@/lib/googleSignInPreload";
@@ -78,6 +79,7 @@ function LoginContent() {
   // sessions / two redirects could race. See useAuthOperation.
   const auth = useAuthOperation();
   const googleOpId = useRef(0);
+  const { run: withPhoneCode, phoneCodeDialog } = usePhoneCode();
 
   const tv = useTranslations("auth.validation");
   const v = useTimedFieldValidation();
@@ -98,7 +100,8 @@ function LoginContent() {
       // A popup that resolves after its attempt was cancelled/replaced is ignored.
       if (!auth.isCurrent(id)) return;
       try {
-        const res = await googleAuth(tokenResponse.access_token);
+        const res = await withPhoneCode((proof) => googleAuth(tokenResponse.access_token, proof));
+        if (!res) { auth.release(id); return; } // went back from the phone code
         if (!auth.succeed(id)) return;
         if (res.needsCompletion) {
           sessionStorage.setItem("ck_google_token", tokenResponse.access_token);
@@ -188,7 +191,8 @@ function LoginContent() {
 
     setFormError(null);
     try {
-      const res = await login(email.trim(), password, rememberMe);
+      const res = await withPhoneCode((proof) => loginOrPhoneCode(email.trim(), password, rememberMe, proof));
+      if (!res) { auth.release(id); return; } // went back from the phone code
       if (!auth.succeed(id)) return;
       // No artificial delay: set the session and go. The page stays locked
       // (auth.op === "authenticated") until the navigation unmounts it.
@@ -209,6 +213,7 @@ function LoginContent() {
 
   return (
     <div className="w-full max-w-[420px] mx-auto relative z-10 bg-white/85 dark:bg-zinc-900/75 backdrop-blur-sm border border-white/60 dark:border-zinc-700/30 rounded-2xl sm:rounded-3xl px-5 py-6 sm:px-8 sm:py-9 shadow-xl">
+      {phoneCodeDialog}
       {/* ── Editorial heading ── */}
       <header>
         <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#b04a15] dark:text-[#e07b3a]">
