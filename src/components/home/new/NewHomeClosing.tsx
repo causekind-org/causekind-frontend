@@ -51,7 +51,8 @@ export function NewHomeDrives() {
     return () => { live = false; };
   }, []);
 
-  // Dev only: with no LIVE drives, show sample cards so the design can be seen.
+  // Dev only: with no LIVE drives, show sample cards so the design can be seen. Samples have
+  // negative ids and no page of their own, so their links open the drives list.
   // Never shown on staging or production.
   const preview = process.env.NODE_ENV !== "production" && loaded && drives.length === 0;
   if (preview) return <NewHomeDrivesView drives={PREVIEW_DRIVES} loaded />;
@@ -113,7 +114,7 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
             return (
               <Link
                 key={d.id}
-                href={`/drives/${d.id}`}
+                href={d.id > 0 ? `/drives/${d.id}` : "/drives"}
                 className="group flex flex-col rounded-[28px] border border-stone-200/90 bg-white p-4 text-inherit no-underline shadow-[0_1px_2px_rgb(0_0_0/0.03)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-30px_rgb(30_60_40/0.45)] focus-visible:outline-2 focus-visible:outline-offset-4 dark:border-zinc-800 dark:bg-zinc-900"
               >
                 <div className="relative aspect-[6/5] overflow-hidden rounded-[22px] bg-stone-100 shadow-[0_18px_30px_-22px_rgb(0_0_0/0.6)] dark:bg-zinc-800">
@@ -273,7 +274,7 @@ function DriveStories({ drives }: { drives: PublicNgoDrive[] }) {
               <Heart size={17} fill="#ff7a8c" stroke="none" aria-hidden />
               {f.people > 0 ? <>{f.people.toLocaleString("en-IN")} <LandingText>{f.people === 1 ? "Supporter" : "Supporters"}</LandingText></> : <LandingText>Be the first supporter</LandingText>}
             </span>
-            <Link href={`/drives/${d.id}`} draggable={false}
+            <Link href={d.id > 0 ? `/drives/${d.id}` : "/drives"} draggable={false}
               className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-5 text-sm font-bold text-stone-900 no-underline active:scale-95">
               <LandingText>Pledge</LandingText> <ArrowRight className="size-4" aria-hidden />
             </Link>
