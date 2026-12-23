@@ -76,6 +76,7 @@ function CityPicker({ id, label, options, onPick }: { id: string; label: string;
           tabIndex={-1}
           aria-label={label}
           aria-activedescendant={`${id}-o${active}`}
+          data-lenis-prevent=""
           className={s.menu}
           onKeyDown={onListKey}
         >
