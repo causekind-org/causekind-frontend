@@ -29,7 +29,7 @@ export function AboutSahas() {
 
   return (
     <section id="about-sahas" className={`${styles.section} py-12 lg:py-16 flex items-center`}>
-      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-10">
         <div className={`${styles.layout} flex flex-col lg:flex-row gap-12 lg:gap-20`}>
           
           {/* Left Column: Context */}

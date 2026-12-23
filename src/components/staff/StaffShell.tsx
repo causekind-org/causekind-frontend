@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode, type ComponentType } from "react";
-import { LogOut, Menu } from "lucide-react";
+import { ChevronDown, LogOut, Menu } from "lucide-react";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 
 /**
@@ -107,12 +107,30 @@ export function StaffNavHeading({ children }: { children: ReactNode }) {
   return <p className="ck-staff-nav-heading">{children}</p>;
 }
 
-/** One sidebar group: heading (or custom header) above a single card whose items are split by hairlines. */
-export function StaffNavGroup({ title, header, children }: { title?: ReactNode; header?: ReactNode; children: ReactNode }) {
+/**
+ * One sidebar group, drawn as a React Bits "Branched Menu" (owner, 2026-12-08):
+ * the heading folds the group, items hang off a curved tree line, and the
+ * active item's branch draws in with the accent colour. Styles live in
+ * `styles/staff-console.css` under `.ck-bm`. Every group folds, NGO operations
+ * included (owner, 2026-12-21).
+ */
+export function StaffNavGroup({ title, header, children, defaultOpen = true }: {
+  title?: ReactNode; header?: ReactNode; children: ReactNode; defaultOpen?: boolean;
+}) {
+  const [isOpen, setOpen] = useState(defaultOpen);
   return (
-    <div>
-      {header ?? (title != null && <StaffNavHeading>{title}</StaffNavHeading>)}
-      <div className="ck-staff-nav-group">{children}</div>
+    <div className="ck-bm" data-open={isOpen ? "" : undefined}>
+      {header ?? (title != null && (
+        <button type="button" className="ck-bm-head" aria-expanded={isOpen} onClick={() => setOpen((o) => !o)}>
+          <span className="min-w-0 flex-1 truncate">{title}</span>
+          <ChevronDown className="ck-bm-chev size-3.5 shrink-0" aria-hidden />
+        </button>
+      ))}
+      <div className="ck-bm-body">
+        <div className="ck-bm-fold">
+          <div className="ck-staff-nav-group ck-bm-tree" inert={!isOpen || undefined}>{children}</div>
+        </div>
+      </div>
     </div>
   );
 }

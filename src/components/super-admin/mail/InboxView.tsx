@@ -17,6 +17,7 @@ import {
 import { ComposeWindow } from "./ComposeWindow";
 import { Archive, ArchiveRestore, ArrowLeft, Forward, Keyboard, Loader2, Mail, MailOpen, Paperclip, PencilLine, RefreshCw, Reply, ReplyAll, RotateCcw, Star, Trash2 } from "lucide-react";
 import { errText } from "./shared";
+import { Dropdown } from "@/components/ui/glide-select";
 
 type Folder = McFolder | "DRAFTS";
 const FOLDERS: { v: Folder; l: string }[] = [
@@ -187,11 +188,11 @@ export function InboxView({ isDark, onUnreadChange, onOpenCampaign }: {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={mailbox ?? ""}
+        <Dropdown aria-label="Mailbox" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={mailbox ?? ""}
           onChange={(e) => { setMailbox(e.target.value ? Number(e.target.value) : null); setOpen(null); }}>
           <option value="">All Mail IDs{boxes ? ` (${boxes.reduce((s, b) => s + b.unread, 0)} unread)` : ""}</option>
           {boxes?.map((b) => <option key={b.id} value={b.id}>{b.address}{b.unread ? ` (${b.unread})` : ""}{b.receiveReady ? "" : " · not receiving yet"}</option>)}
-        </select>
+        </Dropdown>
         <div role="tablist" aria-label="Folder" className="flex flex-wrap gap-1">
           {FOLDERS.map((f) => (
             <button key={f.v} type="button" role="tab" aria-selected={folder === f.v} onClick={() => { setFolder(f.v); setOpen(null); }}
@@ -203,7 +204,7 @@ export function InboxView({ isDark, onUnreadChange, onOpenCampaign }: {
         <button type="button" aria-label="Refresh" onClick={() => { load(); loadBoxes(); }} className={btn}><RefreshCw className="h-3.5 w-3.5" /></button>
         {gmailSync && <button type="button" onClick={syncGmail} className={btn}><RefreshCw className="h-3.5 w-3.5" /> Sync Gmail</button>}
         <button type="button" aria-label="Keyboard shortcuts" onClick={() => setShowKeys((x) => !x)} className={btn}><Keyboard className="h-3.5 w-3.5" /></button>
-        <button type="button" onClick={() => startCompose("NEW")} className={`${btn} ${t.btnAccent}`}><PencilLine className="h-3.5 w-3.5" /> Compose</button>
+        <button type="button" onClick={() => startCompose("NEW")} className={`${btn.replace(t.btn, t.btnAccent)}`}><PencilLine className="h-3.5 w-3.5" /> Compose</button>
       </div>
       {showKeys && <p className={`text-xs ${t.muted}`}>Shortcuts: {SHORTCUTS}</p>}
       {syncNote && <p role="status" className={`text-xs ${t.muted}`}>{syncNote}</p>}

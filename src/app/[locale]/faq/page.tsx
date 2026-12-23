@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 /**
- * FAQPage JSON-LD built from the same 26 questions the page shows (faqItems.ts
+ * FAQPage JSON-LD built from the same questions the page shows (faqItems.ts
  * + the faq messages), so the schema and the visible text cannot drift apart.
  */
 export default async function FaqPage({ params }: { params: Promise<{ locale: string }> }) {

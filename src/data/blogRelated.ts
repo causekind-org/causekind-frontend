@@ -5,6 +5,9 @@
  * Google find and rank them). Posts not listed here show no block.
  */
 export const BLOG_RELATED: Record<string, { category?: string; posts: string[] }> = {
+  "donate-school-supplies-india": { category: "education", posts: ["where-to-donate-stationery-india", "how-to-donate-books-india", "what-students-need-in-january-and-february"] },
+  "proof-of-donation-delivery-india": { posts: ["qr-codes-impact-certificates-and-the-future-of-verified-giving", "how-to-verify-ngo-before-donating-india", "how-local-donation-matching-works-india"] },
+  "goonj-donatekart-give-do-causekind-compared": { posts: ["monetary-versus-in-kind-donation-india", "how-to-verify-ngo-before-donating-india", "where-to-donate-clothes-near-me-india"] },
   "how-to-donate-furniture-india": { category: "furniture", posts: ["what-to-do-with-old-items-india", "how-to-organise-item-donation-drive-india", "how-to-verify-ngo-before-donating-india"] },
   "how-to-donate-wheelchairs-india": { category: "medical-aid", posts: ["how-to-donate-loved-ones-belongings-india", "what-to-do-with-old-items-india", "how-to-verify-ngo-before-donating-india"] },
   "what-to-do-with-old-items-india": { category: "household", posts: ["how-to-donate-furniture-india", "where-to-donate-old-toys-india", "how-to-donate-old-shoes-india"] },
@@ -27,7 +30,7 @@ export const BLOG_RELATED: Record<string, { category?: string; posts: string[] }
   "decoding-section-80g": { posts: ["sahas-charitable-trust-campaigns", "how-to-donate-to-verified-ngo-online-india", "monetary-versus-in-kind-donation-india"] },
   "how-to-verify-ngo-before-donating-india": { posts: ["how-to-donate-to-verified-ngo-online-india", "check-fundraisers-in-india-before-you-give", "register-your-ngo-on-causekind-india"] },
   "monetary-versus-in-kind-donation-india": { posts: ["how-to-donate-to-verified-ngo-online-india", "sahas-charitable-trust-campaigns", "check-fundraisers-in-india-before-you-give"] },
-  "where-to-donate-stationery-india": { category: "education", posts: ["how-to-donate-books-india", "what-students-need-in-january-and-february", "how-to-organise-item-donation-drive-india"] },
+  "where-to-donate-stationery-india": { category: "education", posts: ["donate-school-supplies-india", "how-to-donate-books-india", "what-students-need-in-january-and-february"] },
   "where-to-donate-old-toys-india": { posts: ["what-to-do-with-old-items-india", "how-to-donate-books-india", "5-things-you-can-donate-right-now"] },
   "how-to-donate-old-shoes-india": { category: "clothing", posts: ["complete-guide-donating-clothes-india", "monsoon-giving-most-neglected-season", "how-to-prepare-clothes-for-donation-india"] },
   "5-things-you-can-donate-right-now": { posts: ["what-to-do-with-old-items-india", "the-last-chapter-causekind-impact-story", "where-to-donate-old-toys-india"] },

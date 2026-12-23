@@ -13,6 +13,7 @@ import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/hooks/useAuth";
 import { initiateRegistration, verifyRegistrationOtp, resendRegistrationOtp, registerNgo, registerNgoWithGoogle, googleAuth, googleComplete, ApiError } from "@/lib/api";
+import { usePhoneCode } from "@/features/phone-verification/usePhoneCode";
 import { trackCompleteRegistration } from "@/lib/metaEvents";
 import { Eye, EyeOff, MapPin, Phone } from "lucide-react";
 import { AnimatedEmailOtp } from "@/components/auth/AnimatedEmailOtp";
@@ -276,6 +277,7 @@ function RegisterContent() {
   const [formError, setFormError] = useState<string | null>(null);
   const reducedMotion = !!useReducedMotion();
   const v = useTimedFieldValidation();
+  const { run: withPhoneCode, phoneCodeDialog } = usePhoneCode();
 
   const { countries: countryOptions, states: stateOptions, cities: cityOptions, dialCodes: dialCodeOptions } = useLocations(countryIso, stateIso);
 
@@ -348,7 +350,8 @@ function RegisterContent() {
       setGooglePopupOpen(false);
       setGoogleLoading(true);
       try {
-        const res = await googleAuth(tokenResponse.access_token);
+        const res = await withPhoneCode((proof) => googleAuth(tokenResponse.access_token, proof));
+        if (!res) return; // went back from the phone code
         if (res.needsCompletion) {
           sessionStorage.setItem("ck_google_token", tokenResponse.access_token);
           sessionStorage.setItem("ck_google_profile", JSON.stringify({ email: res.email, fullName: res.fullName }));
@@ -564,8 +567,8 @@ function RegisterContent() {
         toast.success("NGO account created! Welcome to CauseKind.");
         router.replace("/");
       } else if (isSocialFlow && googleToken) {
-        const res = await googleComplete(googleToken, fullPhone, cityStr, form.role);
-        if (!res.needsCompletion) {
+        const res = await withPhoneCode((proof) => googleComplete(googleToken, fullPhone, cityStr, form.role, proof));
+        if (res && !res.needsCompletion) {
           sessionStorage.removeItem("ck_google_token");
           sessionStorage.removeItem("ck_google_profile");
           setUser({ email: res.email, role: res.role, fullName: res.fullName });
@@ -574,7 +577,9 @@ function RegisterContent() {
           goAfterAuth(res.role, router.push);
         }
       } else {
-        await initiateRegistration({ ...form, phone: fullPhone, city: cityStr });
+        // The server may ask for a WhatsApp code first; null = the person went back to the form.
+        const started = await withPhoneCode((proof) => initiateRegistration({ ...form, phone: fullPhone, city: cityStr }, proof));
+        if (started === null) return;
         setPendingEmail(form.email);
         // Value, error, cooldown and animation state are all owned by
         // AnimatedEmailOtp, which mounts fresh here.
@@ -706,6 +711,7 @@ function RegisterContent() {
       style={themeVars}
       className="w-full mx-auto space-y-4 sm:space-y-6 relative z-10 bg-white/85 dark:bg-zinc-900/75 backdrop-blur-sm border border-white/60 dark:border-zinc-700/30 rounded-2xl sm:rounded-3xl px-5 py-6 sm:px-8 sm:py-10 shadow-xl transition-all duration-300 max-w-[460px]"
     >
+      {phoneCodeDialog}
       {/* Heading */}
       <Reveal>
         <div className="space-y-1 sm:space-y-1.5">
@@ -714,10 +720,10 @@ function RegisterContent() {
           </span>
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-stone-900 dark:text-stone-50">
             {form.role === "NGO_PARTNER"
-              ? "Join CauseKind 🌱"
+              ? "Join CauseKind"
               : isSocialFlow
-                ? `${t("almostThereTitle")} 🎉`
-                : `${t("joinTitle")} 🌱`}
+                ? t("almostThereTitle")
+                : t("joinTitle")}
           </h2>
           <p className="text-sm text-stone-500 dark:text-stone-400">
             {form.role === "NGO_PARTNER"
@@ -751,7 +757,7 @@ function RegisterContent() {
                 : "border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-900 text-stone-600 dark:text-stone-400 hover:bg-stone-100/55"
                 }`}
             >
-              <span className="text-sm font-bold">Donor 🎁</span>
+              <span className="text-sm font-bold">Donor</span>
               <span className="text-3xs opacity-85 mt-0.5 font-normal">Donate items</span>
             </button>
             <button
@@ -764,7 +770,7 @@ function RegisterContent() {
                 : "border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-900 text-stone-600 dark:text-stone-400 hover:bg-stone-100/55"
                 }`}
             >
-              <span className="text-sm font-bold">Donee 🤝</span>
+              <span className="text-sm font-bold">Donee</span>
               <span className="text-3xs opacity-85 mt-0.5 font-normal">Request support</span>
             </button>
             {FEATURES.ngoRegistration ? (
@@ -778,7 +784,7 @@ function RegisterContent() {
                 : "border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-900 text-stone-600 dark:text-stone-400 hover:bg-stone-100/55"
                 }`}
             >
-              <span className="text-sm font-bold">NGO 🏢</span>
+              <span className="text-sm font-bold">NGO</span>
               <span className="text-3xs opacity-85 mt-0.5 font-normal">Organization</span>
             </button>
             ) : (
@@ -790,7 +796,7 @@ function RegisterContent() {
               title="NGO registration is coming soon"
               className="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl border border-dashed border-stone-200 dark:border-zinc-800 bg-stone-50/60 dark:bg-zinc-900/60 text-center text-stone-400 dark:text-stone-500 cursor-not-allowed"
             >
-              <span className="text-sm font-bold">NGO 🏢</span>
+              <span className="text-sm font-bold">NGO</span>
               <span className="mt-0.5 rounded-full bg-stone-200/70 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-stone-500 dark:bg-zinc-800 dark:text-stone-400">Coming soon</span>
             </button>
             )}
@@ -1111,7 +1117,7 @@ function RegisterContent() {
                   // `prev`, not `v` — `v` is the validation controller in this
                   // scope and shadowing it here is a trap for the next edit.
                   onClick={() => setShowPassword(prev => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-2 -m-2 dark:hover:text-stone-300 transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -1145,7 +1151,7 @@ function RegisterContent() {
               ? (form.role === "NGO_PARTNER" ? "Creating account..." : t("creating"))
               : isSocialFlow
                 ? t("complete")
-                : (form.role === "NGO_PARTNER" ? "Create NGO Account 🏢" : t("submit"))}
+                : (form.role === "NGO_PARTNER" ? "Create NGO Account" : t("submit"))}
           </button>
         </Reveal>
       </form>

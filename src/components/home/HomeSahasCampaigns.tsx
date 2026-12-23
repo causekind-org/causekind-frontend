@@ -147,8 +147,8 @@ export function HomeSahasCampaigns() {
     row.scrollBy({ left: direction * (first.offsetWidth + gap), behavior: reduced ? "auto" : "smooth" });
   };
 
-  if (isDonee) return null;
-  const many = !!cards && cards.length > 0;
+  // Only shown while at least one campaign is open now (owner, 2026-12-10).
+  if (isDonee || !cards?.some((c) => c.phase === "OPEN")) return null;
 
   return (
     <section className="ck-sahas-reels relative overflow-hidden md:max-lg:hidden bg-[#F5F0E8] py-12 sm:py-16 dark:bg-[#0f0f11]"
@@ -175,7 +175,6 @@ export function HomeSahasCampaigns() {
             )}
           </p>
         </div>
-        {many && (
           <div className="flex items-center gap-2.5">
             <button type="button" aria-label={previousLabel} disabled={edge.start} onClick={() => move(-1)}
               className="flex size-12 cursor-pointer items-center justify-center rounded-full border-[1.5px] border-stone-900 bg-transparent text-stone-900 disabled:cursor-default disabled:opacity-30 dark:border-stone-200 dark:text-stone-100">
@@ -189,24 +188,13 @@ export function HomeSahasCampaigns() {
               <LandingText>See all campaigns</LandingText>
             </Link>
           </div>
-        )}
       </div>
 
       {/* Left-aligned with the heading, bleeding off the right edge so the row reads as "more this way". */}
       <div ref={rowRef} onScroll={syncEdges}
         style={{ paddingInline: ROW_GUTTER, scrollPaddingInline: ROW_GUTTER }}
         className="mt-7 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {cards === null ? (
-          <div className="h-[460px] w-[78vw] max-w-[300px] shrink-0 animate-pulse rounded-[22px] bg-[#e6dccd] sm:h-[520px] sm:w-[300px] dark:bg-zinc-800" aria-hidden />
-        ) : many ? (
-          cards.map((card) => <StoryCard key={card.slug} card={card} diwali={diwali} onDonate={setDonatingSlug} />)
-        ) : (
-          <Link href="/sahas" className="flex h-[460px] w-[78vw] max-w-[300px] shrink-0 flex-col justify-end gap-2 rounded-[22px] bg-[#cbbba5] p-5 no-underline sm:h-[520px] sm:w-[300px] dark:bg-zinc-800">
-            {diwali && <span className="ck-dw-diya" />}
-            <span className="font-serif text-xl font-bold text-stone-900 dark:text-stone-50"><LandingText>See CauseKind Campaigns</LandingText></span>
-            <span className="text-sm text-stone-800 dark:text-stone-300"><LandingText>Help for people in need, run by Sahas Charitable Trust.</LandingText></span>
-          </Link>
-        )}
+        {cards.map((card) => <StoryCard key={card.slug} card={card} diwali={diwali} onDonate={setDonatingSlug} />)}
       </div>
 
       {donatingSlug && <SahasDonateDialog slug={donatingSlug} onClose={() => setDonatingSlug(null)} />}

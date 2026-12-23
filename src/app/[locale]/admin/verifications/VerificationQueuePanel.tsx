@@ -1,6 +1,7 @@
 "use client";
 
 
+import { AdminCourierAnswer } from "@/features/donee-request-wizard/AdminCourierAnswer";
 import { AdminRequestMedia } from "@/features/donee-request-wizard/AdminRequestMedia";
 import { serverDate } from "@/lib/serverTime";
 import { useEffect, useState } from "react";
@@ -24,6 +25,7 @@ import {
   MapPin, Package,
 } from "lucide-react";
 import { CategoryName } from "@/components/CategoryName";
+import { Dropdown } from "@/components/ui/glide-select";
 
 function formatLocalDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -380,15 +382,15 @@ export function VerificationQueuePanel() {
               Clear
             </button>
           )}
-          <select aria-label="Sort by listed date" value={listedOrder} onChange={(e) => setListedOrder(e.target.value as "newest" | "oldest")}
+          <Dropdown aria-label="Sort by listed date" value={listedOrder} onChange={(e) => setListedOrder(e.target.value as "newest" | "oldest")}
             className={CONTROL}>
             <option value="newest">Latest → Earliest</option>
             <option value="oldest">Earliest → Latest</option>
-          </select>
-          <select aria-label="Verification tier" value={tierFilter} onChange={(e) => setTierFilter(e.target.value)}
+          </Dropdown>
+          <Dropdown aria-label="Verification tier" value={tierFilter} onChange={(e) => setTierFilter(e.target.value)}
             className={CONTROL}>
             {TIERS.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-          </select>
+          </Dropdown>
         </div>
       </div>
 
@@ -455,7 +457,7 @@ export function VerificationQueuePanel() {
                     </Stat>
                     <Stat label="Category"><CategoryName id={r.category} /> · Qty {r.quantity}</Stat>
                     <Stat label="Listed">
-                      <span title={serverDate(r.createdAt).toLocaleString()}>
+                      <span title={serverDate(r.createdAt).toLocaleString("en-GB")}>
                         {serverDate(r.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </Stat>
@@ -661,6 +663,7 @@ function VerificationDetail({
           )}
           <div><span className="text-stone-400">City: </span><strong className="text-stone-700 dark:text-stone-200">{request.city}</strong></div>
           {request.pincode && <div><span className="text-stone-400">PIN: </span><strong className="text-stone-700 dark:text-stone-200">{request.pincode}</strong></div>}
+          <AdminCourierAnswer requestId={request.id} />
         </div>
         {request.description && (
           <p className="mt-2 text-stone-600 dark:text-stone-400"><span className="text-stone-400">Description: </span>{request.description}</p>

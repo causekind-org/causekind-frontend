@@ -9,8 +9,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { FEATURES } from "@/lib/features";
 import { MapPin, Phone, Mail } from "lucide-react";
 import { SOCIAL_LINKS, type SocialLink } from "@/config/social";
+import { CITY_PAGES } from "@/lib/cityPages";
+import { initiatives } from "@/lib/initiatives";
+import { LandingText } from "@/components/LandingTranslation";
 import { useTranslations } from "next-intl";
-import { DonateNowButton } from "@/components/donate/DonateNowButton";
 
 /**
  * Footer Dark Theme Color Palette
@@ -187,8 +189,6 @@ export function Footer({ role }: FooterProps) {
   }
 
   const supportLinks = getSupportLinks(effectiveRole);
-  const normalizedRole = effectiveRole?.replace(/^ROLE_/, "");
-  const showDonate = !normalizedRole || normalizedRole === "DONOR";
 
   return (
     <footer
@@ -209,7 +209,7 @@ export function Footer({ role }: FooterProps) {
           {/* Column 1: Brand */}
           <div className="col-span-2 md:col-span-1 flex flex-col items-center text-center md:items-start md:text-left space-y-3.5">
             <Link href="/" className="inline-block" aria-label={t("homeAria")}>
-              <div className="inline-flex items-center bg-white px-3 py-1.5 rounded-xl [&_*]:dark:text-[#120c04]! [&_.ck-logo-kind-shimmer]:text-[#B4541A]!">
+              <div className="inline-flex items-center [&_.text-stone-900]:text-[#F7EFE4]! [&_.ck-logo-kind-shimmer]:text-[#E8894A]!">
                 <CareNestLogo size="lg" seasonal={false} />
               </div>
             </Link>
@@ -217,17 +217,7 @@ export function Footer({ role }: FooterProps) {
               {t("tagline")}
             </p>
 
-            {/* Donate button for Guest and Donor (hidden for Donee) */}
-            {showDonate && (
-              <div className="pt-0.5">
-                <DonateNowButton
-                  size="sm"
-                  label={t("donate")}
-                  showArrow={false}
-                  className="!bg-[#B4541A] hover:!bg-[#9A4616] !text-white dark:!text-white dark:!bg-[#B4541A] dark:hover:!bg-[#9A4616] rounded-full font-semibold !px-6 !py-2.5 !h-auto text-sm transition-all duration-200 focus:outline-none focus-visible:!ring-2 focus-visible:!ring-[#B4541A] focus-visible:!ring-offset-2 focus-visible:!ring-offset-[#120c04] shadow-xs w-fit inline-flex items-center gap-2 [&_.ck-donate-sheen]:hidden [&_.ck-donate-ring]:hidden [animation:none]!"
-                />
-              </div>
-            )}
+            {/* Footer Donate button removed (owner, 2026-12-08). */}
 
             {/* Social Icons: Single line flex on mobile (6 in a row), 3x2 grid on desktop */}
             <div
@@ -254,13 +244,13 @@ export function Footer({ role }: FooterProps) {
             <p className="font-bold text-white tracking-wider uppercase text-xs">
               {t("getSupport")}
             </p>
-            <ul className="space-y-2 text-[#D9CCBB] text-sm font-medium">
+            <ul className="md:space-y-2 text-[#D9CCBB] text-sm font-medium">
               {supportLinks.map((link) => (
                 <li key={link.label}>
                   {link.href && !link.disabled ? (
                     <Link
                       href={link.href}
-                      className="inline-block py-1 -my-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
+                      className="flex min-h-10 items-center md:inline-block md:min-h-0 md:py-1 md:-my-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
                     >
                       {label(link.label)}
                     </Link>
@@ -283,7 +273,7 @@ export function Footer({ role }: FooterProps) {
             <p className="font-bold text-white tracking-wider uppercase text-xs">
               {t("trust")}
             </p>
-            <ul className="space-y-2.5 text-[#D9CCBB] text-sm font-medium">
+            <ul className="md:space-y-2.5 text-[#D9CCBB] text-sm font-medium">
               <li className="flex items-start gap-2">
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#B4541A]" aria-hidden="true" />
                 <span>{t("adminVerifiedFull")}</span>
@@ -352,6 +342,40 @@ export function Footer({ role }: FooterProps) {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* City guide pages (UI audit: only category pages linked them). City names are proper nouns: not translated. */}
+        <nav aria-label={t("cities")} className="mt-8 text-sm">
+          <p className="font-bold text-white tracking-wider uppercase text-xs mb-2">{t("cities")}</p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[#D9CCBB] font-medium">
+            {CITY_PAGES.map((city) => (
+              <li key={city.slug}>
+                <Link
+                  href={`/requests/city/${city.slug}`}
+                  className="inline-flex min-h-11 md:min-h-0 items-center py-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
+                >
+                  {city.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {/* Cause pages (UI audit: not linked from the header, footer or home page). */}
+        <div className="mt-6 text-sm">
+          <p className="font-bold text-white tracking-wider uppercase text-xs mb-2"><LandingText>Causes we support</LandingText></p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[#D9CCBB] font-medium">
+            {initiatives.map((item) => (
+              <li key={item.slug}>
+                <Link
+                  href={`/initiatives/${item.slug}`}
+                  className="inline-flex min-h-11 md:min-h-0 items-center py-1 hover:text-[#E58A4B] hover:underline underline-offset-4 transition-colors duration-200"
+                >
+                  <LandingText>{item.shortTitle}</LandingText>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 

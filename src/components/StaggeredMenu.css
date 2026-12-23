@@ -236,7 +236,8 @@
   transform-origin: 50% 100%;
 }
 
-.sm-panel-list[data-numbering] {
+/* Reset on the first row, not the list: the list's size container hides counters set outside it. */
+.sm-panel-list[data-numbering] > .sm-panel-itemWrap:first-child {
   counter-reset: smItem;
 }
 .sm-panel-list[data-numbering] > .sm-panel-itemWrap > .sm-panel-item::after {
@@ -477,25 +478,28 @@ button.sm-panel-item {
   padding-top: clamp(2.75rem, 7svh, 4.5em);
   padding-bottom: clamp(1rem, 3svh, 1.9em);
 }
-.sm-panel-inner { gap: clamp(0.5rem, 1.6svh, 1.25rem); min-height: 0; }
+.sm-panel-inner { gap: clamp(0.5rem, 1.6svh, 1.25rem); flex: 1 0 auto; }
 .sm-panel-list {
   flex: 1 1 0;
-  min-height: 0;
-  /* Defined here, where --sm-count lives: a custom property resolves on the
-     element that declares it, so the panel could not see the count. */
-  --sm-reserve: 15rem; /* header + footer + panel padding, approximately */
-  --sm-row: calc((100svh - var(--sm-reserve)) / var(--sm-count, 11));
+  /* Each row always has at least this much room; on a very short screen the
+     panel scrolls instead of the links sliding over the footer. */
+  min-height: calc(var(--sm-count, 11) * 1.75rem);
+  /* The list measures its own real height (cqh), so the rows fit whatever the
+     header and footer leave. This was a fixed 15rem guess, which was too small
+     when signed in: the last link sat on top of the Theme row (2026-12-10). */
+  container-type: size;
 }
 .sm-panel-itemWrap {
+  --sm-row: calc(100cqh / var(--sm-count, 11));
   flex: 1 1 0;
-  min-height: min(2.75rem, var(--sm-row));
+  min-height: 0;
   max-height: 4.75rem;
   display: flex;
   align-items: center;
 }
 .sm-panel-itemWrap > .sm-panel-item { width: 100%; }
 .sm-panel-item {
-  font-size: clamp(0.95rem, min(3.1svh, calc(var(--sm-row) * 0.46)), 2rem);
+  font-size: clamp(0.85rem, min(3.1svh, calc(var(--sm-row) * 0.46)), 2rem);
   padding-top: 0.25em;
   padding-bottom: 0.25em;
 }

@@ -19,6 +19,7 @@ import {
   adminGetPendingNgoDriveOffers,
   adminGetNgoDriveProofs,
   adminListIssues,
+  waMatches,
 } from "@/lib/api";
 import { displayReason } from "@/lib/rejectionReason";
 import { useAuth } from "@/hooks/useAuth";
@@ -45,6 +46,7 @@ import { AdminStatusTabs } from "@/components/admin/AdminStatusTabs";
 import { AdminFundraisingNav } from "@/features/fundraising/AdminFundraisingNav";
 import { AdminFundraisingPanel } from "@/features/fundraising/AdminFundraisingPanel";
 import { AdminSahasPanel } from "@/features/sahas/AdminSahasPanel";
+import { InventoryAdminPanel } from "@/features/whatsapp-admin/InventoryAdminPanel";
 import { FEATURES } from "@/lib/features";
 import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
 import { PageHeader } from "@/components/staff/primitives";
@@ -58,7 +60,7 @@ import {
 import { DashboardSkeleton } from "@/components/skeletons";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
-type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas";
+type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas" | "inventory";
 
 /** Which AdminCapability (see backend AdminCapability enum) gates each tab —
  * used to hide tabs an admin has had revoked rather than just 403ing on click. */
@@ -91,6 +93,8 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   fundraising: "CAMPAIGNS",
   // Sahas campaigns (2026-11-03): same capability as the backend's sahas-campaigns segment.
   sahas: "CAMPAIGNS",
+  // Items given to the CauseKind centre: the same API, and so the same permission, as the WhatsApp admin.
+  inventory: "WHATSAPP",
 };
 /** ?tab= values that open an NGO tab (tab keys plus the longer names used in links). */
 const NGO_TAB_LINKS: Record<string, TabKey> = {
@@ -368,6 +372,16 @@ export default function AdminDashboardPage() {
   useEntityUpdates(["NGO_PROFILE_CHANGE"], () => { loadDriveCounts(); });
   useEffect(() => { loadDriveCounts(); }, [loadDriveCounts]);
 
+  // CauseKind inventory: how many matches wait for our team to ship them.
+  const [readyToShip, setReadyToShip] = useState(0);
+  const loadReadyToShip = useCallback(() => {
+    if (!canSeeTab("inventory")) return; // the same WHATSAPP permission as the inventory tab
+    waMatches().then(r => setReadyToShip(r.filter(m => m.matchType === "INVENTORY" && m.status === "READY_TO_SHIP").length))
+      .catch(() => setReadyToShip(0));
+  }, [canSeeTab]);
+  useEntityUpdates(["INVENTORY_MATCH"], () => { if (myPermissions !== null) loadReadyToShip(); });
+  useEffect(() => { if (myPermissions !== null) loadReadyToShip(); }, [loadReadyToShip, myPermissions]);
+
   // Issues: open count for the sidebar badge, and the issue a deep link asked for.
   // A 403 (SUPPORT_CASE_MANAGE revoked) only zeroes the badge.
   const [openIssues, setOpenIssues] = useState(0);
@@ -392,6 +406,8 @@ export default function AdminDashboardPage() {
       setNgoDeepLink(qs.get("application"));
     } else if (wanted && NGO_TAB_LINKS[wanted]) {
       setTab(NGO_TAB_LINKS[wanted]);
+    } else if (wanted === "inventory") {
+      setTab("inventory");
     } else if (wanted === "offers") {
       // ?tab=offers&view=purchases — the "Purchase to verify" bell.
       setTab("offers");
@@ -645,7 +661,8 @@ export default function AdminDashboardPage() {
   // wrong side of the mobile nav split below.
   const isDriveTab = tab === "ngo-drives" || tab === "drive-offers" || tab === "drive-proofs";
   const isReportTab = tab === "match-history" || tab === "handover-photos" || tab === "ai-logs"
-    || tab === "user-journey" || tab === "analytics" || tab === "fundraising" || tab === "sahas" || tab === "issues";
+    || tab === "user-journey" || tab === "analytics" || tab === "fundraising" || tab === "sahas" || tab === "issues"
+    || tab === "inventory";
   const showIssues = canSeeTab("issues");
 
   const TABS = [
@@ -654,6 +671,7 @@ export default function AdminDashboardPage() {
     { key: "listings"  as TabKey, label: "Listings",     count: listings.length,    icon: Package,        color: "#a78bfa" },
     { key: "matches"   as TabKey, label: "Matches",      count: matches.length,     icon: Handshake,      color: "#34d399" },
     { key: "offers"    as TabKey, label: "Offers",       count: offersNeedingAction, icon: Gift,          color: "#f472b6" },
+    { key: "inventory" as TabKey, label: "CauseKind inventory", count: readyToShip, icon: Building2, color: "#f59e0b" },
   ].filter(t => canSeeTab(t.key));
 
   // Everything NGO-related lives in its own group; capabilities still apply per tab.
@@ -699,11 +717,14 @@ export default function AdminDashboardPage() {
     : tab === "requests" ? "Requests"
     : tab === "listings" ? "Listings"
     : tab === "matches" ? "Matches"
+    : tab === "inventory" ? "CauseKind inventory"
     : tab === "offers" ? "Offers"
     : "Approval Queue";
 
   const headerSubtitle = tab === "issues"
     ? `${openIssues} open · every problem report and support case, with its full story`
+    : tab === "inventory"
+    ? "Items donors gave to our centre, from the website and WhatsApp: receive them, match them with a family and ship them"
     : tab === "ngo-applications"
     ? "Registration review, document checks and verification for NGOs joining CauseKind"
     : tab === "ngo-drives"
@@ -767,7 +788,6 @@ export default function AdminDashboardPage() {
         </StaffNavGroup>
       )}
 
-      {/* Always open (owner, 2026-11-20): no collapse toggle on the NGO group. */}
       {NGO_TABS.length > 0 && (
         <StaffNavGroup title="NGO operations">
           {NGO_TABS.map(({ key, label, count, icon }) => (
@@ -820,7 +840,7 @@ export default function AdminDashboardPage() {
         <PageHeader title={headerTitle} description={headerSubtitle} />
 
         {/* ── Cards feed ── */}
-        <div className={`${tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
+        <div className={`${tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" || tab === "inventory" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
 
           {showIssues && (
             <Suspense fallback={null}><IssueLinkWatcher onOpen={openIssueLink} /></Suspense>
@@ -828,6 +848,9 @@ export default function AdminDashboardPage() {
 
           {/* ── ISSUES — every problem report and support case, read-only ── */}
           {tab === "issues" && <IssuesPanel issueKey={issueDeepLink} onOpenCount={setOpenIssues} />}
+
+          {/* ── CAUSEKIND INVENTORY — the same items and matches as in the WhatsApp admin ── */}
+          {tab === "inventory" && <InventoryAdminPanel />}
 
           {/* ── DONATION OFFERS TAB — reuses the same panel as the standalone /admin/offers page ── */}
           {tab === "offers" && <OffersQueuePanel />}
@@ -837,7 +860,7 @@ export default function AdminDashboardPage() {
           {tab === "ngo-applications" && <NgoReviewPanel initialApplicationId={ngoDeepLink} onDecision={loadNgoCount} />}
           {tab === "ngo-activities" && <NgoActivityModerationPanel onChange={loadDriveCounts} onCount={setActivitiesPending} />}
           {tab === "ngo-profile-changes" && <NgoProfileChangesPanel onChange={loadDriveCounts} />}
-          {tab === "ngo-registrations" && <NgoDirectoryPanel scope="admin" isDark />}
+          {tab === "ngo-registrations" && <NgoDirectoryPanel scope="admin" isDark={false} />}
 
           {/* ── NGO DRIVE QUEUES ── */}
           {tab === "ngo-drives" && <NgoDriveReviewPanel onChange={loadDriveCounts} />}
@@ -1404,7 +1427,7 @@ function AiLogCard({ assessment: a, expanded, onToggle }: {
             <p className="text-xs text-red-700"><span className="font-semibold">Safety: </span>{a.safetyWarnings}</p>
           )}
 
-          <p className="text-3xs text-stone-400 pt-1">Assessed {serverDate(a.createdAt).toLocaleString()}</p>
+          <p className="text-3xs text-stone-400 pt-1">Assessed {serverDate(a.createdAt).toLocaleString("en-GB")}</p>
         </div>
       )}
     </div>
@@ -1605,6 +1628,11 @@ function ListingApprovalCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-bold text-stone-900 leading-snug">{l.title}</p>
+              {l.handoverRoute === "INVENTORY" && (
+                <p className="mt-1 text-xs font-semibold text-[#1e3a60]">
+                  For the CauseKind centre · {l.inboundMethod === "COURIER" ? "donor will courier it" : "donor will drop it off"}
+                </p>
+              )}
               <p className="text-xs text-stone-400 mt-1 leading-relaxed">
                 {[l.donorName, l.city, l.category, l.subcategory && `/ ${l.subcategory}`, l.condition, l.brand, l.model && l.model, `Qty ${l.quantity}`].filter(Boolean).join(" · ")}
               </p>

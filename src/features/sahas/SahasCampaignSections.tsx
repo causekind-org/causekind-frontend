@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import { fundraisers, sahasCampaigns, type FundraiserCard, type SahasCampaignCard, type SahasCampaignDetail, type SahasPageContent, type SahasPageLink, type SahasPublicDonor } from "@/lib/api";
@@ -121,14 +122,14 @@ export function SahasDonors({ donors }: { donors: NonNullable<SahasCampaignDetai
   );
 }
 
-function LinkOut({ l, className }: { l: SahasPageLink; className?: string }) {
+export function LinkOut({ l, className }: { l: SahasPageLink; className?: string }) {
   if (!l.linkHref || !l.linkLabel) return null;
   return l.linkHref.startsWith("/")
     ? <Link href={l.linkHref} className={className}>{l.linkLabel}</Link>
     : <a href={l.linkHref} target="_blank" rel="noreferrer" className={className}>{l.linkLabel}</a>;
 }
 
-function Proof({ page, title }: { page: SahasPageContent; title?: string | null }) {
+export function Proof({ page, title, galleryHeading, carousel }: { page: SahasPageContent; title?: string | null; galleryHeading?: React.ReactNode; /** One photo at a time with arrows, dots and thumbnails (desktop). */ carousel?: boolean }) {
   const stats = (page.stats ?? []).filter((s) => s.value);
   const gallery = (page.gallery ?? []).filter((g) => g.url);
   const videos = (page.videos ?? []).filter((v) => v.url);
@@ -145,7 +146,9 @@ function Proof({ page, title }: { page: SahasPageContent; title?: string | null 
           {stats.map((s) => <div key={`${s.value}${s.label}`} className={`${card} px-4 py-4`}><b className="text-2xl text-[#b04a15]">{s.value}</b><div className="text-sm text-[#4A3B30] dark:text-stone-300">{s.label}</div></div>)}
         </div>
       )}
-      {gallery.length > 0 && (
+      {gallery.length > 0 && galleryHeading}
+      {gallery.length > 0 && carousel && <GalleryCarousel photos={gallery.map((g, i) => ({ url: g.url as string, caption: g.caption ?? null, alt: g.altText || g.caption || (title ? `${title}: photo ${i + 1}` : "") }))} />}
+      {gallery.length > 0 && !carousel && (
         <div className="grid auto-rows-[170px] grid-cols-2 gap-2.5 sm:auto-rows-[220px] lg:grid-cols-4 lg:gap-4">
           {gallery.map((g, i) => (
             <figure key={g.url} className={`relative m-0 overflow-hidden rounded-[14px] ${i % 5 === 0 || i % 5 === 3 ? "row-span-2" : ""}`}>
@@ -168,6 +171,52 @@ function Proof({ page, title }: { page: SahasPageContent; title?: string | null 
   );
 }
 
+/**
+ * The distribution photos as a slider (owner, 2026-12-18: the mixed-height grid looked uneven):
+ * one 16:9 photo with arrows, dots and a counter, its caption on the photo, thumbnails below.
+ */
+function GalleryCarousel({ photos }: { photos: { url: string; caption: string | null; alt: string }[] }) {
+  const ui = useUiText();
+  const [shown, setShown] = useState(0);
+  const strip = useRef<HTMLDivElement>(null);
+  const many = photos.length > 1;
+  const go = (i: number) => setShown((i + photos.length) % photos.length);
+  const photo = photos[shown] ?? photos[0];
+  useEffect(() => {
+    // Keep the chosen thumbnail in view without scrolling the page.
+    const el = strip.current?.children[shown] as HTMLElement | undefined;
+    const box = strip.current;
+    if (el && box) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [shown]);
+  const arrow = "absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-0 bg-white text-[#1F140D] shadow-[0_4px_14px_rgba(0,0,0,.18)] transition-transform hover:scale-105";
+  return (
+    <div className="flex min-w-0 flex-col gap-3" role="group" aria-roledescription="carousel" aria-label={ui("Photos")}
+      onKeyDown={(e) => { if (e.key === "ArrowRight") go(shown + 1); if (e.key === "ArrowLeft") go(shown - 1); }}>
+      <div className="relative aspect-[16/9] overflow-hidden rounded-[18px] bg-[#EFE4D8] dark:bg-zinc-800">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img key={photo.url} src={photo.url} alt={photo.alt} className="absolute inset-0 h-full w-full object-cover" />
+        {photo.caption && <p className="absolute inset-x-0 bottom-0 m-0 bg-gradient-to-t from-black/70 to-transparent px-5 pb-4 pt-10 text-[15px] font-semibold text-white">{photo.caption}</p>}
+        {many && <>
+          <button type="button" aria-label={ui("Previous photo")} onClick={() => go(shown - 1)} className={`${arrow} start-4`}><ChevronLeft size={18} strokeWidth={2.5} aria-hidden /></button>
+          <button type="button" aria-label={ui("Next photo")} onClick={() => go(shown + 1)} className={`${arrow} end-4`}><ChevronRight size={18} strokeWidth={2.5} aria-hidden /></button>
+          <span aria-live="polite" dir="ltr" className="absolute end-4 top-4 rounded-full bg-black/55 px-2.5 py-1 text-xs font-bold tabular-nums text-white">{shown + 1} / {photos.length}</span>
+        </>}
+      </div>
+      {many && (
+        <div ref={strip} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+          {photos.map((p, i) => (
+            <button key={p.url} type="button" onClick={() => go(i)} aria-pressed={i === shown} aria-label={`${ui("Show photo")} ${i + 1}`}
+              className={`h-16 w-24 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 p-0 transition-opacity ${i === shown ? "border-[#e07032]" : "border-transparent opacity-60 hover:opacity-100"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Help({ page }: { page: SahasPageContent }) {
   const tiers = (page.tiers ?? []).filter((t) => t.amount);
   if (!tiers.length) return null;
@@ -182,7 +231,7 @@ function Help({ page }: { page: SahasPageContent }) {
   );
 }
 
-function Trust({ page }: { page: SahasPageContent }) {
+export function Trust({ page }: { page: SahasPageContent }) {
   const items = (page.trust ?? []).filter((t) => t.title);
   if (!items.length) return null;
   return (
@@ -204,21 +253,13 @@ function Trust({ page }: { page: SahasPageContent }) {
   );
 }
 
-/** Other live Sahas campaigns and fundraisers, fetched fresh; plus the admin's link cards. */
-function More({ page, slug }: { page: SahasPageContent; slug: string }) {
+export function CampaignTile({ href, title, image, alt, meta, raised, target, label }: {
+  href: string; title: string | null; image: string | null; alt: string | null; meta: string;
+  raised: number; target: number | null; label: string;
+}) {
   const ui = useUiText();
-  const [running, setRunning] = useState<FundraiserCard[]>([]);
-  const [others, setOthers] = useState<SahasCampaignCard[]>([]);
-  const show = page.showFundraisers !== false;
-  useEffect(() => {
-    if (!show) return;
-    Promise.resolve().then(() => fundraisers.live()).then((r) => setRunning(r ?? [])).catch(() => setRunning([]));
-    Promise.resolve().then(() => sahasCampaigns.live()).then((r) => setOthers((r ?? []).filter((c) => c.slug !== slug && c.phase === "OPEN"))).catch(() => setOthers([]));
-  }, [show, slug]);
-  const cards = (page.moreCards ?? []).filter((c) => c.title);
-  if (!running.length && !others.length && !cards.length) return null;
-  const item = (key: string, href: string, title: string | null, image: string | null, alt: string | null, meta: string, raised: number, target: number | null, label: string) => (
-    <article key={key} className={`${card} flex flex-col overflow-hidden`}>
+  return (
+    <article className={`${card} flex flex-col overflow-hidden`}>
       <div className="h-[170px] bg-[#EFE4D8] dark:bg-zinc-800">
         {image && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -236,6 +277,21 @@ function More({ page, slug }: { page: SahasPageContent; slug: string }) {
       </div>
     </article>
   );
+}
+
+/** Other live Sahas campaigns and fundraisers, fetched fresh; plus the admin's link cards. */
+function More({ page, slug }: { page: SahasPageContent; slug: string }) {
+  const ui = useUiText();
+  const [running, setRunning] = useState<FundraiserCard[]>([]);
+  const [others, setOthers] = useState<SahasCampaignCard[]>([]);
+  const show = page.showFundraisers !== false;
+  useEffect(() => {
+    if (!show) return;
+    Promise.resolve().then(() => fundraisers.live()).then((r) => setRunning(r ?? [])).catch(() => setRunning([]));
+    Promise.resolve().then(() => sahasCampaigns.live()).then((r) => setOthers((r ?? []).filter((c) => c.slug !== slug && c.phase === "OPEN"))).catch(() => setOthers([]));
+  }, [show, slug]);
+  const cards = (page.moreCards ?? []).filter((c) => c.title);
+  if (!running.length && !others.length && !cards.length) return null;
   return (
     <section className="flex flex-col gap-5">
       <div>
@@ -243,8 +299,10 @@ function More({ page, slug }: { page: SahasPageContent; slug: string }) {
         {page.moreSubtitle && <p className="m-0 mt-1.5 text-[#4A3B30] dark:text-stone-300">{page.moreSubtitle}</p>}
       </div>
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-        {others.map((c) => item(`s${c.slug}`, `/sahas/${c.slug}`, c.title, c.imageUrl, c.coverAltText, c.city ?? "", c.amountRaised ?? 0, c.targetAmount, ui("View campaign")))}
-        {running.map((f) => item(`f${f.id}`, `/fundraisers/${f.id}`, f.title, f.coverUrl, f.coverAltText, [f.organiser, f.location].filter(Boolean).join(" · "), f.raised, f.target, ui("View fundraiser")))}
+        {others.map(c => <CampaignTile key={`s${c.slug}`} href={`/sahas/${c.slug}`} title={c.title} image={c.imageUrl} alt={c.coverAltText}
+          meta={c.city ?? ""} raised={c.amountRaised ?? 0} target={c.targetAmount} label={ui("View campaign")} />)}
+        {running.map(f => <CampaignTile key={`f${f.id}`} href={`/fundraisers/${f.id}`} title={f.title} image={f.coverUrl} alt={f.coverAltText}
+          meta={[f.organiser, f.location].filter(Boolean).join(" · ")} raised={f.raised} target={f.target} label={ui("View fundraiser")} />)}
         {cards.map((c) => (
           <article key={c.title} className="flex flex-col gap-2.5 rounded-2xl border border-[#EADFD3] bg-[#F7F1EA] p-[22px] dark:border-zinc-800 dark:bg-zinc-900">
             <h3 className={`${serif} m-0 text-[21px]`}>{c.title}</h3>
@@ -280,12 +338,12 @@ function Share({ page, title }: { page: SahasPageContent; title: string | null }
   );
 }
 
-function Faqs({ page }: { page: SahasPageContent }) {
+export function Faqs({ page, title = page.faqTitle }: { page: SahasPageContent; title?: string | null }) {
   const faqs = (page.faqs ?? []).filter((f) => f.question && f.answer);
   if (!faqs.length) return null;
   return (
     <section className="mx-auto flex w-full max-w-[720px] flex-col gap-2.5">
-      {page.faqTitle && <h2 className={`${heading} mb-2 text-center`}>{page.faqTitle}</h2>}
+      {title && <h2 className={`${heading} mb-2 text-center`}>{title}</h2>}
       {faqs.map((f, i) => (
         <details key={f.question} open={i === 0} className="group rounded-[14px] border border-[#EADFD3] bg-white dark:border-zinc-800 dark:bg-zinc-900">
           <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-[18px] py-3 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
@@ -314,32 +372,41 @@ export function SahasStory({ text }: { text: string }) {
 
 export const MAIN_DONATE_ID = "sahas-main-donate";
 
-/** A small Donate button, only once the main one has scrolled off the top. Sits left of the chat button's corner. */
-export function SahasFloatingDonate({ slug }: { slug: string }) {
+/** Keep the floating action clear of the mobile tabs and their own amount controls. */
+export function SahasFloatingDonate({ href, mobile }: { href: string; mobile: boolean }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const main = document.getElementById(MAIN_DONATE_ID);
     if (!main || typeof IntersectionObserver === "undefined") return;
-    const seen = new IntersectionObserver(([e]) => setShow(!e.isIntersecting && e.boundingClientRect.top < 0));
+    const tabs = mobile ? document.getElementById("campaign-tabs") : null;
+    let pastButton = false;
+    let readingTabs = false;
+    const seen = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (e.target === tabs) readingTabs = e.isIntersecting;
+        else pastButton = !e.isIntersecting && e.boundingClientRect.top < 0;
+      }
+      setShow(pastButton && !readingTabs);
+    });
     seen.observe(main);
+    if (tabs) seen.observe(tabs);
     return () => seen.disconnect();
-  }, []);
+  }, [mobile, href]);
   if (!show) return null;
   return (
-    <Link href={`/sahas/${slug}/donate`} className="fixed bottom-[calc(var(--ck-bottom-chrome,0px)+1rem)] start-4 z-40 flex min-h-[44px] items-center rounded-full bg-[#b04a15] px-5 text-sm font-semibold text-white no-underline shadow-lg hover:bg-[#9a3f10]">
+    <Link href={href} className="fixed bottom-[calc(var(--ck-bottom-chrome,0px)+1rem)] start-4 z-40 flex min-h-[44px] items-center rounded-full bg-[#b04a15] px-5 text-sm font-semibold text-white no-underline shadow-lg hover:bg-[#9a3f10]">
       <UiText>Donate</UiText>
     </Link>
   );
 }
 
-export function SahasPageSections({ page, slug, title, proof, help }: { page: Page; slug: string; title: string | null; /** Shown in place of the photos and videos section. */ proof?: React.ReactNode; /** Shown in place of the amounts list. */ help?: React.ReactNode }) {
+export function SahasPageSections({ page, slug, title, proof, help, mobileTabs }: { mobileTabs?: boolean; page: Page; slug: string; title: string | null; /** Shown in place of the photos and videos section. */ proof?: React.ReactNode; /** Shown in place of the amounts list. */ help?: React.ReactNode }) {
   if (!page) return null;
   return <>
-    {proof ?? <Proof page={page} title={title} />}
-    {help ?? <Help page={page} />}
-    <Trust page={page} />
-    <More page={page} slug={slug} />
+    {!mobileTabs && (proof ?? <Proof page={page} title={title} />)}
+    {help ?? (!mobileTabs && <Help page={page} />)}
+    {!mobileTabs && <><Trust page={page} /><More page={page} slug={slug} /></>}
     <Share page={page} title={title} />
-    <Faqs page={page} />
+    {!mobileTabs && <Faqs page={page} />}
   </>;
 }

@@ -12,6 +12,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale, useTranslations } from "next-intl";
 import { FEATURES } from "@/lib/features";
+import { usesGivingHome } from "@/lib/givingHome";
 import { buildSupportGmailUrl, DEFAULT_SUPPORT_GMAIL_URL } from "@/lib/utils";
 import { useDraggableBubble } from "@/hooks/useDraggableBubble";
 import { RequestNudge } from "@/components/RequestNudge";
@@ -189,10 +190,12 @@ export function MobileBottomNav() {
   }
 
   // Hidden only inside super-admin and the admin dashboard (their own navigation).
-  // Shown on every other page, wizards included, since 1 Dec 2026 (owner).
+  // Shown on every other page, wizards included, since 1 Dec 2026 (owner), except the CauseKind
+  // campaign donate page, whose own pay bar takes the bottom (owner, 2026-12-18).
   if (
     pathname?.startsWith("/super-admin") ||
     pathname?.startsWith("/admin/dashboard") ||
+    /\/sahas\/[^/]+\/donate\/?$/.test(pathname ?? "") ||
     user?.role === "SUPER_ADMIN"
   ) return null;
 
@@ -379,6 +382,20 @@ export function FloatingSupportButton() {
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mailHref, setMailHref] = useState(DEFAULT_SUPPORT_GMAIL_URL);
+  // Phones and tablets: the bubble gets out of the way while the page is being
+  // read downwards and returns on scroll up (UI audit: it covered content).
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setTucked(y > last && y > 120);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // The Handover Hub puts its own Messages button in this exact spot. Two
   // near-identical chat bubbles stacked on one edge reads as a bug, and the hub's
@@ -508,12 +525,14 @@ export function FloatingSupportButton() {
   const isItemListingWizard = pathname === "/items/new" || (pathname?.startsWith("/items/") && pathname?.endsWith("/edit"));
   const isDonationOfferWizard = /^\/requests\/[^/]+\/offer\/?$/.test(pathname ?? "");
   const isDriveGiveWizard = isDriveGiveFormPath(pathname);
+  const isDonationCheckout = /\/(?:fundraisers|sahas)\/[^/]+\/donate\/?$/.test(pathname ?? "");
   if (
     pathname?.startsWith("/super-admin") ||
     pathname?.startsWith("/admin/dashboard") ||
     onHandover ||
     isItemListingWizard ||
     isDonationOfferWizard ||
+    isDonationCheckout ||
     isDriveGiveWizard ||
     user?.role === "SUPER_ADMIN"
   ) return null;
@@ -591,7 +610,7 @@ export function FloatingSupportButton() {
         aria-label={open ? t("closeSupport") : t("openSupport")}
         style={bubblePosition ? { left: bubblePosition.x, top: bubblePosition.y, right: "auto", bottom: "auto" } : undefined}
         className={`floating-support-item fixed z-50 touch-none
-                   ${bubblePosition ? "" : "lg:bottom-8 lg:right-5"}
+                   ${bubblePosition ? "" : usesGivingHome(pathname, user) ? "lg:bottom-3 lg:right-4" : "lg:bottom-8 lg:right-5"}
                    ${dragging ? "cursor-grabbing" : "cursor-grab"}
                    ck-support-fab lg:w-13 lg:h-13 rounded-full
                    bg-[var(--ck-role-accent)]/65 backdrop-blur-md
@@ -601,6 +620,7 @@ export function FloatingSupportButton() {
                    ${/* No transition mid-drag, or the button lags the finger. */ ""}
                    ${dragging ? "" : "active:scale-95 transition-all duration-200"}
                    support-btn-ripple
+                   ${tucked && !open ? "max-lg:!opacity-0 max-lg:!pointer-events-none max-lg:focus-visible:!opacity-100" : ""}
                    ${menuOpen ? "menu-open" : ""}`}
       >
         <span className={`transition-all duration-200 ${open ? "rotate-90 scale-90" : ""}`}>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
@@ -92,8 +93,8 @@ export async function SeoLinkSection({
   card = false,
 }: {
   id: string;
-  heading: string;
-  intro: string;
+  heading: ReactNode;
+  intro: ReactNode;
   links?: LinkItem[];
   withCategories?: boolean;
   /**

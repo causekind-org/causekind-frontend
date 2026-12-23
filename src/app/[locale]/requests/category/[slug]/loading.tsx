@@ -1,7 +1,11 @@
+"use client";
 
-import { UiText } from "@/components/UiText";export default function Loading() {
+// Client side on purpose: rendered on the server without the page's locale, it made the whole page English.
+import { UiText } from "@/components/UiText";
+
+export default function Loading() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 sm:px-6" aria-busy="true">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 sm:px-10" aria-busy="true">
       {/* Back link skeleton */}
       <div className="h-4 w-24 animate-pulse rounded bg-stone-200 dark:bg-white/10" />
 

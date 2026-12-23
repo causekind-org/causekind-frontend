@@ -6,6 +6,9 @@
 
 /** From src/data/blogData.ts. */
 export const BLOG_SLUGS: readonly string[] = [
+  "donate-school-supplies-india",
+  "proof-of-donation-delivery-india",
+  "goonj-donatekart-give-do-causekind-compared",
   "what-to-donate-each-month-india",
   "qr-codes-impact-certificates-and-the-future-of-verified-giving",
   "what-students-need-in-january-and-february",
@@ -78,6 +81,7 @@ export const CATEGORY_SLUGS: readonly string[] = [
 export const CITY_SLUGS: readonly string[] = [
   "bangalore",
   "mumbai",
+  "vasai-virar",
   "pune",
   "delhi",
   "hyderabad",

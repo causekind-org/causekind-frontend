@@ -8,9 +8,14 @@ export function copyErrorId(id: string): Promise<void> {
   return navigator.clipboard?.writeText(id) ?? Promise.resolve();
 }
 
-/** A failed action has no error screen of its own: a toast with the id and a Copy button (once per id). */
-export function toastErrorId(id: string): void {
-  void import("sonner").then(({ toast }) =>
-    toast.error(`Error ID: ${id}`, { id, action: { label: "Copy", onClick: () => void copyErrorId(id) } }),
+/**
+ * A failed action has no error screen of its own: a toast that says what went wrong, with the id
+ * underneath and a Copy button for support (once per id).
+ */
+export function toastErrorId(id: string, message?: string | null): void {
+  void import("@/lib/toast").then(({ toast }) =>
+    toast.error(message?.trim() || "Something went wrong. Please try again.", {
+      id, description: `Error ID: ${id}`, action: { label: "Copy ID", onClick: () => void copyErrorId(id) },
+    }),
   );
 }

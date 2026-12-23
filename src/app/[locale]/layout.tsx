@@ -49,6 +49,7 @@ import ClarityAnalytics from "@/components/ClarityAnalytics";
 import GoogleAnalyticsGated from "@/components/GoogleAnalyticsGated";
 import SiteTracking from "@/components/SiteTracking";
 import { SiteBottomBlur } from "@/components/SiteBottomBlur";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { RoleClickSpark } from "@/components/RoleClickSpark";
 import { RoleThemeBridge } from "@/components/RoleThemeBridge";
 import { ROLE_THEME_BOOT_SCRIPT } from "@/lib/roleTheme";
@@ -66,14 +67,15 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 /**
- * The site's only two faces (owner, 2026-11-26): Source Serif 4 for headings,
- * Plus Jakarta Sans for everything else. Nunito, Inter, Lora and Roboto Mono
+ * One face for the whole site (UI audit, 2026-12-19): Plus Jakarta Sans for text
+ * and headings. Source Serif 4 is kept only for the home page's headings;
+ * styles.css points --font-source-serif-4 at Plus Jakarta Sans everywhere else. Nunito, Inter, Lora and Roboto Mono
  * are no longer loaded; styles.css maps their old variables (--font-nunito,
  * --font-inter, --font-lora, --font-roboto-mono) onto these two, so existing
  * callers keep working.
  */
 const sourceSerif4 = Source_Serif_4({
-  variable: "--font-source-serif-4",
+  variable: "--font-ck-home-serif",
   subsets: ["latin"],
   // Italic too: the home sections' italic serif lines (formerly Fraunces) use it.
   style: ["normal", "italic"],
@@ -108,6 +110,10 @@ export function generateStaticParams() {
   return [{ locale: "en" }];
 }
 
+const API_ORIGIN = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080").origin; } catch { return null; }
+})();
+
 export default async function RootLayout({
   children,
   params,
@@ -119,7 +125,7 @@ export default async function RootLayout({
   if (!locales.includes(locale as (typeof locales)[number])) notFound();
   // Lets next-intl read the locale without request headers, so pages stay static.
   setRequestLocale(locale);
-  const messages = await getMessages();
+  const messages = await getMessages({ locale });
   const catalogue = await getInterfaceCatalogue(isTranslationLocale(locale) ? locale : "en");
   // English drops the `ui` lookup table from the browser payload (output is
   // identical, see clientMessages.ts); every other locale gets everything.
@@ -138,6 +144,10 @@ export default async function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: ROLE_THEME_BOOT_SCRIPT }}
         />
+        {/* Warm the connection to the API before the first data request
+            (Lighthouse: ~150ms). use-credentials matches api.ts, whose
+            fetches send cookies; a plain preconnect would not be reused. */}
+        {API_ORIGIN && <link rel="preconnect" href={API_ORIGIN} crossOrigin="use-credentials" />}
         {/* No icon-font stylesheet here any more. The eight Material Symbols
             the blog reader used are inline SVGs in BlogPostClient.tsx
             (MaterialIcon), so no route pays for a third-party font request. */}
@@ -159,7 +169,7 @@ export default async function RootLayout({
           </HiddenOnStaffPage>
           <SiteTracking />
         </HiddenOnVolunteerPage>
-        <NextIntlClientProvider messages={clientMessages}>
+        <NextIntlClientProvider locale={locale} messages={clientMessages}>
             <AuthProvider>
               <NotificationsProvider>
                 <NeedProfileGateProvider>
@@ -198,6 +208,7 @@ export default async function RootLayout({
                   <HiddenOnVolunteerPage><FloatingSupportButton /></HiddenOnVolunteerPage>
                   {/* Site-wide bottom fade — hidden on /admin & /super-admin. */}
                   <SiteBottomBlur />
+                  <OfflineBanner />
                   {/* top-center: bottom-left sat on the admin sidebar's Sign Out and the
                     mobile bottom nav; top corners hold the navbar's icons. The offset
                     clears the 3.5rem sticky header. */}

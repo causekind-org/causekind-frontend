@@ -109,7 +109,7 @@ export function DonateItemsChoiceModal() {
         icon={PackagePlus}
         title={ui("List an item")}
         kicker={ui("Give what you have")}
-        text={ui("Have something you no longer use? List it in 5 short steps and we'll match it with someone nearby who needs it.")}
+        text={ui("Have something you no longer use? List it in 4 short steps and we'll match it with someone nearby who needs it.")}
         points={[ui("Takes about 5 minutes"), ui("We save as you go"), ui("Matched to verified people nearby")]}
         onSelect={() => go(LIST_ITEM_HREF)}
       />
@@ -163,7 +163,7 @@ export function DonateItemsChoiceModal() {
                 tone="items"
                 icon={PackagePlus}
                 title={ui("List an item")}
-                text={ui("Something you no longer use? List it in 5 short steps; we match it nearby.")}
+                text={ui("Something you no longer use? List it in 4 short steps; we match it nearby.")}
                 onSelect={() => go(LIST_ITEM_HREF)}
               />
               <PhoneOption

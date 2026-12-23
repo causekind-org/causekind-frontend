@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
 import SahasHubClient from "./SahasHubClient";
 import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
+import { UiText } from "@/components/UiText";
 import { sahasCampaigns } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 
@@ -12,7 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/sahas" },
 };
 
-export default async function SahasHubPage() {
+export default async function SahasHubPage({ params }: { params: Promise<{ locale: string }> }) {
+  // Without this the server-rendered cards below are always English.
+  setRequestLocale((await params).locale);
   // Plain links to every live campaign for crawlers that do not run JavaScript:
   // the campaign cards are drawn in the browser, so without this the campaign
   // pages have no inbound link in the first HTML. Hidden from JS browsers.
@@ -46,22 +50,22 @@ export default async function SahasHubPage() {
         intro={
           <SahasIntroCard>
             <p className="m-0">
-              These campaigns are run by Sahas Charitable Trust. CauseKind was started by Sahas, so the campaigns are shown here under the CauseKind name. Sahas is a registered charity in Palghar, Maharashtra. It helps poor children and families with school, health and daily needs.
+              <UiText>These campaigns are run by Sahas Charitable Trust. CauseKind was started by Sahas, so the campaigns are shown here under the CauseKind name. Sahas is a registered charity in Palghar, Maharashtra. It helps poor children and families with school, health and daily needs.</UiText>
             </p>
             <p className="m-0">
-              You can help in two ways: give the items on a campaign&apos;s list, or donate money safely by UPI, card, net banking or wallet. Your money goes to Sahas Charitable Trust, which has 12A and 80G approval. Every donor gets a thank-you certificate by email. For an 80G tax receipt, tick the box on the donation form and add your PAN and address.
+              <UiText>You can help in two ways: give the items on a campaign&apos;s list, or donate money safely by UPI, card, net banking or wallet. Your money goes to Sahas Charitable Trust, which has 12A and 80G approval. Every donor gets a thank-you certificate by email. For an 80G tax receipt, tick the box on the donation form and add your PAN and address.</UiText>
             </p>
           </SahasIntroCard>
         }
         // Planned text from Thin-Pages-Text-Drafts (Audit Report 6, 26 Nov 2026):
         // the hub was still thin (271 words).
         outro={
-          <SahasIntroCard heading={{ id: "sahas-how-heading", text: "How CauseKind campaigns work" }}>
+          <SahasIntroCard heading={{ id: "sahas-how-heading", text: <UiText>How CauseKind campaigns work</UiText> }}>
             <p className="m-0">
-              Each campaign shows what Sahas needs right now, how much is needed, and the last date. Active campaigns are open now. Upcoming ones will open soon. Completed ones show what was done.
+              <UiText>Each campaign shows what Sahas needs right now, how much is needed, and the last date. Active campaigns are open now. Upcoming ones will open soon. Completed ones show what was done.</UiText>
             </p>
             <p className="m-0">
-              You can give items from the list, or donate money safely by UPI, card, net banking or wallet. Every donor gets a thank-you certificate by email. Money donations can get an 80G tax receipt: tick the box and add your PAN and address on the donation form.
+              <UiText>You can give items from the list, or donate money safely by UPI, card, net banking or wallet. Every donor gets a thank-you certificate by email. Money donations can get an 80G tax receipt: tick the box and add your PAN and address on the donation form.</UiText>
             </p>
           </SahasIntroCard>
         }

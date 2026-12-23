@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getPublicItemRequests } from "@/lib/api";
 import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
+import { UiText } from "@/components/UiText";
 import Link from "next/link";
 import { Fragment } from "react";
 import { CITY_PAGES } from "@/lib/cityPages";
@@ -67,33 +68,32 @@ export default async function Page({ params }: LocaleParams) {
       {/* Server-rendered explainer (owner-approved text, 23 Nov 2026): the
           page was thin (207 words). Same background and width as the page. */}
       <div className="bg-[#f2ede7] dark:bg-zinc-950">
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:px-6 lg:pb-16">
-          <SahasIntroCard heading={{ id: "requests-how-heading", text: "How giving to a request works" }}>
+        <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-12 sm:px-10 lg:pb-16">
+          <SahasIntroCard heading={{ id: "requests-how-heading", text: <UiText>How giving to a request works</UiText> }}>
             <p>
-              Every request here comes from a real person or a registered NGO, and our team checks it before anyone can see it. You see what is needed, how many, and the area, so you can give something that will really be used.
+              <UiText>Every request here comes from a real person or a registered NGO, and our team checks it before anyone can see it. You see what is needed, how many, and the area, so you can give something that will really be used.</UiText>
             </p>
             <p>
-              Pick a request you can fully meet and offer your item. CauseKind shows you people and NGOs within about 10 km, so you give the item in person. No courier, no store room and no one in between. It is free for everyone.
+              <UiText>Pick a request you can fully meet and offer your item. CauseKind shows you people and NGOs within about 10 km, so you give the item in person. No courier, no store room and no one in between. It is free for everyone.</UiText>
             </p>
             <p>
-              When both of you confirm the handover, you get a certificate that shows what you gave and where it went. Not sure what to give? Look by category, from{" "}
-              <Link href="/requests/category/education" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">education</Link> and{" "}
-              <Link href="/requests/category/clothing" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">clothing</Link> to{" "}
-              <Link href="/requests/category/medical-aid" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">medical help</Link> and{" "}
-              <Link href="/requests/category/household" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">household items</Link>, or{" "}
-              <Link href="/requests/category/electronics" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">electronics</Link>,{" "}
-              <Link href="/requests/category/furniture" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">furniture</Link> and{" "}
-              <Link href="/requests/category/relief" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">emergency help</Link>, and start with something you already own.
+              <UiText>When both of you confirm the handover, you get a certificate that shows what you gave and where it went. Not sure what to give? Start with something you already own, and look by category:</UiText>
+              {" "}<Link href="/requests/category/education" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline"><UiText>Education</UiText></Link>
+              {" · "}<Link href="/requests/category/clothing" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline"><UiText>Clothing</UiText></Link>
+              {" · "}<Link href="/requests/category/medical-aid" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline"><UiText>Medical help</UiText></Link>
+              {" · "}<Link href="/requests/category/household" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline"><UiText>Household items</UiText></Link>
+              {" · "}<Link href="/requests/category/electronics" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline"><UiText>Electronics</UiText></Link>
+              {" · "}<Link href="/requests/category/furniture" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline"><UiText>Furniture</UiText></Link>
+              {" · "}<Link href="/requests/category/relief" className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline"><UiText>Emergency help</UiText></Link>
             </p>
             <p>
-              Giving in a big city? See how it works in{" "}
+              <UiText>Giving in a big city? See how it works in your city:</UiText>{" "}
               {CITY_PAGES.map((c, i) => (
                 <Fragment key={c.slug}>
-                  {i > 0 && (i === CITY_PAGES.length - 1 ? " or " : ", ")}
+                  {i > 0 && " · "}
                   <Link href={`/requests/city/${c.slug}`} className="font-semibold text-[#b04a15] dark:text-orange-400 hover:underline">{c.name}</Link>
                 </Fragment>
               ))}
-              .
             </p>
           </SahasIntroCard>
         </div>

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { mcAssets, mcUploadAsset, mcDeleteAsset, mcAssetUsage, type McAsset } from "@/lib/api";
 import { Copy, Loader2, Trash2, Upload } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 export type ImageInsert = { src: string; width: string | null; alt: string; href: string };
 
@@ -144,16 +145,16 @@ export function ImageLibraryDialog({ open, onOpenChange, onInsert, columns, isDa
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {columns.length > 0 && (
             <label className="text-xs font-bold">Or a different image per person (from a list column)
-              <select className={`${field} mt-1`} value={column} onChange={(e) => { setColumn(e.target.value); if (e.target.value) setPicked(null); }}>
+              <Dropdown className={`${field} mt-1`} value={column} onChange={(e) => { setColumn(e.target.value); if (e.target.value) setPicked(null); }}>
                 <option value="">— none —</option>
                 {columns.map((c) => <option key={c} value={c}>{`{{${c}}}`}</option>)}
-              </select>
+              </Dropdown>
             </label>
           )}
           <label className="text-xs font-bold">Size
-            <select className={`${field} mt-1`} value={size ?? ""} onChange={(e) => setSize(e.target.value || null)}>
+            <Dropdown className={`${field} mt-1`} value={size ?? ""} onChange={(e) => setSize(e.target.value || null)}>
               {SIZES.map((s) => <option key={s.label} value={s.value ?? ""}>{s.label}</option>)}
-            </select>
+            </Dropdown>
           </label>
           <label className="text-xs font-bold">Alt text (read aloud, shown if images are off)
             <input className={`${field} mt-1`} value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} />

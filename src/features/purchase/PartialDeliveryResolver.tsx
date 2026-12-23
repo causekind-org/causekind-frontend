@@ -6,6 +6,7 @@ import {
   adminResolvePurchaseIssue, type AdminPurchaseCase, type PurchaseInfoAudience, type PurchaseResolution, type ReturnPickupStatus,
 } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { Dropdown } from "@/components/ui/glide-select";
 
 type Action = "DONOR_REDONATE" | "REDELIVERED" | "CLOSE_UNREACHABLE" | "CLOSE_REDONATION" | "REQUEST_INFO"
   | "VERIFY_DAMAGE" | "RECLASSIFY" | "REPLACEMENT_IN_PROGRESS"
@@ -294,13 +295,13 @@ export function PartialDeliveryResolver({ purchase, onDone }: { purchase: AdminP
             <div className="space-y-2 border-t border-stone-200 pt-3">
               <label className="block text-xs font-semibold text-stone-700">
                 Return pickup of the damaged items (optional)
-                <select value={pickup} onChange={e => setPickup(e.target.value as ReturnPickupStatus | "")}
+                <Dropdown value={pickup} onChange={e => setPickup(e.target.value as ReturnPickupStatus | "")}
                   className="mt-1 block rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm">
                   <option value="">Not set</option>
                   <option value="NOT_NEEDED">Not needed</option>
                   <option value="SCHEDULED">Scheduled</option>
                   <option value="PICKED_UP">Picked up</option>
-                </select>
+                </Dropdown>
               </label>
               {pickup === "SCHEDULED" && (
                 <label className="block text-xs font-semibold text-stone-700">

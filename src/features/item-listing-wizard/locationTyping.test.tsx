@@ -36,7 +36,7 @@ vi.mock("@/components/LocationPinPicker", () => ({
  * Typing the address moves the pin; the pin moving (and the lookup filling the
  * fields) must not send a geocode back, or the two would chase each other.
  */
-describe("List an item step 4: typed address and pin", () => {
+describe("List an item step 3: typed address and pin", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 

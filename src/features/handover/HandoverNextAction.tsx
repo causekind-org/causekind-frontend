@@ -10,6 +10,8 @@ import { DeliveryAddressStep, type DeliveryAddressActions } from "./HandoverDeli
 import { handoverPrimary, handoverSecondary } from "./handoverStyles";
 import { ConfirmNoIssueButton } from "./HandoverSafetyActions";
 import { HandoverConfirmationPanel, type DonorConfirmPayload, type DoneeConfirmPayload } from "./HandoverConfirmationPanel";
+import { ReceiptPrinter } from "@/components/receipt/ReceiptPrinter";
+import { itemHandoverReceipt } from "@/components/receipt/donationReceipts";
 
 /**
  * "Your next step" — the one panel the main column always opens with.
@@ -301,6 +303,32 @@ function Completion({ vm }: { vm: HandoverViewModel }) {
           {vm.role === "DONOR" ? "handed over and confirmed by both sides." : "received and confirmed by both sides."}
         </span>
       </div>
+
+      {/* The donor's receipt prints out of a small thermal printer; tearing it
+          off opens the certificate when there is one. Donor side only. */}
+      {vm.role === "DONOR" && (() => {
+        const r = itemHandoverReceipt({
+          item: vm.title,
+          quantity: qty ?? offered,
+          receiverName: vm.counterpart.name,
+          transactionCode: vm.transactionCode,
+          certificateCode: vm.certificateCode,
+          completedAt: vm.completedAt,
+        });
+        return (
+          <div className="py-2">
+            <ReceiptPrinter
+              title="CauseKind"
+              subtitle="Thank you for giving"
+              blocks={r.blocks}
+              barcode={r.barcode}
+              footer="You made someone's day easier."
+              width={290}
+              onTear={() => { if (vm.certificateHref) setTimeout(() => { window.location.href = vm.certificateHref!; }, 700); }}
+            />
+          </div>
+        );
+      })()}
 
       {/* MATCH mints a certificate code at dual confirmation; OFFER issues a
           downloadable certificate after the issue window. Different artefacts,

@@ -404,3 +404,128 @@
 .ck-staff-compact .ck-page-header h1,
 .ck-staff-compact .ck-page-title { font-size: 22px; }
 .ck-staff-compact .ck-page-header p { margin-top: 2px; font-size: 12.5px; }
+
+/*
+ * Branched Menu sidebar (owner, 2026-12-08) — React Bits "Branched Menu",
+ * rebuilt in CSS so it works with any nav item (counts, badges, the
+ * fundraising sub-nav) without the @hugeicons dependency. Overrides the
+ * older one-card group look above.
+ */
+.ck-staff .ck-bm {
+  --bm-line: rgba(255, 255, 255, 0.16);
+  --bm-accent: #f0b97a;
+  --bm-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative;
+  padding-left: 10px;
+}
+.ck-staff .ck-bm::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 10px; bottom: 4px;
+  width: 2px; border-radius: 1px;
+  background: linear-gradient(to bottom, var(--bm-line), var(--bm-line) 55%, transparent);
+}
+.ck-staff .ck-bm-head {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; margin: 0; padding: 12px 6px 6px 4px;
+  border: 0; background: none; text-align: left;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--st-on-dark-2); cursor: default;
+  transition: color 200ms ease;
+}
+.ck-staff button.ck-bm-head { cursor: pointer; }
+.ck-staff button.ck-bm-head:hover,
+.ck-staff .ck-bm[data-open] .ck-bm-head { color: var(--st-on-dark); }
+.ck-staff .ck-bm-chev { transition: transform 300ms var(--bm-ease); transform: rotate(-90deg); opacity: .7; }
+.ck-staff .ck-bm[data-open] .ck-bm-chev { transform: none; }
+.ck-staff .ck-bm-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms var(--bm-ease); }
+.ck-staff .ck-bm[data-open] .ck-bm-body { grid-template-rows: 1fr; }
+.ck-staff .ck-bm-fold { min-height: 0; overflow: hidden; }
+
+/* The tree: no card, items hang off a trunk at x=14px. */
+.ck-staff .ck-staff-nav-group.ck-bm-tree {
+  overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none;
+  padding: 2px 0 4px;
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item + .ck-staff-nav-item,
+.ck-staff .ck-bm-tree > * + * { border-top: 0; }
+.ck-staff .ck-bm-tree .ck-staff-nav-item {
+  position: relative;
+  min-height: 36px;
+  padding: 7px 10px 7px 36px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.62);
+  transition: color 200ms ease, background 200ms ease;
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item:hover { color: var(--st-on-dark); background: rgba(255, 255, 255, 0.05); }
+/* trunk running through the row (hidden on the last row, the branch curve ends it) */
+.ck-staff .ck-bm-tree .ck-staff-nav-item::before {
+  content: ""; position: absolute; left: 14px; top: 0; bottom: 0;
+  width: 1.5px; background: var(--bm-line);
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item:last-child::before { bottom: 50%; }
+/* curved branch into the item */
+.ck-staff .ck-bm-tree .ck-staff-nav-item::after {
+  content: ""; position: absolute; left: 14px; top: calc(50% - 10px);
+  width: 14px; height: 10px;
+  border-left: 1.5px solid var(--bm-line); border-bottom: 1.5px solid var(--bm-line);
+  border-bottom-left-radius: 10px;
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"] {
+  background: rgba(240, 185, 122, 0.1);
+  box-shadow: none;
+  color: #fff;
+  font-weight: 600;
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"] > svg { color: var(--bm-accent); opacity: 1; }
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]::after {
+  border-color: var(--bm-accent);
+  animation: ck-bm-draw 400ms var(--bm-ease) both;
+}
+@keyframes ck-bm-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .ck-staff .ck-bm-body, .ck-staff .ck-bm-chev { transition: none; }
+  .ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]::after { animation: none; }
+}
+/* Gold "reach" line: from the group heading down the trunk to the active branch (React Bits behaviour). */
+.ck-staff .ck-bm-tree .ck-staff-nav-item:has(~ .ck-staff-nav-item[aria-current="page"])::before {
+  background: var(--bm-accent);
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]::before {
+  bottom: 50%;
+  background: var(--bm-line);
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]:not(:last-child) {
+  /* trunk continues grey below the active branch */
+  background-image: linear-gradient(var(--bm-line), var(--bm-line));
+  background-size: 1.5px 50%;
+  background-position: 14px 100%;
+  background-repeat: no-repeat;
+  background-color: rgba(240, 185, 122, 0.1);
+}
+/* Selected row: gold only on the curve itself — no straight gold above it. */
+.ck-staff .ck-bm-tree .ck-staff-nav-item::after { box-sizing: border-box; }
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]::after {
+  border-color: transparent;
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]::after {
+  /* draw the gold as a pure quarter-arc + tail using a radial ring, so nothing straight shows above the bend */
+  background:
+    radial-gradient(circle at 100% 0, transparent 8.25px, var(--bm-accent) 8.5px, var(--bm-accent) 10px, transparent 10.25px) 0 0 / 10px 10px no-repeat,
+    linear-gradient(var(--bm-accent), var(--bm-accent)) 10px 100% / calc(100% - 10px) 1.5px no-repeat;
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]::after { background-origin: border-box; }
+/* Selected row, final: one pseudo draws grey trunk (row top → bend) + gold arc + gold tail, so there is no gap. */
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]::before { display: none; }
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]::after {
+  top: 0;
+  height: calc(50% + 0.75px);
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--bm-accent), var(--bm-accent)) 0 0 / 1.5px calc(100% - 10px) no-repeat,
+    radial-gradient(circle at 100% 0, transparent 8.5px, var(--bm-accent) 8.75px, var(--bm-accent) 10px, transparent 10.25px) 0 100% / 10px 10px no-repeat,
+    linear-gradient(var(--bm-accent), var(--bm-accent)) 10px 100% / calc(100% - 10px) 1.5px no-repeat;
+}
+.ck-staff .ck-bm-tree .ck-staff-nav-item[aria-current="page"]::after { animation: none; }
+.ck-staff .ck-bm-tree .ck-staff-nav-item { transition: color 200ms ease, background-color 200ms ease; }

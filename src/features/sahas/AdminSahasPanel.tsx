@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CampaignPhonePreview } from "./campaignPreview";
 import { AdminSahasPageContent } from "./AdminSahasPageContent";
 import {
   ApiError, sahasAdmin, type NgoDriveOfferResponse, type SahasAdminDetail, type SahasAdminLine, type SahasAdminRow,
   type SahasDonationRow, type SahasLineInput, type SahasOutcome, type SahasUpdate, type SahasUpsert,
 } from "@/lib/api";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * Admin screens for Sahas campaigns (Phase D2, 2026-11-03; design boards HF · Admin list,
@@ -180,7 +182,7 @@ function CampaignEditor({ id, onBack }: { id: number; onBack: () => void }) {
       </div>
       {error && <p role="alert" className="m-0 text-sm text-red-700">{error}</p>}
       {tab === "details" && <Details d={d} onSaved={setD} onError={setError} />}
-      {tab === "page" && <AdminSahasPageContent campaignId={d.id} onChanged={load} onError={setError} />}
+      {tab === "page" && <AdminSahasPageContent campaignId={d.id} d={d} onChanged={load} onError={setError} />}
       {tab === "items" && <Items d={d} onChanged={load} onError={setError} />}
       {tab === "offers" && <Offers campaignId={d.id} onError={setError} />}
       {tab === "payments" && <Payments campaignId={d.id} target={d.targetAmount} onError={setError} />}
@@ -290,11 +292,17 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
           {text("slug", live ? "Page address (can't change once published)" : "Page address: short name, e.g. feeding-strays", { disabled: live, maxLength: 120 })}
           {text("city", "City / area", { maxLength: 100 })}
           {text("state", "State", { maxLength: 100 })}
+          <label className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2">Category (the tag on the campaign photo, e.g. Education)
+            <input list="sahas-categories" maxLength={80} className={`${field} font-normal`} value={(v("category") as string | undefined) ?? ""} onChange={(e) => set("category", e.target.value)} />
+            <datalist id="sahas-categories">
+              {["Education", "Food security", "Community meals", "Healthcare", "Animal welfare", "Winter relief", "Disaster relief", "Women and children", "Elder care"].map((o) => <option key={o} value={o} />)}
+            </datalist>
+          </label>
           {text("startDate", "Start date", { type: "date", max: endV || undefined })}
           {text("endDate", "End date", { type: "date", min: startV || undefined })}
         </div>
-        {text("summary", "One-line summary (shown on cards)", { maxLength: 300 })}
-        {text("description", "Story", { area: true, maxLength: 5000 })}
+        {text("summary", "Where your money goes (one or two lines; also the summary on campaign cards)", { maxLength: 300 })}
+        {text("description", "Story (shown as \"The Need\")", { area: true, maxLength: 5000 })}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5 text-sm font-semibold">
             <span>Cover photo</span>
@@ -317,6 +325,7 @@ function Details({ d, onSaved, onError }: { d: SahasAdminDetail; onSaved: (d: Sa
       </div>
 
       <div className="flex flex-col gap-4">
+        <CampaignPhonePreview d={d} f={f} onEdit={(field, value) => set(field, value)} />
         {d.status === "DRAFT" && (
           <div className={`${box} flex flex-col gap-3`}>
             <h3 className="m-0 text-base font-bold">Ready to publish?</h3>
@@ -412,9 +421,9 @@ function Items({ d, onChanged, onError }: { d: SahasAdminDetail; onChanged: () =
             {inp("unit", "Unit (e.g. piece)")}
             {inp("itemCondition", "Condition (e.g. New only)")}
             <label className="flex flex-col gap-1 text-xs font-semibold">Handover
-              <select className={`${field} font-normal`} value={draft.handoverMode} onChange={(e) => setDraft((x) => ({ ...x, handoverMode: e.target.value as SahasLineInput["handoverMode"] }))}>
+              <Dropdown className={`${field} font-normal`} value={draft.handoverMode} onChange={(e) => setDraft((x) => ({ ...x, handoverMode: e.target.value as SahasLineInput["handoverMode"] }))}>
                 <option value="BOTH">Drop-off and pickup</option><option value="DROP_OFF">Drop-off only</option><option value="PICKUP">Pickup only</option>
-              </select>
+              </Dropdown>
             </label>
             {inp("availableDays", "Hours (e.g. Mon–Sat 10–6)")}
           </div>

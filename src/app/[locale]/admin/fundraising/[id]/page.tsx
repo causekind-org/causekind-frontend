@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { StoryBody } from "@/features/fundraising/storyPhotos";
 
 import { FrLink as Link, useFrParams } from "@/features/fundraising/adminLink";
 import { FEATURES } from "@/lib/features";
@@ -10,6 +11,7 @@ import { FieldInfo } from "@/features/fundraising/FieldInfo";
 import a from "@/features/fundraising/admin.module.css";
 import { PayoutDetails } from "@/features/fundraising/PayoutDetails";
 import type { FundraisingAdminApplication as AdminApp, FundraisingEvidenceRequirement } from "@/lib/api";
+import { Dropdown } from "@/components/ui/glide-select";
 
 type Decision = "approve" | "info" | "decline";
 const DECIDABLE = ["SUBMITTED", "IN_REVIEW", "RESUBMITTED"];
@@ -130,7 +132,7 @@ export default function AdminFundraisingReviewPage() {
               </div>
               <div>
                 <div className={`${a.small} ${a.muted}`}>Story</div>
-                <p className={a.small} style={{ whiteSpace: "pre-wrap" }}>{page.story || "—"}</p>
+                {page.story ? <StoryBody story={page.story} className={a.small} /> : <p className={a.small}>—</p>}
               </div>
             </section>
           )}
@@ -250,9 +252,9 @@ function DecisionDialog({ data, initial, onClose, onDone, onStale }: {
             <p className={a.lbl} style={{ display: "flex", alignItems: "center", gap: 6 }}>Questions for the applicant <FieldInfo k="dQuestions" /></p>
             {questions.map((q, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "160px minmax(0,1fr)", gap: 10 }}>
-                <select className={a.in} aria-label={`Section for question ${i + 1}`} value={q.section} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, section: e.target.value } : x)))}>
+                <Dropdown className={a.in} aria-label={`Section for question ${i + 1}`} value={q.section} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, section: e.target.value } : x)))}>
                   {["WHO_NEEDS_HELP", "NEED", "EVIDENCE", "DECLARATIONS"].map((sct) => <option key={sct} value={sct}>{sct.replace(/_/g, " ").toLowerCase()}</option>)}
-                </select>
+                </Dropdown>
                 <textarea className={a.in} rows={2} aria-label={`Question ${i + 1}`} placeholder="A specific question the applicant can answer" value={q.question} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))} />
               </div>
             ))}

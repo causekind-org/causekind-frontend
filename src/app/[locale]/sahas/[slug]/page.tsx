@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     const { card: c } = await sahasCampaigns.detail(slug);
     // A paused campaign shows "not available", so it stays out of search.
-    if (c.phase === "PAUSED") return { title: "CauseKind Campaign", alternates: { canonical }, robots: { index: false, follow: true } };
+    if (c.phase === "PAUSED") return { title: { absolute: "CauseKind Campaign" }, alternates: { canonical }, robots: { index: false, follow: true } };
 
     const place = [c.city, c.state].filter(Boolean).join(", ");
     const how = c.collectsItems && c.collectsMoney ? "Give items or donate money on CauseKind."
@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     if (e instanceof ApiError && (e.status === 404 || e.status === 400)) {
       return { title: "Campaign not found", alternates: { canonical }, robots: { index: false, follow: true } };
     }
-    return { title: "CauseKind Campaign", alternates: { canonical } };
+    return { title: { absolute: "CauseKind Campaign" }, alternates: { canonical } };
   }
 }
 

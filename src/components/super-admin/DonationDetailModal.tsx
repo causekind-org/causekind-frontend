@@ -5,6 +5,7 @@ import { useState } from "react";
 import { superAdminRevealDonation, type SaRevealField, type SuperAdminRow } from "@/lib/api";
 import { saTheme, type SaTheme } from "@/components/super-admin/saTheme";
 import { Eye, Loader2, X } from "lucide-react";
+import { Dropdown } from "@/components/ui/glide-select";
 
 function fmt(v: unknown): string {
   if (v === null || v === undefined || v === "") return "—";
@@ -139,14 +140,14 @@ function GuestPanReveal({ donationId, t }: { donationId: number; t: SaTheme }) {
         Government ID — requires a stated reason, and every read is logged (see Governance).
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Dropdown
           value={field}
           onChange={(e) => setField(e.target.value as "PAN" | "PAN_PHOTO")}
           className={`rounded-lg border px-2.5 py-1.5 text-xs ${t.input}`}
         >
           <option value="PAN">PAN number</option>
           <option value="PAN_PHOTO">PAN photo</option>
-        </select>
+        </Dropdown>
       </div>
       <textarea
         value={justification}

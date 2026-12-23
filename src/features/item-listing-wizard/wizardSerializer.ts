@@ -59,6 +59,10 @@ export function serialize(model: WizardModel): Partial<CreateListingPayload> {
     ...(model.latitude != null ? { latitude: model.latitude } : {}),
     ...(model.longitude != null ? { longitude: model.longitude } : {}),
 
+    // Not chosen yet is left out: the server keeps what it has.
+    ...(model.handoverRoute ? { handoverRoute: model.handoverRoute } : {}),
+    ...(model.handoverRoute === "INVENTORY" && model.inboundMethod ? { inboundMethod: model.inboundMethod } : {}),
+
     policyVersion: "1.0",
     declarationsAccepted: model.declarationsConfirmed,
   };

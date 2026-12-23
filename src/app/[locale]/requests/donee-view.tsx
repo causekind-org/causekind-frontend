@@ -289,7 +289,7 @@ function DoneeHero({ myRequests, publicRequests }: { myRequests: ItemRequest[]; 
                       <Stethoscope className="w-4.5 h-4.5 text-sky-400" />
                     </div>
                     <div>
-                      <p className="text-sky-400 text-3xs font-black uppercase tracking-wider"><UiText>Medical Aid</UiText></p>
+                      <p className="text-sky-400 text-3xs font-black uppercase tracking-wider"><UiText>Medical help</UiText></p>
                       <p className="text-white/35 text-3xs"><UiText>Example request</UiText></p>
                     </div>
                   </div>

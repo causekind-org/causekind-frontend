@@ -21,6 +21,7 @@ import { formatAgeRange } from "@/features/ngo-drives/driveOfferAge";
 import { formatIST } from "@/lib/formatIST";
 import { isDriveIssueWindowOpen, driveIssueWindowLabel } from "@/features/ngo-drives/driveIssueWindow";
 import { driveSlotProblem } from "@/features/handover/HandoverScheduleDialog";
+import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * The handover for an offer to an NGO drive, for the donor or the drive's NGO.
@@ -554,9 +555,9 @@ export function DriveHandover({
                 >
                   <label className="block text-sm font-semibold text-stone-800 dark:text-stone-200">
                     What happened?
-                    <select value={issueType} onChange={(e) => setIssueType(e.target.value)} className={field}>
+                    <Dropdown value={issueType} onChange={(e) => setIssueType(e.target.value)} className={field}>
                       {ISSUE_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                    </select>
+                    </Dropdown>
                   </label>
                   <label className="block text-sm font-semibold text-stone-800 dark:text-stone-200">
                     Details

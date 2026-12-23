@@ -17,6 +17,7 @@ import { AdminStatusTabs } from "@/components/admin/AdminStatusTabs";
 import { AdminReviewTable, TwoLine, labelWithCount, useServerTabCounts } from "@/components/admin/AdminReviewTable";
 import { readUrlParam, statusIndexFromUrl, writeUrlParams } from "@/components/admin/adminUrlState";
 import { NgoPanCheckBox } from "./NgoPanCheckBox";
+import { Dropdown } from "@/components/ui/glide-select";
 
 const field = "w-full rounded-lg border border-stone-300 bg-white p-2 text-xs focus:border-[#c45520] focus:outline-none focus:ring-2 focus:ring-[#c45520]/20 dark:border-zinc-700 dark:bg-zinc-900";
 const button = "inline-flex h-8 items-center rounded-lg border border-white/80 bg-white/85 px-3 text-xs font-semibold transition-colors duration-150 hover:bg-white disabled:opacity-50 dark:border-zinc-700";
@@ -374,7 +375,7 @@ export function NgoReviewPanel({
                 "Representative": detail.application.representativeName, "Designation": detail.application.designation,
                 "Organization phone": detail.application.organizationPhone || detail.application.mobileNumber,
                 "Phone": detail.application.mobileNumber, "Official email (account)": detail.application.officialEmail,
-                "Account email verified": detail.application.verifiedAt ? serverDate(detail.application.verifiedAt).toLocaleString() : "Pending",
+                "Account email verified": detail.application.verifiedAt ? serverDate(detail.application.verifiedAt).toLocaleString("en-GB") : "Pending",
               }).map(([name, value]) => <div key={name}><dt className="text-stone-500 ck-user-text">{name}</dt><dd className="mt-0.5 break-words">{value || "Not provided"}</dd></div>)}
             </dl>
             <section aria-label="About us" className="mt-3 text-xs">
@@ -484,9 +485,9 @@ export function NgoReviewPanel({
             </div>
             {detail.current && detail.application.status === "UNDER_REVIEW" && <form onSubmit={saveDecision} className="mt-4 space-y-3 rounded-xl border border-white/80 bg-[#f5f0ea] p-4 sm:p-5">
               <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#57534e]">Your decision</h3>
-              <label className="block text-xs">Decision<select className={field} value={decision} disabled={busy} onChange={e => setDecision(e.target.value as typeof decision)}>
+              <label className="block text-xs">Decision<Dropdown className={field} value={decision} disabled={busy} onChange={e => setDecision(e.target.value as typeof decision)}>
                 <option value="" disabled>Choose a decision…</option><option value="NEEDS_INFORMATION">Request corrections</option><option value="APPROVED">Approve organization</option><option value="REJECTED">Reject application</option>
-              </select></label>
+              </Dropdown></label>
               {decision === "NEEDS_INFORMATION" && (
                 <fieldset className="space-y-2" aria-label="Items that need changes">
                   <legend className="text-xs font-semibold">What needs changes? <span className="font-normal text-stone-500">Pick each item and say what is wrong.</span></legend>
@@ -520,7 +521,7 @@ export function NgoReviewPanel({
                 disabled={busy || !decision || (decision === "NEEDS_INFORMATION" && !correctionsReady)}>{busy ? "Saving decision…" : "Save decision"}</button>
             </form>}
             {detail.decisions.length > 0 && <div className="mt-4"><h3 className="font-bold">Decision history</h3><ul className="mt-2 space-y-3 text-xs">
-              {detail.decisions.map(entry => <li key={entry.id}><p>{label(entry.fromStatus)} → {label(entry.toStatus)} · {entry.changedByEmail}</p><p className="whitespace-pre-wrap ck-user-text">{entry.note}</p><p className="text-xs text-stone-500">{serverDate(entry.changedAt).toLocaleString()}</p></li>)}
+              {detail.decisions.map(entry => <li key={entry.id}><p>{label(entry.fromStatus)} → {label(entry.toStatus)} · {entry.changedByEmail}</p><p className="whitespace-pre-wrap ck-user-text">{entry.note}</p><p className="text-xs text-stone-500">{serverDate(entry.changedAt).toLocaleString("en-GB")}</p></li>)}
             </ul></div>}
             {detail.submissions.length > 1 && <div className="mt-4"><h3 className="font-bold">Submission history</h3><ul className="mt-2 space-y-2 text-xs">
               {detail.submissions.map(app => <li key={app.applicationId}><button className="break-all text-left underline" disabled={busy} onClick={() => void open(app.applicationId)}>{app.applicationId} · {label(app.status)}</button></li>)}
