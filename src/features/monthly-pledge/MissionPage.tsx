@@ -27,10 +27,10 @@ const FACTS = [
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** /monthly-pledge/[cause] — the cause's story, the live campaign behind it, and the pledge card. */
-export function MissionPage({ slug }: { slug: CauseSlug }) {
+export function MissionPage({ slug, startAmount }: { slug: CauseSlug; startAmount?: number }) {
   const state = useMonthlyCampaigns();
   const reduced = !!useReducedMotion();
-  const [amount, setAmount] = useState<number | null>(DEFAULT_AMOUNT);
+  const [amount, setAmount] = useState<number | null>(startAmount ?? DEFAULT_AMOUNT);
   const [pickerKey, setPickerKey] = useState(0);
   const [bar, setBar] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
