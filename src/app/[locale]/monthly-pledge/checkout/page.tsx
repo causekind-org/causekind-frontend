@@ -1,16 +1,11 @@
-import { Suspense } from "react";
-import { PledgeCheckout } from "@/features/monthly-pledge/PledgeCheckout";
-import s from "@/features/monthly-pledge/pledge.module.css";
-import m from "@/features/monthly-pledge/mp.module.css";
-import p from "@/features/monthly-pledge/pledgeSite.module.css";
+import { redirect } from "next/navigation";
+import { causeBySlug, checkoutHref, parseAmount } from "@/features/monthly-pledge/causes";
 
-export const metadata = { title: "Your monthly pledge", robots: { index: false } };
+type Props = { searchParams?: Promise<{ cause?: string; amount?: string }> };
 
-/** /monthly-pledge/checkout?cause=…&amount=… — details, consent and Razorpay autopay. */
-export default function MonthlyPledgeCheckoutPage() {
-  return (
-    <div className={`${m.root} ${p.page} ${s.page} ${s.secure}`}>
-      <Suspense fallback={null}><PledgeCheckout /></Suspense>
-    </div>
-  );
+/** /monthly-pledge/checkout?cause=…&amount=… now lives on the mission page; old links land there. */
+export default async function MonthlyPledgeCheckoutPage({ searchParams }: Props) {
+  const q = (await searchParams) ?? {};
+  const cause = causeBySlug(q.cause ?? null);
+  redirect(cause ? checkoutHref(cause.slug, parseAmount(q.amount ?? null)) : "/monthly-pledge");
 }

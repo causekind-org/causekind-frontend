@@ -44,7 +44,8 @@ describe("helpers", () => {
     expect(categoryCause("Something else")).toBeNull();
   });
   it("builds links and addresses", () => {
-    expect(checkoutHref("healthcare", 1000)).toBe("/monthly-pledge/checkout?cause=healthcare&amount=1000");
+    expect(checkoutHref("healthcare", 1000)).toBe("/monthly-pledge/healthcare?amount=1000");
+    expect(checkoutHref("healthcare", null)).toBe("/monthly-pledge/healthcare");
     expect(billingAddress("  12 MG  Road, Pune ", "411001")).toBe("12 MG Road, Pune, PIN 411001");
     expect(billingAddress("x".repeat(400), "411001")).toHaveLength(300);
   });

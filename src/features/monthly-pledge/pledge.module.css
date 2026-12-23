@@ -390,6 +390,7 @@ a.tileInner:focus-visible { outline: 3px solid #E07032; outline-offset: 3px; }
 .secure .ckHero h1 { font-size: clamp(2.3rem, 4.6vw, 4.2rem); }
 .secure .ckBody { padding-bottom: clamp(56px, 7vw, 104px); }
 .secure .ckMain { gap: 18px; }
+.secure .ckMain > section:not(.box) { margin-top: clamp(40px, 5vw, 72px); }
 .secure .ckMain .box + .box { margin-top: 0; }
 .secure .box { padding: clamp(22px, 2.6vw, 32px); border-color: var(--line, #eadcd0); }
 .secure .box h2 { font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 800; letter-spacing: -.02em; }
@@ -398,4 +399,12 @@ a.tileInner:focus-visible { outline: 3px solid #E07032; outline-offset: 3px; }
 .secure .ckCard h3 { margin: 0; }
 @media (max-width: 960px) {
   .secure .ckHero { min-height: min(110vw, 520px); }
+}
+/* Phones and tablets: the form, then the summary card with its button, then the cause's story. */
+@media (max-width: 1024px) {
+  .secure .ckBody { row-gap: 18px; }
+  .secure .ckMain { display: contents; }
+  .secure .ckMain > .box { order: 1; }
+  .secure .ckCard { order: 2; }
+  .secure .ckMain > section:not(.box) { order: 3; margin-top: 24px; }
 }
