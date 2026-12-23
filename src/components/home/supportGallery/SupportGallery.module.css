@@ -585,3 +585,10 @@
    the one on top a full accent line, so the row still reads as "6, you are here". */
 .mIndexBtn .indexLine { transform: scaleX(0.5); opacity: 0.35; transition: transform 300ms ease, opacity 300ms ease; }
 .mIndexBtn[aria-current="true"] .indexLine { transform: scaleX(1); opacity: 1; }
+
+/* ── Christmas 2026, guests only (components/home/christmas): red accent, candy-cane tape, red corners. ── */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .section { --sg-accent: #b3181d; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .frame[data-frame="tape"]::before {
+  background: repeating-linear-gradient(-45deg, rgb(179 24 29 / .88) 0 7px, rgb(255 250 240 / .9) 7px 14px);
+}
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .corner { background: #b3181d; }

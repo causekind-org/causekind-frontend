@@ -12,6 +12,7 @@ import { getInKindStats } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { RotatingText } from "@/components/ui/rotating-text";
 import { CommunityGiving } from "./CommunityGiving";
+import { XmasGiftTag, XmasToLine } from "@/components/home/christmas/XmasDecor";
 import styles from "./GuestHomeHero.module.css";
 
 const handwritten = Caveat({ subsets: ["latin"], weight: "400", display: "swap" });
@@ -60,6 +61,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
   return (
     <section className={`${styles.hero}${isDonee ? ` ${styles.donee}` : ""}`} aria-labelledby="guest-home-heading">
       <div className={styles.intro}>
+        {!isDonee && <XmasToLine font={handwritten.className} />}
         <h1 id="guest-home-heading">
           {isDonee ? <>
             <LandingText>The things you need are</LandingText>
@@ -172,6 +174,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
         </CommunityGiving>
         )}
       </div>
+      {!isDonee && <XmasGiftTag tagFont={handwritten.className} />}
     </section>
   );
 }

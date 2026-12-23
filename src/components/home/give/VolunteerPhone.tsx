@@ -14,7 +14,7 @@ import s from "./give.module.css";
  */
 export function VolunteerPhone({ photos, action }: { photos: string[]; action: ReactNode }) {
   return (
-    <section className={`${s.root} mx-4 my-6 overflow-hidden rounded-[32px] bg-[var(--wash)] pb-9 pt-6 min-[761px]:hidden`} aria-labelledby="home-volunteer-phone-h">
+    <section className={`${s.root} ck-x-volphone mx-4 my-6 overflow-hidden rounded-[32px] bg-[var(--wash)] pb-9 pt-6 min-[761px]:hidden`} aria-labelledby="home-volunteer-phone-h">
       <style>{`@keyframes ck-vol-l{to{transform:translateX(-50%)}}@keyframes ck-vol-r{from{transform:translateX(-50%)}to{transform:translateX(0)}}
 .ck-vol-l{animation:ck-vol-l 26s linear infinite}.ck-vol-r{animation:ck-vol-r 30s linear infinite}
 @media (prefers-reduced-motion:reduce){.ck-vol-l,.ck-vol-r{animation:none}}`}</style>

@@ -14,6 +14,7 @@ import { FEATURES } from "@/lib/features";
 import { EASE, RingLink, SectionHead } from "./bits";
 import { OftenSwitch } from "./OftenSwitch";
 import s from "./give.module.css";
+import { XmasAwning } from "@/components/home/christmas/XmasDecor";
 
 /** Something a visitor can give money to right now. `href` is its donate page. */
 type Cause = { href: string; title: string; left: number | null; slug?: string };
@@ -140,6 +141,7 @@ function AmountCard({ causes }: { causes: Cause[] }) {
         </SectionHead>
 
         <motion.div className={`${s.amountCard} ${monthly ? s.amountMonthly : ""}`} initial={{ opacity: 0, y: 70 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.9, ease: EASE }}>
+          <XmasAwning />
           <h3><LandingText>Choose amount</LandingText></h3>
 
           {/* One-time | switch | Monthly (owner, 2026-12-11). The words are buttons too. */}

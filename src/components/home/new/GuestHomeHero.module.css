@@ -538,3 +538,67 @@
 @media (max-width: 767px) { :global(.dark) .card { box-shadow: none; } }
 /* Narrowest phones: the note stays clear of the child's wrist. */
 @media (max-width: 374px) { .categories .note { top: -9%; font-size: 1.45rem; } }
+
+/* ── Christmas 2026, guests only (components/home/christmas): the hero as a wrapped parcel.
+   Kraft paper, the words on a dashed label ("To: someone near you"), the three cards as
+   postage stamps; the gift tag comes from XmasGiftTag. ── */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .hero {
+  --paper: #d4b086;
+  --orange: #b3181d;
+  --circle: #f2e6d2;
+  --label: #fffaf0;
+  --tag-x: calc(50.5% + 40px);
+  --tag-y: calc(100% - clamp(92px, 14vh, 132px) + 15px);
+  border-image: linear-gradient(var(--paper) 84%, color-mix(in srgb, var(--paper) 40%, transparent) 96%, transparent) fill 0 / 0 / 0 100vw;
+}
+:global(:root.dark:not([data-ck-role-theme]) .ck-xmas) .hero { --paper: #4a3424; --circle: #5a4030; --label: #2a1f18; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .hero::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 45% at 30% 28%, rgb(255 238 208 / .38), transparent 70%),
+    repeating-linear-gradient(115deg, rgb(255 255 255 / .055) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(25deg, rgb(80 45 15 / .055) 0 1px, transparent 1px 7px);
+  -webkit-mask-image: linear-gradient(#000 80%, transparent);
+  mask-image: linear-gradient(#000 80%, transparent);
+}
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .intro {
+  position: relative;
+  align-self: start;
+  padding: clamp(22px, 2.4vw, 34px) clamp(22px, 2.6vw, 38px);
+  border-radius: 6px;
+  background: var(--label);
+  box-shadow: 0 2px 0 rgb(120 70 30 / .08), 0 30px 46px -28px rgb(70 35 10 / .6);
+  outline: 1.5px dashed rgb(179 24 29 / .42);
+  outline-offset: -11px;
+  rotate: -.7deg;
+}
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .intro em { color: #17603f; }
+:global(:root.dark:not([data-ck-role-theme]) .ck-xmas) .intro em { color: #7fd1a8; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .hero .donate { --ck-donate-acc: #b3181d; --ck-donate-hov: #8f1418; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .cards { position: relative; z-index: 1; filter: drop-shadow(0 12px 14px rgb(70 35 10 / .3)); }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .card {
+  border-radius: 0;
+  padding: 8px;
+  background: #fffaf0;
+  box-shadow: none;
+  -webkit-mask: radial-gradient(circle 4.5px, #0000 95%, #000) -7px -7px / 14px 14px round, linear-gradient(#000 0 0) content-box;
+  mask: radial-gradient(circle 4.5px, #0000 95%, #000) -7px -7px / 14px 14px round, linear-gradient(#000 0 0) content-box;
+}
+:global(:root.dark:not([data-ck-role-theme]) .ck-xmas) .card { background: #34271e; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .cardPhoto { border-radius: 2px; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .categories .giving { z-index: 1; }
+@media (min-width: 1100px) {
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .intro h1 { font-size: min(3.6vw, 6.2vh, 3.7rem); }
+}
+@media (max-width: 767px) {
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .intro { padding: 20px 18px 22px; rotate: -.5deg; outline-offset: -8px; }
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .card { padding: 8px; }
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .cardArrow { right: 6px; }
+  /* Room between the label and the note that sits on the picture. */
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .art { margin-top: 44px; }
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .categories { margin-top: 44px; }
+}

@@ -532,3 +532,7 @@
   line-height: 1.3;
 }
 .eyebrow::before { content: none; }
+
+/* ── Christmas 2026, guests only (components/home/christmas): the orange words turn red. ── */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) :is(.eyebrow, .title em, .role, .route, .heart, .salutation) { color: #b3181d; }
+:global(:root.dark:not([data-ck-role-theme]) .ck-xmas) :is(.eyebrow, .title em, .role, .route, .heart, .salutation) { color: #f28b82; }

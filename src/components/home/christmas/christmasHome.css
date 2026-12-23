@@ -1,0 +1,392 @@
+/* Christmas 2026 on the guest home page.
+
+   On: HomeClient adds .ck-xmas while lib/christmas.ts says it is the season.
+   Guests only: every rule sits under :root:not([data-ck-role-theme]). That attribute is set
+   before the first paint for signed-in donors, donees and NGOs (lib/roleTheme.ts), so they
+   never see this, not even for a moment while their session loads.
+   Decorations (.ck-xd, XmasDecor.tsx) are hidden unless both hold.
+   Section restyles that use a CSS module's own class names live at the end of that module
+   (GuestHomeHero.module.css, give.module.css, HomeNearYou.module.css), under the same rule.
+   The garland and colours are Atharva's Secret Santa ones (features/sahas/secretSanta.css). */
+
+.ck-xd { display: none; }
+
+:root:not([data-ck-role-theme]) .ck-xmas {
+  --x-red: #b3181d;
+  --x-red-deep: #8f1418;
+  --x-green: #1d6b4f;
+  --x-pine: #0f3d2e;
+  --x-gold: #e9c46a;
+  --x-cream: #fffaf0;
+  --x-brown: #5b3218;
+  /* Christmas red takes the place of the guest orange; gold is the highlight. */
+  --ck-role-accent: #b3181d;
+  --ck-role-hover: #8f1418;
+  --ck-role-highlight: #e9c46a;
+  --ck-role-on-accent: #fff;
+  --ck-role-ring: #b3181d;
+  --ck-home-accent: #b3181d;
+  --ck-home-ink: #b3181d;
+  --ck-home-hover: #8f1418;
+}
+
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd { display: block; }
+
+/* ---------- Navbar, scroll line and phone dock ----------
+   They sit outside the page, so the page root takes the red while the Christmas home page is
+   open (:has keeps it to that page, and it is there from the first paint). */
+:root:not([data-ck-role-theme]):has(.ck-xmas) {
+  --ck-role-accent: #b3181d;
+  --ck-role-deep: #6f0e11;
+  --ck-role-hover: #8f1418;
+  --ck-role-secondary: #d6373c;
+  --ck-role-highlight: #e9c46a;
+  --ck-role-on-accent: #fff;
+  --ck-role-ring: #b3181d;
+  --ck-role-soft: #fbeaea;
+  --ck-role-on-soft: #5c0d10;
+  --ck-role-glow: rgb(179 24 29 / .4);
+  --ck-role-shadow-rgb: 179, 24, 29;
+  --ck-role-gradient: linear-gradient(135deg, #8f1418 0%, #b3181d 100%);
+  --ck-role-gradient-soft: linear-gradient(135deg, #d6373c 0%, #e9c46a 100%);
+}
+:root.dark:not([data-ck-role-theme]):has(.ck-xmas) {
+  --ck-role-accent: #e5484d;
+  --ck-role-deep: #8f1418;
+  --ck-role-hover: #f06a6e;
+  --ck-role-on-accent: #fff;
+  --ck-role-soft: #3a1416;
+  --ck-role-on-soft: #fbe3e3;
+}
+.dark:not([data-ck-role-theme]):has(.ck-xmas) .ck-mobile-dock {
+  --ck-role-accent: #e5484d;
+  --ck-role-highlight: #e9c46a;
+  --ck-role-on-accent: #fff;
+}
+/* Log in and Donate Now share one red, in light and dark mode alike. */
+:root:not([data-ck-role-theme]):has(.ck-xmas) header [data-testid="nav-auth-button"] { background: #b3181d; color: #fff; }
+:root:not([data-ck-role-theme]):has(.ck-xmas) header [data-testid="nav-auth-button"]:hover { background: #8f1418; }
+:root:not([data-ck-role-theme]):has(.ck-xmas) header[data-guest-home-nav] .ck-guest-home-donate {
+  --ck-donate-acc: #b3181d;
+  --ck-donate-hov: #8f1418;
+}
+:root:not([data-ck-role-theme]):has(.ck-xmas) .ck-guest-home-links a[aria-current="page"]::after { background: #b3181d; }
+
+/* ---------- Garland (dark panels) ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-garland {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: 70px;
+  pointer-events: none;
+  background: url("/images/christmas/garland.svg") repeat-x center top;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / .3));
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-garland::before,
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-garland::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/images/christmas/garland-bulbs-a.svg") repeat-x center top;
+  animation: ck-xd-glow 1.8s ease-in-out infinite alternate;
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-garland::after {
+  background-image: url("/images/christmas/garland-bulbs-b.svg");
+  animation-delay: -1.8s;
+}
+@keyframes ck-xd-glow { from { opacity: 1; } to { opacity: .35; } }
+
+/* ---------- Gift lid with a bow ("What we do", desktop) ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-lid {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: -9px;
+  right: -9px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(rgb(255 255 255 / .22), transparent 45%, rgb(0 0 0 / .16)), var(--lid);
+  box-shadow: 0 10px 14px -10px rgb(40 15 5 / .55);
+  pointer-events: none;
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-lid > svg {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  width: 96px;
+  height: auto;
+  translate: -50% 0;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / .2));
+}
+
+/* ---------- Shop awning (donate card) ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-awning {
+  position: absolute;
+  z-index: 2;
+  top: -34px;
+  left: -16px;
+  right: -16px;
+  height: 74px;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(#0000 40%, #0003), linear-gradient(90deg, #b5161c 0 50%, #fffaf0 50%) 50% 0 / 88px 100%;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% 53px no-repeat, radial-gradient(circle 22px at 22px 0, #000 97%, #0000) calc(50% + 22px) 52px / 44px 22px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% 53px no-repeat, radial-gradient(circle 22px at 22px 0, #000 97%, #0000) calc(50% + 22px) 52px / 44px 22px repeat-x;
+  pointer-events: none;
+}
+@media (max-width: 639px) {
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-awning {
+    top: -24px;
+    left: -10px;
+    right: -10px;
+    height: 50px;
+    background-size: auto, 60px 100%;
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% 36px no-repeat, radial-gradient(circle 15px at 15px 0, #000 97%, #0000) calc(50% + 15px) 35px / 30px 15px repeat-x;
+    mask: linear-gradient(#000 0 0) top / 100% 36px no-repeat, radial-gradient(circle 15px at 15px 0, #000 97%, #0000) calc(50% + 15px) 35px / 30px 15px repeat-x;
+  }
+}
+
+/* ---------- Santa hat on the "How it works" phone ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-hat {
+  position: absolute;
+  z-index: 5;
+  left: 292px;
+  top: -42px;
+  width: 116px;
+  rotate: 18deg;
+  filter: drop-shadow(0 8px 8px rgb(40 15 5 / .25));
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-hat > svg { display: block; width: 100%; height: auto; }
+:root:not([data-ck-role-theme]) .ck-xmas section[aria-labelledby="see-it-work-h"] {
+  --pa: #b3181d !important;
+  --pa-dark: #ff9c8f !important;
+}
+
+/* ---------- Hero gift tag (desktop) ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-tag {
+  position: absolute;
+  z-index: -2; /* behind the hands picture (-1), like the parcel it came from */
+  top: var(--tag-y);
+  left: var(--tag-x);
+  pointer-events: none;
+  padding: 8px 18px 8px 26px;
+  border-radius: 6px 10px 10px 6px;
+  background: var(--x-green);
+  color: #fffaf0;
+  font-size: 1.45rem;
+  line-height: 1;
+  white-space: nowrap;
+  rotate: -7deg;
+  box-shadow: 0 10px 18px -10px rgb(20 40 25 / .6);
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-tag::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #c9a27a;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / .35);
+}
+@media (max-width: 1099px) {
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-tag { display: none; }
+}
+
+/* "To: someone near you" on the hero label. */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-to {
+  margin: 0 0 10px;
+  color: var(--x-red);
+  font-size: 1.75rem;
+  line-height: 1;
+  rotate: -2deg;
+  transform-origin: left;
+}
+@media (max-width: 767px) {
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-to { font-size: 1.45rem; margin-bottom: 8px; }
+}
+
+/* ---------- Bow on an NGO drive card ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-cardbow {
+  position: absolute;
+  z-index: 3;
+  top: -26px;
+  left: 50%;
+  width: 92px;
+  translate: -50% 0;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 5px rgb(0 0 0 / .3));
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-cardbow > svg { display: block; width: 100%; height: auto; }
+
+/* ---------- Falling snow ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::before,
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::after { content: ""; position: absolute; inset: -360px 0 0; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::before {
+  background-image:
+    radial-gradient(circle at 18% 22%, rgb(255 255 255 / .85) 0 2px, transparent 2.8px),
+    radial-gradient(circle at 72% 48%, rgb(255 255 255 / .7) 0 1.6px, transparent 2.4px),
+    radial-gradient(circle at 40% 81%, rgb(255 255 255 / .8) 0 2.4px, transparent 3.2px),
+    radial-gradient(circle at 91% 90%, rgb(255 255 255 / .6) 0 1.4px, transparent 2px);
+  background-size: 170px 180px;
+  animation: ck-xd-fall 11s linear infinite;
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::after {
+  background-image:
+    radial-gradient(circle at 30% 60%, rgb(255 255 255 / .35) 0 3px, transparent 4.5px),
+    radial-gradient(circle at 80% 15%, rgb(255 255 255 / .3) 0 2px, transparent 3px);
+  background-size: 290px 360px;
+  animation: ck-xd-fall 30s linear infinite;
+}
+@keyframes ck-xd-fall { to { transform: translateY(360px); } }
+
+/* ---------- NGO drives: a pine panel with parcel cards (sections built from utility classes) ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drives {
+  position: relative;
+  width: calc(100% - 32px);
+  margin-block: 16px;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / .16) 1.3px, transparent 2px) 0 0 / 44px 44px,
+    radial-gradient(ellipse 70% 55% at 50% 0%, #1f6157, transparent 70%),
+    linear-gradient(#14473f, #0d3530);
+}
+@media (min-width: 640px) { :root:not([data-ck-role-theme]) .ck-xmas .ck-x-drives { width: calc(100% - 48px); } }
+@media (min-width: 1024px) { :root:not([data-ck-role-theme]) .ck-xmas .ck-x-drives { width: calc(100% - 80px); border-radius: 48px; } }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drives > span:first-child { color: var(--x-gold) !important; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drives > h2 { color: #fffaf0; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drives > h2 > span { color: var(--x-gold) !important; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drives > p { color: #cfe0d6; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drives > p a { color: var(--x-gold) !important; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drive-card {
+  border: 0;
+  border-radius: 20px;
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / .06) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(25deg, rgb(80 45 15 / .06) 0 1px, transparent 1px 7px),
+    linear-gradient(#ddb98d, #c99e6e);
+  box-shadow: 0 26px 40px -26px rgb(0 0 0 / .7);
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drive-card :is(p, span) { color: #4a2f19; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drive-card h3,
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drive-card b { color: #2a1a0e; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drive-card [role="progressbar"] { background: rgb(74 47 25 / .22); }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drive-card [role="progressbar"] > span { background: var(--x-red) !important; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drive-card span[class*="border-stone"] { border-color: rgb(74 47 25 / .45); }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-drive-card > div:first-of-type { box-shadow: 0 0 0 5px #fffaf0, 0 18px 30px -18px rgb(0 0 0 / .6); }
+
+/* ---------- "Someone near you is waiting": pine green under a garland ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-cta {
+  position: relative;
+  overflow: hidden;
+  padding-top: 92px;
+  background:
+    radial-gradient(ellipse 70% 120% at 12% 0%, #1d6146, transparent 62%),
+    linear-gradient(120deg, #154c37, #0d3426 70%, #0b2c20);
+}
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-cta p { color: #cfe0d6; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-cta a[href="/requests"] { background: #a8181c !important; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-cta a[href="/requests"]:hover { background: #8f1418 !important; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-cta-chip {
+  margin-bottom: 14px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: rgb(233 196 106 / .16);
+  color: var(--x-gold);
+  font-size: .8rem;
+  font-weight: 700;
+}
+@media (min-width: 640px) { :root:not([data-ck-role-theme]) .ck-xmas .ck-x-cta { padding-top: 104px; } }
+@media (max-width: 767px) { :root:not([data-ck-role-theme]) .ck-xmas .ck-x-cta-chip { display: inline-block; } }
+
+/* ---------- Volunteer on phones: berry red with gold buttons ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-volphone {
+  --ink: #fffaf0;
+  --muted: #f7d9d4;
+  --hair: rgb(233 196 106 / .75);
+  --ac: #ffd98a;
+  --ac-hover: #ffe6ad;
+  --on-ac: #3a1a0c;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / .22) 1.3px, transparent 2px) 0 0 / 40px 40px,
+    radial-gradient(ellipse 80% 60% at 50% 35%, #c3242a, #93141a 75%);
+  color: var(--ink);
+}
+
+/* Reduced motion: the same picture, holding still. */
+/* ---------- Founder note: a wreath on the photo, and its orange words in red ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-wreath {
+  position: absolute;
+  z-index: 5;
+  top: -62px;
+  right: -74px;
+  width: 150px;
+  aspect-ratio: 240 / 270;
+  background: url("/images/christmas/wreath.svg") no-repeat center / contain;
+  filter: drop-shadow(0 10px 12px rgb(60 30 10 / .28));
+  pointer-events: none;
+}
+/* Phones: on the top-left corner of the taped print. */
+:root:not([data-ck-role-theme]) .ck-xmas figure > .ck-xd-wreath { top: -24px; right: auto; left: -42px; width: 84px; filter: drop-shadow(0 8px 10px rgb(60 30 10 / .28)); }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-fred { color: #b3181d; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-fline { background: #b3181d; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-fquote { color: rgb(179 24 29 / .25); }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-fring { border-color: rgb(179 24 29 / .3); }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-x-fplate { background: #f8e1df; }
+:root.dark:not([data-ck-role-theme]) .ck-xmas .ck-x-fred { color: #f28b82; }
+:root.dark:not([data-ck-role-theme]) .ck-xmas .ck-x-fline { background: #f28b82; }
+:root.dark:not([data-ck-role-theme]) .ck-xmas .ck-x-fquote { color: rgb(242 139 130 / .3); }
+:root.dark:not([data-ck-role-theme]) .ck-xmas .ck-x-fring { border-color: rgb(242 139 130 / .4); }
+:root.dark:not([data-ck-role-theme]) .ck-xmas .ck-x-fplate { background: #2a1214; }
+
+/* ---------- Reviews: a tree beside the score ----------
+   Phones: it grows with the screen but always ends 5px clear of "From 7 Google reviews". */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-tree {
+  position: absolute;
+  right: 2px;
+  bottom: -4px;
+  width: clamp(56px, calc(100vw - 302px), 84px);
+  aspect-ratio: 200 / 272;
+  background: url("/images/christmas/tree.svg") no-repeat center bottom / contain;
+  pointer-events: none;
+}
+@media (min-width: 640px) { :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-tree { width: 104px; } }
+@media (min-width: 1024px) { :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-tree { right: -50px; bottom: -6px; width: clamp(96px, 10.4vw, 150px); } }
+
+/* ---------- Team: Santa waving beside the heading ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-santa { position: absolute; z-index: 1; height: auto; overflow: visible; pointer-events: none; }
+/* Wide screens: just right of the centred heading block (576px wide); narrower ones: the corner. */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-santa-grid { top: 4px; right: 16px; width: 84px; }
+@media (min-width: 1024px) { :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-santa-grid { top: 62px; right: auto; left: calc(50% + 328px); width: 150px; } }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-santa-m { top: -10px; right: 14px; width: 96px; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-santa-wave {
+  transform-box: view-box;
+  transform-origin: 150px 136px;
+  animation: ck-xd-wave 3.6s ease-in-out infinite;
+}
+@keyframes ck-xd-wave {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  65%, 85% { transform: rotate(-14deg); }
+  75% { transform: rotate(6deg); }
+  93% { transform: rotate(2deg); }
+}
+/* Under 350px there is no room beside the words; these two step aside. */
+@media (max-width: 349px) {
+  :root:not([data-ck-role-theme]) .ck-xmas :is(.ck-xd-tree, .ck-xd-santa-m) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-garland::before,
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-garland::after,
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::before,
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::after,
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-santa-wave { animation: none; }
+}

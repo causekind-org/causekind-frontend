@@ -13,6 +13,7 @@ import { useNearViewportFonts } from "@/hooks/useNearViewportFonts";
 import fm from "./FoundersNoteMobile.module.css";
 import { usePlaceholderPreview } from "@/lib/placeholderPreview";
 import { DoneeSectionHeading, DONEE_HEADING_GAP } from "./DoneeSectionHeading";
+import { XmasWreath } from "@/components/home/christmas/XmasDecor";
 
 /** The donee page's centered heading block for this section (donee tone only). */
 function FoundersDoneeHeading() {
@@ -135,6 +136,7 @@ function FoundersNoteMobile({ tone = "donor", seamless = false }: { tone?: Found
               </div>
             )}
           </div>
+          {tone !== "donee" && <XmasWreath />}
         </figure>
       </div>
 
@@ -470,13 +472,13 @@ function FoundersNoteFull({
             <div className="relative group">
               {/* Outer decorative dashed orange ring */}
               <div
-                className={`absolute -inset-2.5 rounded-[1.75rem] border-2 border-dashed ${accent.ring} pointer-events-none`}
+                className={`ck-x-fring absolute -inset-2.5 rounded-[1.75rem] border-2 border-dashed ${accent.ring} pointer-events-none`}
                 aria-hidden="true"
               />
 
               {/* Decorative soft peach offset backplate */}
               <div
-                className={`absolute inset-0 rounded-2xl sm:rounded-3xl ${accent.backplate} translate-x-1.5 translate-y-1.5 -z-10`}
+                className={`ck-x-fplate absolute inset-0 rounded-2xl sm:rounded-3xl ${accent.backplate} translate-x-1.5 translate-y-1.5 -z-10`}
                 aria-hidden="true"
               />
 
@@ -498,6 +500,7 @@ function FoundersNoteFull({
                   <FounderAvatarPlaceholder tone={tone} />
                 )}
               </div>
+              {!isDonee && <XmasWreath />}
             </div>
           </div>
 
@@ -508,11 +511,11 @@ function FoundersNoteFull({
               <>
                 {/* Eyebrow Label */}
                 <div className="founder-anim-item flex items-center justify-center lg:justify-start gap-2 mb-2">
-                  <span className={`h-0.5 w-6 rounded-full ${accent.line}`} />
-                  <p className={`text-3xs sm:text-2xs font-black uppercase tracking-[0.2em] ${accent.eyebrow}`}><LandingText>
+                  <span className={`ck-x-fline h-0.5 w-6 rounded-full ${accent.line}`} />
+                  <p className={`ck-x-fred text-3xs sm:text-2xs font-black uppercase tracking-[0.2em] ${accent.eyebrow}`}><LandingText>
                     WHY WE BUILT CAUSEKIND
                   </LandingText></p>
-                  <span className={`h-0.5 w-6 rounded-full ${accent.line} lg:hidden`} />
+                  <span className={`ck-x-fline h-0.5 w-6 rounded-full ${accent.line} lg:hidden`} />
                 </div>
 
                 {/* Section Heading */}
@@ -525,7 +528,7 @@ function FoundersNoteFull({
             {/* Large Decorative Quote Icon */}
             <div
               ref={quoteMarkRef}
-              className={`flex justify-center lg:justify-start my-3 sm:my-4 ${accent.quote}`}
+              className={`ck-x-fquote flex justify-center lg:justify-start my-3 sm:my-4 ${accent.quote}`}
               aria-hidden="true"
             >
               <Quote className="w-8 h-8 sm:w-10 sm:h-10 fill-current rotate-180" />
@@ -559,7 +562,7 @@ function FoundersNoteFull({
               </p>
 
               {/* Founder Title */}
-              <p className={`text-xs sm:text-sm font-semibold ${accent.title} mt-0.5`}>
+              <p className={`ck-x-fred text-xs sm:text-sm font-semibold ${accent.title} mt-0.5`}>
                 <LandingText>{FOUNDER.title}</LandingText>
               </p>
             </div>
