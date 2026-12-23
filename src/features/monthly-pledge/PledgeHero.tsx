@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, BadgeCheck, BellRing, HeartHandshake, Lock } from "lucide-react";
 import { GlideSelect } from "@/components/ui/glide-select";
 import { LandingText, useLandingTranslation } from "@/components/LandingTranslation";
-import { CAUSES, DEFAULT_AMOUNT, PRESETS, amountProblem, checkoutHref, pledgeTargets, inr, parseAmount, type CauseSlug } from "./causes";
+import { CAUSES, DEFAULT_AMOUNT, PRESETS, amountProblem, pledgeTargets, inr, parseAmount, type CauseSlug } from "./causes";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import s from "./pledge.module.css";
 import { StayPrompt } from "./StayPrompt";
@@ -35,7 +35,7 @@ export function PledgeHero() {
     e.preventDefault();
     setTried(true);
     if (problem || closed) return;
-    router.push(checkoutHref(cause, amount));
+    router.push(`/monthly-pledge/${cause}?amount=${amount}`);
   }
 
   const rise = (i: number) => (reduced ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.7, delay: 0.1 + i * 0.08, ease: EASE } });
