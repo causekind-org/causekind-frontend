@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight, LoaderCircle, LocateFixed, MapPin } from "lucide-react";
+import { ArrowRight, ChevronDown, LoaderCircle, LocateFixed, MapPin } from "lucide-react";
 import Link from "@/components/AppLink";
 import type { PublicItemRequest } from "@/lib/api";
 import { CITY_PAGES, cityBySlug, isInCity } from "@/lib/cityPages";
@@ -15,6 +15,88 @@ const ELSEWHERE = "elsewhere";
 
 function remember(value: string | null) {
   try { if (value) localStorage.setItem(STORE, value); else localStorage.removeItem(STORE); } catch { /* private mode */ }
+}
+
+type Opt = { value: string; label: string };
+
+/** Styled, keyboard-accessible city list (the native <select> popup cannot be styled). */
+function CityPicker({ id, label, options, onPick }: { id: string; label: string; options: Opt[]; onPick: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    list.current?.focus();
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) list.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [open, active]);
+
+  const close = () => { setOpen(false); button.current?.focus(); };
+  const pick = (i: number) => { setOpen(false); onPick(options[i].value); };
+
+  const onListKey = (e: React.KeyboardEvent) => {
+    const last = options.length - 1;
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(last, a + 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+    else if (e.key === "Home") { e.preventDefault(); setActive(0); }
+    else if (e.key === "End") { e.preventDefault(); setActive(last); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(active); }
+    else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); close(); }
+  };
+
+  return (
+    <div ref={root} className={s.picker}>
+      <button
+        ref={button}
+        type="button"
+        id={id}
+        className={s.select}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={`${id}-list`}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOpen(true); } }}
+      >
+        {label}
+        <ChevronDown size={18} aria-hidden="true" className={open ? s.chevUp : s.chev} />
+      </button>
+      {open && (
+        <ul
+          ref={list}
+          id={`${id}-list`}
+          role="listbox"
+          tabIndex={-1}
+          aria-label={label}
+          aria-activedescendant={`${id}-o${active}`}
+          className={s.menu}
+          onKeyDown={onListKey}
+        >
+          {options.map((o, i) => (
+            <li
+              key={o.value}
+              id={`${id}-o${i}`}
+              data-i={i}
+              role="option"
+              aria-selected={i === active}
+              className={i === active ? s.optActive : s.opt}
+              onPointerEnter={() => setActive(i)}
+              onClick={() => pick(i)}
+            >
+              {o.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -74,12 +156,12 @@ export function HomeNearYou({ requests }: { requests: PublicItemRequest[] }) {
               {locating ? <LoaderCircle size={18} className={s.spin} aria-hidden="true" /> : <LocateFixed size={18} aria-hidden="true" />}
               {locating ? t("finding") : t("useLocation")}
             </button>
-            <label htmlFor={selectId} className="sr-only">{t("chooseCity")}</label>
-            <select id={selectId} className={s.select} value="" onChange={(e) => choose(e.target.value || null)}>
-              <option value="">{t("chooseCity")}</option>
-              {CITY_PAGES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-              <option value={ELSEWHERE}>{t("otherCity")}</option>
-            </select>
+            <CityPicker
+              id={selectId}
+              label={t("chooseCity")}
+              options={[...CITY_PAGES.map((c) => ({ value: c.slug, label: c.name })), { value: ELSEWHERE, label: t("otherCity") }]}
+              onPick={choose}
+            />
           </div>
         ) : (
           <div className={s.actions}>
