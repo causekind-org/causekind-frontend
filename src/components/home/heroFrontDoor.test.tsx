@@ -4,6 +4,7 @@ import { render, screen, within } from "@testing-library/react";
 import enMessages from "../../../messages/en.json";
 vi.mock("next/font/google", () => ({ Anton: () => ({ style: { fontFamily: "Anton" } }) }));
 import { IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
+import { categoryLabelKey } from "@/lib/categoryLabel";
 import type { PublicItemRequest } from "@/lib/api";
 
 /**
@@ -86,19 +87,21 @@ describe("category strip", () => {
     // The anti-drift guard. A category added to the registry must also appear
     // in this discoverable public rail with its canonical destination.
     for (const cat of IN_KIND_CATEGORIES) {
-      expect(within(categoryNav).getByRole("link", { name: cat.name }))
+      // "Medical aid" is shown as "Medical help" (2026-12-01); its route keeps the old name.
+      const shown = enMessages.categoryStrip.categories[categoryLabelKey(cat.name) as keyof typeof enMessages.categoryStrip.categories];
+      expect(within(categoryNav).getByRole("link", { name: shown }))
         .toHaveAttribute("href", `/requests/category/${cat.slug}`);
     }
 
     expect(
       within(categoryNav).getAllByRole("link").map((link) => link.getAttribute("aria-label")),
     ).toEqual([
-      "Medical aid",
+      "Medical help",
       "Education",
-      "Livelihood",
+      "Work & jobs",
       "Clothing",
       "Household",
-      "Relief",
+      "Emergency help",
       "Electronics",
       "Furniture",
       "Sports",
@@ -134,7 +137,7 @@ describe("hero", () => {
   it("uses the dedicated donation handoff photograph", () => {
     render(<HeroSection />);
     expect(screen.getByRole("img", { name: enMessages.hero.photoAlt }))
-      .toHaveAttribute("src", expect.stringContaining("causekind-hero-handoff.webp"));
+      .toHaveAttribute("src", expect.stringContaining("causekind-mobile-hero-v1.webp"));
   });
 
   it("shows the everyday hero (Diwali theme retired)", () => {
@@ -145,7 +148,7 @@ describe("hero", () => {
     expect(screen.queryByText("This Diwali, Share the Light of Kindness")).toBeNull();
     expect(screen.getByText(enMessages.hero.headlineTop)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: enMessages.hero.photoAlt }))
-      .toHaveAttribute("src", expect.stringContaining("causekind-hero-handoff.webp"));
+      .toHaveAttribute("src", expect.stringContaining("causekind-mobile-hero-v1.webp"));
   });
 
   it("opens the verified public board without requiring a category choice", () => {

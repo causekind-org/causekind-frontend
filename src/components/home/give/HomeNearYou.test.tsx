@@ -9,6 +9,14 @@ const need = (id: number, city: string) => ({ id, city, title: "x", category: "E
 const show = (requests: PublicItemRequest[]) => render(
   <NextIntlClientProvider locale="en" messages={en as never}><HomeNearYou requests={requests} /></NextIntlClientProvider>,
 );
+// jsdom has no scrollIntoView; the open list keeps its active row in view with it.
+Element.prototype.scrollIntoView = vi.fn();
+
+/** Opens the styled city list and picks a city from it. */
+const pickCity = (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name: "Choose your city" }));
+  fireEvent.click(screen.getByRole("option", { name }));
+};
 const position = (latitude: number, longitude: number) => vi.fn((ok: PositionCallback) => ok({ coords: { latitude, longitude } } as GeolocationPosition));
 
 describe("HomeNearYou", () => {
@@ -27,20 +35,20 @@ describe("HomeNearYou", () => {
 
   it("counts the chosen city, remembers it, and can be changed", () => {
     const { unmount } = show([need(1, "Dombivli"), need(2, "Virar"), need(3, "Pune")]);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "mumbai" } });
+    pickCity("Mumbai");
     expect(screen.getByRole("heading", { name: "2 needs near Mumbai" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /See them/ })).toHaveAttribute("href", "/requests/city/mumbai");
     unmount();
     show([need(1, "Dombivli")]);
     expect(screen.getByRole("heading", { name: "1 need near Mumbai" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
-    expect(screen.getByRole("combobox")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose your city" })).toBeInTheDocument();
     expect(localStorage.getItem("ck-near-city")).toBeNull();
   });
 
   it("offers all needs and campaigns when nothing is near", () => {
     show([need(1, "Pune")]);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "chennai" } });
+    pickCity("Chennai");
     expect(screen.getByRole("heading", { name: "Nothing near you yet" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /See all needs/ })).toHaveAttribute("href", "/requests");
     expect(screen.getByRole("link", { name: "See campaigns" })).toHaveAttribute("href", "/sahas");

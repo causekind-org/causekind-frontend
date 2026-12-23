@@ -6,7 +6,7 @@ import { OFFER_CONDITIONS } from "@/features/donation-offer-wizard/offerModel";
 /** The donor↔donee offer wizard is unchanged: without the drive-only prop it lists every condition. */
 describe("OfferConditionStep options", () => {
   const base = { model: { condition: "" } as never, errors: {}, onChange: vi.fn(), compat: { kind: "incomplete" } as never };
-  const options = (c: HTMLElement) => Array.from(c.querySelectorAll('select[name="condition"] option')).map(o => (o as HTMLOptionElement).value).filter(Boolean);
+  const options = (c: HTMLElement) => Array.from(c.querySelectorAll('[data-field="condition"] button')).map(b => b.textContent);
 
   it("shows every condition by default (donor↔donee offers)", () => {
     const { container } = render(<OfferConditionStep {...base} />);

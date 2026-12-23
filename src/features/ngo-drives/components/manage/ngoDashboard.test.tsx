@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickOption } from "@/components/ui/glide-select.test-utils";
 
 configure({ asyncUtilTimeout: 5000 });
 
@@ -107,15 +108,16 @@ describe("Activity: offers to review", { timeout: 20000 }, () => {
     renderSections([live]);
     await screen.findAllByTestId("offer-review-card");
   };
+  const sortMenu = () => screen.getByRole("combobox", { name: /^Sort/ });
   const donors = () => screen.getAllByTestId("offer-review-card").map((c) => within(c).getByRole("heading").textContent);
 
   it("lists only PENDING_NGO_REVIEW, oldest first, with the live 'Offer / Drive still needs' line; sorting works", async () => {
     await open("tab=activity&filter=offers");
     expect(donors()).toEqual(["Donor 2", "Donor 1"]);
     expect(screen.getAllByTestId("offer-vs-need")[0]).toHaveTextContent("Offer: 2 Pieces · Drive still needs: 11");
-    fireEvent.change(screen.getByTestId("offer-sort"), { target: { value: "quantity" } });
+    await pickOption(sortMenu(), "quantity");
     expect(donors()).toEqual(["Donor 1", "Donor 2"]);
-    fireEvent.change(screen.getByTestId("offer-sort"), { target: { value: "distance" } });
+    await pickOption(sortMenu(), "distance");
     expect(donors()).toEqual(["Donor 2", "Donor 1"]);
     expect(screen.getByTestId("activity-chip-handovers")).toHaveTextContent(/Handovers\s*1/);
   });
