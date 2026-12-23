@@ -15,11 +15,12 @@ import {
 } from "./causes";
 import { CauseIcon } from "./CauseIcon";
 import { storyFor } from "./causeStories";
-import { CauseBanner, ImpactTiles } from "./ImpactStory";
+import { ImpactTiles } from "./ImpactStory";
 import { StayPrompt } from "./StayPrompt";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import { PledgeReview } from "./PledgeReview";
 import s from "./pledge.module.css";
+import p from "./pledgeSite.module.css";
 
 
 type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void; on: (event: string, cb: (r: unknown) => void) => void };
@@ -233,13 +234,23 @@ export function PledgeCheckout() {
   return (
     <>
     <StayPrompt open={leave !== null} amount={amount} causeTitle={cause.title} slug={cause.slug} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
-    <form className={s.checkout} onSubmit={pledge} noValidate>
-      <div className={s.checkoutTitle}>
-        <Link href="/monthly-pledge" className={s.back}><ArrowLeft size={16} aria-hidden="true" /><LandingText>Back to causes</LandingText></Link>
-        <CauseBanner cause={cause} />
+    <section className={`${p.hero} ${p.mHero} ${s.ckHero}`} aria-labelledby="pf-banner-h">
+      {/* eslint-disable-next-line @next/next/no-img-element -- cause photo */}
+      {cause.image && <img key={cause.slug} className={p.heroImg} src={cause.image} alt="" fetchPriority="high" />}
+      <div className={p.heroShade} aria-hidden="true" />
+      <div className={p.mTop}>
+        <Link href={`/monthly-pledge/${cause.slug}`}><ArrowLeft size={18} aria-hidden="true" /><LandingText>Back to</LandingText>&nbsp;<LandingText>{cause.title}</LandingText></Link>
       </div>
-
-      <div>
+      <div className={p.heroIn}>
+        <div className={p.heroText}>
+          <span className={p.causeName}><LandingText>Your monthly pledge</LandingText> · <LandingText>{cause.title}</LandingText></span>
+          <h1 id="pf-banner-h"><LandingText>{story.headline}</LandingText></h1>
+          <p><LandingText>{story.checkoutLine}</LandingText></p>
+        </div>
+      </div>
+    </section>
+    <form className={`${p.wrap} ${p.body} ${s.ckBody}`} onSubmit={pledge} noValidate>
+      <div className={`${p.main} ${s.ckMain}`}>
         <section className={s.box} aria-labelledby="pf-gift-h">
           <h2 id="pf-gift-h"><span className={s.step}>1</span><LandingText>Monthly donation</LandingText></h2>
           <div className={s.fields}>
@@ -343,7 +354,7 @@ export function PledgeCheckout() {
 
       </div>
 
-      <aside className={s.summary} aria-labelledby="pf-sum-h">
+      <aside className={`${p.card} ${p.aside} ${s.ckCard}`} aria-labelledby="pf-sum-h">
         {campaigns.status === "loading" ? (
           <p className={s.fine}><LoaderCircle size={16} className={s.spin} aria-hidden="true" /><LandingText>Getting things ready…</LandingText></p>
         ) : !campaign ? (

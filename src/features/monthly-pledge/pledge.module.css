@@ -382,3 +382,20 @@ a.tileInner:focus-visible { outline: 3px solid #E07032; outline-offset: 3px; }
 @media (max-width: 639px) {
   .secure .bannerShade { background: linear-gradient(0deg, rgb(26 15 8 / .94) 0%, rgb(26 15 8 / .72) 55%, rgb(26 15 8 / .34) 100%); }
 }
+
+/* Checkout in Prachi's mission-page layout (2026-12-23): full-bleed photo hero, then her body grid
+   with the pledge card sticky on the right. */
+.secure .ckHero { min-height: clamp(420px, 56svh, 600px); }
+.secure .ckHero > div:last-child { padding-bottom: clamp(40px, 5vw, 64px); }
+.secure .ckHero h1 { font-size: clamp(2.3rem, 4.6vw, 4.2rem); }
+.secure .ckBody { padding-bottom: clamp(56px, 7vw, 104px); }
+.secure .ckMain { gap: 18px; }
+.secure .ckMain .box + .box { margin-top: 0; }
+.secure .box { padding: clamp(22px, 2.6vw, 32px); border-color: var(--line, #eadcd0); }
+.secure .box h2 { font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 800; letter-spacing: -.02em; }
+.secure .step { width: 32px; height: 32px; background: var(--ink); color: var(--card); font-size: .85rem; }
+.secure .ckCard { gap: 0; }
+.secure .ckCard h3 { margin: 0; }
+@media (max-width: 960px) {
+  .secure .ckHero { min-height: min(110vw, 520px); }
+}
