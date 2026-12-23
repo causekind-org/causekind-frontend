@@ -155,9 +155,7 @@ export function OfferVideoField({
           className="mt-2.5 flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-sm font-bold text-stone-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-stone-300"
         >
           <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
-          {phase === "uploading"
-            ? <>{ui("Uploading…")}{state.uploadPercent != null && <span className="tabular-nums"> {state.uploadPercent}%</span>}</>
-            : ui("Checking…")}
+          {phase === "uploading" ? ui("Uploading…") : ui("Checking…")}
         </p>
       )}
 

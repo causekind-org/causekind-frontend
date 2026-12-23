@@ -221,7 +221,7 @@ export default function GuidedTour({ steps, onFinish }: {
           <p className="mb-0.5 text-4xs font-bold uppercase tracking-[0.18em] text-[var(--ck-role-accent)]">
             Step {idx + 1} of {validSteps.length}
           </p>
-          <h3 className="font-serif text-base font-bold leading-snug text-stone-900 dark:text-stone-100">
+          <h3 className="font-serif text-base font-bold leading-snug text-stone-900 dark:text-stone-100" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
             {step.title}
           </h3>
           <p className="mt-1 text-sm leading-[1.45] text-stone-600 dark:text-stone-400">

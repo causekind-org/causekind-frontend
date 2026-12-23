@@ -9,7 +9,6 @@ import {
   type FundraiserRevision, type FundraiserUpdate, type FundraisingCampaign,
 } from "@/lib/api";
 import { useFundraisingLabels, Icon, formatINR, CampaignChip, ReviewChip } from "./ui";
-import { StoryBody, StoryEditor, plainStory } from "./storyPhotos";
 import s from "./fundraising.module.css";
 
 import { UiText, useUiText } from "@/components/UiText";
@@ -279,7 +278,7 @@ function PageChanges({ c, raised, live, revisions, reload }: { c: FundraisingCam
     : { title: c.title, story: c.story, target: c.targetAmount, endDate: c.endDate };
 
   if (editing) {
-    return <RevisionForm campaignId={id} current={current} raised={raised} existing={open} busy={busy} err={err} onCancel={() => setEditing(false)}
+    return <RevisionForm current={current} raised={raised} existing={open} busy={busy} err={err} onCancel={() => setEditing(false)}
       onSave={(body) => act(() => open ? fundraisingManage.saveRevision(id, open.id, { ...body, expectedVersion: open.version }) : fundraisingManage.createRevision(id, body))} />;
   }
 
@@ -309,7 +308,7 @@ function PageChanges({ c, raised, live, revisions, reload }: { c: FundraisingCam
               <p><strong><UiText>Title</UiText></strong> {current.title}</p>
               <p><strong><UiText>Target</UiText></strong> {formatINR(current.target)}</p>
               <p><strong><UiText>End date</UiText></strong> {fmt.date(current.endDate)}</p>
-              <div className={s.small} style={{ whiteSpace: "pre-wrap" }}>{view === "published" ? <StoryBody story={current.story} /> : `${plainStory(current.story).slice(0, 160)}${plainStory(current.story).length > 160 ? "…" : ""}`}</div>
+              <p className={s.small} style={{ whiteSpace: "pre-wrap" }}>{view === "published" ? current.story : `${(current.story ?? "").slice(0, 160)}${(current.story ?? "").length > 160 ? "…" : ""}`}</p>
             </section>
             <section className={`${s.card} ${s.col}`} style={{ borderColor: "#b9c9de" }} aria-labelledby="dr">
               <p id="dr" className={s.colLbl} style={{ color: "#1e3a60" }}>{open.status === "SUBMITTED" ? ui("Submitted changes") : ui("Your draft changes")}</p>
@@ -351,8 +350,8 @@ function Diff({ label, from, to, material }: { label: string; from: string | nul
 
 type Current = { title: string | null; story: string | null; target: number | null; endDate: string | null };
 
-function RevisionForm({ campaignId, current, raised, existing, busy, err, onSave, onCancel }: {
-  campaignId: number; current: Current; raised: number; existing?: FundraiserRevision; busy: boolean; err: string | null;
+function RevisionForm({ current, raised, existing, busy, err, onSave, onCancel }: {
+  current: Current; raised: number; existing?: FundraiserRevision; busy: boolean; err: string | null;
   onSave: (b: { title: string | null; story: string | null; targetAmount: number | null; endDate: string | null; changeReason: string | null }) => void;
   onCancel?: () => void;
 }) {
@@ -372,7 +371,7 @@ function RevisionForm({ campaignId, current, raised, existing, busy, err, onSave
       <h2 style={{ fontSize: 17, fontWeight: 700 }}>{existing ? ui("Edit your draft changes") : ui("Propose changes to the live page")}</h2>
       <p className={`${s.small} ${s.muted}`}><UiText>Donors keep seeing the published page until CauseKind approves your changes.</UiText></p>
       <div><label className={s.lbl} htmlFor="rt"><UiText>Title</UiText></label><input id="rt" className={s.in} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-      <div><label className={s.lbl} htmlFor="rs"><UiText>Story</UiText></label><StoryEditor id="rs" campaignId={campaignId} className={s.in} rows={8} value={story} onChange={setStory} /></div>
+      <div><label className={s.lbl} htmlFor="rs"><UiText>Story</UiText></label><textarea id="rs" className={s.in} rows={8} maxLength={5000} value={story} onChange={(e) => setStory(e.target.value)} style={{ resize: "vertical" }} /></div>
       <div className={s.grid2}>
         <div>
           <label className={s.lbl} htmlFor="rg"><UiText>Target (₹)</UiText></label>

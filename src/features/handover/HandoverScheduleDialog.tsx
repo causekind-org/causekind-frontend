@@ -20,7 +20,6 @@ import {
   handoverPrimary, handoverSecondary, handoverInput, handoverLabel,
   handoverSelectTrigger, handoverSelectItem,
 } from "./handoverStyles";
-import { Dropdown } from "@/components/ui/glide-select";
 
 export type SchedulePayload = {
   method: string;
@@ -43,7 +42,7 @@ export type SchedulePayload = {
  * an in-person handover isn't asked which courier is carrying it.
  *
  * <p>Built on the project's Radix primitives. The method picker in particular is
- * a Radix `Select`, not a native `<Dropdown>`: a native menu is drawn by the OS and
+ * a Radix `Select`, not a native `<select>`: a native menu is drawn by the OS and
  * paints its highlighted row in the browser's own blue, which no amount of CSS
  * can reach — that mismatch against the warm CauseKind palette is exactly what
  * looked broken. Radix renders the menu itself, so the selected option can carry

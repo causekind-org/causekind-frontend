@@ -21,14 +21,12 @@ describe("errorId from a 500", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it("says what went wrong, with the id underneath and a Copy action, for a failed action", async () => {
+  it("shows a toast with the id and a Copy action for a failed action", async () => {
     vi.stubGlobal("fetch", serverError());
     await submitNgoApplication({} as never).catch(() => {});
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
-    const [message, options] = vi.mocked(toast.error).mock.calls[0] as unknown as [string, { description: string; action: { label: string } }];
-    expect(message).not.toContain("abc-123");
-    expect(message.length).toBeGreaterThan(0);
-    expect(options.description).toBe("Error ID: abc-123");
-    expect(options.action.label).toBe("Copy ID");
+    const [message, options] = vi.mocked(toast.error).mock.calls[0] as unknown as [string, { action: { label: string } }];
+    expect(message).toBe("Error ID: abc-123");
+    expect(options.action.label).toBe("Copy");
   });
 });

@@ -1,13 +1,13 @@
 "use client";
 
 import { NGO_TOAST_STYLE } from "./ngoToastStyle";
-import React, { Fragment, useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import Image, { getImageProps } from "next/image";
 import Link from "@/components/AppLink";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 import { Lock, AlertCircle, ArrowRight, ShieldCheck } from "lucide-react";
-import { toast } from "@/lib/toast";
+import { toast } from "sonner";
 import { NGO_LOGIN_HREF, type NgoStatusData } from "./useNgoStatus";
 import { formatISTDate } from "@/lib/formatIST";
 import { NgoGlassStatusChip } from "./NgoSharedComponents";
@@ -225,30 +225,24 @@ export function NgoHeroRedesign({ status }: { status: NgoStatusData }) {
         <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/20 to-transparent" />
       </div>
 
-      <div className="ngo-container relative z-10 w-full lg:!max-w-7xl lg:!px-10">
+      <div className="ngo-container relative z-10 w-full lg:!max-w-none lg:!px-10 xl:!px-14">
         <div className="grid grid-cols-1 lg:grid-cols-1 gap-8 lg:gap-14 items-center lg:items-end max-md:gap-0">
           {/* Left Column (1.15fr) */}
           <div className="ck-ngo-hero-copy flex flex-col items-start z-10 lg:max-w-[560px] xl:max-w-[600px]">
-            {/* Status Chip: the NGO's own application status, so NGO accounts only.
-                UI audit (2026-12-14): logged-out visitors were shown "Not yet verified · ready to begin". */}
-            {viewer === "ngo" && (
-              <div className="ck-ngo-hero-badge mb-6">
-                <NgoGlassStatusChip text={chipText} />
-                {isVerified && <span className="sr-only">Verified by CauseKind</span>}
-              </div>
-            )}
+            {/* Status Chip */}
+            <div className="ck-ngo-hero-badge mb-6">
+              <NgoGlassStatusChip text={chipText} />
+              {isVerified && <span className="sr-only">Verified by CauseKind</span>}
+            </div>
 
             {/* Staggered Rising H1 */}
             <h1 className="ck-ngo-hero-title ngo-heading text-[clamp(44px,7vw,90px)] lg:text-[clamp(56px,5.6vw,92px)] text-white tracking-[-0.025em] lg:tracking-[-0.045em] leading-[1.05] lg:leading-[0.98] mb-5 lg:mb-7">
               {headingWords.map((word, i) => {
                 const isTarget = word.toLowerCase() === highlightedWord.toLowerCase();
-                // A real space between words (was margin only), so search engines and
-                // screen readers read "Where trusted NGOs…", not "WheretrustedNGOs…".
                 return (
-                  <Fragment key={i}>
-                  {i > 0 && " "}
                   <span
-                    className="inline-block overflow-hidden align-top pb-[0.16em] -mb-[0.16em] pr-[0.08em] -mr-[0.08em]"
+                    key={i}
+                    className="inline-block mr-[0.26em] overflow-hidden align-top"
                   >
                     <motion.span
                       initial={false}
@@ -268,7 +262,6 @@ export function NgoHeroRedesign({ status }: { status: NgoStatusData }) {
                       {i < headingWords.length - 1 ? " " : null}
                     </motion.span>
                   </span>
-                  </Fragment>
                 );
               })}
             </h1>

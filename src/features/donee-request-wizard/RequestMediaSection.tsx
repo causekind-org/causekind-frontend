@@ -8,15 +8,8 @@ import { compressDisplayPhoto } from "@/lib/imageCompression";
 import { OfferVideoField } from "@/features/donation-offer-wizard/steps/OfferVideoField";
 import type { OfferVideoState } from "@/features/donation-offer-wizard/useOfferVideo";
 
-/** Photo screening passed: approved, or held for our team (never rejected). */
-export function photoPassed(m: RequestMedia): boolean {
-  return m.status === "APPROVED" || m.status === "REVIEW_REQUIRED";
-}
-
 /**
- * "Show us why you need it" — design 2, owner pick 2026-12-02. Since 2026-12-22
- * at least one photo OR a short video is required (both welcome), and each is
- * AI-screened (adult content, weapons, drugs…) before the donee can go on.
+ * "Show us why you need it (optional)" — design 2, owner pick 2026-12-02.
  *
  * <p>Photos and one short video on a request. <b>Team-only</b> (owner decision):
  * never shown to donors. Photos are screened on upload; the video uses the shared
@@ -34,12 +27,11 @@ function photoLabel(m: RequestMedia): string | null {
 }
 
 export function RequestMediaSection({
-  draftId, ensureDraft, video, onPickVideo, onRemoveVideo, mediaError, onPhotosChange, onPhotoBusyChange,
+  draftId, ensureDraft, video, onPickVideo, onRemoveVideo, videoRequired = false, videoError,
 }: {
-  /** "Add a photo or a video" and screening messages from the step check. */
-  mediaError?: string;
-  onPhotosChange?: (photos: RequestMedia[]) => void;
-  onPhotoBusyChange?: (busy: boolean) => void;
+  /** True while video uploads work: the video is then required (owner, 2026-12-02). */
+  videoRequired?: boolean;
+  videoError?: string;
   draftId: number | null;
   ensureDraft: () => Promise<number>;
   video: OfferVideoState;
@@ -57,8 +49,6 @@ export function RequestMediaSection({
   }, []);
 
   useEffect(() => { if (draftId) void refresh(draftId); }, [draftId, refresh]);
-  useEffect(() => { onPhotosChange?.(photos); }, [photos, onPhotosChange]);
-  useEffect(() => { onPhotoBusyChange?.(busy > 0); }, [busy, onPhotoBusyChange]);
 
   const add = async (files: File[]) => {
     const room = Math.max(0, MAX_PHOTOS - photos.length - busy);
@@ -69,10 +59,7 @@ export function RequestMediaSection({
     for (const f of batch) {
       setBusy(n => n + 1);
       try {
-        const m = await uploadRequestPhoto(id, await compressDisplayPhoto(f));
-        if (m.status === "REJECTED") {
-          toast.error("This photo can't be used. Please do not send adult, violent or weapon pictures. Choose another photo.");
-        }
+        await uploadRequestPhoto(id, await compressDisplayPhoto(f));
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "We couldn't add that photo.");
       } finally {
@@ -98,23 +85,17 @@ export function RequestMediaSection({
       <h3 id="show-us-heading" className="text-[11px] font-bold uppercase tracking-wide text-[#1e3a60] dark:text-blue-200">
         4. Show us why you need it
       </h3>
-      <p className="mt-1 text-xs text-stone-600 dark:text-stone-300">
-        Add <b>at least one photo or one short video</b>. Both is even better.
+      <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+        {videoRequired
+          ? "Please add a short video (up to 30 seconds) that shows why you need this. Photos are optional."
+          : "A photo or a short video helps our team understand. For example: the broken old chair, or the room it is for."}
       </p>
-      <ul className="mt-2 space-y-1 text-xs text-stone-500 dark:text-stone-400">
-        <li><b className="text-stone-700 dark:text-stone-200">Why a photo?</b> It shows us the thing you need, or what you have now. For example: the broken old chair, or torn school shoes.</li>
-        <li><b className="text-stone-700 dark:text-stone-200">Why a video?</b> In 30 seconds, tell us in your own words who you are and why you need it. It helps us trust your request and approve it faster.</li>
-      </ul>
-      <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">
-        We check every photo and video automatically. Pictures with nudity, adult content, weapons, drugs or violence are not accepted.
-      </p>
-      {mediaError && <p role="alert" data-field="media" tabIndex={-1} className="mt-2 text-xs font-semibold text-red-600 outline-none dark:text-red-400">{mediaError}</p>}
       <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#1e3a60] dark:text-blue-200">
         <Lock className="size-3.5" aria-hidden /> Only our team sees these. Donors never do.
       </p>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div className={`rounded-xl border p-4 ${mediaError ? "border-red-400 dark:border-red-700" : "border-slate-200 dark:border-slate-700"}`}>
+        <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
           <p className="text-sm font-bold text-stone-800 dark:text-stone-100">Photos <span className="font-normal text-stone-500">· up to {MAX_PHOTOS}</span></p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {photos.map((m, i) => (
@@ -151,8 +132,9 @@ export function RequestMediaSection({
         </div>
 
         <div data-field="video" tabIndex={-1}
-          className={`rounded-xl border p-4 outline-none ${mediaError ? "border-red-400 dark:border-red-700" : "border-slate-200 dark:border-slate-700"}`}>
-          <OfferVideoField state={video} onPick={onPickVideo} onRemove={onRemoveVideo} />
+          className={`rounded-xl border p-4 outline-none ${videoError ? "border-red-400 dark:border-red-700" : "border-slate-200 dark:border-slate-700"}`}>
+          {videoError && <p role="alert" className="mb-2 text-xs font-semibold text-red-600 dark:text-red-400">{videoError}</p>}
+          <OfferVideoField state={video} onPick={onPickVideo} onRemove={onRemoveVideo} required={videoRequired} />
         </div>
       </div>
     </section>

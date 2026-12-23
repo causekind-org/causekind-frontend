@@ -123,7 +123,7 @@ export function AudienceDetail({ isDark, id, onBack, onSendCampaign, onDeleted }
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={onBack} className={btn}><ArrowLeft className="h-4 w-4" aria-hidden /> All lists</button>
         <div className="ml-auto flex flex-wrap gap-2">
-          <button type="button" onClick={() => onSendCampaign(id)} className={`${btn.replace(t.btn, t.btnAccent)}`}><Send className="h-4 w-4" aria-hidden /> New campaign to this list</button>
+          <button type="button" onClick={() => onSendCampaign(id)} className={`${btn} ${t.btnAccent}`}><Send className="h-4 w-4" aria-hidden /> New campaign to this list</button>
           <button type="button" disabled={busy} onClick={exportCsv} className={btn}><Download className="h-4 w-4" aria-hidden /> Export CSV</button>
           <button type="button" disabled={busy} onClick={remove} className={btn} aria-label="Delete list"><Trash2 className="h-4 w-4" aria-hidden /></button>
         </div>
@@ -135,7 +135,7 @@ export function AudienceDetail({ isDark, id, onBack, onSendCampaign, onDeleted }
             <div><label className={label} htmlFor="mc-m-name">Name</label><input id="mc-m-name" className={field} value={meta.name} maxLength={120} onChange={(e) => setMeta({ ...meta, name: e.target.value })} /></div>
             <div><label className={label} htmlFor="mc-m-tags">Tags</label><input id="mc-m-tags" className={field} value={meta.tags} onChange={(e) => setMeta({ ...meta, tags: e.target.value })} /></div>
             <div className="sm:col-span-2"><label className={label} htmlFor="mc-m-desc">Description</label><input id="mc-m-desc" className={field} value={meta.description} maxLength={500} onChange={(e) => setMeta({ ...meta, description: e.target.value })} /></div>
-            <div className="flex gap-2"><button type="button" disabled={busy} onClick={saveMeta} className={`${btn.replace(t.btn, t.btnAccent)}`}>Save</button><button type="button" onClick={() => setMeta(null)} className={btn}>Cancel</button></div>
+            <div className="flex gap-2"><button type="button" disabled={busy} onClick={saveMeta} className={`${btn} ${t.btnAccent}`}>Save</button><button type="button" onClick={() => setMeta(null)} className={btn}>Cancel</button></div>
           </div>
         ) : (
           <div className="flex items-start gap-3">
@@ -185,7 +185,7 @@ export function AudienceDetail({ isDark, id, onBack, onSendCampaign, onDeleted }
           <div className={`mb-3 space-y-2 rounded-xl border p-3 ${t.cardFlat}`}>
             <p className={`text-xs ${t.muted}`}>People already on the list are updated by email. Empty cells never erase a value. New columns become variables.</p>
             <SheetMapping id="mc-append" onChange={setMapped} fieldClass={field} labelClass={label} mutedClass={t.muted} />
-            <button type="button" disabled={busy || !mapped} onClick={append} className={`${btn.replace(t.btn, t.btnAccent)}`}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Add / update people</button>
+            <button type="button" disabled={busy || !mapped} onClick={append} className={`${btn} ${t.btnAccent}`}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Add / update people</button>
           </div>
         )}
 
@@ -202,7 +202,7 @@ export function AudienceDetail({ isDark, id, onBack, onSendCampaign, onDeleted }
               <div><label className={label} htmlFor="mc-p-newval">Its value</label><input id="mc-p-newval" className={field} value={person.newValue} onChange={(e) => setPerson({ ...person, newValue: e.target.value })} /></div>
             </div>
             <p className={`text-xs ${t.dim}`}>Clearing a field removes it for this person. A new field becomes a variable for the whole list.</p>
-            <div className="flex gap-2"><button type="button" disabled={busy} onClick={savePerson} className={`${btn.replace(t.btn, t.btnAccent)}`}>Save</button><button type="button" onClick={() => setPerson(null)} className={btn}>Cancel</button></div>
+            <div className="flex gap-2"><button type="button" disabled={busy} onClick={savePerson} className={`${btn} ${t.btnAccent}`}>Save</button><button type="button" onClick={() => setPerson(null)} className={btn}>Cancel</button></div>
           </div>
         )}
 

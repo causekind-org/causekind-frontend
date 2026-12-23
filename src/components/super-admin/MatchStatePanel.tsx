@@ -95,7 +95,7 @@ export function MatchStatePanel({ state, isDark }: { state: SaMatchState; isDark
                 </p>
                 <p className={`text-xs ${t.muted}`}>
                   {row.confirmed
-                    ? `Confirmed${row.at ? ` · ${new Date(row.at).toLocaleString("en-GB")}` : ""}`
+                    ? `Confirmed${row.at ? ` · ${new Date(row.at).toLocaleString()}` : ""}`
                     : "Not confirmed"}
                 </p>
               </div>
@@ -141,7 +141,7 @@ export function MatchStatePanel({ state, isDark }: { state: SaMatchState; isDark
                   <ArrowRight className={`size-3 ${t.dim}`} />
                   <span className={`font-bold ${t.text}`}>{h2.toStatus}</span>
                   <span className={`ml-auto ${t.dim}`}>
-                    {h2.at ? new Date(h2.at).toLocaleString("en-GB") : ""}
+                    {h2.at ? new Date(h2.at).toLocaleString() : ""}
                   </span>
                 </div>
                 {(h2.changedBy || h2.note) && (

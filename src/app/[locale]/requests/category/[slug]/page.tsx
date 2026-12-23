@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { categoryBySlug, IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
 import CategoryPageClient from "./CategoryPageClient";
 import { SeoLinkSection } from "@/components/SeoLinkSection";
-import { UiText } from "@/components/UiText";
 import { CITY_PAGES } from "@/lib/cityPages";
 import { CategoryFaq, type FaqItem } from "./CategoryFaq";
 
@@ -12,7 +11,7 @@ import { CategoryFaq, type FaqItem } from "./CategoryFaq";
 // entry, so the page has its own text even when few requests are live.
 const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: { name: string; href: string }[] }> = {
   clothing: {
-    intro: "To donate clothes near you (kapde daan), choose a verified request on this page, offer clean clothes that match it, and agree a handover with the receiver. It is free. You can give old clothes that are still wearable, for children, women and men, to verified people and NGOs nearby. Every request is checked by our team before it goes live, so you can see who needs what: a school uniform in a certain size, a sweater before winter, or work clothes for a new job. Pick a request you can fully meet, wash and fold the clothes, and offer them. You and the receiver agree a handover time and place in the app, so there is no donation centre to find and no pickup to wait for. See the current clothing requests above, or read a guide first.",
+    intro: "Looking for clothes donation near you (kapde daan), or want to donate old clothes? Give clean, wearable clothes for children, women and men directly to verified people and NGOs nearby. Every request is checked by our team before it goes live, so you can see who needs what: a school uniform in a certain size, a sweater before winter, or work clothes for a new job. Pick a request you can fully meet, wash and fold the clothes, and offer them. You and the receiver agree a handover time and place in the app, so there is no donation centre to find and no pickup to wait for. See the current clothing requests above, or read a guide first.",
     links: [
       { name: "Complete guide to donating clothes in India", href: "/blog/complete-guide-donating-clothes-india" },
       { name: "Where to donate clothes near you", href: "/blog/where-to-donate-clothes-near-me-india" },
@@ -83,7 +82,7 @@ const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: 
     ],
   },
   "medical-aid": {
-    intro: "Donate wheelchairs, walkers, hospital beds and health devices to people and NGOs near you. Safety comes first with medical items: check every part works under real weight before you list it.",
+    intro: "Donate wheelchairs, walkers, hospital beds and health devices to people and NGOs near you. Safety comes first with medical aid: check every part works under real weight before you list it.",
     links: [
       { name: "How to donate wheelchairs and mobility aids", href: "/blog/how-to-donate-wheelchairs-india" },
       { name: "How to donate a loved one's belongings", href: "/blog/how-to-donate-loved-ones-belongings-india" },
@@ -94,8 +93,6 @@ const CATEGORY_GUIDES: Record<string, { heading?: string; intro: string; links: 
 // Real questions about how giving works for these categories (no invented facts).
 const CATEGORY_FAQS: Record<string, FaqItem[]> = {
   clothing: [
-    { q: "Where can I donate clothes near me?", a: "Start with the verified clothing requests on this page. If none match, list your clothes and we look for someone who needs them within about 10 km. You can also ask a local NGO or shelter what it needs." },
-    { q: "Can I make an online clothes donation?", a: "Yes. You choose a request or list your clothes online, then agree the handover with the receiver in the app." },
     { q: "Should I wash clothes before donating?", a: "Yes. Wash, dry them fully in the sun and fold them. Unwashed clothes are often thrown away, and they can spread skin infections." },
     { q: "What clothes are not accepted?", a: "Torn, stained or very faded clothes, used innerwear, and anything you would not give to a relative. If the request asks for a size or type, give that." },
     { q: "Does CauseKind pick up clothes from my home?", a: "No. You and the receiver agree a handover time and place in the app after your offer is accepted." },
@@ -157,8 +154,6 @@ export default async function CategoryPage({ params }: Params) {
   setRequestLocale(locale);
   const cat = categoryBySlug(slug);
   if (!cat) notFound();
-  // "Medical aid" is the stored ID; people read "Medical help".
-  const englishName = cat.slug === "medical-aid" ? "Medical help" : cat.name;
 
   // CollectionPage JSON-LD from the same title/description as the metadata.
   // Home › Requests › category, matching where the page sits in the site.
@@ -168,7 +163,7 @@ export default async function CategoryPage({ params }: Params) {
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: "https://www.causekind.com/" },
       { "@type": "ListItem", position: 2, name: "Requests", item: "https://www.causekind.com/requests" },
-      { "@type": "ListItem", position: 3, name: englishName, item: `https://www.causekind.com/requests/category/${cat.slug}` },
+      { "@type": "ListItem", position: 3, name: cat.name, item: `https://www.causekind.com/requests/category/${cat.slug}` },
     ],
   };
 
@@ -194,19 +189,19 @@ export default async function CategoryPage({ params }: Params) {
       {CATEGORY_GUIDES[cat.slug] && (
         <SeoLinkSection
           id={`${cat.slug}-guides`}
-          heading={CATEGORY_GUIDES[cat.slug]!.heading ?? <UiText>Guides</UiText>}
+          heading={CATEGORY_GUIDES[cat.slug]!.heading ?? "Guides"}
           intro={CATEGORY_GUIDES[cat.slug]!.intro}
           links={CATEGORY_GUIDES[cat.slug]!.links}
           card
         />
       )}
       {CATEGORY_FAQS[cat.slug] && (
-        <CategoryFaq id={`${cat.slug}-faq`} heading={`Questions about donating ${englishName.toLowerCase()}`} items={CATEGORY_FAQS[cat.slug]!} />
+        <CategoryFaq id={`${cat.slug}-faq`} heading={`Questions about donating ${cat.name.toLowerCase()}`} items={CATEGORY_FAQS[cat.slug]!} />
       )}
       <SeoLinkSection
         id={`${cat.slug}-cities`}
-        heading={<UiText>Give from your city</UiText>}
-        intro={<UiText>How to give from your city, with live verified requests.</UiText>}
+        heading="Give from your city"
+        intro="How to give from your city, with live verified requests."
         links={CITY_PAGES.map((c) => ({ name: c.name, href: `/requests/city/${c.slug}` }))}
         card
       />

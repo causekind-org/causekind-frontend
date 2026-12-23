@@ -1,7 +1,5 @@
 ﻿"use client";
 
-
-import { PayButton } from "@/components/ui/PayButton";
 import { serverDate } from "@/lib/serverTime";
 import { FEATURES } from "@/lib/features";
 import { ComingSoon } from "@/components/ComingSoon";
@@ -225,22 +223,22 @@ function CampaignDetailPageInner() {
     });
   }
 
-  async function handleDonateCheckout(): Promise<boolean> {
+  async function handleDonateCheckout() {
     if (!user) {
       router.push(`/login?redirect=/campaigns/${id}`);
-      return false;
+      return;
     }
-    if (!campaign) return false;
+    if (!campaign) return;
     if (!amount || isNaN(amount) || amount < 1) {
       toast.error("Enter a valid amount (minimum ₹1)");
-      return false;
+      return;
     }
     setCheckoutLoading(true);
     try {
       const loaded = await loadRazorpayScript();
       if (!loaded) {
         toast.error("Could not load Razorpay. Check your connection.");
-        return false;
+        return;
       }
       const order = await initiateDonation(campaign.id, total);
       const rzp = new window.Razorpay({
@@ -261,10 +259,8 @@ function CampaignDetailPageInner() {
         modal: { ondismiss: () => toast.info("Payment cancelled.") },
       });
       rzp.open();
-      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Something went wrong");
-      return false;
     } finally {
       setCheckoutLoading(false);
     }
@@ -911,8 +907,22 @@ function CampaignDetailPageInner() {
               )}
 
               {/* Checkout Button */}
-              <PayButton label={user ? `Pay ${formatINR(total)}` : "Log in to Donate"}
-                busy={checkoutLoading} disabled={amount <= 0} onPay={() => void handleDonateCheckout()} />
+              <button 
+                onClick={handleDonateCheckout}
+                disabled={checkoutLoading || amount <= 0}
+                className="w-full bg-[#8C3D1D] hover:bg-[#733115] disabled:bg-stone-300 disabled:cursor-not-allowed text-white py-3.5 px-6 font-bold text-base rounded-2xl flex items-center justify-center gap-2 transition-all"
+              >
+                {checkoutLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Opening Razorpay Checkout...
+                  </>
+                ) : user ? (
+                  `Pay ${formatINR(total)}`
+                ) : (
+                  "Log in to Donate"
+                )}
+              </button>
 
               <p className="text-center text-3xs text-stone-400 font-bold">
                 Secured by Razorpay · UPI · Cards · Netbanking

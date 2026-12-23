@@ -78,8 +78,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </span>
         </div>
 
-        {/* mode="wait": the outgoing and incoming quote share one place, so they
-            must not overlap mid-crossfade. */}
+        {/* mode="wait" — this block sits in normal flex flow (not absolutely
+            positioned like the illustration below), so the outgoing and
+            incoming quote must not overlap mid-crossfade. */}
         <AnimatePresence mode="wait">
           <motion.div
             key={variant}
@@ -87,12 +88,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            // Between the logo heart and the people in the drawing, so the words
-            // never cover a face (UI audit). Both drawings share that gap.
-            className="absolute inset-x-8 top-[29%] z-10 flex h-[19%] items-center"
+            className="relative z-10 space-y-6"
           >
-            <blockquote className="space-y-3">
-              <p className="text-white text-2xl font-extrabold leading-tight tracking-tight font-serif">
+            <blockquote className="space-y-4">
+              <p className="text-white text-3xl font-extrabold leading-tight tracking-tight font-serif">
                 &ldquo;{content.quote}&rdquo;
               </p>
               <footer className="flex items-center gap-2">

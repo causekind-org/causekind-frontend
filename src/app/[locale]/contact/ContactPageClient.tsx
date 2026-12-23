@@ -128,7 +128,7 @@ export function ContactPageClient() {
         <div className="relative mx-auto max-w-7xl px-6 sm:px-10">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] text-stone-400 hover:text-white text-xs font-semibold mb-8 transition-colors"
+            className="inline-flex items-center gap-1.5 text-stone-400 hover:text-white text-xs font-semibold mb-8 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to home
@@ -150,7 +150,7 @@ export function ContactPageClient() {
       </CursorGlowHero>
 
       {/* ── Direct channels — oversized typographic links, no cards ── */}
-      <div className="max-w-4xl ml-[max(0px,calc((100%-80rem)/2))] px-6 sm:px-10 py-16 sm:py-20">
+      <div className="mx-auto max-w-4xl px-6 sm:px-10 py-16 sm:py-20">
         <Reveal className="mb-2">
           <span className="text-2xs font-black uppercase tracking-widest text-[#b04a15]">Direct channels</span>
         </Reveal>
@@ -173,7 +173,7 @@ export function ContactPageClient() {
 
       {/* ── Where to find us + grievance officer — asymmetric, no cards ── */}
       <div className="border-t border-[#e5e2d5]/60 dark:border-zinc-800">
-        <div className="max-w-4xl ml-[max(0px,calc((100%-80rem)/2))] px-6 sm:px-10 py-12 sm:py-20 grid sm:grid-cols-2 gap-10 sm:gap-16">
+        <div className="mx-auto max-w-4xl px-6 sm:px-10 py-12 sm:py-20 grid sm:grid-cols-2 gap-10 sm:gap-16">
           <Reveal>
             <span className="text-3xs sm:text-2xs font-black uppercase tracking-widest text-[#b04a15] mb-3 sm:mb-4 block">Registered office</span>
             <div className="flex items-start gap-2.5 sm:gap-3">
@@ -212,7 +212,7 @@ export function ContactPageClient() {
 
       {/* ── Closing CTA ── */}
       <Reveal className="border-t border-[#e5e2d5]/60 dark:border-zinc-800">
-        <div className="max-w-4xl ml-[max(0px,calc((100%-80rem)/2))] px-6 sm:px-10 py-10 sm:py-16 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 sm:gap-6">
+        <div className="mx-auto max-w-4xl px-6 sm:px-10 py-10 sm:py-16 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 sm:gap-6">
           <div>
             <h2 className="text-lg sm:text-2xl font-extrabold text-stone-900 dark:text-white">
               Prefer to just start giving?

@@ -12,24 +12,21 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Phone } from "lucide-react";
 import { CrmContactBlade } from "./CrmContactBlade";
 import { CrmWorkSummary } from "./CrmWorkSummary";
-import { Dropdown } from "@/components/ui/glide-select";
-import { roleLabel, SourceBadge } from "./CrmSourceBadge";
 
 const ROLE_FILTERS: { label: string; value: CrmRole | null }[] = [
   { label: "All", value: null },
   { label: "Donors", value: "DONOR" },
   { label: "Donees", value: "DONEE" },
-  { label: "NGOs", value: "NGO_PARTNER" },
 ];
 
-export const OUTCOME_LABELS: Record<string, string> = {
+const OUTCOME_LABELS: Record<string, string> = {
   CONNECTED: "Connected", NO_ANSWER: "No answer", BUSY: "Busy",
   SWITCHED_OFF: "Switched off", WRONG_NUMBER: "Wrong number", CALLBACK: "Callback",
 };
 
 const selectClass = "h-7 rounded-md border bg-background px-2 text-xs";
 
-export function formatIst(value: string) {
+function formatIst(value: string) {
   return new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 }
 
@@ -37,9 +34,7 @@ function istDay(date: Date) {
   return date.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
 }
 
-export function NextAction({ contact }: {
-  contact: { doNotCall: boolean; nextFollowUpAt: string | null; role: CrmRole | null; hasRequest: boolean };
-}) {
+function NextAction({ contact }: { contact: CrmContact }) {
   if (contact.doNotCall) return <Badge variant="destructive">Do not call</Badge>;
   if (contact.nextFollowUpAt) {
     const overdue = new Date(contact.nextFollowUpAt).getTime() < Date.now();
@@ -50,16 +45,13 @@ export function NextAction({ contact }: {
 }
 
 /** The staff call list: a worklist table; a contact opens as its own page. */
-export function CrmContactsPanel({ canManage, source }: { canManage: boolean; source?: string }) {
+export function CrmContactsPanel({ canManage }: { canManage: boolean }) {
   const [role, setRole] = useState<CrmRole | null>(null);
   const [nameInput, setNameInput] = useState("");
   const [name, setName] = useState("");
   const [noRequest, setNoRequest] = useState(false);
   const [unassigned, setUnassigned] = useState(false);
   const [page, setPage] = useState(0);
-  const [callerFilter, setCallerFilter] = useState(0);
-  const [dueOnly, setDueOnly] = useState(false);
-  const [joinedDays, setJoinedDays] = useState(0);
   const [data, setData] = useState<SaPage<CrmContact> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,11 +71,11 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    crmListContacts({ role, name, noRequest, unassigned, page, source, callerId: callerFilter, dueOnly, joinedDays })
+    crmListContacts({ role, name, noRequest, unassigned, page })
       .then(setData)
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load the call list."))
       .finally(() => setLoading(false));
-  }, [role, name, noRequest, unassigned, page, source, callerFilter, dueOnly, joinedDays]);
+  }, [role, name, noRequest, unassigned, page]);
 
   useEffect(load, [load]);
 
@@ -125,12 +117,9 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
   const dueToday = followups.filter((f) => new Date(f.dueAt).getTime() >= now && istDay(new Date(f.dueAt)) === today).length;
   const selected = data?.items.find((c) => c.userId === openId) ?? null;
 
-  if (selected && data) {
-    const at = data.items.indexOf(selected);
-    const go = (i: number) => (data.items[i] ? () => setOpenId(data.items[i].userId) : undefined);
+  if (selected) {
     return <CrmContactBlade key={selected.userId} contact={selected} canManage={canManage}
-      onBack={() => setOpenId(null)} onChanged={changed}
-      position={`${at + 1} of ${data.items.length}`} onPrevious={go(at - 1)} onNext={go(at + 1)} />;
+      onBack={() => setOpenId(null)} onChanged={changed} />;
   }
 
   const stats = [
@@ -175,23 +164,6 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
             onChange={(e) => { setUnassigned(e.target.checked); setPage(0); }} />
           Unassigned
         </label>
-        <label className="flex items-center gap-1.5 text-sm">
-          <input type="checkbox" checked={dueOnly}
-            onChange={(e) => { setDueOnly(e.target.checked); setPage(0); }} />
-          Follow-up due
-        </label>
-        <select aria-label="Assigned to" className="h-9 rounded-md border bg-background px-2 text-sm" value={callerFilter}
-          onChange={(e) => { setCallerFilter(Number(e.target.value)); setPage(0); }}>
-          <option value={0}>Assigned to: anyone</option>
-          {callers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </select>
-        <select aria-label="Date joined" className="h-9 rounded-md border bg-background px-2 text-sm" value={joinedDays}
-          onChange={(e) => { setJoinedDays(Number(e.target.value)); setPage(0); }}>
-          <option value={0}>Joined: any time</option>
-          <option value={1}>Joined today</option>
-          <option value={7}>Joined in 7 days</option>
-          <option value={30}>Joined in 30 days</option>
-        </select>
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -204,12 +176,11 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
 
       {data && data.items.length > 0 && (
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full min-w-[900px] text-sm">
+          <table className="w-full min-w-[820px] text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
                 <th className="px-3 py-2 font-semibold">Contact</th>
                 <th className="px-3 py-2 font-semibold">Type</th>
-                <th className="px-3 py-2 font-semibold">Source</th>
                 <th className="px-3 py-2 font-semibold">Next action</th>
                 <th className="px-3 py-2 font-semibold">Last call</th>
                 <th className="px-3 py-2 font-semibold">Assigned to</th>
@@ -224,13 +195,12 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
                       className="text-left font-medium text-blue-700 hover:underline">
                       {c.fullName}
                     </button>
-                    <p className="text-xs tabular-nums text-muted-foreground">{[c.phone, c.city].filter(Boolean).join(" · ")}</p>
+                    <p className="text-xs tabular-nums text-muted-foreground">{[c.maskedPhone, c.city].filter(Boolean).join(" · ")}</p>
                   </td>
                   <td className="px-3 py-2.5">
-                    <Badge variant="secondary">{roleLabel(c.role)}</Badge>
+                    <Badge variant="secondary">{c.role === "DONOR" ? "Donor" : "Donee"}</Badge>
                     {c.identityReview && <Badge variant="outline" className="ml-1">Check number</Badge>}
                   </td>
-                  <td className="px-3 py-2.5"><SourceBadge source={c.source} /></td>
                   <td className="px-3 py-2.5"><NextAction contact={c} /></td>
                   <td className="px-3 py-2.5">
                     {c.lastCallAt ? (
@@ -241,7 +211,7 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
                     ) : <span className="text-xs text-muted-foreground">Not called</span>}
                   </td>
                   <td className="px-3 py-2.5">
-                    <Dropdown aria-label={`Assigned caller for ${c.fullName}`} className={selectClass}
+                    <select aria-label={`Assigned caller for ${c.fullName}`} className={selectClass}
                       value={c.assignedCallerId ?? ""} disabled={busyId === c.userId}
                       onChange={(e) => assign(c.userId, e.target.value ? Number(e.target.value) : null)}>
                       <option value="">Unassigned</option>
@@ -249,7 +219,7 @@ export function CrmContactsPanel({ canManage, source }: { canManage: boolean; so
                         <option value={c.assignedCallerId}>{c.assignedCallerName ?? "Removed name"}</option>
                       )}
                       {callers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                    </Dropdown>
+                    </select>
                   </td>
                   <td className="px-3 py-2.5 text-right">
                     <Button size="sm" variant={c.doNotCall ? "outline" : "default"} onClick={() => open(c.userId)}>

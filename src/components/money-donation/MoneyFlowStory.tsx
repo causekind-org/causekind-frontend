@@ -49,7 +49,7 @@ const steps = [
 
 const impactAreas = [
   { icon: <GraduationCap className="w-6 h-6" />, label: 'Education & Scholarships', slug: 'education', color: 'from-[#f97316] to-[#c2410c]', bgAccent: 'bg-amber-500/10 dark:bg-amber-500/15' },
-  { icon: <Stethoscope className="w-6 h-6" />, label: 'Healthcare & Medical Help', slug: 'healthcare', color: 'from-[#f97316] to-[#c2410c]', bgAccent: 'bg-amber-500/10 dark:bg-amber-500/15' },
+  { icon: <Stethoscope className="w-6 h-6" />, label: 'Healthcare & Medical Aid', slug: 'healthcare', color: 'from-[#f97316] to-[#c2410c]', bgAccent: 'bg-amber-500/10 dark:bg-amber-500/15' },
   { icon: <Home className="w-6 h-6" />, label: 'Community Welfare', slug: 'community-welfare', color: 'from-[#f97316] to-[#c2410c]', bgAccent: 'bg-amber-500/10 dark:bg-amber-500/15' },
   { icon: <Users className="w-6 h-6" />, label: 'Women & Youth Empowerment', slug: 'empowerment', color: 'from-[#f97316] to-[#c2410c]', bgAccent: 'bg-amber-500/10 dark:bg-amber-500/15' },
 ];
@@ -190,7 +190,7 @@ export function MoneyFlowStory() {
         className="absolute -left-40 bottom-1/4 w-[min(400px,74vw)] h-[min(400px,74vw)] rounded-full bg-orange-500/10 blur-3xl pointer-events-none"
       />
 
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-10 relative z-10 pt-2 md:pt-6">
+      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-2 md:pt-6">
         {/* Section header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}

@@ -29,20 +29,14 @@ export const FEATURES: {
   money: boolean;
   bottomBlur: boolean;
   ngoRegistration: boolean;
-  /** Public NGO drive sections (home + live needs). On by default; NEXT_PUBLIC_NGO_DRIVES="false" hides them. Separate from NGO signup (owner, 2026-12-09). */
-  ngoDrives: boolean;
   cinematicLanding: boolean;
   fundraising: boolean;
   sahas: boolean;
-  /** New guest home (design: _design-drafts/home-focused). Off brings the old home back. */
-  newHome: boolean;
 } = {
   money: false,
   bottomBlur: false,
   ngoRegistration: process.env.NEXT_PUBLIC_NGO_ENABLED === "true",
-  ngoDrives: process.env.NEXT_PUBLIC_NGO_DRIVES !== "false",
-  cinematicLanding: false, // off 2026-12-12 (UI audit): 13,000px scroll, page jump when it ends
+  cinematicLanding: true,
   fundraising: process.env.NEXT_PUBLIC_FUNDRAISING_ENABLED === "true",
   sahas: process.env.NEXT_PUBLIC_SAHAS_ENABLED === "true",
-  newHome: process.env.NEXT_PUBLIC_NEW_HOME !== "false",
 };

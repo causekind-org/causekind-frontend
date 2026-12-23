@@ -55,8 +55,6 @@ export function CategoryChipsRow({
           const count = categoryCounts[cat] ?? 0;
           const isEmpty = count === 0 && !isSelected;
           const isDisabled = disableEmpty && isEmpty;
-          // UI audit 2026-12-12: empty categories looked broken as grey chips: hide them.
-          if (isEmpty) return null;
 
           return (
             <button

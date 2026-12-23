@@ -5,7 +5,6 @@ import { Search } from "lucide-react";
 import { superAdminFundraising, type SaFrCampaignRow } from "@/lib/api";
 import type { SaTheme } from "@/components/super-admin/saTheme";
 import { CampaignStatusPill, Card, Chip, ErrorLine, Pill, Spinner, errorText, inr, shortDate } from "./shared";
-import { Dropdown } from "@/components/ui/glide-select";
 
 const STATUS_CHIPS: { label: string; status?: string; flag?: string }[] = [
   { label: "All" },
@@ -69,14 +68,14 @@ export function FrCampaigns({ t, search, onSearch, onOpen }: {
         ))}
         <span className="flex-1" />
         <label className={`flex items-center gap-1.5 text-[13px] ${t.text}`}>Category
-          <Dropdown value={category} onChange={(e) => setCategory(e.target.value)} className={`min-h-9 rounded-lg border px-2 text-[13px] ${t.input}`}>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} className={`min-h-9 rounded-lg border px-2 text-[13px] ${t.input}`}>
             <option value="">All</option>{CATEGORIES.map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}
-          </Dropdown>
+          </select>
         </label>
         <label className={`flex items-center gap-1.5 text-[13px] ${t.text}`}>Sort
-          <Dropdown value={sort} onChange={(e) => setSort(e.target.value)} className={`min-h-9 rounded-lg border px-2 text-[13px] ${t.input}`}>
+          <select value={sort} onChange={(e) => setSort(e.target.value)} className={`min-h-9 rounded-lg border px-2 text-[13px] ${t.input}`}>
             <option value="">Newest</option><option value="raised">Most raised</option><option value="ending">Ending soon</option>
-          </Dropdown>
+          </select>
         </label>
         <button type="button" onClick={exportCsv} disabled={!rows?.length} className={`min-h-9 rounded-lg border px-3 text-[13px] ${t.btn}`}>Export CSV</button>
       </div>

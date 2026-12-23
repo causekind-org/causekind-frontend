@@ -12,17 +12,14 @@ vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (k: 
 vi.mock("@/components/AppLink", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
-// The donate page asks before leaving and needs a router; the tests only render the form.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/skeletons", () => ({ PageSkeleton: () => <div>loading</div> }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/features/scan-donation/tracking", () => ({ captureUtm: vi.fn(), trackDonationSuccess: vi.fn(), trackInitiateCheckout: vi.fn(), trackSahasDonateStep: vi.fn() }));
 
 const detail = vi.fn();
-const live = vi.fn();
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
-  return { ...actual, sahasCampaigns: { live: () => live(), detail: (s: string) => detail(s) } };
+  return { ...actual, sahasCampaigns: { detail: (s: string) => detail(s) } };
 });
 
 import { SahasDonateForm, bundlesOf, unitOf, minOf } from "@/features/sahas/SahasDonateForm";
@@ -97,118 +94,7 @@ describe("smallest gift", () => {
 });
 
 describe("SahasDonateForm", () => {
-  beforeEach(() => { detail.mockReset(); live.mockResolvedValue([]); });
-
-  // One tag rule for every campaign and fundraiser (owner, 2026-12-18): "Most popular" on the
-  // second amount once anything is raised, whatever the donor history says.
-  it.each([
-    [{ count: 3, top: [], recent: [101, 501, 501].map(amount => ({ name: null, amount })) }],
-    [{ count: 0, top: [], recent: [] }],
-  ])("puts Most popular on the second amount once money is raised", async (donors) => {
-    const first = campaign(null);
-    first.card.slug = "meals";
-    first.card.amountRaised = 1103;
-    first.donors = donors;
-    detail.mockResolvedValue(first);
-    render(<SahasDonateForm slug="meals" />);
-    expect((await screen.findByText("Most popular")).closest("button")?.textContent).toContain("251");
-    expect(screen.queryByText("Be the first")).toBeNull();
-  });
-
-  // Amount cards set by the admin (owner, 2026-12-19) replace the usual amounts, in their order.
-  it("shows the admin's amount cards instead of the usual ones", async () => {
-    const first = campaign(null);
-    first.card.amountRaised = 500;
-    first.page = { ...(first.page ?? {}), amounts: [300, 700, 1500] } as typeof first.page;
-    detail.mockResolvedValue(first);
-    render(<SahasDonateForm slug={first.card.slug} />);
-    expect((await screen.findByText("Most popular")).closest("button")?.textContent).toContain("700");
-    expect(screen.getByRole("button", { name: /₹300/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /₹251/ })).toBeNull();
-  });
-
-  it("takes no payment in the admin preview", async () => {
-    const first = campaign(null);
-    render(<SahasDonateForm slug={first.card.slug} preview={first} />);
-    expect((await screen.findAllByRole("button", { name: /₹/ })).length).toBeGreaterThan(0);
-    expect(detail).not.toHaveBeenCalled();
-  });
-
-  it("puts Be the first on the first amount while nothing is raised", async () => {
-    const first = campaign(null);
-    first.card.amountRaised = 0;
-    detail.mockResolvedValue(first);
-    render(<SahasDonateForm slug={first.card.slug} />);
-    expect((await screen.findByText("Be the first")).closest("button")?.textContent).toContain("101");
-    expect(screen.queryByText("Most popular")).toBeNull();
-  });
-
-  it("shows Be the first on the first preset of an added campaign with zero gifts", async () => {
-    const first = campaign(null);
-    first.card.amountRaised = 250;
-    const meals = campaign(null);
-    meals.card.slug = "meals";
-    meals.card.title = "Cooked meals";
-    meals.donors = { count: 0, top: [], recent: [] };
-    detail.mockResolvedValueOnce(first).mockResolvedValue(meals);
-    live.mockResolvedValue([meals.card]);
-    render(<SahasDonateForm slug={first.card.slug} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Add campaign Cooked meals" }));
-    fireEvent.click(screen.getByRole("button", { name: "Edit amount Cooked meals" }));
-    expect((await screen.findByText("Be the first")).closest("button")?.textContent).toContain("101");
-  });
-
-  it("updates the bill when another campaign is added, edited and removed", async () => {
-    const first = campaign(null);
-    detail.mockResolvedValue(first);
-    live.mockResolvedValue([{ ...first.card, slug: "winter", title: "Winter blankets" }]);
-    render(<SahasDonateForm slug={first.card.slug} />);
-    const toggle = await screen.findByRole("button", { name: /Add campaign Winter blankets/ });
-    const card = toggle.closest("article");
-    fireEvent.click(toggle);
-    expect(screen.getByText("Added")).toBeTruthy();
-    expect(screen.queryByLabelText("Winter blankets Amount")).toBeNull();
-    expect(screen.getByText("Total").parentElement?.textContent).toContain("₹212");
-    fireEvent.click(screen.getByRole("button", { name: "Edit amount Winter blankets" }));
-    const extra = screen.getByLabelText("Winter blankets Amount");
-    expect(extra.closest("article")).toBe(card);
-    fireEvent.click(extra.closest("fieldset")!.querySelectorAll("button")[1]);
-    expect(extra).toHaveProperty("value", "251");
-    fireEvent.change(extra, { target: { value: "250" } });
-    expect(screen.getByText("Total").parentElement?.textContent).toContain("₹369");
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(screen.queryByLabelText("Winter blankets Amount")).toBeNull();
-    const edit = screen.getByRole("button", { name: "Edit amount Winter blankets" });
-    expect(edit.closest("article")?.textContent).toContain("₹250");
-    fireEvent.click(edit);
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(screen.queryByText("Your donation summary")).toBeNull();
-  });
-
-  it("edits one campaign at a time and preserves each amount when switching", async () => {
-    const first = campaign(null);
-    detail.mockResolvedValue(first);
-    live.mockResolvedValue([
-      { ...first.card, slug: "winter", title: "Winter blankets" },
-      { ...first.card, slug: "meals", title: "Meals" },
-    ]);
-    render(<SahasDonateForm slug={first.card.slug} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Add campaign Winter blankets" }));
-    fireEvent.click(screen.getByRole("button", { name: "Edit amount Winter blankets" }));
-    fireEvent.change(screen.getByLabelText("Winter blankets Amount"), { target: { value: "350" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add campaign Meals" }));
-    expect(screen.queryByLabelText("Winter blankets Amount")).toBeNull();
-    expect(screen.queryByLabelText("Meals Amount")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Edit amount Meals" }));
-    expect(screen.getByLabelText("Meals Amount")).toHaveProperty("value", "101");
-    fireEvent.click(screen.getByRole("button", { name: "Edit amount Winter blankets" }));
-    expect(screen.queryByLabelText("Meals Amount")).toBeNull();
-    expect(screen.getByLabelText("Winter blankets Amount")).toHaveProperty("value", "350");
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(screen.queryByLabelText("Meals Amount")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Edit amount Meals" }));
-    expect(screen.getByLabelText("Meals Amount")).toHaveProperty("value", "101");
-  });
+  beforeEach(() => detail.mockReset());
 
   it("with a smallest gift: kit buttons only, no small amounts, and the minimum is named only when someone goes below it", async () => {
     detail.mockResolvedValue(minCampaign(50, KIT_TIERS));
@@ -281,14 +167,6 @@ describe("SahasDonateForm", () => {
     const other = campaign(TIERS);
     other.card = { ...other.card, slug: "some-other-campaign" };
     detail.mockResolvedValue(other);
-    const previousObserver = globalThis.ResizeObserver;
-    vi.stubGlobal("ResizeObserver", class {
-      constructor(private callback: ResizeObserverCallback) {}
-      observe(target: Element) { this.callback([{target, contentRect: {width: 320}} as ResizeObserverEntry], this as unknown as ResizeObserver); }
-      disconnect() {}
-      unobserve() {}
-    });
-    try {
     render(<SahasDonateForm slug="some-other-campaign" />);
     await screen.findByLabelText("Amount (₹)");
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -297,7 +175,7 @@ describe("SahasDonateForm", () => {
     fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "+919876543210" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     // Without the 80G tick this last step pays straight away.
-    expect(screen.getByRole("button", { name: /^Pay/ })).toHaveProperty("disabled", false);
+    expect(screen.getByRole("button", { name: /^Pay ₹/ })).toHaveProperty("disabled", false);
     expect(screen.queryByPlaceholderText("ABCDE1234F")).toBeNull();
     expect(screen.queryByLabelText("Address")).toBeNull();
     fireEvent.click(screen.getByLabelText("I want an 80G receipt"));
@@ -306,6 +184,5 @@ describe("SahasDonateForm", () => {
     // No PAN photo since 2026-11-17: PAN and address are enough.
     expect(screen.queryByText("Upload PAN card")).toBeNull();
     expect(screen.getByRole("button", { name: "Check your PAN" })).toHaveProperty("disabled", true);
-    } finally { vi.stubGlobal("ResizeObserver", previousObserver); }
   });
 });

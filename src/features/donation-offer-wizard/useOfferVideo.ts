@@ -117,9 +117,8 @@ export type OfferVideoState = {
   /** A short-lived URL, fetched only once the video is approved. */
   playbackUrl: string | null;
   busy: boolean;
+  /** Upload progress is not reported by fetch, so this is a coarse phase label. */
   phase: "idle" | "uploading" | "screening";
-  /** 0–100 while phase is "uploading"; null otherwise. */
-  uploadPercent?: number | null;
   error: string | null;
 };
 
@@ -318,15 +317,10 @@ export function useOfferVideo(
       // into the presigned PUT — defaulting to MP4 here would make S3 reject every
       // recording. A picked File carries its own type for the same reason.
       const slot = await api.slot(ownerId, file.size, file.type || undefined);
-      setState(s => ({ ...s, uploadPercent: 0 }));
-      await uploadOfferVideoBytes(slot, file, fraction => {
-        if (!alive.current) return;
-        const pct = Math.floor(fraction * 100);
-        setState(s => (s.uploadPercent === pct ? s : { ...s, uploadPercent: pct }));
-      });
+      await uploadOfferVideoBytes(slot, file);
       if (!alive.current) return;
 
-      setState(s => ({ ...s, phase: "screening", uploadPercent: null }));
+      setState(s => ({ ...s, phase: "screening" }));
       const status = await api.finalize(ownerId, slot.mediaId);
       if (!alive.current) return;
 
@@ -343,7 +337,6 @@ export function useOfferVideo(
         ...s,
         busy: false,
         phase: "idle",
-        uploadPercent: null,
         error: e instanceof Error ? e.message : "We couldn't upload that video. Please try again.",
       }));
     }

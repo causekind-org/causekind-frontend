@@ -13,9 +13,9 @@ import { Dialog, DialogBody, DialogContent, DialogTitle } from "@/components/ui/
  *
  * Also used on /requests and /fundraisers: `heading` adds a visible h2 above
  * the text (and becomes the popup title); without it the popup is titled
- * "About Sahas Charitable Trust". Pass `text` as <UiText> so it is translated.
+ * "About Sahas Charitable Trust".
  */
-export function SahasIntroCard({ children, heading }: { children: ReactNode; heading?: { id: string; text: ReactNode } }) {
+export function SahasIntroCard({ children, heading }: { children: ReactNode; heading?: { id: string; text: string } }) {
   const [open, setOpen] = useState(false);
   return (
     <section aria-labelledby={heading?.id} className="rounded-2xl border border-[#D9C9B8] bg-white p-4 text-left text-[15px] leading-[1.55] text-[#4A3B30] shadow-sm break-words sm:p-8 md:text-base md:leading-[1.6] dark:border-zinc-700 dark:bg-zinc-900 dark:text-stone-300">

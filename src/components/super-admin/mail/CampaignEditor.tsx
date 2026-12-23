@@ -25,7 +25,6 @@ import { SEGMENT_LABEL, MAX_SENDERS, type Draft, audienceKey, errText, audienceC
 import { RichEmailEditor, type RichEmailEditorHandle } from "./RichEmailEditor";
 import { CampaignAttachments } from "./CampaignAttachments";
 import { PlanBuilder } from "./PlanBuilder";
-import { Dropdown } from "@/components/ui/glide-select";
 
 /** Mail Center: campaign composer. */
 
@@ -172,14 +171,14 @@ This can be paused but not undone.`)) return;
         {templates.length > 0 && (
           <div>
             <label className={label} htmlFor="mc-template">Start from a template</label>
-            <Dropdown id="mc-template" className={field} defaultValue=""
+            <select id="mc-template" className={field} defaultValue=""
               onChange={(e) => {
                 const tp = templates.find((x) => String(x.id) === e.target.value);
                 if (tp) set({ subject: tp.subject, preheader: tp.preheader ?? "", html: tp.html, text: tp.text ?? "", name: d.name || tp.name });
               }}>
               <option value="">— choose —</option>
               {templates.map((tp) => <option key={tp.id} value={tp.id}>{tp.name}</option>)}
-            </Dropdown>
+            </select>
           </div>
         )}
 

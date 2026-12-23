@@ -1,5 +1,4 @@
 "use client";
-import { SwipeHint } from "@/components/home/SwipeHint";
 import { LandingText, LandingAttributes } from "@/components/LandingTranslation";
 
 
@@ -350,6 +349,22 @@ function Table({
         </div></LandingAttributes>
       )}
 
+      <LandingAttributes><ol className={styles.index} aria-label="Photographs">
+        {photos.map((p, i) => (
+          <li key={p.id}>
+            <LandingAttributes><button
+              type="button"
+              className={`${styles.indexBtn} ${styles.mono}`}
+              aria-current={i === active}
+              aria-label={`Photo ${two(i + 1)}: ${p.category}`}
+              onClick={() => pick(i)}
+            >
+              {two(i + 1)}
+              <span className={styles.indexLine} aria-hidden />
+            </button></LandingAttributes>
+          </li>
+        ))}
+      </ol></LandingAttributes>
     </div>
   );
 }
@@ -392,7 +407,7 @@ function Pile({
 
   return (
     <div ref={rootRef}>
-      <span className="md:hidden"><LandingText>Where your support goes</LandingText></span>
+
       <h2 className={`${styles.mTitle} mt-3`}>
         <span><LandingText>From our</LandingText></span>
         <span><LandingText>community</LandingText></span>
@@ -458,13 +473,12 @@ function Pile({
             </button></LandingAttributes>
           );
         })}
-        <SwipeHint />
       </div></LandingAttributes>
 
       <div className={styles.mCaption} aria-live="polite">
         <div key={top.id}>
           <p className={`${styles.mono} text-[11px] text-[var(--sg-accent)]`}>
-            <CategoryName id={top.category} />
+            {two(active + 1)} · <CategoryName id={top.category} />
           </p>
           <p className={`${styles.serif} mt-1.5 text-[1.3rem] leading-snug`}><LandingText>{top.caption}</LandingText></p>
           {top.detail && <p className="mt-1.5 text-sm leading-relaxed text-[var(--sg-ink)]"><LandingText>{top.detail}</LandingText></p>}
@@ -481,7 +495,7 @@ function Pile({
               aria-label={`Photo ${two(i + 1)}: ${p.category}`}
               onClick={() => go(i)}
             >
-              {/* No number (owner, 2026-12-14): just the line, filled for the photo on top. */}
+              {two(i + 1)}
               <span className={styles.indexLine} aria-hidden />
             </button></LandingAttributes>
           </li>

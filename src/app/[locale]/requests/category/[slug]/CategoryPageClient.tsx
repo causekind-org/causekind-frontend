@@ -82,7 +82,7 @@ function useFoldReveal(ref: React.RefObject<HTMLElement | null>): "hidden" | "vi
 /* ── Gradient map per-category accent ──────────────────────────────────── */
 
 const CATEGORY_GRADIENT: Record<string, string> = {
-  "Medical aid": "linear-gradient(to top, rgba(176,74,21,0.85) 0%, rgba(176,74,21,0.3) 40%, rgba(0,0,0,0.12) 100%)",
+  "Medical aid": "linear-gradient(to top, rgba(14,165,233,0.85) 0%, rgba(14,165,233,0.3) 40%, rgba(0,0,0,0.12) 100%)",
   Education:    "linear-gradient(to top, rgba(217,119,6,0.8) 0%, rgba(217,119,6,0.25) 40%, rgba(0,0,0,0.12) 100%)",
   Livelihood:   "linear-gradient(to top, rgba(16,185,129,0.8) 0%, rgba(16,185,129,0.25) 40%, rgba(0,0,0,0.12) 100%)",
   Relief:       "linear-gradient(to top, rgba(139,92,246,0.8) 0%, rgba(139,92,246,0.25) 40%, rgba(0,0,0,0.12) 100%)",
@@ -102,28 +102,6 @@ export default function CategoryPageClient({ cat }: Props) {
   const categoryLabel = useCategoryLabel();
   // Shown inside sentences; the slug/ID stays as data.
   const catName = categoryLabel(cat.name).toLowerCase();
-
-  // Guide copy from messages/<locale>.json -> categoryGuide.<slug> (UI audit: it
-  // stayed English in other languages). The data in inKindCategories is the
-  // fallback when a key is missing; scripts keep en.json equal to that data.
-  const gt = useTranslations("categoryGuide");
-  const guideKey = (field: string) => `${cat.slug}.${field}`;
-  const hasGuide = (field: string) => typeof gt.has === "function" && gt.has(guideKey(field));
-  const guideText = (field: string, fallback: string) => (hasGuide(field) ? gt(guideKey(field)) : fallback);
-  const guideList = (field: string, fallback: string[]) => {
-    if (!hasGuide(field)) return fallback;
-    const value = gt.raw(guideKey(field));
-    return Array.isArray(value) ? (value as string[]) : fallback;
-  };
-  const tagline = guideText("tagline", cat.tagline);
-  const intro = guideText("intro", cat.intro);
-  const guideCard = cat.guideCard ? guideText("guideCard", cat.guideCard) : undefined;
-  const goodToDonate = guideList("goodToDonate", cat.goodToDonate);
-  const avoid = guideList("avoid", cat.avoid);
-  const preparation = guideList("preparation", cat.preparation);
-  // English keeps the longer H1 when set; other languages show the plain
-  // category name ("Medical help"), not the raw data ID ("Medical aid").
-  const heading = locale === "en" && cat.h1 ? cat.h1 : categoryLabel(cat.name);
   const visual = CATEGORY_VISUALS[cat.name];
 
   // Interactive Hero hover state
@@ -141,12 +119,12 @@ export default function CategoryPageClient({ cat }: Props) {
   const exploreAnim = useFoldReveal(exploreRef);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 sm:px-10">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 sm:px-6">
       {/* ── Back link ── */}
       <motion.div initial={false}>
         <Link
           href="/requests"
-          className="inline-flex items-center gap-1.5 relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] text-sm font-semibold text-stone-500 transition-colors hover:text-[var(--ck-role-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] rounded dark:text-stone-400"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-stone-500 transition-colors hover:text-[var(--ck-role-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] rounded dark:text-stone-400"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <UiText>All needs</UiText>
@@ -155,7 +133,7 @@ export default function CategoryPageClient({ cat }: Props) {
 
       {/* ── Hero Section (Cinematic + Smooth Frosted Hover Reveal) ── */}
       <motion.header
-        className={`ck-cat-hero mt-5 ${cat.slug === "medical-aid" ? "ck-cat-hero--warm" : ""}`}
+        className="ck-cat-hero mt-5"
         initial={false}
         onMouseEnter={() => setIsHeroHovered(true)}
         onMouseLeave={() => setIsHeroHovered(false)}
@@ -214,12 +192,12 @@ export default function CategoryPageClient({ cat }: Props) {
             variants={fadeUp}
             custom={1}
           >
-            {heading}
+            {locale === "en" && cat.h1 ? cat.h1 : cat.name}
           </motion.h1>
 
           <motion.div variants={fadeUp} custom={2}>
             <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs sm:text-sm font-semibold text-white/95 backdrop-blur-md bg-white/20 border border-white/25 shadow-sm">
-              {tagline}
+              {cat.tagline}
             </span>
           </motion.div>
 
@@ -235,7 +213,7 @@ export default function CategoryPageClient({ cat }: Props) {
                 className="ck-cat-hero__intro-glass overflow-hidden"
               >
                 <p className="text-sm sm:text-base leading-relaxed text-white/95 drop-shadow-sm font-medium">
-                  {intro}
+                  {cat.intro}
                 </p>
               </motion.div>
             )}
@@ -265,7 +243,7 @@ export default function CategoryPageClient({ cat }: Props) {
             <UiText>What to give</UiText>
           </h2>
           {/* Fallback caption only for a category without approved card text. */}
-          {!guideCard && (
+          {!cat.guideCard && (
             <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
               <UiText>Simple checks so your items are ready to use right away.</UiText>
             </p>
@@ -275,10 +253,10 @@ export default function CategoryPageClient({ cat }: Props) {
         {/* Optional intro card (cat.guideCard): same card styling and width as the
             Good to donate / Please avoid card below, body-size text. Renders only
             when a category has guideCard text (all nine do). */}
-        {guideCard && (
+        {cat.guideCard && (
           <div className={`${GUIDELINES_CARD} mb-5`}>
             <p className="p-6 sm:p-8 text-base leading-[1.6] text-stone-700 dark:text-stone-300 break-words">
-              {guideCard}
+              {cat.guideCard}
             </p>
           </div>
         )}
@@ -296,7 +274,7 @@ export default function CategoryPageClient({ cat }: Props) {
                 </h3>
               </div>
               <ul className="space-y-3">
-                {goodToDonate.map((item) => (
+                {cat.goodToDonate.map((item) => (
                   <li key={item} className="flex gap-3 items-start">
                     <span className="mt-0.5 p-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
                       <Check className="w-3.5 h-3.5" />
@@ -320,7 +298,7 @@ export default function CategoryPageClient({ cat }: Props) {
                 </h3>
               </div>
               <ul className="space-y-3">
-                {avoid.map((item) => (
+                {cat.avoid.map((item) => (
                   <li key={item} className="flex gap-3 items-start">
                     <span className="mt-0.5 p-1 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 shrink-0">
                       <AlertTriangle className="w-3.5 h-3.5" />
@@ -404,7 +382,7 @@ export default function CategoryPageClient({ cat }: Props) {
           </h2>
           
           <p className="text-lg sm:text-xl text-white/90 font-medium mb-10 drop-shadow-sm max-w-lg">
-            {preparation.length > 0 ? preparation[0] : ui("Your gift can make a big difference right now.")}
+            {cat.preparation.length > 0 ? cat.preparation[0] : ui("Your gift can make a big difference right now.")}
           </p>
           
           <div className="flex flex-col sm:flex-row gap-5 w-full sm:w-auto">

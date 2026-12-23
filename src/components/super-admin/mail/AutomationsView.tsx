@@ -16,7 +16,6 @@ import {
 import { Copy, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { SEGMENT_LABEL, audienceKey, audienceColumns, errText } from "./shared";
 import { RichEmailEditor, type RichEmailEditorHandle } from "./RichEmailEditor";
-import { Dropdown } from "@/components/ui/glide-select";
 
 const RULE_VARS = ["due_date", "days_left", "tag_label", "cta_url"];
 const BASE_VARS = ["name", "first_name", "email"];
@@ -52,7 +51,7 @@ export function AutomationsView({ isDark, segments, audiences }: { isDark: boole
           (“Auto: …”), with the same safety rules: no donees, unsubscribe link, daily limits. New rules start switched off.
         </p>
         <button type="button" onClick={() => setHistoryFor(historyFor === undefined ? null : undefined)} className={btn}>Send history</button>
-        <button type="button" onClick={() => setEdit({ ...EMPTY, id: null })} className={`${btn.replace(t.btn, t.btnAccent)}`}><Plus className="h-3.5 w-3.5" /> New rule</button>
+        <button type="button" onClick={() => setEdit({ ...EMPTY, id: null })} className={`${btn} ${t.btnAccent}`}><Plus className="h-3.5 w-3.5" /> New rule</button>
       </div>
       {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
       {historyFor !== undefined && <History isDark={isDark} ruleId={historyFor} />}
@@ -155,9 +154,9 @@ function RuleEditor({ isDark, initial, segments, audiences, onClose }: {
         </div>
         <div className="grid gap-3 sm:grid-cols-4">
           <div><label className={label} htmlFor="ru-rep">Repeat</label>
-            <Dropdown id="ru-rep" className={field} value={r.repeatType} onChange={(e) => set({ repeatType: e.target.value as "MONTHLY" | "YEARLY" })}>
+            <select id="ru-rep" className={field} value={r.repeatType} onChange={(e) => set({ repeatType: e.target.value as "MONTHLY" | "YEARLY" })}>
               <option value="MONTHLY">Every month</option><option value="YEARLY">Every year</option>
-            </Dropdown></div>
+            </select></div>
           {r.repeatType === "MONTHLY" ? (
             <div><label className={label} htmlFor="ru-dom">Day of month</label>
               <input id="ru-dom" inputMode="numeric" className={field} value={r.dayOfMonth ?? ""} onChange={(e) => set({ dayOfMonth: Number(e.target.value.replace(/\D/g, "")) || null })} />
@@ -173,15 +172,15 @@ function RuleEditor({ isDark, initial, segments, audiences, onClose }: {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="ru-from">Send from</label>
-            <Dropdown id="ru-from" className={field} value={r.identityId ?? ""} onChange={(e) => set({ identityId: e.target.value ? Number(e.target.value) : null })}>
+            <select id="ru-from" className={field} value={r.identityId ?? ""} onChange={(e) => set({ identityId: e.target.value ? Number(e.target.value) : null })}>
               <option value="">CauseKind newsletter (default)</option>
               {senders.map((s) => <option key={s.id} value={s.id}>{s.displayName} &lt;{s.address}&gt;</option>)}
-            </Dropdown></div>
+            </select></div>
           <div><label className={label} htmlFor="ru-cta">Link for {"{{cta_url}}"} (optional)</label>
-            <Dropdown id="ru-cta" className={field} value={r.ctaUrl ?? ""} onChange={(e) => set({ ctaUrl: e.target.value })}>
+            <select id="ru-cta" className={field} value={r.ctaUrl ?? ""} onChange={(e) => set({ ctaUrl: e.target.value })}>
               <option value="">No link</option>
               {targets.map((x) => <option key={x.url} value={x.url}>{x.kind}: {x.title}</option>)}
-            </Dropdown></div>
+            </select></div>
         </div>
         <div><label className={label} htmlFor="ru-subj">Subject</label>
           <input id="ru-subj" ref={subjectRef} className={field} value={r.subject} maxLength={200} onFocus={() => setLastField("subject")} onChange={(e) => set({ subject: e.target.value })} /></div>

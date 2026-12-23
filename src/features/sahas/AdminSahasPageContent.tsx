@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CampaignPhonePreview } from "./campaignPreview";
-import { sahasAdmin, type SahasAdminDetail, type SahasPageContent, type SahasPageLink, type SahasPageMedia, type SahasPageStat } from "@/lib/api";
+import { sahasAdmin, type SahasPageContent, type SahasPageLink, type SahasPageMedia, type SahasPageStat } from "@/lib/api";
 
 /**
  * Admin "Page content" tab: every section below the campaign's details on the public page.
@@ -133,7 +132,7 @@ function MediaRows({ title, kind, rows, max, campaignId, onChange, onError }: { 
   );
 }
 
-export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { campaignId: number; d?: SahasAdminDetail; onChanged: () => void; onError: (m: string | null) => void }) {
+export function AdminSahasPageContent({ campaignId, onChanged, onError }: { campaignId: number; onChanged: () => void; onError: (m: string | null) => void }) {
   const [p, setP] = useState<SahasPageContent | null>(null);
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -164,27 +163,15 @@ export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { c
   const save = async () => {
     setBusy(true); onError(null); setSaved(false);
     try {
-      const r = await sahasAdmin.savePage(campaignId, version, { ...p, amounts: (p.amounts ?? []).filter((n) => n > 0) });
+      const r = await sahasAdmin.savePage(campaignId, version, p);
       setP({ ...EMPTY, ...r.content }); setVersion(r.version); setSaved(true); onChanged();
     } catch (e) { onError(e instanceof Error ? e.message : "Couldn't save. Try again."); } finally { setBusy(false); }
   };
 
-  // An amount card edited in the phone preview: change that row, or add a new one (row -1).
-  const editTier = (row: number, key: "amount" | "text" | "remove", value: string) => {
-    const tiers = [...(p.tiers ?? [])];
-    if (key === "remove") { patch({ tiers: tiers.filter((_, n) => n !== row) }); return; }
-    if (row < 0) { if (tiers.length < 6) patch({ tiers: [...tiers, { amount: null, text: null }] }); return; }
-    if (!tiers[row]) return;
-    tiers[row] = { ...tiers[row], [key]: value };
-    patch({ tiers });
-  };
-
   return (
-    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-    {d && <div className="xl:sticky xl:top-24 xl:order-2"><CampaignPhonePreview d={d} f={{}} page={p} onEditTier={editTier} onEditAmounts={(amounts) => patch({ amounts })} /></div>}
     <div className="flex max-w-3xl flex-col gap-4">
       <div className={`${box} flex flex-wrap items-center justify-between gap-3`}>
-        <p className="m-0 max-w-md text-sm text-stone-600 dark:text-stone-300">Leave a section empty to hide it on the public page. The story, &quot;Where your money goes&quot;, category and cover photo are on the Details tab; other campaigns and fundraisers show by themselves.</p>
+        <p className="m-0 max-w-md text-sm text-stone-600 dark:text-stone-300">Leave a section empty to hide it on the public page. The campaign story and cover photo are on the Details tab.</p>
         <button type="button" className={secondary} onClick={() => { if (window.confirm("Fill empty sections with starter text? Nothing goes public until you save.")) {
           const next = { ...p } as Record<string, unknown>;
           for (const [k, val] of Object.entries(STARTER)) { const cur = next[k]; if (cur == null || cur === "" || (Array.isArray(cur) && cur.length === 0)) next[k] = val; }
@@ -193,6 +180,7 @@ export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { c
       </div>
       {section("Top of the page", <>
         {line("heroBadge", "Badge on the photo")}
+        <Rows title="Tiles beside the days-left count (up to 2)" rows={p.heroStats ?? []} cols={statCols} blank={stat} max={2} onChange={(heroStats) => patch({ heroStats })} />
         <MediaRows title="Photos (shown after the cover, and in the gallery below)" kind="photo" rows={p.gallery ?? []} max={20} campaignId={campaignId} onChange={(gallery) => patch({ gallery })} onError={onError} />
       </>)}
       {section("Donors", <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.showDonors !== false} onChange={(e) => patch({ showDonors: e.target.checked })} /> Show top and recent donors. Anonymous donors never show a name.</label>)}
@@ -200,7 +188,7 @@ export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { c
         {line("proofEyebrow", "Small line above the heading")}
         {line("proofTitle", "Heading")}
         {line("proofIntro", "Intro", true)}
-        <Rows title="Stats (up to 6, shown on phones only)" rows={p.stats ?? []} cols={statCols} blank={stat} max={6} onChange={(stats) => patch({ stats })} />
+        <Rows title="Stats (up to 6)" rows={p.stats ?? []} cols={statCols} blank={stat} max={6} onChange={(stats) => patch({ stats })} />
         {line("videosTitle", "Videos heading")}
         <MediaRows title="Videos" kind="video" rows={p.videos ?? []} max={12} campaignId={campaignId} onChange={(videos) => patch({ videos })} onError={onError} />
       </>)}
@@ -209,29 +197,23 @@ export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { c
         <Rows<{ amount: string | null; text: string | null }> title="Amounts (up to 6)" rows={p.tiers ?? []} cols={[{ key: "amount", label: "Amount" }, { key: "text", label: "What it does" }]} blank={{ amount: null, text: null }} max={6} onChange={(tiers) => patch({ tiers })} />
         {line("helpNote", "Note below", true)}
       </>)}
-      {section("Payment page amount cards", <>
-        <p className="m-0 text-sm text-stone-600 dark:text-stone-300">The amounts a donor can tap on the payment page, in this order (up to 6). Leave empty to show the usual amounts. A card below the campaign&apos;s minimum, or not a multiple of its unit, is not shown. A campaign with a minimum or unit amount shows the &quot;How your contribution helps&quot; amounts and their text instead; edit those above. With nothing raised yet the first card says &quot;Be the first&quot;; after that the second says &quot;Most popular&quot;.</p>
-        <div className="flex flex-wrap items-end gap-2">
-          {(p.amounts ?? []).map((n, i) => (
-            <label key={i} className="flex flex-col gap-1 text-xs font-semibold">Card {i + 1}
-              <span className="flex items-center gap-1">
-                <input className={`${field} w-28`} inputMode="numeric" value={n || ""} aria-label={`Amount card ${i + 1} in rupees`}
-                  onChange={(e) => patch({ amounts: (p.amounts ?? []).map((v, k) => (k === i ? Number(e.target.value.replace(/\D/g, "").slice(0, 8)) : v)) })} />
-                <button type="button" className={secondary} aria-label={`Remove amount card ${i + 1}`}
-                  onClick={() => patch({ amounts: (p.amounts ?? []).filter((_, k) => k !== i) })}>Remove</button>
-              </span>
-            </label>
-          ))}
-          {(p.amounts ?? []).length < 6 && <button type="button" className={secondary} onClick={() => patch({ amounts: [...(p.amounts ?? []), 0] })}>Add amount card</button>}
-        </div>
-      </>)}
       {section("Your donation is safe", <>
         {line("trustTitle", "Heading")}
         {line("trustSubtitle", "Line below the heading")}
         <Rows title="Points (up to 8)" rows={p.trust ?? []} cols={linkCols} blank={linkBlank} max={8} onChange={(trust) => patch({ trust })} />
         {line("trustClosing", "Closing line")}
       </>)}
-      {section("Share", line("shareText", "Message sent with the link when someone taps Share this campaign", true))}
+      {section("More ways to help", <>
+        {line("moreTitle", "Heading")}
+        {line("moreSubtitle", "Line below the heading")}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.showFundraisers !== false} onChange={(e) => patch({ showFundraisers: e.target.checked })} /> Show other campaigns and fundraisers running now (updates by itself)</label>
+        <Rows title="Extra cards (up to 6)" rows={p.moreCards ?? []} cols={linkCols} blank={linkBlank} max={6} onChange={(moreCards) => patch({ moreCards })} />
+      </>)}
+      {section("Share", <>
+        {line("shareTitle", "Heading")}
+        {line("shareSubtitle", "Line below the heading")}
+        {line("shareText", "Message sent with the link", true)}
+      </>)}
       {section("FAQs", <>
         {line("faqTitle", "Heading")}
         <Rows<{ question: string | null; answer: string | null }> title="Questions (up to 20)" rows={p.faqs ?? []} cols={[{ key: "question", label: "Question", area: true }, { key: "answer", label: "Answer", area: true }]} blank={{ question: null, answer: null }} max={20} onChange={(faqs) => patch({ faqs })} />
@@ -240,7 +222,6 @@ export function AdminSahasPageContent({ campaignId, d, onChanged, onError }: { c
         <button type="button" className={primary} disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save page content"}</button>
         {saved && <span role="status" className="text-sm font-semibold text-emerald-800">Saved</span>}
       </div>
-    </div>
     </div>
   );
 }

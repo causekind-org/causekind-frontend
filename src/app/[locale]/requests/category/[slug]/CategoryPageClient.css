@@ -57,14 +57,6 @@
   transition: opacity 0.4s ease;
 }
 
-/* Dark foot so the white title stays readable on the pale gradients (UI audit). */
-.ck-cat-hero__overlay::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.45) 45%, transparent 75%);
-}
-
 /* ── Floating Orbs ───────────────────────────────────────────────────────── */
 
 .ck-cat-hero__orbs {
@@ -152,24 +144,6 @@
   75% {
     transform: translate(20px, -10px) scale(0.92);
   }
-}
-
-/* Medical help: the paper-cut picture and glows are blue; the page shows them in
-   the brand's warm colour (UI audit). The file itself stays blue for other uses. */
-.ck-cat-hero--warm .ck-cat-hero__bg img {
-  filter: grayscale(1);
-}
-
-.ck-cat-hero--warm .ck-cat-hero__bg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #c8622c;
-  mix-blend-mode: color;
-}
-
-.ck-cat-hero--warm .ck-cat-orb {
-  background: radial-gradient(circle, rgba(240, 185, 122, 0.6) 0%, transparent 70%);
 }
 
 /* ── Floating 3D Icon ────────────────────────────────────────────────────── */

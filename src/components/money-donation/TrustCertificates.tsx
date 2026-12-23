@@ -17,7 +17,7 @@ import styles from './TrustCredibility.module.css';
 export function TrustCertificates() {
   return (
     <section className="py-8 md:min-h-[calc(100dvh_-_max(var(--ck-nav-h,0px),3.5rem))] md:py-12 lg:py-16" aria-label="Trust certificates">
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-10">
+      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}

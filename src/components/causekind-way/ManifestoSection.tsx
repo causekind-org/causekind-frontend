@@ -104,7 +104,7 @@ export function ManifestoSection() {
             scrollTrigger: {
               trigger: section,
               start: "top top",
-              end: "+=200%",
+              end: "+=350%",
               pin: true,
               scrub: 0.8,
               invalidateOnRefresh: true,

@@ -28,16 +28,16 @@ export function CreditsSection({ variant = "donor" }: { variant?: "donor" | "don
         <LandingAttributes><DoneeSectionHeading
           id="credits-heading"
           eyebrow="Our partners"
-          title="Made possible by."
+          title="The people behind CauseKind."
           lede="CauseKind is made possible by these organisations."
         /></LandingAttributes>
       ) : (
-        // 2026-12-14 (owner): this block names two organisations, so it is
-        // "Our partners", not "The people behind CauseKind" (that is the team).
-        <div className="mb-6 text-center sm:mb-8">
-          <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-[var(--ck-role-accent,#B04A15)] dark:text-[var(--ck-role-accent,#F4A25B)]"><LandingText>Our partners</LandingText></p>
-          <h2 id="credits-heading" className="mt-2 text-2xl font-extrabold tracking-tight text-[#1C1410] sm:text-3xl dark:text-stone-100"><LandingText>Made possible by</LandingText></h2>
-        </div>
+        <p
+          id="credits-heading"
+          className="mb-6 text-center text-xs font-extrabold uppercase tracking-[0.28em] text-[var(--ck-role-accent,#B04A15)] dark:text-[var(--ck-role-accent,#F4A25B)] sm:mb-8"
+        ><LandingText>
+          The people behind CauseKind
+        </LandingText></p>
       )}
 
       <div className={`mx-auto grid max-w-[1040px] grid-cols-1 border-y ${line} md:grid-cols-2${variant === "donee" ? ` ${DONEE_HEADING_GAP}` : ""}`}>

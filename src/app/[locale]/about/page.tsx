@@ -48,7 +48,7 @@ export default async function AboutPage({ params }: LocaleParams) {
         <div className="mx-auto max-w-7xl px-6 sm:px-10">
           <Link
             href="/"
-            className="inline-flex min-h-6 items-center gap-1.5 text-stone-400 hover:text-white text-xs font-semi relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']bold mb-8 transition-all duration-300"
+            className="inline-flex min-h-6 items-center gap-1.5 text-stone-400 hover:text-white text-xs font-semibold mb-8 transition-all duration-300"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {t("backToHome")}
@@ -259,7 +259,7 @@ export default async function AboutPage({ params }: LocaleParams) {
               </p>
               <Link
                 href="/blog/qr-codes-impact-certificates-and-the-future-of-verified-giving"
-                className="mt-2 inline-block text-xs font-bold text-[#b04a15] dark:text-orange-400 hover:underline relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']"
+                className="mt-2 inline-block text-xs font-bold text-[#b04a15] dark:text-orange-400 hover:underline"
               >
                 {t("certificateGuideLink")} →
               </Link>

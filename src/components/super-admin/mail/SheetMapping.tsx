@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import { mcAddMembers, type McMemberRow, type McUpsertResult } from "@/lib/api";
 import { CHUNK, columnKey, guessColumns, headerProblems, readSheet, toMemberRows, type Sheet } from "./sheetImport";
-import { Dropdown } from "@/components/ui/glide-select";
 
 export type MappedSheet = { rows: McMemberRow[]; columns: string[]; fileName: string };
 
@@ -51,25 +50,25 @@ export function SheetMapping({ onChange, fieldClass, labelClass, mutedClass, id 
           {sheet.sheetNames.length > 1 && (
             <div>
               <label className={labelClass} htmlFor={`${id}-tab`}>Sheet</label>
-              <Dropdown id={`${id}-tab`} className={fieldClass} value={sheet.sheet ?? ""} onChange={(e) => file && load(file, e.target.value)}>
+              <select id={`${id}-tab`} className={fieldClass} value={sheet.sheet ?? ""} onChange={(e) => file && load(file, e.target.value)}>
                 {sheet.sheetNames.map((n) => <option key={n} value={n}>{n}</option>)}
-              </Dropdown>
+              </select>
             </div>
           )}
           <p className={`text-xs ${mutedClass}`}>{file?.name}: {sheet.body.length.toLocaleString("en-IN")} rows.</p>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass} htmlFor={`${id}-email`}>Email column</label>
-              <Dropdown id={`${id}-email`} className={fieldClass} value={emailCol} onChange={(e) => setEmailCol(Number(e.target.value))}>
+              <select id={`${id}-email`} className={fieldClass} value={emailCol} onChange={(e) => setEmailCol(Number(e.target.value))}>
                 {sheet.header.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
-              </Dropdown>
+              </select>
             </div>
             <div>
               <label className={labelClass} htmlFor={`${id}-name`}>Name column (optional)</label>
-              <Dropdown id={`${id}-name`} className={fieldClass} value={nameCol} onChange={(e) => setNameCol(Number(e.target.value))}>
+              <select id={`${id}-name`} className={fieldClass} value={nameCol} onChange={(e) => setNameCol(Number(e.target.value))}>
                 <option value={-1}>— none —</option>
                 {sheet.header.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
-              </Dropdown>
+              </select>
             </div>
           </div>
           {!firstEmail.includes("@") && (

@@ -13,8 +13,6 @@ import {
   getMyItemRequests,
   getMyVerificationDocuments,
   getMyRequestVerificationDetails,
-  getMyCourierAnswer,
-  saveMyCourierAnswer,
   createItemRequestDraft,
   updateItemRequestDraft,
   submitItemRequestDraft,
@@ -40,7 +38,6 @@ import {
   Shield, Award, Lock, UploadCloud, X, FileCheck2, AlertTriangle, Trash2,
   Camera, Upload, Info, House, Wallet, UsersRound, FileText, ArrowLeft, ArrowRight, Download,
 } from "lucide-react";
-import { CourierQuestion } from "@/features/donee-request-wizard/CourierQuestion";
 import { CameraCaptureDialog } from "@/components/CameraCaptureDialog";
 import { useLocations } from "@/hooks/useLocations";
 import { LocationPinPicker } from "@/components/LocationPinPicker";
@@ -65,8 +62,7 @@ import { WizardField } from "@/features/wizard-kit/WizardField";
 import { cardVariants } from "@/features/wizard-kit/wizardMotion";
 import type { SaveStatus } from "@/features/wizard-kit/types";
 import { DoneeReviewStep } from "@/features/donee-request-wizard/steps/DoneeReviewStep";
-import { RequestMediaSection, photoPassed } from "@/features/donee-request-wizard/RequestMediaSection";
-import type { RequestMedia } from "@/lib/api";
+import { RequestMediaSection } from "@/features/donee-request-wizard/RequestMediaSection";
 import { useOfferVideo, REQUEST_VIDEO_ENDPOINTS } from "@/features/donation-offer-wizard/useOfferVideo";
 
 import { UiText, useUiText } from "@/components/UiText";
@@ -493,7 +489,7 @@ function NewRequestForm() {
   const resumeDraftId = searchParams.get("draftId");
   const [needProfile,setNeedProfile] = useState<DoneeNeedProfile | null>(null);
   const [profileError,setProfileError] = useState("");
-  const profileLink = "/profile/need-details?next=" + encodeURIComponent("/requests/new" + (resumeDraftId && /^\d+$/.test(resumeDraftId) ? "?draftId=" + resumeDraftId : searchParams.size ? "?" + searchParams.toString() : ""));
+  const profileLink = "/profile/need-details?next=" + encodeURIComponent("/requests/new" + (resumeDraftId && /^\d+$/.test(resumeDraftId) ? "?draftId=" + resumeDraftId : ""));
   /*
     A 404 means this server has no need-profile endpoint at all, and that must
     open the wizard rather than bar it.
@@ -521,8 +517,6 @@ function NewRequestForm() {
   const [draftId, setDraftId] = useState<number | null>(null);
   // Optional request video (2026-12-02, team-only). Picking one creates the
   // draft through ensureDraft, like the form's other uploads.
-  const [requestPhotos, setRequestPhotos] = useState<RequestMedia[]>([]);
-  const [photoBusy, setPhotoBusy] = useState(false);
   const videoApi = useOfferVideo(() => ensureDraft(), REQUEST_VIDEO_ENDPOINTS);
   const videoHydratedRef = useRef<number | null>(null);
   useEffect(() => {
@@ -552,11 +546,10 @@ function NewRequestForm() {
 
   // Step 1 — need details
   const [title, setTitle] = useState("");
-  // The home page's "Get help" form links here with ?category=&urgency=.
-  const [category, setCategory] = useState<string>(() => CATEGORIES.find((c) => c === searchParams.get("category")) ?? "");
+  const [category, setCategory] = useState("");
   // "" while the field is being cleared, so backspace can empty it.
   const [quantity, setQuantity] = useState<number | "">(1);
-  const [urgency, setUrgency] = useState(() => ["HIGH", "CRITICAL"].find((u) => u === searchParams.get("urgency")) ?? "NORMAL");
+  const [urgency, setUrgency] = useState("NORMAL");
   const [description, setDescription] = useState("");
   const [isEmergency, setIsEmergency] = useState(false);
   const [emergencyNature, setEmergencyNature] = useState("");
@@ -572,8 +565,6 @@ function NewRequestForm() {
   /** Optional; saved at the front of the request's city text ("Locality, City, ST, CC"). */
   const [locality, setLocality] = useState("");
   const [addressLine, setAddressLine] = useState("");
-  /** "Will you pay the courier charges?" — null until answered. */
-  const [paysCourier, setPaysCourier] = useState<boolean | null>(null);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   /** The latest typed address could not be placed: the pin no longer matches the fields. */
   const [typedFailed, setTypedFailed] = useState(false);
@@ -762,10 +753,6 @@ function NewRequestForm() {
               return next;
             });
           })
-          .catch(() => {});
-        // Never over an answer the donee has just given.
-        getMyCourierAnswer(idNum)
-          .then((a) => setPaysCourier((prev) => prev ?? a.pays ?? null))
           .catch(() => {});
         // Prefill step 2 (household & situation) with the previously saved answers
         getMyRequestVerificationDetails(idNum)
@@ -961,18 +948,15 @@ function NewRequestForm() {
       if (!category) e.category = ui("Category is required");
       if (!quantity || quantity < 1) e.quantity = ui("Quantity must be at least 1");
       if (!description || description.length < 30) e.description = wt("describeMin", { count: description.length });
-      // At least one photo OR video (owner, 2026-12-22), and the donee goes on
-      // only once AI screening has passed. The server applies the rule on submit.
-      {
+      // A short video is required (owner, 2026-12-02) — only while video uploads
+      // work; the server applies the same rule on submit.
+      if (videoApi.capability?.available) {
         const v = videoApi.video;
-        const okPhotos = requestPhotos.filter(photoPassed).length;
-        const videoOk = v?.status === "APPROVED" || v?.status === "REVIEW_REQUIRED";
-        const videoChecking = videoApi.busy || (!!v && !videoOk && v.status !== "REJECTED" && v.status !== "FAILED");
-        if (photoBusy || videoChecking) e.media = ui("Please wait, we are still checking your photo or video");
-        else if (!okPhotos && !videoOk) {
-          e.media = (v?.status === "REJECTED" || v?.status === "FAILED" || requestPhotos.some(m => m.status === "REJECTED"))
-            ? ui("Your photo or video can't be used. Please add another one.")
-            : ui("Please add at least one photo or a short video");
+        if (videoApi.busy) e.video = ui("Please wait for your video to finish uploading");
+        else if (!v || v.status === "REJECTED" || v.status === "FAILED" || v.status === "UPLOADING") {
+          e.video = v?.status === "REJECTED" || v?.status === "FAILED"
+            ? ui("This video can't be used. Please record or choose another one.")
+            : ui("Please add a short video that shows why you need this");
         }
       }
       if (isEmergency && !emergencyNature) e.emergencyNature = ui("Select the nature of the emergency");
@@ -992,7 +976,6 @@ function NewRequestForm() {
       if (!gpsCoords) e.gps = mapDown
         ? ui("We couldn't place this address — check the city and PIN code.")
         : ui("Place the pin — search, use your current location, or tap the map");
-      if (paysCourier === null) e.courier = ui("Tell us if you will pay the courier charges");
     }
     if (s === "household-situation" && verification.requestingForSomeoneElse && !verification.beneficiaryDetails?.trim()) e.beneficiaryDetails = ui("Describe the person you are requesting for");
     if (s === "household-situation") {
@@ -1046,11 +1029,6 @@ function NewRequestForm() {
     return proceedNext();
   }
 
-  /** Saves what the location step owns besides the draft fields. Nothing to save until answered. */
-  async function saveCourierAnswer(id: number) {
-    if (step === "location" && paysCourier !== null) await saveMyCourierAnswer(id, paysCourier);
-  }
-
   async function proceedNext() {
     if (step === "household-situation" && docsBusy) return;
     if (!validateStep(step)) { toast.error(ui("Please fix the highlighted fields")); return; }
@@ -1061,7 +1039,6 @@ function NewRequestForm() {
       if (savesRequestDraft) {
         await updateItemRequestDraft(id, buildPayload());
       }
-      await saveCourierAnswer(id);
       if (step === "location" && addressLine.trim()) {
         await saveRequestVerificationDetails(id, { ...verification, addressLandmark: addressLine.trim() });
       }
@@ -1107,7 +1084,6 @@ function NewRequestForm() {
     try {
       const id = await ensureDraft();
       if (savesRequestDraft) await updateItemRequestDraft(id, buildPayload());
-      await saveCourierAnswer(id);
       if (step === "household-situation") await saveRequestVerificationDetails(id, verification);
       setSaveStatus("saved");
       router.push("/dashboard");
@@ -1125,7 +1101,6 @@ function NewRequestForm() {
     try {
       const id = await ensureDraft();
       if (savesRequestDraft) await updateItemRequestDraft(id, buildPayload());
-      await saveCourierAnswer(id);
       if (step === "household-situation") await saveRequestVerificationDetails(id, verification);
       setSaveStatus("saved");
     } catch {
@@ -1277,13 +1252,6 @@ function NewRequestForm() {
   async function handleSubmit() {
     if (!validateStep("review")) { toast.error(ui("Please fix the highlighted fields")); return; }
     if (!draftId) return;
-    // Fix & Resubmit can open past the location step, so an older draft may never have been asked.
-    if (paysCourier === null) {
-      goToStep("location", -1);
-      setFieldErrors({ courier: ui("Tell us if you will pay the courier charges") });
-      toast.error(ui("Please fix the highlighted fields"));
-      return;
-    }
     setSubmitting(true);
     try {
       // Record consent before submitting. A failure here must not block the
@@ -1441,9 +1409,8 @@ function NewRequestForm() {
       <RequestMediaSection
         draftId={draftId}
         ensureDraft={ensureDraft}
-        mediaError={fieldErrors.media}
-        onPhotosChange={setRequestPhotos}
-        onPhotoBusyChange={setPhotoBusy}
+        videoRequired={!!videoApi.capability?.available}
+        videoError={fieldErrors.video}
         video={videoApi}
         onPickVideo={file => void videoApi.upload(file)}
         onRemoveVideo={() => void videoApi.remove()}
@@ -1565,8 +1532,6 @@ function NewRequestForm() {
             )}
           </WizardField>
         </div>
-        <CourierQuestion value={paysCourier} error={fieldErrors.courier}
-          onChange={(v) => { setPaysCourier(v); setFieldErrors((prev) => ({ ...prev, courier: "" })); }} />
       </div>
     </section>
   );
@@ -1889,7 +1854,6 @@ function NewRequestForm() {
                       city={showCityFreeText ? cityFreeText : cityValue}
                       locality={locality}
                       pincode={pincode}
-                      paysCourier={paysCourier}
                       verification={verification}
                       uploadedDocs={uploadedDocs}
                       onEdit={(s) => goToStep(s, -1)}

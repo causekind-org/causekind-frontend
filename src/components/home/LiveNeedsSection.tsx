@@ -260,8 +260,6 @@ export function LiveNeedsSection({
               // is a legitimate place to land — but it no longer looks like the
               // same offer as a category that has something waiting.
               const isEmpty = count === 0 && !isSelected;
-              // UI audit 2026-12-12: hide empty categories instead of greying them out.
-              if (isEmpty) return null;
               return (
                 <button
                   key={cat}
@@ -437,7 +435,7 @@ export function LiveNeedsSection({
               <p className="text-xs sm:text-sm font-bold text-stone-800 dark:text-stone-200"><LandingText>
                 Have something you no longer use?
               </LandingText></p>
-              <p className="text-3xs sm:text-xs text-stone-600 dark:text-stone-400"><LandingText>
+              <p className="text-3xs sm:text-xs text-stone-500 dark:text-stone-400"><LandingText>
                 See what people near you need, and give it to someone who will use it.
               </LandingText></p>
             </div>

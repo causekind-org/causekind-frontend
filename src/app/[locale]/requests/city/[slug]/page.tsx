@@ -40,8 +40,6 @@ const GUIDE_LINKS = [
   { name: "How local donation matching works", href: "/blog/how-local-donation-matching-works-india" },
   { name: "How to donate laptops and electronics", href: "/blog/how-to-donate-laptops-electronics-india" },
   { name: "How to donate books in India", href: "/blog/how-to-donate-books-india" },
-  { name: "How to donate old shoes", href: "/blog/how-to-donate-old-shoes-india" },
-  { name: "How to get proof your donation was delivered", href: "/blog/proof-of-donation-delivery-india" },
   { name: "Guide to in-kind donations", href: "/blog/ultimate-guide-in-kind-donations-india" },
 ];
 
@@ -89,10 +87,10 @@ export default async function CityPage({ params }: Params) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionLd).replace(/</g, "\\u003c") }}
       />
-      <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-6 sm:px-10">
+      <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6">
         <Link
           href="/requests"
-          className="inline-flex items-center gap-1.5 relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] text-sm font-semibold text-stone-500 transition-colors hover:text-[var(--ck-role-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] rounded dark:text-stone-400"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-stone-500 transition-colors hover:text-[var(--ck-role-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)] rounded dark:text-stone-400"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           All needs

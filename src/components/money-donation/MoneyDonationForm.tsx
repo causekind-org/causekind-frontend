@@ -1,18 +1,17 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { useRouter } from '@/hooks/useAppRouter';
-import { toast } from "@/lib/toast";
+import { toast } from 'sonner';
 import { trackDonate } from '@/lib/metaEvents';
 import {
   trackDonationStarted,
   trackDonationPaymentSubmitted,
   trackDonationCompleted,
 } from '@/lib/clarityEvents';
-import { Lock, ShieldCheck, Check, Receipt, ArrowRight, HeartHandshake } from 'lucide-react';
-import { GlideSelect } from '@/components/ui/glide-select';
+import { Lock, ShieldCheck, Check, Receipt, ArrowRight } from 'lucide-react';
 import { initiateTrustDonation } from '@/lib/api';
 
 import { SearchableSelect, type SelectOption } from '@/components/profile/SearchableSelect';
@@ -22,8 +21,6 @@ import { useAuth } from '@/hooks/useAuth';
 import styles from './MoneyDonationForm.module.css';
 import { loadRazorpayCheckout } from '@/lib/razorpayLoader';
 import { AUTO_80G_NOTE, isAuto80g } from "@/lib/auto80g";
-import { LeavePrompt } from "@/features/fundraising/LeavePrompt";
-import { UiText, useUiText } from "@/components/UiText";
 
 /**
  * Loads Razorpay's checkout script on demand.
@@ -34,14 +31,28 @@ const PRESET_AMOUNTS = [500, 1000, 2500, 5000];
 const MAX_DONATION = 9999999;
 
 /**
- * Support for CauseKind as a share of the donation (owner decision, 2026-12-15): 5% by
- * default, or 10%, 15%, or any amount. It replaced the old ₹0/50/100/200/500 ladder (default
- * ₹50) to match the monthly pledge, fundraisers and CauseKind Campaigns. "Other" starts at 5%
- * and follows the amount until the donor types; it can never be more than the donation, and
- * ₹0 means no support. It is always added on top: the donation reaches Sahas in full.
+ * Tip options, in rupees. Zero is a first-class choice rather than something the
+ * donor has to hunt for — the platform's whole trust claim is that giving is
+ * free, so declining has to be as easy as accepting.
+ *
+ * <p>Five presets plus a custom cell fit on ONE row, which is the constraint
+ * that matters: the section has a ~690px budget so it sits inside one browser
+ * window, and a second row of chips would spend 54px of it. Any further option
+ * added here has to replace one, not extend the row.
  */
-const TIP_PERCENTS = [5, 10, 15];
-const tipFor = (amount: number, percent: number) => (amount > 0 ? Math.round((amount * percent) / 100) : 0);
+const TIP_OPTIONS = [0, 50, 100, 200, 500];
+
+/**
+ * Deliberately the LOWEST non-zero option, not the middle one.
+ *
+ * <p>When the ladder started at ₹25 this sat in the middle of it; raising the
+ * ladder moved it to the bottom, and it was left there on purpose. Pre-selecting
+ * a larger tip nudges people into paying more by default, which is the opposite
+ * of the "we take nothing from your donation" claim two lines above it. Raising
+ * this is a revenue decision for Sushil to make explicitly, not a side effect of
+ * changing the ladder.
+ */
+const DEFAULT_TIP = 50;
 
 const money = (n: number) => (n || 0).toLocaleString('en-IN');
 
@@ -77,8 +88,11 @@ export function MoneyDonationForm() {
   const [amount, setAmount] = useState<number | ''>(1000);
   const [customAmount, setCustomAmount] = useState<string>('');
   const [isCustom, setIsCustom] = useState(false);
-  const [tipPick, setTipPick] = useState('5');
-  const [customTip, setCustomTip] = useState<string | null>(null);
+  const [presetTip, setPresetTip] = useState<number>(DEFAULT_TIP);
+  const [customTip, setCustomTip] = useState<string>('');
+  const [isCustomTip, setIsCustomTip] = useState(false);
+  const [mobileTipOpen, setMobileTipOpen] = useState(false);
+  const [lastMobileTip, setLastMobileTip] = useState(DEFAULT_TIP);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -114,53 +128,8 @@ export function MoneyDonationForm() {
   // ₹2,000 or more: the 80G receipt is automatic, so the tick is shown on and locked.
   const auto80g = isAuto80g(donation);
   const wants80g = auto80g || wants80gTick;
-  // A typed support never stays above the donation, even if the donation is lowered later.
-  const tipText = customTip == null ? String(tipFor(donation, 5)) : (Number(customTip) > donation ? String(donation) : customTip);
-  const tip = tipPick === 'other' ? (parseInt(tipText, 10) || 0) : tipFor(donation, Number(tipPick));
-  const onTipPick = (v: string) => { if (v === 'other') setCustomTip(null); setTipPick(v); };
-  const onTipType = (raw: string) => { const d = raw.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, ''); setCustomTip(Number(d) > donation ? String(donation) : d); };
-  const tipOptions = [
-    ...TIP_PERCENTS.map((p) => ({ value: String(p), label: `${p}% (₹${money(tipFor(donation, p))})` })),
-    { value: 'other', label: 'Other amount' },
-  ];
+  const tip = isCustomTip ? (parseInt(customTip, 10) || 0) : presetTip;
   const total = donation + tip;
-
-  // Leaving the donate page asks first, every time (owner, 2026-12-15), as on the pledge,
-  // fundraiser and campaign donate pages: browser back or any link off the page. Links within
-  // /donate/money (the hero's Donate Now) and the payment's own redirect are never stopped.
-  const ui = useUiText();
-  const [leave, setLeave] = useState<null | (() => void)>(null);
-  const leaving = useRef(false);
-  const guarded = useRef(false);
-  useEffect(() => {
-    if (!guarded.current) { history.pushState(history.state, ''); guarded.current = true; }
-    const onPop = () => {
-      if (leaving.current) return;
-      guarded.current = false;
-      setLeave(() => () => { leaving.current = true; history.back(); });
-    };
-    const onClick = (e: MouseEvent) => {
-      if (leaving.current || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
-      if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
-      const url = new URL(a.href, location.href);
-      if (url.origin === location.origin && url.pathname === location.pathname) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setLeave(() => () => {
-        leaving.current = true;
-        if (url.origin === location.origin) router.push(url.pathname + url.search + url.hash);
-        else location.href = url.href;
-      });
-    };
-    window.addEventListener('popstate', onPop);
-    document.addEventListener('click', onClick, true);
-    return () => { window.removeEventListener('popstate', onPop); document.removeEventListener('click', onClick, true); };
-  }, [router]);
-  const stay = () => {
-    if (!guarded.current) { history.pushState(history.state, ''); guarded.current = true; }
-    setLeave(null);
-  };
 
   const handleAmountClick = (value: number) => {
     setAmount(value);
@@ -281,7 +250,6 @@ export function MoneyDonationForm() {
         },
         theme: { color: '#ea580c' },
         handler: () => {
-          leaving.current = true;
           // The donation, not the total: this is what the thank-you page and the
           // 80G receipt are about.
           // First name only. The thank-you page greets the donor by it, and a
@@ -334,11 +302,7 @@ export function MoneyDonationForm() {
       // fallback covers the frame before it is first written.
       className="scroll-mt-[calc(var(--ck-nav-h,7rem)+1rem)] py-6 focus:outline-none"
     >
-      <LeavePrompt open={leave !== null} amount={donation > 0 ? donation : null} title="Sahas Charitable Trust"
-        heading={<UiText>Your gift is almost on its way</UiText>}
-        body={<>{donation > 0 ? <><strong>₹{donation.toLocaleString('en-IN')}</strong> {ui('to')} </> : <>{ui('Your gift to')} </>}<strong>Sahas Charitable Trust</strong> {ui('helps pay for school, health and help for families in need.')} <UiText>It only takes a minute to finish, and you can come back to it any time.</UiText></>}
-        onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-10">
+      <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[78rem] flex-col gap-3">
 
           {/* ── Header row ───────────────────────────────────────────────────
@@ -436,21 +400,41 @@ export function MoneyDonationForm() {
                       ))}
                     </div>
                   </div>
-                  <div className="flex flex-col gap-2.5 rounded-2xl border-[1.5px] border-dashed border-amber-300/80 bg-amber-50/60 p-3.5 dark:border-amber-800/60 dark:bg-amber-950/30">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-2 text-sm font-bold text-foreground"><HeartHandshake className="size-[18px] text-amber-600" aria-hidden="true" />Support CauseKind <small className="font-medium text-stone-500">(optional)</small></span>
-                      <GlideSelect className="flex-none" ariaLabel="Support CauseKind" align="right" value={tipPick} onChange={onTipPick} options={tipOptions}
-                        triggerClassName="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border-[1.5px] border-amber-300 bg-white px-3 text-sm font-extrabold text-amber-700 cursor-pointer dark:bg-[#221008]" />
+                  <div className={styles.support}>
+                    <div className={styles.supportRow}>
+                      <label className={styles.supportLabel}>
+                        <input type="checkbox" checked={tip > 0} onChange={(event) => {
+                          if (!event.target.checked && tip > 0) setLastMobileTip(tip);
+                          setPresetTip(event.target.checked ? lastMobileTip : 0);
+                          setIsCustomTip(false);
+                          setCustomTip('');
+                        }} />
+                        <span>Add ₹{money(tip > 0 ? tip : lastMobileTip)} for CauseKind<small>Optional · helps run the platform</small></span>
+                      </label>
+                      <button className={styles.change} type="button" aria-expanded={mobileTipOpen} aria-controls="mobileTipEditor" onClick={() => setMobileTipOpen(!mobileTipOpen)}>
+                        {mobileTipOpen ? 'Done' : 'Change'}
+                      </button>
                     </div>
-                    <p className="m-0 text-xs text-stone-600 dark:text-stone-300">We take nothing from your donation. You choose if you want to support CauseKind.</p>
-                    {tipPick === 'other' && (
-                      <div className="flex min-h-[46px] items-center gap-2 rounded-xl border-[1.5px] border-amber-300 bg-white px-3 focus-within:border-amber-600 dark:bg-[#221008]">
-                        <span aria-hidden="true" className="font-bold text-stone-500">₹</span>
-                        <input id="mobileSupportAmount" type="text" inputMode="numeric" aria-label="Support for CauseKind, in rupees" value={tipText} onChange={(e) => onTipType(e.target.value)}
-                          className="min-w-0 flex-1 border-0 bg-transparent font-bold outline-none" />
-                        <span aria-hidden="true" className="text-xs text-stone-500">Max ₹{money(donation)}</span>
+                    <div id="mobileTipEditor" hidden={!mobileTipOpen} className={styles.tipEditor}>
+                      <p>We take nothing from your donation. You choose if you want to support CauseKind.</p>
+                      <div className={styles.presets} role="group" aria-label="Platform support amounts">
+                        {TIP_OPTIONS.filter((value) => value > 0).map((value) => (
+                          <button key={value} type="button" aria-pressed={tip === value} onClick={() => {
+                            setPresetTip(value);
+                            setLastMobileTip(value);
+                            setIsCustomTip(false);
+                            setCustomTip('');
+                          }}>₹{money(value)}</button>
+                        ))}
                       </div>
-                    )}
+                      <label htmlFor="mobileSupportAmount">Or enter support amount (₹)</label>
+                      <input id="mobileSupportAmount" type="text" inputMode="numeric" value={isCustomTip ? customTip : presetTip} onChange={(event) => {
+                        const value = event.target.value.replace(/[^0-9]/g, '');
+                        setCustomTip(value);
+                        setIsCustomTip(true);
+                        if (Number(value) > 0) setLastMobileTip(Number(value));
+                      }} />
+                    </div>
                   </div>
                   <div className={styles.mobileTotal} aria-live="polite" aria-atomic="true">
                     <div><strong>Total amount</strong><small>{tip > 0 ? `₹${money(donation)} donation + ₹${money(tip)} support` : 'No platform support added'}</small></div>
@@ -538,17 +522,61 @@ export function MoneyDonationForm() {
                   {/* Same shape as step 1: the custom control is the last cell
                       of the SAME row and swaps in place, so adding it costs no
                       height and the block does not jump when it is chosen. */}
-                  <div className="flex flex-wrap items-center gap-3">
-                    <GlideSelect className="flex-none" ariaLabel="Support CauseKind" value={tipPick} onChange={onTipPick} options={tipOptions}
-                      triggerClassName="inline-flex h-11 min-w-[11rem] items-center justify-between gap-2 rounded-xl border-[1.5px] border-amber-300 bg-white px-4 text-sm font-extrabold text-amber-700 cursor-pointer shadow-xs dark:bg-[#221008]" />
-                    {tipPick === 'other' && (
-                      <div className="flex h-11 min-w-[12rem] flex-1 items-center gap-2 rounded-xl border-[1.5px] border-amber-400 bg-white px-3 ring-2 ring-amber-400/30 dark:bg-[#221008]">
-                        <span aria-hidden="true" className="text-sm font-bold text-amber-700 dark:text-amber-300">₹</span>
-                        <label htmlFor="customTip" className="sr-only">Support for CauseKind, in rupees</label>
-                        <input id="customTip" type="text" inputMode="numeric" value={tipText} onChange={(e) => onTipType(e.target.value)}
-                          className="min-w-0 flex-1 border-0 bg-transparent text-sm font-bold tabular-nums outline-none" />
-                        <span aria-hidden="true" className="whitespace-nowrap text-xs text-stone-500">Max ₹{money(donation)}</span>
+                  <div
+                    role="group"
+                    aria-label="Support for CauseKind"
+                    className="grid grid-cols-3 gap-2.5 sm:grid-cols-6"
+                  >
+                    {TIP_OPTIONS.map((t) => (
+                      <motion.button
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.98 }}
+                        key={t}
+                        type="button"
+                        aria-pressed={!isCustomTip && presetTip === t}
+                        onClick={() => {
+                          setPresetTip(t);
+                          setIsCustomTip(false);
+                          setCustomTip('');
+                        }}
+                        className={`${chipClasses(!isCustomTip && presetTip === t)} px-1.5`}
+                      >
+                        {t === 0 ? 'No thanks' : `₹${money(t)}`}
+                      </motion.button>
+                    ))}
+
+                    {isCustomTip ? (
+                      <div className="relative">
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm font-bold text-amber-700 dark:text-amber-300">
+                          ₹
+                        </span>
+                        <label htmlFor="customTip" className="sr-only">
+                          Custom support for CauseKind, in rupees
+                        </label>
+                        <input
+                          id="customTip"
+                          type="text"
+                          inputMode="numeric"
+                          value={customTip}
+                          onChange={(e) => {
+                            setCustomTip(e.target.value.replace(/[^0-9]/g, ''));
+                            setIsCustomTip(true);
+                          }}
+                          placeholder="Any"
+                          className="h-11 w-full rounded-xl border border-amber-500 bg-[#fffdfa] pl-5 pr-1.5 text-sm font-bold tabular-nums text-foreground shadow-xs outline-none ring-2 ring-amber-400/40 placeholder:font-semibold placeholder:text-stone-400 dark:bg-[#221008] dark:placeholder:text-stone-500"
+                        />
                       </div>
+                    ) : (
+                      <motion.button
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.98 }}
+                        type="button"
+                        aria-pressed={false}
+                        onClick={() => { setCustomTip(presetTip ? String(presetTip) : ''); setIsCustomTip(true); }}
+                        className={`${chipClasses(false)} px-1.5`}
+                      >
+                        Custom
+                      </motion.button>
                     )}
                   </div>
                 </div>
@@ -761,7 +789,7 @@ export function MoneyDonationForm() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ea580c] via-[#d97706] to-[#ea580c] px-8 py-3.5 text-[0.9375rem] font-extrabold text-white shadow-[0_0_25px_rgba(234,88,12,0.35)] transition-all duration-200 ease-out hover:from-[#c2410c] hover:to-[#b45309] hover:shadow-[0_0_35px_rgba(217,119,6,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ea580c] via-[#d97706] to-[#ea580c] px-8 py-3.5 text-[0.9375rem] font-extrabold text-white shadow-[0_0_25px_rgba(217,119,6,0.35)] transition-all duration-200 ease-out hover:from-[#c2410c] hover:to-[#b45309] hover:shadow-[0_0_35px_rgba(217,119,6,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submitting ? (
                       'Opening secure checkout…'

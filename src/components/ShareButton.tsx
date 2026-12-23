@@ -1,7 +1,7 @@
 "use client";
 
 import { Share2 } from "lucide-react";
-import { toast } from "@/lib/toast";
+import { toast } from "sonner";
 
 /**
  * ShareButton — uses Web Share API when available (mobile native sheet),

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback, useLayoutEffect, useState, useSyncExternalStore } from 'react';
-import { preload } from 'react-dom';
 import { gsap } from 'gsap';
 import Image from 'next/image';
 import { DONATE_FORM_ID, scrollToSection } from '@/lib/donateScroll';
@@ -24,18 +23,6 @@ const VIDEOS = [
 
 
 
-/* Slot 0 is the centre card at load. It is placed with plain CSS so its poster is
-   in the first paint instead of waiting for the script (it is the page's largest
-   element); the draw loop then takes over the same card from the same spot.
-   0.4216 = measure()'s 0.68 height share x 0.62 card aspect; 42% = its arc offset. */
-const FIRST_CARD_STYLE: React.CSSProperties = {
-  left: '50%',
-  top: '42%',
-  width: 'min(45vw, calc(clamp(300px, 52dvh, 480px) * 0.4216))',
-  aspectRatio: '0.62',
-  transform: 'translate(-50%, -50%)',
-};
-
 /* ── carousel config ── */
 const DRAG_SMOOTHING = 14;
 const VELOCITY_WINDOW = 90;
@@ -56,7 +43,6 @@ function usePrefersReducedMotion() {
 }
 
 export function ImpactCarousel() {
-  preload(POSTERS[0], { as: 'image', fetchPriority: 'high' });
   const stageRef = useRef<HTMLDivElement | null>(null);
   const discRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -317,8 +303,7 @@ export function ImpactCarousel() {
         card.style.height = `${cardHeight}px`;
         card.style.zIndex = `${Math.round((baseAngle + half) * 1000)}`;
         const inner = innerRefs.current[i];
-        // Slot 0 is already on screen from the first paint: never fade it out and in.
-        if (inner && reveal < 1 && i !== 0) {
+        if (inner && reveal < 1) {
           const delay = Math.min(1, Math.abs(baseAngle) / maxAngle) * 0.45;
           const p = gsap.utils.clamp(0, 1, (reveal - delay) / (1 - delay || 1));
           const eased = 1 - Math.pow(1 - p, 3);
@@ -347,9 +332,6 @@ export function ImpactCarousel() {
       }
       draw(dt);
     };
-    // Hand the CSS-placed first card over to the loop, in the same frame.
-    const firstCard = cardRefs.current[0];
-    if (firstCard) { firstCard.style.left = '0'; firstCard.style.top = '0'; firstCard.style.aspectRatio = 'auto'; }
     draw(1);
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
@@ -531,14 +513,14 @@ export function ImpactCarousel() {
               key={i}
               ref={(el) => { cardRefs.current[i] = el; }}
               className="group absolute top-0 left-0 will-change-transform"
-              style={i === 0 ? FIRST_CARD_STYLE : { visibility: 'hidden' }}
+              style={{ visibility: 'hidden' }}
             >
               <div
                 ref={(el) => { innerRefs.current[i] = el; }}
                 data-video-src={videoSrc}
                 className="relative h-full w-full overflow-hidden rounded-[10px] bg-stone-200 dark:bg-zinc-800"
                 style={{
-                  opacity: reduceMotion || i === 0 ? 1 : 0,
+                  opacity: reduceMotion ? 1 : 0,
                   boxShadow: '0 18px 40px -12px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.15)',
                 }}
               >

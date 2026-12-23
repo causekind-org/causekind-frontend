@@ -9,7 +9,7 @@ export type FaqItem = { q: string; a: string };
 export function CategoryFaq({ id, heading, items }: { id: string; heading: string; items: FaqItem[] }) {
   if (items.length === 0) return null;
   return (
-    <section aria-labelledby={id} className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-10">
+    <section aria-labelledby={id} className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6">
       <h2 id={id} className="mb-4 text-xl font-bold text-stone-900 dark:text-stone-100 sm:text-2xl">
         {heading}
       </h2>

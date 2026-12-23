@@ -25,7 +25,6 @@ import { toast } from "@/lib/toast";
 import { saTheme, type SaTheme } from "@/components/super-admin/saTheme";
 import { SaPagination } from "@/components/super-admin/SaPagination";
 import { ArrowLeft, Clock, Loader2, Lock, Search } from "lucide-react";
-import { Dropdown } from "@/components/ui/glide-select";
 
 /**
  * The support case queue and one case's workspace.
@@ -103,23 +102,23 @@ function CaseQueue({
           Search
         </button>
 
-        <Dropdown value={filters.status ?? ""} className={control}
+        <select value={filters.status ?? ""} className={control}
                 onChange={(e) => setFilter({ status: (e.target.value || undefined) as SaCaseStatus })}>
           <option value="">Any status</option>
           {(meta?.statuses ?? []).map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
-        </Dropdown>
+        </select>
 
-        <Dropdown value={filters.category ?? ""} className={control}
+        <select value={filters.category ?? ""} className={control}
                 onChange={(e) => setFilter({ category: e.target.value || undefined })}>
           <option value="">All categories</option>
           {(meta?.categories ?? []).map((c) => <option key={c.name} value={c.name}>{c.label}</option>)}
-        </Dropdown>
+        </select>
 
-        <Dropdown value={filters.priority ?? ""} className={control}
+        <select value={filters.priority ?? ""} className={control}
                 onChange={(e) => setFilter({ priority: (e.target.value || undefined) as SaCasePriority })}>
           <option value="">Any priority</option>
           {(meta?.priorities ?? []).map((p) => <option key={p} value={p}>{p}</option>)}
-        </Dropdown>
+        </select>
 
         <button
           onClick={() => setFilter({ unassigned: !filters.unassigned || undefined })}
@@ -171,7 +170,7 @@ function CaseQueue({
                     {c.dueAt ? (
                       <span className={c.overdue ? "font-semibold text-red-400" : t.muted}>
                         {c.overdue && <Clock className="mr-1 inline size-3" />}
-                        {serverDate(c.dueAt).toLocaleDateString("en-GB")}
+                        {serverDate(c.dueAt).toLocaleDateString()}
                       </span>
                     ) : <span className={t.dim}>—</span>}
                   </td>
@@ -266,7 +265,7 @@ function CaseWorkspace({
         {data.description && <p className={`mt-3 text-xs ${t.text}`}>{data.description}</p>}
 
         <div className={`mt-3 flex flex-wrap gap-4 border-t pt-3 text-xs ${t.cardFlat} ${t.muted}`}>
-          <span>Due {s.dueAt ? serverDate(s.dueAt).toLocaleString("en-GB") : "—"}</span>
+          <span>Due {s.dueAt ? serverDate(s.dueAt).toLocaleString() : "—"}</span>
           {data.waitingOnUserMinutes > 0 && (
             /* Shown because it explains a due date that has moved. */
             <span>Paused on user {Math.round(data.waitingOnUserMinutes / 60)}h</span>
@@ -305,7 +304,7 @@ function CaseWorkspace({
           ))
         )}
 
-        <Dropdown
+        <select
           value={s.priority}
           disabled={busy}
           onChange={(e) => run(() => superAdminCasePriority(caseId, e.target.value as SaCasePriority),
@@ -313,7 +312,7 @@ function CaseWorkspace({
           className={`h-8 rounded-lg border px-2 text-xs ${t.input}`}
         >
           {(meta?.priorities ?? []).map((p) => <option key={p} value={p}>{p}</option>)}
-        </Dropdown>
+        </select>
 
         {!s.assignedAdminEmail && (
           <button
@@ -492,7 +491,7 @@ function CaseWorkspace({
                     <span className={`font-normal ${t.muted}`}> · {e.previousValue} → {e.newValue}</span>
                   )}
                 </p>
-                <time className={`text-[11px] ${t.dim}`}>{serverDate(e.createdAt).toLocaleString("en-GB")}</time>
+                <time className={`text-[11px] ${t.dim}`}>{serverDate(e.createdAt).toLocaleString()}</time>
               </div>
               {e.body && <p className={`mt-1 text-xs ${t.muted}`}>{e.body}</p>}
               <div className="mt-1.5 flex items-center gap-1.5">
@@ -593,7 +592,7 @@ function RequestInformationForm({
               placeholder="e.g. A photo of the damaged item"
               className={`min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-xs ${t.input} ${t.placeholder}`}
             />
-            <Dropdown
+            <select
               value={item.itemType}
               onChange={(e) => patch(i, { itemType: e.target.value })}
               className={`rounded-lg border px-2 py-1.5 text-xs ${t.input}`}
@@ -601,7 +600,7 @@ function RequestInformationForm({
               {ITEM_TYPES.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
-            </Dropdown>
+            </select>
             <label className={`flex items-center gap-1 text-[11px] ${t.muted}`}>
               <input
                 type="checkbox"

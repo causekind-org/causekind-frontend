@@ -36,8 +36,7 @@ causekind-frontend/
 ├── messages/                  next-intl JSON per locale (hero copy under "hero")
 ├── public/                    static assets (see ASSET_INVENTORY.md) — 792 files, ~75 MB
 ├── scripts/                   capture/screenshot scripts, translation + image conversion tools
-│   └── dev/                   ad-hoc browser/QA scripts (ck-*.mjs, browser_*.mjs, replace_colors.py)
-├── scratch/, designs/         ad-hoc dev artefacts (not part of the app)
+├── ck-*.mjs, scratch/, temp_styles.css, designs/   ad-hoc dev artefacts (not part of the app)
 └── src/
     ├── app/                   routes (page.tsx per route), layout.tsx, HomeClient.tsx, server actions
     │   ├── page.tsx           HOME server component (ISR 60s, data fetch)

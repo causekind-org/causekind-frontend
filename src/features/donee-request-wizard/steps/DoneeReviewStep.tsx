@@ -17,7 +17,6 @@ export function DoneeReviewStep({
   city,
   locality,
   pincode,
-  paysCourier,
   verification,
   uploadedDocs,
   onEdit,
@@ -34,8 +33,6 @@ export function DoneeReviewStep({
   /** Optional area or neighbourhood. */
   locality?: string;
   pincode: string;
-  /** Null until answered. */
-  paysCourier: boolean | null;
   verification: Partial<RequestVerification>;
   uploadedDocs: Map<VerificationDocumentType, VerificationDocument>;
   onEdit: (step: DoneeRequestStep) => void;
@@ -58,13 +55,12 @@ export function DoneeReviewStep({
         <ReviewRow label={ui("City")} value={city || "Not specified"} />
         {locality?.trim() && <ReviewRow label={ui("Locality")} value={locality} />}
         <ReviewRow label={ui("PIN code")} value={pincode || "Not specified"} />
-        <ReviewRow label={ui("Courier charges")} value={paysCourier === null ? ui("Not answered") : paysCourier ? ui("Yes, I'll pay") : ui("No, I can't pay")} />
       </ReviewSection>
 
       {isEmergency && (
         <ReviewSection title={ui("Emergency Details")} onEdit={() => onEdit("need-details")}>
           <ReviewRow label={ui("Nature of emergency")} value={emergencyNature || "Not specified"} />
-          {incidentDate && <ReviewRow label={ui("Incident date")} value={new Date(incidentDate).toLocaleDateString("en-GB")} />}
+          {incidentDate && <ReviewRow label={ui("Incident date")} value={new Date(incidentDate).toLocaleDateString()} />}
         </ReviewSection>
       )}
 

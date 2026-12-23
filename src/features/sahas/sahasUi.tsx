@@ -9,7 +9,7 @@ import type { SahasCampaignCard, SahasItemLine, SahasPhase } from "@/lib/api";
 /** Sahas campaigns (2026-11-03): shared pieces for the hub, campaign page and home spotlight. */
 
 export const SAHAS_NAME = "Sahas Charitable Trust";
-export const serif = "font-[family-name:var(--font-source-serif-4)] font-bold tracking-[-0.02em]";
+export const serif = "font-[family-name:var(--font-source-serif-4)] font-semibold tracking-[-0.01em]";
 
 /** Hub tab for a campaign: Active (open or paused), Upcoming, Completed (closed). */
 export type SahasTab = "active" | "upcoming" | "completed";

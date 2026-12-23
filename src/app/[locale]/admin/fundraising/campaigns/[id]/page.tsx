@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { StoryBody } from "@/features/fundraising/storyPhotos";
 
 import { FrLink as Link, useFrParams } from "@/features/fundraising/adminLink";
 import { FEATURES } from "@/lib/features";
@@ -107,7 +106,7 @@ export default function AdminCampaignReviewPage() {
                 : <div style={{ aspectRatio: "16 / 9", borderRadius: 6, background: "#e4dbd0" }} />}
               <div><p className={a.serif} style={{ fontSize: 18 }}>{c.title || "Untitled"}</p><p className={`${a.small} ${a.muted}`}>Organised by {c.organiserName} · {formatINR(c.targetAmount)} target</p></div>
             </div>
-            <StoryBody story={c.story} className={a.small} />
+            <p className={a.small} style={{ whiteSpace: "pre-wrap" }}>{c.story}</p>
           </section>
         </div>
 

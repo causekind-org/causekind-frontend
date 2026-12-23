@@ -38,11 +38,11 @@ export const IN_KIND_CATEGORIES: InKindCategory[] = [
   {
     name: "Medical aid",
     slug: "medical-aid",
-    seoTitle: "Medical Help Donation: Donate for Healthcare",
+    seoTitle: "Medical Aid Donation: Donate for Healthcare",
     seoDescription: "Donate wheelchairs, walkers, BP monitors and in-date medical consumables directly to verified people and NGOs near you. See current requests on CauseKind.",
     tagline: "Help for moving around, resting and staying healthy.",
     guideIntro:
-      "Donate Medical Help Near You: medical help covers mobility, comfort and health-related support. People here ask for things like wheelchairs, walkers and crutches, hospital beds and pressure-relief mattresses, and everyday devices such as nebulisers, blood pressure monitors and glucometers. Hearing aids, spectacles and mobility ramps are also useful. Consumables such as adult diapers or dressings help most when they are unopened and still in date. Before you give, check that the device has all its parts and still works properly. Please do not offer prescription medicines of any kind, opened or expired consumables, or devices with cracked frames, seized wheels or missing safety straps. Anything that needs a prescription fitting, such as used orthotics, also should not be offered.",
+      "Donate Medical Aid Near You: medical aid covers mobility, comfort and health-related support. People here ask for things like wheelchairs, walkers and crutches, hospital beds and pressure-relief mattresses, and everyday devices such as nebulisers, blood pressure monitors and glucometers. Hearing aids, spectacles and mobility ramps are also useful. Consumables such as adult diapers or dressings help most when they are unopened and still in date. Before you give, check that the device has all its parts and still works properly. Please do not offer prescription medicines of any kind, opened or expired consumables, or devices with cracked frames, seized wheels or missing safety straps. Anything that needs a prescription fitting, such as used orthotics, also should not be offered.",
     guideCard:
       "Give medical items with care. People use these every day to move, rest and check their health, so safety matters most here. When you list an item, write its model, size and how old it is. Say if it needs batteries or a charger, or has a weight limit. Give the user guide if you have it. Clean every part that touches the body, check that it works, and say honestly if anything is worn or repaired.",    intro:
       "Medical needs cannot wait. A wheelchair that comes three weeks late means someone stayed at home for three weeks. Condition matters most here: a walking aid that breaks when used is worse than none.",

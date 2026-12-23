@@ -22,7 +22,6 @@ import { useRoleColors } from "@/hooks/useRoleColors";
 import { readNgoStatus, writeNgoStatus } from "@/lib/ngoStatusCache";
 import { getMyProfile, getMyMatches, getMyNgoApplication, getMyNgoDriveOffers, getNgoOverview, type UserProfile, type ItemMatch } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
-import { usesGivingHome } from "@/lib/givingHome";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/NotificationBell";
 import { RakshaBandhanNavAdornment } from "@/components/RakshaBandhanNavAdornment";
@@ -31,8 +30,8 @@ import { useTilt } from "@/hooks/useTilt";
 // Only rendered inside the open In-Kind panel; it uses framer-motion, so it is
 // loaded on demand to keep that library out of the shared header bundle.
 const DonateMegaMenu = dynamic(() => import("@/components/DonateMegaMenu"), { ssr: false });
-import { openDonateChoice } from "@/components/donate/donateChoiceEvents";
 import { DonateNowButton } from "@/components/donate/DonateNowButton";
+import { openDonateChoice } from "@/components/donate/donateChoiceEvents";
 import { DONATE_HREF } from "@/lib/donateScroll";
 import { isNgoRole } from "@/lib/isNgoRole";
 import { toast } from "@/lib/toast";
@@ -186,20 +185,12 @@ export function CareNestLogo({ size = "md", hideIcon = false, seasonal = true }:
 
 // ── Login nudge — a speech-bubble popover anchored to the navbar's Login
 // button (SpecularButton) itself, not a separate floating element. Shows
-// once per visitor (UI audit, 2026-12-14: was once per session), ~15s after load, only for logged-out visitors — and
+// once per session, ~15s after load, only for logged-out visitors — and
 // only where the button it points at actually renders (desktop).
 const LOGIN_NUDGE_DELAY_MS     = 15_000;
 const LOGIN_NUDGE_VISIBLE_MS   = 12_000;
 const LOGIN_NUDGE_EXIT_MS      = 300;
 const LOGIN_NUDGE_SESSION_KEY  = "ck_login_nudge_shown";
-
-/** Remembered in localStorage so a returning visitor is not nudged again. Storage errors count as "seen". */
-function loginNudgeSeen(): boolean {
-  try { return localStorage.getItem(LOGIN_NUDGE_SESSION_KEY) === "1" || sessionStorage.getItem(LOGIN_NUDGE_SESSION_KEY) === "1"; } catch { return true; }
-}
-function markLoginNudgeSeen() {
-  try { localStorage.setItem(LOGIN_NUDGE_SESSION_KEY, "1"); } catch { /* private mode: show again next time */ }
-}
 const LOGIN_NUDGE_SKIP_PATHS   = ["/login", "/register"];
 
 function LoginNudgeBubble({ user }: { user: AuthUser | null }) {
@@ -219,11 +210,11 @@ function LoginNudgeBubble({ user }: { user: AuthUser | null }) {
   useEffect(() => {
     if (user) return;
     if (typeof window === "undefined") return;
-    if (loginNudgeSeen()) return;
+    if (sessionStorage.getItem(LOGIN_NUDGE_SESSION_KEY) === "1") return;
 
     t1.current = setTimeout(() => {
       if (LOGIN_NUDGE_SKIP_PATHS.includes(pathnameRef.current ?? "")) return;
-      markLoginNudgeSeen();
+      sessionStorage.setItem(LOGIN_NUDGE_SESSION_KEY, "1");
       setVisible(true);
       requestAnimationFrame(() => requestAnimationFrame(() => setEntered(true)));
       t2.current = setTimeout(() => {
@@ -339,7 +330,6 @@ export function SiteHeader() {
   const router = useRouter();
   const pathname = usePathname();
   const [navPillReady, setNavPillReady] = useState(false);
-  const showGuestHomeNav = usesGivingHome(pathname, user);
   const markNavPillReady = useCallback(() => setNavPillReady(true), []);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // The CSS-only menu ships with the header so the first tap never waits for a chunk.
@@ -622,7 +612,8 @@ export function SiteHeader() {
 
   const toggleTheme = () => setTheme(prev => (prev === "light" ? "dark" : "light"));
 
-  const dashHref = user?.role === "SUPER_ADMIN" || user?.role === "ADMIN" ? "/admin/dashboard"
+  const dashHref = user?.role === "SUPER_ADMIN" ? "/super-admin"
+    : user?.role === "ADMIN" ? "/admin/dashboard"
     : (user?.role === "NGO" || user?.role === "NGO_PARTNER") ? "/"
     : "/dashboard";
 
@@ -881,7 +872,7 @@ export function SiteHeader() {
         <LogoutConfirmDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen} onConfirm={confirmLogout} />
       )}
 
-      <header data-calm-header data-guest-home-nav={showGuestHomeNav || undefined}
+      <header data-calm-header
         ref={headerRef}
         data-home-hero={pathname === "/" && overMobileHero ? "top" : undefined}
         data-ngo-hero={pathname === "/" && overMobileHero && isNgoPartner ? "" : undefined}
@@ -898,7 +889,7 @@ export function SiteHeader() {
           pointerEvents: immersive ? "none" : undefined,
           transition: "transform 0.45s ease, box-shadow 0.3s ease",
         }}
-        className={`sticky top-0 z-50 w-full bg-[#faf8f5] dark:bg-zinc-950 border-b border-[#e5e2d5] dark:border-stone-850 shadow-none`}>
+        className={`sticky top-0 z-50 w-full bg-[#faf8f5] dark:bg-zinc-950 lg:bg-[#faf8f5]/95 lg:dark:bg-zinc-950/95 border-b border-[#e5e2d5] dark:border-stone-850 shadow-none`}>
         {/* One-day Raksha Bandhan dressing. Renders null on every other day, so
             the header is back to normal on its own at IST midnight. It sits at
             z-0 behind the two content rows below, which are lifted to z-[1]. */}
@@ -936,8 +927,7 @@ export function SiteHeader() {
             <NotificationBell />
           </div>
           <Link href="/" className="flex items-center justify-center">
-            {/* Icon shown on phones too (UI audit 2026-12-12: wordmark alone read as unbranded). */}
-            <CareNestLogo size="lg" />
+            <CareNestLogo size="lg" hideIcon={true} />
           </Link>
           {/* With the bar gone there is nothing behind this button but the
               hero, so it brings its own surface: `glass-pill` is the same
@@ -963,14 +953,13 @@ export function SiteHeader() {
         </div>
 
         {/* Desktop Header */}
-        <div className="ck-nav-desktop relative z-[1] hidden lg:flex w-full max-w-[1440px] mx-auto items-center justify-between py-5 px-10 lg:max-[1440px]:px-6 lg:max-[1440px]:gap-3">
+        <div className="relative z-[1] hidden lg:flex w-full max-w-[1440px] mx-auto items-center justify-between py-5 px-10 lg:max-[1440px]:px-6 lg:max-[1440px]:gap-3">
           <Link href="/" className="flex items-center gap-2">
             <CareNestLogo />
           </Link>
 
           {/* Center navigation capsule */}
-          {/* Home uses the normal nav links again (owner, 2026-12-09). */}
-          <nav className="ck-nav-links glass-liquid hidden lg:flex flex-nowrap whitespace-nowrap items-center gap-1 lg:max-[1440px]:gap-0.5 bg-white/55 dark:bg-zinc-900/55 backdrop-blur-xl border border-white/60 dark:border-white/10 ring-1 ring-[#e5e2d5]/50 dark:ring-stone-800/60 rounded-full p-1 shadow-[0_4px_20px_-6px_rgba(28,25,23,0.12),inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[0_4px_20px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.06)]">
+          <nav className="glass-liquid hidden lg:flex flex-nowrap whitespace-nowrap items-center gap-1 lg:max-[1440px]:gap-0.5 bg-white/55 dark:bg-zinc-900/55 backdrop-blur-xl border border-white/60 dark:border-white/10 ring-1 ring-[#e5e2d5]/50 dark:ring-stone-800/60 rounded-full p-1 shadow-[0_4px_20px_-6px_rgba(28,25,23,0.12),inset_0_1px_0_rgba(255,255,255,0.55)] dark:shadow-[0_4px_20px_-6px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)]">
             <NavGlassPill onReady={markNavPillReady} />
             {navLinks.map((link) => {
               // FAQ and Contact live inside the "About Us" dropdown on desktop
@@ -996,7 +985,7 @@ export function SiteHeader() {
                       onClick={() => setOpenMegaMenu((prev) => (prev === "about" ? null : "about"))}
                       aria-expanded={isAboutMegaMenuOpen}
                       data-pill-on={isAboutMegaMenuOpen || (groupActive && !hoveredHref && !openMegaMenu) ? "true" : undefined}
-                      className={`group relative text-sm px-3 py-2 lg:max-[1440px]:px-2 whitespace-nowrap transition-all duration-300 rounded-full flex items-center gap-1.5 font-semibold outline-none cursor-pointer ${
+                      className={`group relative text-sm px-4 py-2 lg:max-[1440px]:px-2.5 whitespace-nowrap transition-all duration-300 rounded-full flex items-center gap-1.5 font-semibold outline-none cursor-pointer ${
                         groupActive || isAboutMegaMenuOpen
                           ? "text-[var(--ck-role-accent)]"
                           : "text-stone-500 hover:text-[var(--ck-role-accent)] dark:text-stone-400 dark:hover:text-[var(--ck-role-accent)]"
@@ -1052,7 +1041,7 @@ export function SiteHeader() {
                       onFocus={handleInKindMouseEnter}
                       aria-expanded={isInKindMegaMenuOpen}
                       data-pill-on={isInKindMegaMenuOpen || (active && !hoveredHref && !openMegaMenu) ? "true" : undefined}
-                      className={`relative text-sm px-3 py-2 lg:max-[1440px]:px-2 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-1.5 font-semibold ${
+                      className={`relative text-sm px-4 py-2 lg:max-[1440px]:px-2.5 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-1.5 font-semibold ${
                         active || isInKindMegaMenuOpen
                           ? "text-[var(--ck-role-accent)]"
                           : "text-stone-500 hover:text-[var(--ck-role-accent)] dark:text-stone-400 dark:hover:text-[var(--ck-role-accent)]"
@@ -1087,7 +1076,7 @@ export function SiteHeader() {
                   onFocus={() => { setHoveredHref(link.href); setOpenMegaMenu(null); }}
                   onBlur={() => setHoveredHref(null)}
                   data-pill-on={hoveredHref === link.href || (active && !hoveredHref && !openMegaMenu) ? "true" : undefined}
-                  className={`relative text-sm px-3 py-2 lg:max-[1440px]:px-2 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-2 font-semibold ${active
+                  className={`relative text-sm px-4 py-2 lg:max-[1440px]:px-2.5 whitespace-nowrap transition-colors duration-300 rounded-full flex items-center gap-2 font-semibold ${active
                       ? "text-[var(--ck-role-accent)]"
                       : "text-stone-500 hover:text-[var(--ck-role-accent)] dark:text-stone-400 dark:hover:text-[var(--ck-role-accent)]"
                     }`}
@@ -1147,7 +1136,14 @@ export function SiteHeader() {
               <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-stone-700 dark:text-stone-300" />
             </button>
 
-            {/* Navbar Donate pill removed (owner, 2026-12-08). Donate stays in the ☰ menu and on pages. */}
+            {/* Deliberately NOT behind FEATURES.money. That flag postpones
+                monetary campaigns and the old /donate page; /donate/money is
+                live and takes real payments, so gating its only always-visible
+                entry point on the same flag hid a shipped feature. The old
+                Donate3DButton pointed at /donate — the Coming Soon screen. */}
+            {!isNgoDashboard && (
+              <DonateNowButton size="sm" label={ui("Donate")} showArrow={false} className="whitespace-nowrap" />
+            )}
 
             {/* The NGO status pill is only ever for a signed-in NGO account. */}
             {isNgo && !(ngoApplicationState === "APPROVED" && ngoApprovedPillExpired) && (
@@ -1176,7 +1172,6 @@ export function SiteHeader() {
               <LoginNudgeBubble user={user} />
             </div>
             )}
-            {showGuestHomeNav && <DonateNowButton size="sm" showArrow={false} className="ck-guest-home-donate" href={FEATURES.sahas ? "/sahas" : undefined} direct={FEATURES.sahas} />}
           </div>
         </div>
 
@@ -1413,7 +1408,7 @@ export function SiteHeader() {
             label: l.label,
             link: l.href,
             ariaLabel: l.label,
-            active: !l.href.includes("#") && isActive(l.href.split("?")[0]),
+            active: isActive(l.href.split(/[?#]/)[0]),
             // Donate opens the In-Kind / Money choice; the menu closes itself.
             ...(l.href === DONATE_HREF ? { onClick: openDonateChoice } : {}),
           })),

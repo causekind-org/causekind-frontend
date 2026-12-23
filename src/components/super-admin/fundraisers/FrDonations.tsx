@@ -5,7 +5,6 @@ import { Search } from "lucide-react";
 import { superAdminFundraising, type SaFrCampaignRow, type SaFrDonationFilter, type SaFrDonationPage } from "@/lib/api";
 import type { SaTheme } from "@/components/super-admin/saTheme";
 import { Card, ErrorLine, Pill, Spinner, Stat, dateTime, errorText, inr } from "./shared";
-import { Dropdown } from "@/components/ui/glide-select";
 
 const SIZE = 50;
 
@@ -58,19 +57,19 @@ export function FrDonations({ t, onOpenCampaign }: { t: SaTheme; onOpenCampaign:
             className="min-h-10 flex-1 bg-transparent text-xs outline-none" />
         </label>
         <label className={`flex items-center gap-1.5 text-[13px] ${t.text}`}>Status
-          <Dropdown value={f.status ?? ""} onChange={(e) => set({ status: e.target.value || undefined })} className={sel}>
+          <select value={f.status ?? ""} onChange={(e) => set({ status: e.target.value || undefined })} className={sel}>
             <option value="">All</option><option value="COMPLETED">Success</option><option value="INITIATED">Pending</option><option value="FAILED">Failed</option>
-          </Dropdown>
+          </select>
         </label>
         <label className={`flex items-center gap-1.5 text-[13px] ${t.text}`}>Campaign
-          <Dropdown value={f.campaignId ?? ""} onChange={(e) => set({ campaignId: e.target.value ? Number(e.target.value) : undefined })} className={`${sel} max-w-[220px]`}>
+          <select value={f.campaignId ?? ""} onChange={(e) => set({ campaignId: e.target.value ? Number(e.target.value) : undefined })} className={`${sel} max-w-[220px]`}>
             <option value="">All campaigns</option>{campaigns.map((c) => <option key={c.id} value={c.id}>#{c.id} {c.title ?? "Untitled"}</option>)}
-          </Dropdown>
+          </select>
         </label>
         <label className={`flex items-center gap-1.5 text-[13px] ${t.text}`}>Donor
-          <Dropdown value={f.donorMode ?? ""} onChange={(e) => set({ donorMode: e.target.value || undefined })} className={sel}>
+          <select value={f.donorMode ?? ""} onChange={(e) => set({ donorMode: e.target.value || undefined })} className={sel}>
             <option value="">Any</option><option value="LOGGED_IN">Account</option><option value="GUEST">Guest</option><option value="anonymous">Anonymous</option>
-          </Dropdown>
+          </select>
         </label>
         <label className={`flex items-center gap-1.5 text-[13px] ${t.text}`}>From <input type="date" value={f.from ?? ""} onChange={(e) => set({ from: e.target.value || undefined })} className={sel} /></label>
         <label className={`flex items-center gap-1.5 text-[13px] ${t.text}`}>To <input type="date" value={f.to ?? ""} onChange={(e) => set({ to: e.target.value || undefined })} className={sel} /></label>

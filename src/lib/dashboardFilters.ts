@@ -49,14 +49,12 @@ const LISTING_DONE = new Set(["DONATED", "FULFILLED"]);
  * reserved, but to the donor it is no longer just waiting.
  */
 export function inventoryBucket(
-  listing: Pick<ItemListing, "status" | "handoverRoute">,
+  listing: Pick<ItemListing, "status">,
   hasLiveMatch = false,
 ): Exclude<InventoryFilter, "all"> {
   const s = listing.status;
   if (s === "DRAFT") return "drafts";
   if (LISTING_REVIEW.has(s)) return "review";
-  // At the CauseKind centre, waiting for a family.
-  if (s === "SOFT_RESERVED" && listing.handoverRoute === "INVENTORY") return "listed";
   if (LISTING_RESERVED.has(s)) return "matched";
   if (LISTING_LIVE.has(s)) return hasLiveMatch ? "matched" : "listed";
   if (s === "PAUSED") return "paused";

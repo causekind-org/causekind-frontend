@@ -24,7 +24,7 @@ import { LandingText, LandingAttributes, useLandingTranslation } from "@/compone
  *   4. Mobile layout (still inline — ~200 lines — a future task can extract it too)
  */
 
-import React, { Suspense, useEffect, useState, useMemo, useRef } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import { isNgoRole } from "@/lib/isNgoRole";
 import Image from "next/image";
@@ -65,15 +65,15 @@ import { toast } from "@/lib/toast";
 // ── Extracted section components ─────────────────────────────────────────────
 import { HeroSection } from "@/components/home/HeroSection";
 import { SahasInitiativeBadge } from "@/components/home/SahasInitiativeBadge";
-import { SahasByline } from "@/components/home/SahasByline";
 import { HomeSahasCampaigns } from "@/components/home/HomeSahasCampaigns";
+import { HomeFundraisers } from "@/components/home/HomeFundraisers";
 import { AboutTwoWays } from "@/components/home/AboutTwoWays";
 import { HeroFilm } from "@/components/cinematic/HeroFilm";
 import { LoadWhenNear } from "@/components/home/LoadWhenNear";
 // Photo gallery and Google reviews: little SEO text, heavy to render, so their
 // code and markup load only as the visitor scrolls near them (2026-11-20).
-const SupportGallery = dynamic(() => import("@/components/home/supportGallery/SupportGallery").then((m) => m.SupportGallery), { loading: SectionSpace });
-const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then((m) => m.GoogleReviewsSection), { loading: SectionSpace });
+const SupportGallery = dynamic(() => import("@/components/home/supportGallery/SupportGallery").then((m) => m.SupportGallery));
+const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then((m) => m.GoogleReviewsSection));
 const GALLERY_SPACE = "clamp(735px, 71vw, 1020px)";
 const REVIEWS_SPACE = "clamp(535px, 44vw, 631px)";
 import { HowItWorksSection } from "@/components/home/HowItWorksSection";
@@ -84,41 +84,16 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { DesktopStatsBar, LiveTicker } from "@/components/home/StatsBars";
 import { LiveNeedsSection } from "@/components/home/LiveNeedsSection";
 import { NgoDrivesSection } from "@/features/ngo-drives/components/NgoDrivesSection";
-import { HomeFundraisers } from "@/components/home/HomeFundraisers";
-import { HomeWhatWeDo } from "@/components/home/give/HomeWhatWeDo";
-import { HomeNeeds } from "@/components/home/give/HomeNeeds";
-import { HomeNearYou } from "@/components/home/give/HomeNearYou";
-import { HomeCampaignStrip } from "@/components/home/give/HomeCampaignStrip";
-import { HomeFundraiserStories } from "@/components/home/give/HomeFundraiserStories";
-import { HomeChooseAmount } from "@/components/home/give/HomeChooseAmount";
-import { HomeContact } from "@/components/home/give/HomeContact";
-import { HomeVolunteer } from "@/components/home/give/HomeVolunteer";
-import { GuestHomeHero } from "@/components/home/new/GuestHomeHero";
-import { usesGivingHome } from "@/lib/givingHome";
-import { PhoneAnimationSection } from "@/components/PhoneAnimationSection";
-import { NewHomeStories } from "@/components/home/new/NewHomeStories";
-import { NewHomeDrives, NewHomeFinalCta } from "@/components/home/new/NewHomeClosing";
 import { refreshScrollTrigger } from "@/lib/gsapLoader";
 import { CategoryName } from "@/components/CategoryName";
 
 // Width/role-gated sections do not need to compile/download in every visitor's
 // initial homepage chunk. Their existing viewport/auth guards select the chunk.
-/**
- * Shown while a lazily loaded section's code downloads. Without a `loading`
- * fallback, next/dynamic suspends up to the route's loading.tsx and the WHOLE
- * page is briefly swapped for "Loading…": the page shrinks, the browser jumps
- * the scroll, and it reads as a flicker (found 2026-12-12).
- */
-function SectionSpace() {
-  return <div aria-hidden className="min-h-[40vh]" />;
-}
-
-const HowItWorksDesktop = dynamic(() => import("@/components/home/desktop/HowItWorksDesktop").then(m => m.HowItWorksDesktop), { loading: SectionSpace });
-const TrustSafetySection = dynamic(() => import("@/components/home/TrustSafetySection").then(m => m.TrustSafetySection), { loading: SectionSpace });
-const HomeTeam = dynamic(() => import("@/components/home/give/HomeTeam").then(m => m.HomeTeam), { loading: SectionSpace });
-const FoundersNoteSection = dynamic(() => import("@/components/home/FoundersNoteSection").then(m => m.FoundersNoteSection), { loading: SectionSpace });
-const RoleHome = dynamic(() => import("@/components/home/RoleHome").then(m => m.RoleHome), { loading: SectionSpace });
-const NgoLandingView = dynamic(() => import("@/components/ngo-landing/NgoLandingView").then(m => m.NgoLandingView), { loading: SectionSpace });
+const HowItWorksDesktop = dynamic(() => import("@/components/home/desktop/HowItWorksDesktop").then(m => m.HowItWorksDesktop));
+const TrustSafetySection = dynamic(() => import("@/components/home/TrustSafetySection").then(m => m.TrustSafetySection));
+const FoundersNoteSection = dynamic(() => import("@/components/home/FoundersNoteSection").then(m => m.FoundersNoteSection));
+const RoleHome = dynamic(() => import("@/components/home/RoleHome").then(m => m.RoleHome));
+const NgoLandingView = dynamic(() => import("@/components/ngo-landing/NgoLandingView").then(m => m.NgoLandingView));
 
 
 
@@ -297,13 +272,6 @@ export default function HomeClient({
   // Not a guest while the session is restoring: a signed-in visitor must never
   // see the guest's signup CTA flash during hydration.
   const isGuest = !isRestoring && !user;
-  // The new home: guests, and (owner, 2026-12-08) signed-in donors and donees,
-  // in their role colour. It replaced the desktop RoleHome for them. NGOs keep
-  // their own home; admins never land here.
-  const useNewHome = FEATURES.newHome && (!user || isDonorOrDonee);
-  const showGivingHome = usesGivingHome("/", user);
-  // The home-only navbar look (html[data-ck-home-nav]) is off: home shows the normal navbar (owner, 2026-12-09).
-  const homeAudience: "guest" | "donor" | "donee" = roleStr === "DONEE" ? "donee" : roleStr === "DONOR" ? "donor" : "guest";
   
   // Phones skip mounting the desktop sections once the width is known. Before
   // that (server HTML, first render) the desktop "How it works", trust and
@@ -335,7 +303,7 @@ export default function HomeClient({
   }, [isDesktop, mobileTailReady]);
 
   // Show the guest tree if we are restoring, OR if they are not a donor/donee, OR if it is mobile (where the shared components are needed).
-  const showGuestDesktopTree = isRestoring || !isDonorOrDonee || isDesktop === false || (FEATURES.newHome && isDonorOrDonee);
+  const showGuestDesktopTree = isRestoring || !isDonorOrDonee || isDesktop === false;
   // Signed-in donors and donees: on desktop they get RoleHome instead of the
   // guest page; on mobile they share the guest sections, minus the two that
   // pitch signing up ("How it works" and the "Free to join" CTA).
@@ -363,35 +331,17 @@ export default function HomeClient({
           every day but 28 August 2026 IST. */}
       <RakshaBandhanIntro />
       {/* Bottom-left "An initiative by Sahas Charitable Trust" note, home page only. */}
-      {!showGivingHome && <SahasInitiativeBadge />}
-      {/* Phones: "An initiative by Sahas Charitable Trust" as a byline under the header (owner, 2026-12-14). */}
-      <SahasByline />
+      <SahasInitiativeBadge />
 
       <IndependenceDayStrip />
       <RakshaBandhanStrip />
       <SmoothScroll />
       {/* SHARED / GUEST DESKTOP TREE */}
       {showGuestDesktopTree && (
-        <div className={`ck-guest-desktop ck-dw-web${useNewHome ? " ck-new-home" : ""}`}>
+        <div className="ck-guest-desktop ck-dw-web">
       {/* One responsive front door. With cinematicLanding on, the film sits
           pinned underneath it and slides off it on scroll — see HeroFilm. */}
       {/* Live fundraisers follow the hero and leave with it, then the film. */}
-      {useNewHome ? (
-        <>
-          <GuestHomeHero isDonee={homeAudience === "donee"} openNeeds={initialPublicRequests.length} />
-          {/* Original June 2026 phone animation, back in place of the five-step scroll story (owner, 2026-12-09). */}
-          <div id="how-it-works" className="scroll-mt-24"><PhoneAnimationSection audience={homeAudience} /></div>
-          <HomeWhatWeDo audience={homeAudience} />
-          {/* In-kind needs board, right after "Give an item" (2026-12-12). Donees are shown no one else's needs. */}
-          {homeAudience !== "donee" && <HomeNearYou requests={initialPublicRequests} />}
-          {homeAudience !== "donee" && <HomeNeeds requests={initialPublicRequests} audience={homeAudience} />}
-          {/* Owner, 2026-12-11: the quick donate card first, then CauseKind campaigns and fundraisers. Not for donees. */}
-          {homeAudience !== "donee" && <><HomeChooseAmount /><HomeCampaignStrip /><HomeFundraiserStories /></>}
-          {homeAudience !== "donee" && <NewHomeDrives />}
-          <div ref={afterFilmRef as React.RefObject<HTMLDivElement>} tabIndex={-1} className="outline-none">
-          </div>
-        </>
-      ) : (<>
       {FEATURES.cinematicLanding ? <HeroFilm hero={<><HeroComponent /><HomeSahasCampaigns /></>} destinationRef={afterFilmRef} /> : <><HeroComponent /><HomeSahasCampaigns /></>}
 
 
@@ -411,21 +361,14 @@ export default function HomeClient({
         </div>
       )}
 
-      </>)}
-
-      {/* WHO ARE WE (The CauseKind Orbit) — superseded by NewHomeActionsBento when useNewHome is active. */}
-      {!useNewHome && (
+      {/* WHO ARE WE (The CauseKind Orbit). */}
       <section id="who-we-are" aria-label={whoWeAreLabel} className="outline-none">
         {/* Layout C "Two ways to give" (owner, 2026-11-16) replaces the orbit, all widths. */}
         <AboutTwoWays />
       </section>
-      )}
 
       <LoadWhenNear name="gallery" minHeight={GALLERY_SPACE}><SupportGallery /></LoadWhenNear>
 
-      {/* New guest home, phase 2: one "five steps" story with the app phone
-          replaces How it works and the trust section (which repeated it). */}
-      {useNewHome ? null : (<>
       {/* SECTION 3 — HOW DO WE WORK */}
       {isDesktop !== false && <div className="hidden lg:block">
         <HowItWorksDesktop />
@@ -441,17 +384,14 @@ export default function HomeClient({
         <TrustSafetySection variant="desktop" />
       </div>}
 
-      </>)}
-
       {/* FOUNDER'S NOTE (Desktop) */}
-      {!useNewHome && isDesktop !== false && <div className="hidden lg:block">
+      {isDesktop !== false && <div className="hidden lg:block">
         <FoundersNoteSection variant="desktop" />
       </div>}
 
-      {/* New home: founder's note, then the reviews (owner, 2026-12-11; FAQ removed). */}
-      {useNewHome ? (isDesktop !== false && <div className="hidden lg:block"><FoundersNoteSection variant="desktop" /><HomeTeam /><div id="home-stories" className="scroll-mt-24"><NewHomeStories initialReviews={initialReviews} /></div></div>) : (isDesktop === true && <div className="hidden lg:block" data-dw-panel>
+      {isDesktop === true && <div className="hidden lg:block" data-dw-panel>
         <LoadWhenNear name="reviews-desktop" minHeight={REVIEWS_SPACE}><GoogleReviewsSection initial={initialReviews} /></LoadWhenNear>
-      </div>)}
+      </div>}
 
       <div className="ck-home-paper hidden lg:block relative z-10">
         {/* Latest campaigns carousel */}
@@ -569,16 +509,16 @@ export default function HomeClient({
 
 
         {/* SECTION 8 — THE PEOPLE BEHIND CAUSEKIND */}
-        {(!useNewHome || showGivingHome) && isDesktop !== false && <div className="hidden lg:block"><CreditsSection /></div>}
+        <CreditsSection />
 
-        {/* SECTION 9 — FINAL CTA (the new home has its own) */}
-        {!useNewHome && !isRestoring && <FinalCtaComponent variant="desktop" card={!isGuest} />}
+        {/* SECTION 9 — FINAL CTA */}
+        {!isRestoring && <FinalCtaComponent variant="desktop" card={!isGuest} />}
       </div>
       </div>
       )}
 
       {/* ROLE HOME FOR DESKTOP */}
-      {isDonorOrDonee && !isRestoring && isDesktop && !useNewHome && (
+      {isDonorOrDonee && !isRestoring && isDesktop && (
         <div className="ck-dw-web max-lg:hidden w-full">
           <RoleHome 
             role={roleStr?.toLowerCase() as "donor" | "donee"} 
@@ -617,10 +557,7 @@ export default function HomeClient({
           the bottom dock), so the column's own 44px gap and top pad drop out
           there rather than stacking on top of it. */}
       {isDesktop === false && <div ref={mobileTailRef} data-mobile-tail-ready={mobileTailReady} className="lg:hidden relative min-h-screen px-5 flex flex-col gap-11 max-md:gap-0 overflow-x-clip pt-11 max-md:pt-0 bg-[#fbf9f4] dark:bg-zinc-950">
-        {/* Own Suspense boundary: the tail mounts mid-scroll and its sections are
-            next/dynamic. Without one, React fell back to loading.tsx and hid the
-            whole page while their code downloaded, throwing the scroll (2026-12-12). */}
-        {mobileTailReady && <Suspense fallback={null}><>
+        {mobileTailReady && <>
 
         {/* Mobile stats ticker — Dark mode fix: bg stays terracotta, text white.
 
@@ -648,19 +585,19 @@ export default function HomeClient({
           </div>
         )}
 
-        {/* SECTION 5 — CAN I TRUST YOU (not on the new guest home: its five-step story covers this) */}
-        {!useNewHome && <div className="-mx-5">
+        {/* SECTION 5 — CAN I TRUST YOU */}
+        <div className="-mx-5">
           <TrustSafetySection variant="mobile" seamless={isDoneeHome} />
-        </div>}
+        </div>
 
         {/* FOUNDER'S NOTE */}
-        {!useNewHome && <div className="-mx-5">
+        <div className="-mx-5">
           <FoundersNoteSection variant="mobile" seamless={isDoneeHome} />
-        </div>}
+        </div>
 
-        {useNewHome ? <div className="-mx-5"><FoundersNoteSection variant="mobile" /><HomeTeam /><div id="home-stories-mobile" className="scroll-mt-20"><NewHomeStories initialReviews={initialReviews} /></div></div> : <div className="-mx-5" data-dw-panel>
+        <div className="-mx-5" data-dw-panel>
           <LoadWhenNear name="reviews-mobile" minHeight={REVIEWS_SPACE}><GoogleReviewsSection initial={initialReviews} /></LoadWhenNear>
-        </div>}
+        </div>
 
         {/* Mobile Campaigns horizontal scroll */}
         {FEATURES.money && (
@@ -735,25 +672,19 @@ export default function HomeClient({
         )}
 
         {/* SECTION 8 — THE PEOPLE BEHIND CAUSEKIND */}
-        {(!useNewHome || showGivingHome) && <div className="-mx-5">
+        <div className="-mx-5">
           <CreditsSection />
-        </div>}
+        </div>
 
         {/* SECTION 9 — FINAL CTA (guests only: it asks them to join) */}
-        {!isRoleHome && !useNewHome && (
+        {!isRoleHome && (
           <div className="-mx-5">
             {!isRestoring && <FinalCtaComponent variant="mobile" card={!isGuest} />}
           </div>
         )}
 
-        </></Suspense>}
+        </>}
       </div>}
-      {/* Volunteer call to action, right before Contact us (owner, 2026-12-11). */}
-      {useNewHome && <HomeVolunteer />}
-      {/* Final CTA ("Someone near you is waiting…") under the volunteer section, every width (owner, 2026-12-11). */}
-      {useNewHome && <NewHomeFinalCta isLoggedIn={!!user} audience={homeAudience} />}
-      {/* Owner, 2026-12-10: the old Get help photo section is now a Contact us form, the last section on the page, for everyone. */}
-      {useNewHome && <HomeContact />}
     </div>
   );
 }

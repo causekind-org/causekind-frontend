@@ -41,7 +41,6 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import { InterventionsPanel } from "./InterventionsPanel";
-import { pickOption } from "@/components/ui/glide-select.test-utils";
 
 /**
  * The safety properties of the staff cancellation screen.
@@ -191,7 +190,7 @@ describe("the reason gate", () => {
     const btn = confirmButton(/cancel match/i)!;
     expect(btn.disabled).toBe(false);
 
-    await pickOption(screen.getByRole("combobox"), "SAFETY_CONCERN");
+    await user.selectOptions(screen.getByRole("combobox"), "SAFETY_CONCERN");
     expect(confirmButton(/cancel match/i)!.disabled).toBe(true);
 
     await user.type(
@@ -203,7 +202,7 @@ describe("the reason gate", () => {
 
   it("blocks submission on OTHER, which says nothing on its own", async () => {
     const user = await renderPanel(preview());
-    await pickOption(screen.getByRole("combobox"), "OTHER");
+    await user.selectOptions(screen.getByRole("combobox"), "OTHER");
     expect(confirmButton(/cancel match/i)!.disabled).toBe(true);
   });
 });

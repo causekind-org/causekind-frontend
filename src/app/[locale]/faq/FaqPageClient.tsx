@@ -14,25 +14,6 @@ const TERRACOTTA = "#b04a15";
 
 type FaqItem = { q: string; a: string; num: string; link?: { href: string; label: string } };
 
-/** "Talk to us": beside the questions on wide screens, below them on small ones. */
-function StillStuck() {
-  return (
-    <>
-      <h2 className="text-2xl font-extrabold text-stone-900 dark:text-white">Still stuck?</h2>
-      <p className="mt-1 mb-5 text-sm text-stone-600 dark:text-stone-400">
-        Talk to a real person on our team — no chatbot in the way.
-      </p>
-      <Link
-        href="/contact"
-        className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-extrabold text-sm text-white shadow-md hover:opacity-90 active:scale-95 transition-all duration-200"
-        style={{ background: TERRACOTTA }}
-      >
-        Contact us <ArrowRight className="w-4 h-4" />
-      </Link>
-    </>
-  );
-}
-
 export function FaqPageClient() {
   const t = useTranslations("faq");
   const [activeCategory, setActiveCategory] = useState(0);
@@ -80,7 +61,7 @@ export function FaqPageClient() {
         <div className="relative mx-auto max-w-7xl px-6 sm:px-10">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] text-stone-400 hover:text-white text-xs font-semibold mb-8 transition-colors"
+            className="inline-flex items-center gap-1.5 text-stone-400 hover:text-white text-xs font-semibold mb-8 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to home
@@ -103,7 +84,7 @@ export function FaqPageClient() {
 
       {/* ── Category selector — sliding indicator, not pills-as-cards ── */}
       <div className="border-b border-[#e5e2d5]/60 dark:border-zinc-800">
-        <div className="mx-auto max-w-7xl px-6 sm:px-10">
+        <div className="mx-auto max-w-4xl px-6 sm:px-10">
           <div className="relative flex gap-8 overflow-x-auto no-scrollbar">
             {categories.map((cat, i) => (
               <button
@@ -130,9 +111,7 @@ export function FaqPageClient() {
       </div>
 
       {/* ── Question list — numbered rows, grid-rows height animation, no cards ── */}
-      <div className="mx-auto max-w-7xl px-6 sm:px-10 py-12 sm:py-16 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-24">
-        {/* Same left edge as the hero (UI audit); the help card fills the right side on wide screens. */}
-        <div className="min-w-0">
+      <div className="mx-auto max-w-4xl px-6 sm:px-10 py-16 sm:py-20">
         {/* initial={false}: the first list is visible in the server HTML (it is
             the LCP text); only later tab switches fade in. */}
         <AnimatePresence mode="wait" initial={false}>
@@ -198,18 +177,26 @@ export function FaqPageClient() {
             })}
           </motion.div>
         </AnimatePresence>
-        </div>
-        <aside className="hidden lg:block">
-          <div className="sticky top-28 rounded-2xl border border-[#e5e2d5] dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6">
-            <StillStuck />
-          </div>
-        </aside>
       </div>
 
       {/* ── Closing CTA ── */}
-      <Reveal className="lg:hidden border-t border-[#e5e2d5]/60 dark:border-zinc-800">
-        <div className="px-6 sm:px-10 py-16">
-          <StillStuck />
+      <Reveal className="border-t border-[#e5e2d5]/60 dark:border-zinc-800">
+        <div className="mx-auto max-w-4xl px-6 sm:px-10 py-16 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div>
+            <h2 className="text-2xl font-extrabold text-stone-900 dark:text-white">
+              Still stuck?
+            </h2>
+            <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
+              Talk to a real person on our team — no chatbot in the way.
+            </p>
+          </div>
+          <Link
+            href="/contact"
+            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full font-extrabold text-sm text-white shadow-md hover:opacity-90 active:scale-95 transition-all duration-200 shrink-0"
+            style={{ background: TERRACOTTA }}
+          >
+            Contact us <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </Reveal>
     </div>

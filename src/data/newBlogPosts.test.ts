@@ -30,9 +30,6 @@ const NEW_POSTS = [
   { slug: "where-to-donate-old-toys-india", keyword: "where to donate old toys", date: "2026-11-30" },
   { slug: "how-to-donate-old-shoes-india", keyword: "donate old shoes", date: "2026-11-30" },
   { slug: "causekind-volunteers-sahas-charitable-trust", keyword: "CauseKind volunteers", date: "2026-12-14" },
-  { slug: "donate-school-supplies-india", keyword: "donate school supplies in India", date: "2026-12-19" },
-  { slug: "proof-of-donation-delivery-india", keyword: "proof of donation", date: "2026-12-19" },
-  { slug: "goonj-donatekart-give-do-causekind-compared", keyword: "CauseKind compared", date: "2026-12-19" },
 ];
 
 const text = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");

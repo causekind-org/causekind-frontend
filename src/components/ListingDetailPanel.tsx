@@ -283,10 +283,6 @@ export function ListingDetailPanel({ listing, match, onClose, onAction, onWithdr
     ...(listing.imageUrls ? listing.imageUrls.split("|") : []),
   ].filter(Boolean) as string[];
 
-  // An item given to the CauseKind centre is never live for matching: after the check, its own page shows the steps.
-  const inventory = listing.handoverRoute === "INVENTORY";
-  const approved = inventory && ["SOFT_RESERVED", "MATCHED", "PARTIALLY_DONATED", "DONATED"].includes(listing.status);
-  const phases = inventory ? PHASES.slice(0, 3) : PHASES;
   const phaseResults = getPhaseResults(listing.status, match);
   const statusMeta: Record<string, { label: string; color: string }> = {
     DRAFT:                 { label: ui("Draft"),            color: "text-stone-500 bg-stone-100 border-stone-300" },
@@ -306,7 +302,7 @@ export function ListingDetailPanel({ listing, match, onClose, onAction, onWithdr
     WITHDRAWN:             { label: ui("Withdrawn"),        color: "text-red-600 bg-red-50 border-red-300" },
     REJECTED:              { label: ui("Rejected"),         color: "text-red-600 bg-red-50 border-red-300" },
   };
-  const meta = inventory && listing.status === "SOFT_RESERVED" ? { ...statusMeta.SOFT_RESERVED, label: ui("Approved") } : statusMeta[listing.status] ?? { label: listing.status, color: "text-stone-500 bg-stone-100 border-stone-200" };
+  const meta = statusMeta[listing.status] ?? { label: listing.status, color: "text-stone-500 bg-stone-100 border-stone-200" };
 
   const isNeedsInfo = listing.status === "NEEDS_INFORMATION";
   const isEligible  = listing.status === "ELIGIBLE_FOR_MATCHING" || listing.status === "AVAILABLE";
@@ -384,15 +380,9 @@ export function ListingDetailPanel({ listing, match, onClose, onAction, onWithdr
           {/* ── Journey Timeline ─────────────────────────────────────────── */}
           <div className="px-5 py-4 border-b border-stone-100 dark:border-zinc-800">
             <p className="text-3xs font-black uppercase tracking-widest text-stone-400 mb-4"><UiText>Donation Journey</UiText></p>
-            {approved && (
-              <Link href={`/inventory-donations/${listing.id}`}
-                className="mb-4 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-stone-200 px-4 py-2 text-sm font-bold text-[#1e3a60] hover:bg-stone-50 dark:border-zinc-700 dark:text-blue-200 dark:hover:bg-zinc-800">
-                <UiText>See where your item is</UiText> <ChevronRight className="size-4 shrink-0" aria-hidden />
-              </Link>
-            )}
 
             <div className="space-y-0">
-              {phases.map((phase, i) => {
+              {PHASES.map((phase, i) => {
                 const result = phaseResults[i];
                 const state = result.state;
                 const isDone    = state === "done";
@@ -400,7 +390,7 @@ export function ListingDetailPanel({ listing, match, onClose, onAction, onWithdr
                 const isCurrent = state === "current" || isReview;
                 const isProblem = state === "problem";
                 const isUpcoming = state === "upcoming";
-                const isLast = i === phases.length - 1;
+                const isLast = i === PHASES.length - 1;
 
                 const copy = phaseCopy[phase.key];
                 let bodyText = copy.upcoming;

@@ -18,7 +18,6 @@ import {
 import { Copy, ExternalLink, Loader2, Sparkles, X } from "lucide-react";
 import { errText } from "./shared";
 import { ComposeWindow } from "./ComposeWindow";
-import { Dropdown } from "@/components/ui/glide-select";
 
 const COHORTS: { v: McFollowCohort; l: string }[] = [
   { v: "ALL", l: "Everyone" }, { v: "REPLIED", l: "Replied" }, { v: "POSITIVE", l: "Interested" }, { v: "NEGATIVE", l: "Not interested" },
@@ -67,11 +66,11 @@ export function MarketingView({ isDark }: { isDark: boolean }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Dropdown aria-label="Campaign" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={campaign ?? ""}
+        <select aria-label="Campaign" className={`rounded-xl border px-3 py-2 text-xs ${t.input}`} value={campaign ?? ""}
           onChange={(e) => { setCampaign(e.target.value ? Number(e.target.value) : null); setPage(0); setSel(null); }}>
           <option value="">All campaigns</option>
           {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </Dropdown>
+        </select>
         <input type="search" aria-label="Search people" placeholder="Search name or email" value={q}
           onChange={(e) => { setQ(e.target.value); setPage(0); }} className={`w-full max-w-xs rounded-xl border px-3 py-2 text-xs ${t.input}`} />
         <button type="button" onClick={() => setFactsOpen((x) => !x)} className={`ml-auto ${btn}`}><Sparkles className="h-3.5 w-3.5" /> CauseKind facts for AI</button>
@@ -243,15 +242,15 @@ function PersonPanel({ isDark, person, aiReady, onClose, onChanged }: {
               onChange={(e) => setBrief(e.target.value)} />
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <label className="flex items-center gap-1.5"><input type="checkbox" checked={useFacts} onChange={(e) => setUseFacts(e.target.checked)} /> Use CauseKind facts</label>
-              <Dropdown aria-label="Link to include" className={`max-w-[16rem] rounded-lg border px-2 py-1.5 text-xs ${t.input}`} value={cta} onChange={(e) => setCta(e.target.value)}>
+              <select aria-label="Link to include" className={`max-w-[16rem] rounded-lg border px-2 py-1.5 text-xs ${t.input}`} value={cta} onChange={(e) => setCta(e.target.value)}>
                 <option value="">No link</option>
                 {targets.map((x) => <option key={x.url} value={x.url}>{x.kind}: {x.title}</option>)}
-              </Dropdown>
+              </select>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={!aiReady || !!busy || thread.automated} title="Uses one AI call; nothing is sent"
                 onClick={() => run("draft", async () => { const d = await mcAiDraft(p.threadId!, { brief, useFacts, ctaUrl: cta }); setDraft(d); setP({ ...p, draftReady: true }); onChanged(); })}
-                className={`${btn.replace(t.btn, t.btnAccent)}`}>{busy === "draft" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Write reply with AI</button>
+                className={`${btn} ${t.btnAccent}`}>{busy === "draft" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} Write reply with AI</button>
               {p.draftReady && <button type="button" disabled={!!busy} onClick={openExistingDraft} className={btn}>Open draft</button>}
             </div>
             <p className={`text-3xs ${t.dim}`}>The AI writes a draft only. You read and edit it, then press Send yourself.</p>

@@ -11,7 +11,6 @@ import {
   CampaignStatusPill, Card, ConfirmDialog, ErrorLine, Pill, Spinner, dateTime, errorText, inr, shortDate,
   type ChangeRow, type ConfirmResult,
 } from "./shared";
-import { Dropdown } from "@/components/ui/glide-select";
 
 const CATEGORIES = ["MEDICAL", "EDUCATION", "EMERGENCY_HOUSEHOLD", "OTHER"];
 const catLabel = (c: string) => c.charAt(0) + c.slice(1).toLowerCase().replaceAll("_", " ");
@@ -144,12 +143,12 @@ export function FrCampaignDetail({ t, id, onBack, onOpenApplication }: {
           <Card t={t} className="flex flex-col gap-2.5 p-[18px]">
             <h3 className={`text-[15px] font-bold ${t.heading}`}>Status &amp; visibility</h3>
             <label className={`flex flex-col gap-1.5 text-[13px] font-medium ${t.text}`}>Status
-              <Dropdown value={STATUS_CHOICES.some((s) => s.value === c.status) ? c.status : ""}
+              <select value={STATUS_CHOICES.some((s) => s.value === c.status) ? c.status : ""}
                 onChange={(e) => e.target.value && e.target.value !== c.status && setPending({ kind: "status", to: e.target.value as CampaignFlowStatus })}
                 className={`min-h-10 rounded-xl border px-3 text-xs ${t.input}`}>
                 {!STATUS_CHOICES.some((s) => s.value === c.status) && <option value="">{c.status.replaceAll("_", " ").toLowerCase()}</option>}
                 {STATUS_CHOICES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </Dropdown>
+              </select>
             </label>
             <Toggle t={t} label="Show on public pages" checked={!d.hidden}
               onChange={(v) => setPending({ kind: "flags", flags: { hidden: !v }, changes: [{ field: "Public pages", before: d.hidden ? "Hidden" : "Shown", after: v ? "Shown" : "Hidden" }] })} />
@@ -324,10 +323,10 @@ function EditForm({ t, form, setForm, dirty, onDiscard, onSave }: {
       <Field t={t} label="Title"><input value={form.title} maxLength={120} onChange={(e) => set("title", e.target.value)} className={input} /></Field>
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <Field t={t} label="Category">
-          <Dropdown value={form.category} onChange={(e) => set("category", e.target.value)} className={input}>
+          <select value={form.category} onChange={(e) => set("category", e.target.value)} className={input}>
             {!form.category && <option value="">—</option>}
             {CATEGORIES.map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}
-          </Dropdown>
+          </select>
         </Field>
         <Field t={t} label="City"><input value={form.city} maxLength={100} onChange={(e) => set("city", e.target.value)} className={input} /></Field>
         <Field t={t} label="State"><input value={form.state} maxLength={100} onChange={(e) => set("state", e.target.value)} className={input} /></Field>

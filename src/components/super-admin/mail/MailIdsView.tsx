@@ -69,7 +69,7 @@ export function MailIdsView({ isDark }: { isDark: boolean }) {
       <div className="flex items-center gap-2">
         <h3 className={`mr-auto text-sm font-black ${t.heading}`}>Mail IDs</h3>
         <button type="button" disabled={!setup.identityDomainConfigured} onClick={() => setForm({ ...EMPTY_FORM })}
-          className={`${btn.replace(t.btn, t.btnAccent)}`}><Plus className="h-4 w-4" aria-hidden /> New Mail ID</button>
+          className={`${btn} ${t.btnAccent}`}><Plus className="h-4 w-4" aria-hidden /> New Mail ID</button>
       </div>
 
       {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
@@ -98,7 +98,7 @@ export function MailIdsView({ isDark }: { isDark: boolean }) {
           </div>
           <p className={`text-xs sm:col-span-2 ${t.dim}`}>Limits are rolling 24 hours, on top of the overall daily cap. A campaign from this address pauses for the day when either is reached.</p>
           <div className="flex gap-2 sm:col-span-2">
-            <button type="button" disabled={busy} onClick={save} className={`${btn.replace(t.btn, t.btnAccent)}`}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Save</button>
+            <button type="button" disabled={busy} onClick={save} className={`${btn} ${t.btnAccent}`}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Save</button>
             <button type="button" onClick={() => setForm(null)} className={btn}>Cancel</button>
           </div>
         </div>

@@ -12,7 +12,7 @@ const get = vi.fn();
 const update = vi.fn();
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
-  return { ...actual, sahasAdmin: { list: () => list(), get: (id: number) => get(id), update: (id: number, b: unknown) => update(id, b), items: () => Promise.resolve([]), offers: () => Promise.resolve([]), page: () => Promise.resolve({ content: {}, version: 0 }) } };
+  return { ...actual, sahasAdmin: { list: () => list(), get: (id: number) => get(id), update: (id: number, b: unknown) => update(id, b), items: () => Promise.resolve([]), offers: () => Promise.resolve([]) } };
 });
 
 import { AdminSahasPanel } from "./AdminSahasPanel";

@@ -8,7 +8,6 @@
 import { useEffect, useState } from "react";
 import { mcAudiences, mcSaveCohort, type McAudience, type McCohort } from "@/lib/api";
 import { Loader2 } from "lucide-react";
-import { Dropdown } from "@/components/ui/glide-select";
 
 const COHORTS: { value: McCohort; label: string }[] = [
   { value: "EVERYONE", label: "Everyone" }, { value: "DELIVERED", label: "Delivered" }, { value: "OPENED", label: "Opened" },
@@ -48,15 +47,15 @@ export function SaveCohort({ campaignId, campaignName, fieldClass, btnClass, mut
   return (
     <div className="mt-2 flex flex-wrap items-end gap-2 text-xs">
       <label className="font-bold">Group
-        <Dropdown className={`${fieldClass} mt-1 block`} value={cohort} onChange={(e) => setCohort(e.target.value as McCohort)}>
+        <select className={`${fieldClass} mt-1 block`} value={cohort} onChange={(e) => setCohort(e.target.value as McCohort)}>
           {COHORTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-        </Dropdown>
+        </select>
       </label>
       <label className="font-bold">Into
-        <Dropdown className={`${fieldClass} mt-1 block`} value={String(target)} onChange={(e) => setTarget(e.target.value === "new" ? "new" : Number(e.target.value))}>
+        <select className={`${fieldClass} mt-1 block`} value={String(target)} onChange={(e) => setTarget(e.target.value === "new" ? "new" : Number(e.target.value))}>
           <option value="new">A new list</option>
           {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-        </Dropdown>
+        </select>
       </label>
       {target === "new" && (
         <label className="font-bold">New list name

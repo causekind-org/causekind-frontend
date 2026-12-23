@@ -28,7 +28,7 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null, setUser }) }))
 const login = vi.fn();
 const googleAuth = vi.fn();
 vi.mock("@/lib/api", () => ({
-  loginOrPhoneCode: (...a: unknown[]) => login(...a.slice(0, 3)),
+  login: (...a: unknown[]) => login(...a),
   googleAuth: (...a: unknown[]) => googleAuth(...a),
 }));
 

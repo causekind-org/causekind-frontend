@@ -35,13 +35,10 @@ const PREFERRED_TYPES = [
 /**
  * Bounded on purpose. A phone camera left to its own devices will happily record
  * at a bitrate that blows past the server's size cap in well under the allowed
- * duration, and the donor would only find out at the upload.
- *
- * 800 kbps at about 480p: a 60 s clip is roughly 6 MB instead of the ~19 MB it
- * was at 2.5 Mbps, which matters for donees on a weak mobile uplink. It is still
- * plenty to see a face, hear a voice and make out an item on a table.
+ * duration, and the donor would only find out at the upload. 2.5 Mbps is
+ * comfortably enough for an item on a table.
  */
-const VIDEO_BITS_PER_SECOND = 800_000;
+const VIDEO_BITS_PER_SECOND = 2_500_000;
 
 /** What the picked MIME type means for the filename the server sees. */
 function extensionFor(mimeType: string): string {
@@ -183,14 +180,7 @@ export function VideoRecorderDialog({
         const stream = await navigator.mediaDevices.getUserMedia({
           // Rear camera where there is one; "ideal" rather than "exact" so a
           // laptop with only a front camera still works instead of throwing.
-          // "ideal" sizes: ~480p keeps the file small; a camera that can't do
-          // it picks its nearest mode instead of failing.
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 854 },
-            height: { ideal: 480 },
-            frameRate: { ideal: 24, max: 30 },
-          },
+          video: { facingMode: { ideal: "environment" } },
           audio: false,
         });
         if (cancelled) {

@@ -101,8 +101,9 @@ export default function HomePage() {
           "postalCode": "401202",
           "addressCountry": "IN"
         },
-        // Where donors and receivers are matched: the city guide pages (the office city, Vasai-Virar, is one).
+        // Where donors and receivers are matched: the office city plus the city guide pages.
         "areaServed": [
+          { "@type": "City", "name": "Vasai-Virar" },
           ...CITY_PAGES.map((c) => ({ "@type": "City", "name": c.name })),
           { "@type": "Country", "name": "India" },
         ],

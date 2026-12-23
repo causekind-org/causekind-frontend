@@ -2,10 +2,11 @@
 
 import { WizardField, controlClass } from "@/features/wizard-kit/WizardField";
 import { CATEGORIES, subcategoriesFor, type WizardModel } from "../wizardModel";
+import { fieldsFor } from "../wizardFields";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-/** Step 2, first part: what the item is. */
+/** Step 2 — what the item is. */
 export function BasicsStep({
   model, errors, aiFilled, uncertain, onChange,
 }: {
@@ -17,10 +18,10 @@ export function BasicsStep({
 }) {
   const categoryLabel = useCategoryLabel();
   const subs = subcategoriesFor(model.category);
+  const fields = fieldsFor(model.category, model.subcategory);
 
   return (
     <div className="space-y-2">
-      <div className="grid gap-x-3 gap-y-2 sm:grid-cols-2">
       <WizardField label="Category" required error={errors.category} aiFilled={aiFilled.has("category")} uncertain={uncertain.has("category")}>
         {({ id, describedBy, invalid }) => (
           // The site's styled dropdown (1 Dec 2026), not the browser's blue list.
@@ -53,9 +54,7 @@ export function BasicsStep({
           </Select>
         )}
       </WizardField>
-      </div>
 
-      <div className="grid gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_8rem]">
       <WizardField
         label="Item name" required
         error={errors.title}
@@ -85,7 +84,39 @@ export function BasicsStep({
           />
         )}
       </WizardField>
-      </div>
+
+      {/* Brand and model only where they help a recipient decide. A first-aid
+          kit has no meaningful brand and a sofa has no model number; asking
+          anyway is what made this form feel generic. */}
+      {(fields.visible("brand") || fields.visible("model")) && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {fields.visible("brand") && (
+            <WizardField label={fields.label("brand")} hint={fields.hint("brand")} error={errors.brand} aiFilled={aiFilled.has("brand")} uncertain={uncertain.has("brand")}>
+              {({ id, describedBy, invalid }) => (
+                <input
+                  id={id} name="brand" type="text" aria-describedby={describedBy} aria-invalid={invalid}
+                  placeholder={fields.placeholder("brand")}
+                  className={controlClass} value={model.brand}
+                  onChange={e => onChange("brand", e.target.value)}
+                />
+              )}
+            </WizardField>
+          )}
+
+          {fields.visible("model") && (
+            <WizardField label={fields.label("model")} hint={fields.hint("model")} error={errors.model} aiFilled={aiFilled.has("model")} uncertain={uncertain.has("model")}>
+              {({ id, describedBy, invalid }) => (
+                <input
+                  id={id} name="model" type="text" aria-describedby={describedBy} aria-invalid={invalid}
+                  placeholder={fields.placeholder("model")}
+                  className={controlClass} value={model.model}
+                  onChange={e => onChange("model", e.target.value)}
+                />
+              )}
+            </WizardField>
+          )}
+        </div>
+      )}
     </div>
   );
 }

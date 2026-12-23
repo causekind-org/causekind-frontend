@@ -13,14 +13,12 @@ import {
   adminGetAllOffers,
   adminGetAllAiAssessments, type AiAssessmentResponse,
   adminGetMyPermissions,
-  adminGetMyLevels,
   adminGetNgoApplications,
   adminGetNgoDrives,
   adminGetNgoProfileChangesCount,
   adminGetPendingNgoDriveOffers,
   adminGetNgoDriveProofs,
   adminListIssues,
-  waMatches,
 } from "@/lib/api";
 import { displayReason } from "@/lib/rejectionReason";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,7 +26,6 @@ import { useEntityUpdates } from "@/hooks/useEntityUpdates";
 import { OffersQueuePanel } from "../offers/OffersQueuePanel";
 import { HandoverPhotoLog } from "../HandoverPhotoLog";
 import { IssueLinkWatcher, IssuesPanel } from "../issues/IssuesPanel";
-import { WebsiteAssessmentPanel } from "@/features/website-assessment/admin/WebsiteAssessmentPanel";
 import { NotificationBell } from "@/components/NotificationBell";
 import { NgoReviewPanel } from "../ngos/NgoReviewPanel";
 import { NgoActivityModerationPanel } from "../ngos/NgoActivityModerationPanel";
@@ -48,17 +45,12 @@ import { AdminStatusTabs } from "@/components/admin/AdminStatusTabs";
 import { AdminFundraisingNav } from "@/features/fundraising/AdminFundraisingNav";
 import { AdminFundraisingPanel } from "@/features/fundraising/AdminFundraisingPanel";
 import { AdminSahasPanel } from "@/features/sahas/AdminSahasPanel";
-import { InventoryAdminPanel } from "@/features/whatsapp-admin/InventoryAdminPanel";
 import { FEATURES } from "@/lib/features";
 import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
 import { PageHeader } from "@/components/staff/primitives";
-import { TopbarSearch } from "@/components/super-admin/TopbarSearch";
 import {
-  NAV as CONSOLE_NAV, SECTION_CAPABILITY, ConsoleSectionsNav, useConsoleSections, type SectionKey,
-} from "@/features/admin-console/consoleSections";
-import {
-  AlertTriangle, Bot, Bug, Building2, Check, ChevronDown, ChevronUp, ClipboardList, Clock, Gift, Handshake,
-  Image as ImageIcon, Loader2, LogOut, MapPin, Megaphone, MessageCircle, MessageSquare,
+  AlertTriangle, Bot, Building2, Check, ChevronDown, ChevronUp, ClipboardList, Clock, Gift, Handshake,
+  Image as ImageIcon, Loader2, LogOut, MapPin, Megaphone, MessageSquare,
   Package, Phone, RefreshCw, Search, ShieldCheck, Tag, TrendingUp, Truck, UserRound, X,
   type LucideIcon,
   Camera,
@@ -66,7 +58,7 @@ import {
 import { DashboardSkeleton } from "@/components/skeletons";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
-type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas" | "website-assessment" | "inventory";
+type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas";
 
 /** Which AdminCapability (see backend AdminCapability enum) gates each tab —
  * used to hide tabs an admin has had revoked rather than just 403ing on click. */
@@ -95,15 +87,10 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   "ai-logs": "LISTING_REVIEW",
   "user-journey": "USER_READ",
   analytics: "PAYMENT_REVIEW",
-  // Same capability the backend checks on /admin/fundraising: the "Fundraisers" row in
-  // the permissions panel (was CAMPAIGNS until 2026-12-19, which showed View only on decisions).
-  fundraising: "FUNDRAISER_ADMIN",
+  // Fundraising pages render in the panel (2026-10-19); same capability as /admin/fundraising.
+  fundraising: "CAMPAIGNS",
   // Sahas campaigns (2026-11-03): same capability as the backend's sahas-campaigns segment.
   sahas: "CAMPAIGNS",
-  // QA and UI/UX testing of the website: same capability as the backend's website-assessment segment.
-  "website-assessment": "WEBSITE_ASSESSMENT",
-  // Items given to the CauseKind centre: the same API, and so the same permission, as the WhatsApp admin.
-  inventory: "WHATSAPP",
 };
 /** ?tab= values that open an NGO tab (tab keys plus the longer names used in links). */
 const NGO_TAB_LINKS: Record<string, TabKey> = {
@@ -241,53 +228,31 @@ export default function AdminDashboardPage() {
   const [rejectedListings, setRejectedListings] = useState<ItemListing[]>([]);
   const [rejectedRequests, setRejectedRequests] = useState<ItemRequest[]>([]);
 
-  // Effective permissions — null while loading (treated as "everything granted"
-  // to avoid a flash-hide before the response arrives; SUPER_ADMIN also always
-  // resolves to all-true here since AdminPermissionService default-allows).
-  const [myPermissions, setMyPermissions] = useState<Record<string, boolean> | null>(null);
-  const [permissionsReady, setPermissionsReady] = useState(false);
-  // NONE / VIEW / EDIT per capability; VIEW pages show a "View only" badge (the server refuses changes).
-  const [myLevels, setMyLevels] = useState<Record<string, string> | null>(null);
-  useEffect(() => {
-    adminGetMyPermissions().then(setMyPermissions).catch(() => {}).finally(() => setPermissionsReady(true));
-    adminGetMyLevels().then(setMyLevels).catch(() => {});
-  }, []);
-  /**
-   * Whether a review queue may be loaded: an explicit "no" skips it, so a staff
-   * login granted only other pages doesn't get 403 toasts for queues it can't see.
-   * Unknown permissions (the request failed) keep the old load-everything behaviour.
-   */
-  const mayLoad = useCallback(
-    (cap: string) => myPermissions === null || myPermissions[cap] !== false,
-    [myPermissions]
-  );
-
   // ── Data loading ── (declared before the live-update subscription that calls it)
   const loadData = useCallback(() => {
     setLoading(true);
     // Queue tabs show no NGO work; it is reviewed only in the NGO tabs.
     const queue = { excludeNgo: true };
-    const none = <T,>(): Promise<T[]> => Promise.resolve([]);
     Promise.all([
-      mayLoad("CAMPAIGNS") ? adminGetCampaigns("PENDING_APPROVAL", queue) : none<Awaited<ReturnType<typeof adminGetCampaigns>>[number]>(),
-      mayLoad("REQUEST_REVIEW") ? adminGetItemRequests("PENDING_VERIFICATION", queue) : none<ItemRequest>(),
-      mayLoad("LISTING_REVIEW") ? Promise.all([
+      adminGetCampaigns("PENDING_APPROVAL", queue),
+      adminGetItemRequests("PENDING_VERIFICATION", queue),
+      Promise.all([
         adminGetItemListings("SUBMITTED", queue),
         adminGetItemListings("MANUAL_REVIEW", queue),
-      ]).then(([submitted, manual]) => [...submitted, ...manual]) : none<Awaited<ReturnType<typeof adminGetItemListings>>[number]>(),
-      mayLoad("MATCH_INTERVENE") ? adminGetMatches("PENDING_APPROVAL", queue) : none<ItemMatch>(),
+      ]).then(([submitted, manual]) => [...submitted, ...manual]),
+      adminGetMatches("PENDING_APPROVAL", queue),
       // Offers tab manages its own list/loading inside OffersQueuePanel — here we only
       // need counts: needs-action for the tab badge, plus open offers so the header
       // doesn't claim "all clear" while an offer is mid-pipeline with the parties.
-      (mayLoad("OFFER_REVIEW") ? adminGetAllOffers(undefined, queue) : none<Awaited<ReturnType<typeof adminGetAllOffers>>[number]>()).then(all => ({
+      adminGetAllOffers(undefined, queue).then(all => ({
         needsAction: all.filter(o => ["DONOR_RECONFIRMED", "PENDING_ADMIN_APPROVAL"].includes(o.status)).length,
         open: all.filter(o => !["COMPLETED", "ADMIN_REJECTED", "WITHDRAWN", "DONEE_DECLINED", "CANCELLED", "DRAFT"].includes(o.status)).length,
       })),
       // Rejected items were previously fetched by nothing at all, so an AI
       // auto-reject was final AND invisible — no queue contained it and no admin
       // could act on it. These two make it reviewable.
-      mayLoad("LISTING_REVIEW") ? adminGetItemListings("REJECTED", queue) : none<Awaited<ReturnType<typeof adminGetItemListings>>[number]>(),
-      mayLoad("REQUEST_REVIEW") ? adminGetItemRequests("REJECTED", queue) : none<ItemRequest>(),
+      adminGetItemListings("REJECTED", queue),
+      adminGetItemRequests("REJECTED", queue),
     ]).then(([c, r, l, m, offerCounts, rejL, rejR]) => {
       setCampaigns(c); setRequests(r); setListings(l as ItemListing[]); setMatches(m);
       setOffersNeedingAction(offerCounts.needsAction);
@@ -296,7 +261,7 @@ export default function AdminDashboardPage() {
       setRejectedRequests(rejR as ItemRequest[]);
     }).catch(() => toast.error("Failed to load approval queue"))
       .finally(() => setLoading(false));
-  }, [mayLoad]);
+  }, []);
 
   useEntityUpdates(["CAMPAIGN", "REQUEST", "LISTING", "MATCH", "OFFER"], () => {
     loadData();
@@ -317,45 +282,24 @@ export default function AdminDashboardPage() {
   const [ngoExpanded, setNgoExpanded] = useState(false);
   const [journeyUserId, setJourneyUserId] = useState<number | null>(null);
 
+  // Effective permissions — null while loading (treated as "everything granted"
+  // to avoid a flash-hide before the response arrives; SUPER_ADMIN also always
+  // resolves to all-true here since AdminPermissionService default-allows).
+  const [myPermissions, setMyPermissions] = useState<Record<string, boolean> | null>(null);
+  useEffect(() => {
+    adminGetMyPermissions().then(setMyPermissions).catch(() => {});
+  }, []);
   const canSeeTab = useCallback(
     (key: TabKey) => myPermissions === null || myPermissions[TAB_CAPABILITY[key]] !== false,
     [myPermissions]
   );
   // If the tab currently open gets revoked (or the default "campaigns" tab
   // itself is revoked), fall back to the first tab this admin can still see.
-  // ── Console sections (the former super-admin pages) ──
-  // Shown only when explicitly granted; the dashboard has its own Website
-  // Assessment tab, so that section is not offered twice.
-  const canSeeSection = useCallback(
-    (key: SectionKey) => key !== "website-assessment" && myPermissions?.[SECTION_CAPABILITY[key]] === true,
-    [myPermissions]
-  );
-  const sections = useConsoleSections({ initial: null, canSee: canSeeSection });
-  const { open: openSection, close: closeSection } = sections;
-  const sectionOpen = sections.section !== null;
-
-  // Landing, once permissions are known: someone granted Overview starts there
-  // unless the link asked for a particular page.
-  const landedRef = useRef(false);
   useEffect(() => {
-    if (myPermissions === null || landedRef.current) return;
-    landedRef.current = true;
-    const qs = new URLSearchParams(window.location.search);
-    const asked = ["section", "tab", "journeyUser", "issue"].some((k) => qs.has(k));
-    if (!asked && canSeeSection("overview")) openSection("overview");
-  }, [myPermissions, canSeeSection, openSection]);
-
-  // If the tab currently open gets revoked (or the default "campaigns" tab
-  // itself is revoked), fall back to the first tab this person can still see,
-  // then to the first granted section. With nothing granted, `noAccess` below.
-  useEffect(() => {
-    if (myPermissions === null || sectionOpen || canSeeTab(tab)) return;
+    if (myPermissions === null || canSeeTab(tab)) return;
     const fallback = (Object.keys(TAB_CAPABILITY) as TabKey[]).find(canSeeTab);
-    if (fallback) { setTab(fallback); return; }
-    const first = CONSOLE_NAV.find((n) => n.key !== "sql" && !("sidebarHidden" in n) && canSeeSection(n.key));
-    if (first) openSection(first.key);
-  }, [myPermissions, tab, canSeeTab, sectionOpen, canSeeSection, openSection]);
-  const noAccess = myPermissions !== null && !sectionOpen && !canSeeTab(tab);
+    if (fallback) setTab(fallback);
+  }, [myPermissions, tab, canSeeTab]);
 
   // Elevate-on-scroll: the sticky header casts a shadow only once content
   // actually slides beneath it, fading in/out via transition-shadow.
@@ -392,15 +336,12 @@ export default function AdminDashboardPage() {
   // NGO applications awaiting review — the sidebar badge and the header total.
   // Its own request, so an admin without REQUEST_REVIEW (a 403 here) still gets
   // the rest of the queue; the badge just stays at zero for them.
-  // Asked for only once permissions are known, and only when granted: a staff
-  // login without the queue no longer sends requests that can only be refused.
   const loadNgoCount = useCallback(() => {
-    if (!mayLoad("REQUEST_REVIEW")) { setNgoAwaiting(0); return; }
     adminGetNgoApplications("UNDER_REVIEW", 0)
       .then(res => setNgoAwaiting(res.totalElements))
       .catch(() => setNgoAwaiting(0));
-  }, [mayLoad]);
-  useEffect(() => { if (permissionsReady) loadNgoCount(); }, [loadNgoCount, permissionsReady]);
+  }, []);
+  useEffect(() => { loadNgoCount(); }, [loadNgoCount]);
 
   // NGO drive queues: pending drives, donor offers to drives, distribution proofs.
   // Separate requests for the same reason as above: a 403 only zeroes its own badge.
@@ -410,56 +351,36 @@ export default function AdminDashboardPage() {
   const [activitiesPending, setActivitiesPending] = useState(0);
   /** A tab click: each tab has its own search, so ?q= (and an open item) never carries into the next tab. */
   const selectTab = useCallback((key: TabKey) => {
-    closeSection();
     setTab(current => {
       if (current !== key) writeUrlParams({ q: null, app: null, status: null });
-      // Website Assessment keeps its place (mode, view, open assessment) in the URL, so a reload returns to it.
-      if (key === "website-assessment") writeUrlParams({ tab: "website-assessment" });
-      else if (current === "website-assessment") writeUrlParams({ tab: null, waMode: null, waView: null, waAssessment: null });
       return key;
     });
-  }, [closeSection]);
+  }, []);
   const [profileChangesPending, setProfileChangesPending] = useState(0);
   const loadDriveCounts = useCallback(() => {
-    if (mayLoad("REQUEST_REVIEW")) {
-      adminGetNgoDrives("PENDING_REVIEW").then(r => setDrivesPending(r.length)).catch(() => setDrivesPending(0));
-      adminGetNgoDriveProofs().then(r => setDriveProofsPending(r.length)).catch(() => setDriveProofsPending(0));
-      getPendingNgoActivities().then(r => setActivitiesPending(r.length)).catch(() => setActivitiesPending(0));
-      adminGetNgoProfileChangesCount().then(r => setProfileChangesPending(r.pending)).catch(() => setProfileChangesPending(0));
-    }
-    if (mayLoad("OFFER_REVIEW")) {
-      adminGetPendingNgoDriveOffers().then(r => setDriveOffersPending(r.length)).catch(() => setDriveOffersPending(0));
-    }
-  }, [mayLoad]);
+    adminGetNgoDrives("PENDING_REVIEW").then(r => setDrivesPending(r.length)).catch(() => setDrivesPending(0));
+    adminGetPendingNgoDriveOffers().then(r => setDriveOffersPending(r.length)).catch(() => setDriveOffersPending(0));
+    adminGetNgoDriveProofs().then(r => setDriveProofsPending(r.length)).catch(() => setDriveProofsPending(0));
+    getPendingNgoActivities().then(r => setActivitiesPending(r.length)).catch(() => setActivitiesPending(0));
+    adminGetNgoProfileChangesCount().then(r => setProfileChangesPending(r.pending)).catch(() => setProfileChangesPending(0));
+  }, []);
   // A new profile change request or a decision updates the badge live.
-  useEntityUpdates(["NGO_PROFILE_CHANGE"], () => { if (permissionsReady) loadDriveCounts(); });
-  useEffect(() => { if (permissionsReady) loadDriveCounts(); }, [loadDriveCounts, permissionsReady]);
-
-  // CauseKind inventory: how many matches wait for our team to ship them.
-  const [readyToShip, setReadyToShip] = useState(0);
-  const loadReadyToShip = useCallback(() => {
-    if (!mayLoad("WHATSAPP")) return;
-    waMatches().then(r => setReadyToShip(r.filter(m => m.matchType === "INVENTORY" && m.status === "READY_TO_SHIP").length))
-      .catch(() => setReadyToShip(0));
-  }, [mayLoad]);
-  useEntityUpdates(["INVENTORY_MATCH"], () => { if (permissionsReady) loadReadyToShip(); });
-  useEffect(() => { if (permissionsReady) loadReadyToShip(); }, [loadReadyToShip, permissionsReady]);
+  useEntityUpdates(["NGO_PROFILE_CHANGE"], () => { loadDriveCounts(); });
+  useEffect(() => { loadDriveCounts(); }, [loadDriveCounts]);
 
   // Issues: open count for the sidebar badge, and the issue a deep link asked for.
   // A 403 (SUPPORT_CASE_MANAGE revoked) only zeroes the badge.
   const [openIssues, setOpenIssues] = useState(0);
   const [issueDeepLink, setIssueDeepLink] = useState<string | null>(null);
   useEffect(() => {
-    if (!permissionsReady || !mayLoad("SUPPORT_CASE_MANAGE")) return;
     adminListIssues({ status: "open", size: 1 }).then(r => setOpenIssues(r.openCount)).catch(() => setOpenIssues(0));
-  }, [permissionsReady, mayLoad]);
+  }, []);
   // ?tab=issues[&issue=<key>] — also when a notification link is clicked while
   // this page is already open, which does not remount it.
   const openIssueLink = useCallback((key: string | null) => {
-    closeSection();
     setTab("issues");
     setIssueDeepLink(key);
-  }, [closeSection]);
+  }, []);
 
   // Deep link: /admin/dashboard?tab=ngo-applications[&application=<id>]
   const [ngoDeepLink, setNgoDeepLink] = useState<string | null>(null);
@@ -471,10 +392,6 @@ export default function AdminDashboardPage() {
       setNgoDeepLink(qs.get("application"));
     } else if (wanted && NGO_TAB_LINKS[wanted]) {
       setTab(NGO_TAB_LINKS[wanted]);
-    } else if (wanted === "website-assessment") {
-      setTab("website-assessment");
-    } else if (wanted === "inventory") {
-      setTab("inventory");
     } else if (wanted === "offers") {
       // ?tab=offers&view=purchases — the "Purchase to verify" bell.
       setTab("offers");
@@ -544,12 +461,9 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     if (isLoading) return;
     if (!user) { router.push("/login"); return; }
-    // One console for every staff member: super admins work here too.
-    if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") { router.push("/"); return; }
-    // Wait for the permissions, so queues this person can't see aren't requested.
-    if (!permissionsReady) return;
+    if (user.role !== "ADMIN") { router.push("/"); return; }
     loadData();
-  }, [user, isLoading, router, loadData, permissionsReady]);
+  }, [user, isLoading, router, loadData]);
 
   useEffect(() => {
     if (tab === "match-history" && !allMatchesLoaded) loadAllMatches();
@@ -731,10 +645,8 @@ export default function AdminDashboardPage() {
   // wrong side of the mobile nav split below.
   const isDriveTab = tab === "ngo-drives" || tab === "drive-offers" || tab === "drive-proofs";
   const isReportTab = tab === "match-history" || tab === "handover-photos" || tab === "ai-logs"
-    || tab === "user-journey" || tab === "analytics" || tab === "fundraising" || tab === "sahas" || tab === "issues"
-    || tab === "website-assessment" || tab === "inventory";
+    || tab === "user-journey" || tab === "analytics" || tab === "fundraising" || tab === "sahas" || tab === "issues";
   const showIssues = canSeeTab("issues");
-  const showWebsiteAssessment = canSeeTab("website-assessment");
 
   const TABS = [
     { key: "campaigns" as TabKey, label: "Campaigns",    count: campaigns.length,   icon: Megaphone,     color: "#c45520" },
@@ -742,7 +654,6 @@ export default function AdminDashboardPage() {
     { key: "listings"  as TabKey, label: "Listings",     count: listings.length,    icon: Package,        color: "#a78bfa" },
     { key: "matches"   as TabKey, label: "Matches",      count: matches.length,     icon: Handshake,      color: "#34d399" },
     { key: "offers"    as TabKey, label: "Offers",       count: offersNeedingAction, icon: Gift,          color: "#f472b6" },
-    { key: "inventory" as TabKey, label: "CauseKind inventory", count: readyToShip, icon: Building2, color: "#f59e0b" },
   ].filter(t => canSeeTab(t.key));
 
   // Everything NGO-related lives in its own group; capabilities still apply per tab.
@@ -770,7 +681,6 @@ export default function AdminDashboardPage() {
   ].filter(t => canSeeTab(t.key));
 
   const headerTitle = tab === "issues" ? "Issues"
-    : tab === "website-assessment" ? "Website Assessment"
     : tab === "ngo-applications" ? "NGO Applications"
     : tab === "ngo-drives" ? "NGO Drives"
     : tab === "drive-offers" ? "Drive Offers"
@@ -789,16 +699,11 @@ export default function AdminDashboardPage() {
     : tab === "requests" ? "Requests"
     : tab === "listings" ? "Listings"
     : tab === "matches" ? "Matches"
-    : tab === "inventory" ? "CauseKind inventory"
     : tab === "offers" ? "Offers"
     : "Approval Queue";
 
   const headerSubtitle = tab === "issues"
     ? `${openIssues} open · every problem report and support case, with its full story`
-    : tab === "website-assessment"
-    ? "QA and UI/UX testing of the live website by invited and self-signed-up candidates"
-    : tab === "inventory"
-    ? "Items donors gave to our centre, from the website and WhatsApp: receive them, match them with a family and ship them"
     : tab === "ngo-applications"
     ? "Registration review, document checks and verification for NGOs joining CauseKind"
     : tab === "ngo-drives"
@@ -844,105 +749,62 @@ export default function AdminDashboardPage() {
       : "All clear — nothing pending";
 
   // Sidebar content for StaffShell (desktop sidebar and the mobile drawer share it).
-  // Group order (owner, 2026-12-21): overview, money, users & support, review queues,
-  // NGO operations, fundraising & Sahas, messages, reports, records, access & platform.
+  // Groups: review queues, NGO operations, fundraising & Sahas, support, reports.
   const adminNav = (
     <div className="space-y-1">
-      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
-        groups={["Home", "Money", "Users & support"]}
-        extra={(showIssues || showWebsiteAssessment) ? {
-          "Users & support": (
-            <>
-              {showIssues && (
-                <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={!sectionOpen && tab === "issues"}
-                  onClick={() => { selectTab("issues"); setIssueDeepLink(null); }} />
-              )}
-              {showWebsiteAssessment && (
-                <StaffNavItem label="Website Assessment" icon={Bug} active={!sectionOpen && tab === "website-assessment"}
-                  onClick={() => selectTab("website-assessment")} />
-              )}
-            </>
-          ),
-        } : undefined} />
-
       {TABS.length > 0 && (
         <StaffNavGroup title="Review queues">
           {TABS.map(({ key, label, count, icon }) => (
-            <StaffNavItem key={key} label={label} title={label} icon={icon} count={count} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
+            <StaffNavItem key={key} label={label} icon={icon} count={count} active={tab === key} onClick={() => selectTab(key)} />
           ))}
         </StaffNavGroup>
       )}
 
+      {showIssues && (
+        <StaffNavGroup title="Support">
+          <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={tab === "issues"}
+            onClick={() => { selectTab("issues"); setIssueDeepLink(null); }} />
+        </StaffNavGroup>
+      )}
+
+      {/* Always open (owner, 2026-11-20): no collapse toggle on the NGO group. */}
       {NGO_TABS.length > 0 && (
         <StaffNavGroup title="NGO operations">
           {NGO_TABS.map(({ key, label, count, icon }) => (
-            <StaffNavItem key={key} label={label} icon={icon} count={count} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
+            <StaffNavItem key={key} label={label} icon={icon} count={count} active={tab === key} onClick={() => selectTab(key)} />
           ))}
         </StaffNavGroup>
       )}
 
       {(canSeeTab("fundraising") || (FEATURES.sahas && canSeeTab("sahas"))) && (
         <StaffNavGroup title="Fundraising &amp; Sahas">
-          <AdminFundraisingNav variant="sidebar" allowed={permissionsReady && canSeeTab("fundraising")} active={!sectionOpen && tab === "fundraising" ? frPath : null} onSelect={(href) => { closeSection(); openFundraising(href); }} />
+          <AdminFundraisingNav variant="sidebar" allowed={canSeeTab("fundraising")} active={tab === "fundraising" ? frPath : null} onSelect={openFundraising} />
           {FEATURES.sahas && canSeeTab("sahas") && (
-            <StaffNavItem label="CauseKind campaigns" icon={Megaphone} active={!sectionOpen && tab === "sahas"} onClick={() => { closeSection(); setTab("sahas"); }} />
+            <StaffNavItem label="CauseKind campaigns" icon={Megaphone} active={tab === "sahas"} onClick={() => setTab("sahas")} />
           )}
         </StaffNavGroup>
       )}
 
-      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
-        groups={["Messages"]}
-        extra={myPermissions?.WHATSAPP === true || myPermissions?.CRM_ACCESS === true ? {
-          Messages: (
-            <>
-              {myPermissions?.WHATSAPP === true && (
-                <StaffNavItem label="WhatsApp" icon={MessageCircle} active={false} title="Open the WhatsApp inbox" onClick={() => router.push("/whatsapp-admin")} />
-              )}
-              {myPermissions?.CRM_ACCESS === true && (
-                <StaffNavItem label="CRM" icon={Phone} active={false} title="Open the call list" onClick={() => router.push("/crm")} />
-              )}
-            </>
-          ),
-        } : undefined} />
 
       {REPORTS.length > 0 && (
         <StaffNavGroup title="Reports">
           {REPORTS.map(({ key, label, icon }) => (
-            <StaffNavItem key={key} label={label} icon={icon} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
+            <StaffNavItem key={key} label={label} icon={icon} active={tab === key} onClick={() => selectTab(key)} />
           ))}
         </StaffNavGroup>
       )}
-
-      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
-        groups={["Records", "Access & platform"]} />
     </div>
   );
+
 
   return (
     <StaffShell
       compact
-      consoleLabel={user.role === "SUPER_ADMIN" ? "Super Admin" : "Admin"}
+      consoleLabel="Admin"
       email={user.email ?? ""}
       onSignOut={() => { logout(); router.push("/login"); }}
       nav={adminNav}
-      topbarStart={
-        <div className="flex min-w-0 items-center gap-4">
-          <StaffTopbarTitle label={sectionOpen ? (sections.current?.label ?? "") : noAccess ? "Admin" : headerTitle}
-            hint={!sectionOpen && !noAccess && total > 0 ? `${total} waiting across your queues` : undefined} />
-          {!noAccess && myLevels?.[sectionOpen && sections.section ? SECTION_CAPABILITY[sections.section] : TAB_CAPABILITY[tab]] === "VIEW" && (
-            <span title="You can look at this page but not change anything on it. Ask a super admin for Edit access."
-              className="shrink-0 rounded-full border border-white/30 px-2.5 py-0.5 text-xs font-medium text-[color:var(--st-on-dark-2)]">
-              View only
-            </span>
-          )}
-          {/* Search uses the overview's index, so it comes with the Overview permission. */}
-          {canSeeSection("overview") && (
-            <TopbarSearch onOpenUser={sections.openUser} onOpenIntervention={sections.openIntervention}
-              sections={CONSOLE_NAV.filter((n) => canSeeSection(n.key)).map(({ key, label, hint }) => ({ key, label, hint }))}
-              onOpenSection={(k) => openSection(k as SectionKey)} />
-          )}
-        </div>
-      }
+      topbarStart={<StaffTopbarTitle label={headerTitle} hint={total > 0 ? `${total} waiting across your queues` : undefined} />}
       topbarEnd={
         <>
           {tab === "ai-logs" && (
@@ -955,16 +817,10 @@ export default function AdminDashboardPage() {
         </>
       }
     >
-        {sectionOpen ? (
-          <div className="w-full">{sections.panel}</div>
-        ) : noAccess ? (
-          <PageHeader title="No pages yet"
-            description="Your login works, but no pages have been switched on for you. Ask a super admin to grant them in User Access." />
-        ) : (<>
         <PageHeader title={headerTitle} description={headerSubtitle} />
 
         {/* ── Cards feed ── */}
-        <div className={`${tab === "website-assessment" ? "max-w-[1400px]" : tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" || tab === "inventory" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
+        <div className={`${tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
 
           {showIssues && (
             <Suspense fallback={null}><IssueLinkWatcher onOpen={openIssueLink} /></Suspense>
@@ -972,12 +828,6 @@ export default function AdminDashboardPage() {
 
           {/* ── ISSUES — every problem report and support case, read-only ── */}
           {tab === "issues" && <IssuesPanel issueKey={issueDeepLink} onOpenCount={setOpenIssues} />}
-
-          {/* ── WEBSITE ASSESSMENT — QA and UI/UX testing by candidates ── */}
-          {tab === "website-assessment" && <WebsiteAssessmentPanel />}
-
-          {/* ── CAUSEKIND INVENTORY — the same items and matches as in the WhatsApp admin ── */}
-          {tab === "inventory" && <InventoryAdminPanel />}
 
           {/* ── DONATION OFFERS TAB — reuses the same panel as the standalone /admin/offers page ── */}
           {tab === "offers" && <OffersQueuePanel />}
@@ -987,7 +837,7 @@ export default function AdminDashboardPage() {
           {tab === "ngo-applications" && <NgoReviewPanel initialApplicationId={ngoDeepLink} onDecision={loadNgoCount} />}
           {tab === "ngo-activities" && <NgoActivityModerationPanel onChange={loadDriveCounts} onCount={setActivitiesPending} />}
           {tab === "ngo-profile-changes" && <NgoProfileChangesPanel onChange={loadDriveCounts} />}
-          {tab === "ngo-registrations" && <NgoDirectoryPanel scope="admin" isDark={false} />}
+          {tab === "ngo-registrations" && <NgoDirectoryPanel scope="admin" isDark />}
 
           {/* ── NGO DRIVE QUEUES ── */}
           {tab === "ngo-drives" && <NgoDriveReviewPanel onChange={loadDriveCounts} />}
@@ -1277,9 +1127,6 @@ export default function AdminDashboardPage() {
           {/* ── SAHAS CAMPAIGNS (2026-11-03) ── */}
           {tab === "sahas" && <AdminSahasPanel />}
         </div>
-        </>)}
-
-        {sections.modals}
 
         <ApprovalDetailDrawer
           selection={detailSelection}
@@ -1557,7 +1404,7 @@ function AiLogCard({ assessment: a, expanded, onToggle }: {
             <p className="text-xs text-red-700"><span className="font-semibold">Safety: </span>{a.safetyWarnings}</p>
           )}
 
-          <p className="text-3xs text-stone-400 pt-1">Assessed {serverDate(a.createdAt).toLocaleString("en-GB")}</p>
+          <p className="text-3xs text-stone-400 pt-1">Assessed {serverDate(a.createdAt).toLocaleString()}</p>
         </div>
       )}
     </div>
@@ -1758,11 +1605,6 @@ function ListingApprovalCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-bold text-stone-900 leading-snug">{l.title}</p>
-              {l.handoverRoute === "INVENTORY" && (
-                <p className="mt-1 text-xs font-semibold text-[#1e3a60]">
-                  For the CauseKind centre · {l.inboundMethod === "COURIER" ? "donor will courier it" : "donor will drop it off"}
-                </p>
-              )}
               <p className="text-xs text-stone-400 mt-1 leading-relaxed">
                 {[l.donorName, l.city, l.category, l.subcategory && `/ ${l.subcategory}`, l.condition, l.brand, l.model && l.model, `Qty ${l.quantity}`].filter(Boolean).join(" · ")}
               </p>

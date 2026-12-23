@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { StoryBody } from "@/features/fundraising/storyPhotos";
 import { FrLink as Link } from "@/features/fundraising/adminLink";
 import { FEATURES } from "@/lib/features";
 import {
@@ -127,7 +126,7 @@ function Review({ row, onDecided }: { row: ReviewItemRow; onDecided: () => void 
                 <Row label="Story" from={item.v.story ? "Current story" : null} to={item.v.story ? "Rewritten (below)" : null} />
               </tbody>
             </table>
-            {item.v.story && <div style={{ padding: 16, border: "1px solid #e4ddd5", borderRadius: 8, background: "#fbf9f6" }}><p className={a.h} style={{ marginBottom: 6 }}>Proposed story</p><StoryBody story={item.v.story} /></div>}
+            {item.v.story && <div style={{ padding: 16, border: "1px solid #e4ddd5", borderRadius: 8, background: "#fbf9f6" }}><p className={a.h} style={{ marginBottom: 6 }}>Proposed story</p><p style={{ whiteSpace: "pre-wrap" }}>{item.v.story}</p></div>}
             {item.v.changeReason && <p className={a.small}><strong>Organiser&apos;s reason:</strong> {item.v.changeReason}</p>}
             <p className={`${a.small} ${a.muted}`}>Raised so far: {formatINR(item.v.raised)}. Approving applies these changes to the live page straight away.</p>
           </>
