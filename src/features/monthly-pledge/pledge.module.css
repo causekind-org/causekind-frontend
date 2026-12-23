@@ -329,39 +329,56 @@ a.tileInner:focus-visible { outline: 3px solid #E07032; outline-offset: 3px; }
   .tileGrid li, .tileArt img { transition: none; }
 }
 
-/* ── Checkout "secure" palette (owner, 2026-12-15) ─────────────────────────────────
-   The payment page swaps the burnt-orange accent for a deep forest green: the colour people read
-   as safe and confirmed. Cream paper stays, so it still feels like CauseKind; orange survives as
-   a small brand accent (the "Most impactful" tag). Scoped to the checkout wrapper only. */
+/* ── Checkout palette: Prachi's pledge redesign (2026-12-23) ───────────────────────
+   Same tokens as mp.module.css .root: cream paper, warm ink, #E07032 the only orange, dark ink
+   on orange. Replaces the 2026-12-15 forest-green checkout. Scoped to the checkout wrapper. */
 .secure {
-  --ac: #1e6b50;
-  --ac-hover: #175a43;
-  --on-ac: #fff;
-  --wash: #e9f3ec;
-  --hair: #dfe6dc;
-  --ok: #1e6b50;
-  --tag: #b04a15;
-  --glow: #a9dcc1;
-  --glow-ink: #0f3b2b;
+  --ac: #e07032;
+  --ac-hover: #e57f45;
+  --on-ac: #1f140d;
+  --ink: #1f140d;
+  --muted: #6b5a4e;
+  --card: #fffdfa;
+  --wash: #fcefe4;
+  --hair: #eadcd0;
+  --ok: #1e5b42;
+  --tag: #e07032;
+  --glow: #e07032;
+  --glow-ink: #1f140d;
+  background: #fbf6ee;
 }
 :global(.dark) .secure {
-  --ac: #7fd1a8;
-  --ac-hover: #a6e2c3;
-  --on-ac: #0c2219;
-  --wash: color-mix(in srgb, #7fd1a8 14%, #16120e);
-  --hair: #34413a;
-  --ok: #7fd1a8;
-  --tag: #e07a3c;
-  --glow: #7fd1a8;
-  --glow-ink: #0c2219;
+  --ac: #e07032;
+  --ac-hover: #e57f45;
+  --on-ac: #1f140d;
+  --ink: #fff7ee;
+  --muted: #cfc1b5;
+  --card: #241c16;
+  --wash: #3a2617;
+  --hair: #45372c;
+  --ok: #8fe0b6;
+  --tag: #e07032;
+  --glow: #e07032;
+  --glow-ink: #1f140d;
+  background: #17110c;
 }
-.secure .bannerShade { background: linear-gradient(95deg, rgb(10 36 27 / .92) 0%, rgb(12 40 30 / .74) 38%, rgb(12 40 30 / .22) 72%, rgb(30 107 80 / .12) 100%), linear-gradient(0deg, rgb(10 36 27 / .55), transparent 55%); }
-.secure .banner { background: #0f2a20; }
-.secure .summary { border-color: color-mix(in srgb, var(--ac) 22%, var(--hair)); box-shadow: 0 30px 70px -44px rgb(15 59 43 / .45); }
-.secure .thanks { color: color-mix(in srgb, var(--ac) 85%, #000); }
+.secure .presetTag { color: #1f140d; }
+.secure .banner { background: #2a1c13; border-radius: 20px; }
+.secure .bannerShade { background: linear-gradient(95deg, rgb(26 15 8 / .9) 0%, rgb(26 15 8 / .66) 40%, rgb(26 15 8 / .12) 75%, transparent 100%), linear-gradient(0deg, rgb(26 15 8 / .5), transparent 55%); }
+.secure .bannerStep { box-shadow: 0 0 0 4px rgb(224 112 50 / .22); }
+.secure .box, .secure .summary { border-color: var(--hair); border-radius: 20px; }
+.secure .summary { box-shadow: 0 32px 64px -40px rgb(20 10 4 / .45); }
+.secure .preset, .secure .custom { border-color: #d9c9b8; border-radius: 12px; }
+.secure .preset:hover { border-color: var(--ink); }
+.secure .preset[aria-pressed="true"] { border-color: var(--ink); color: var(--card); }
+.secure .presetOn { border-radius: 12px; background: var(--ink); }
+.secure .custom:focus-within { border-color: var(--ink); }
+.secure .solid { border-radius: 18px; font-weight: 800; box-shadow: 0 10px 24px -10px rgb(224 112 50 / .6); }
+.secure .solid:hover { color: #1f140d; }
+.secure .thanks { color: var(--ink); }
 .trustRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0 0; padding: 12px 8px; border-radius: 16px; background: var(--wash); list-style: none; }
 .trustRow li { display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--ink); font-size: .72rem; font-weight: 700; line-height: 1.25; text-align: center; }
 .trustRow svg { color: var(--ac); }
 @media (max-width: 639px) {
-  .secure .bannerShade { background: linear-gradient(0deg, rgb(10 36 27 / .94) 0%, rgb(12 40 30 / .74) 55%, rgb(12 40 30 / .36) 100%); }
+  .secure .bannerShade { background: linear-gradient(0deg, rgb(26 15 8 / .94) 0%, rgb(26 15 8 / .72) 55%, rgb(26 15 8 / .34) 100%); }
 }

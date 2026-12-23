@@ -152,7 +152,7 @@ export function PledgeCheckout() {
         key: start.razorpayKeyId, subscription_id: start.subscriptionId,
         name: "CauseKind", description: `Monthly pledge · ${inr(amount)}${tip ? ` + ${inr(tip)} CauseKind support` : ""} · ${cause.title}`.slice(0, 250),
         prefill: { name: name.trim(), email: email.trim(), contact: phoneDigits },
-        theme: { color: "#1e6b50" },
+        theme: { color: "#E07032" },
         // The browser callback is not proof of payment; only the server (via Razorpay's webhook) marks the gift ACTIVE.
         handler: () => confirm(start.manageToken, { slug: cause.slug, title: cause.title, amount, tip, giftId: start.giftId }),
         modal: { ondismiss: () => setBusy(false) },
