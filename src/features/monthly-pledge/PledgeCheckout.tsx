@@ -18,6 +18,7 @@ import { storyFor } from "./causeStories";
 import { CauseBanner, ImpactTiles } from "./ImpactStory";
 import { StayPrompt } from "./StayPrompt";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
+import { PledgeReview } from "./PledgeReview";
 import s from "./pledge.module.css";
 
 
@@ -58,6 +59,8 @@ export function PledgeCheckout() {
   const [wants80g, setWants80g] = useState(false);
   const [pan, setPan] = useState("");
   const [consent, setConsent] = useState(false);
+  // Details first, then one review screen where the donor gives autopay consent and approves on Razorpay.
+  const [reviewing, setReviewing] = useState(false);
   // Support CauseKind (owner, 2026-12-14): a share of the gift, or a custom rupee amount, added on top.
   const [tipPick, setTipPick] = useState<string>(String(DEFAULT_TIP_PERCENT));
   // null = not typed yet: follow 5% of the pledge as it changes (owner, 2026-12-14).
@@ -126,6 +129,12 @@ export function PledgeCheckout() {
     e.preventDefault();
     setTried(true); setPayError(null);
     if (!campaign || amount === null) return;
+    if (!reviewing) {
+      const detailsError = Object.entries(errors).find(([k, v]) => v && k !== "consent")?.[0];
+      if (detailsError) { document.getElementById(`pf-${detailsError}`)?.focus(); return; }
+      setTried(false); setReviewing(true); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      return;
+    }
     if (firstError) { document.getElementById(`pf-${firstError}`)?.focus(); return; }
     setBusy(true);
     try {
@@ -211,6 +220,15 @@ export function PledgeCheckout() {
   const monthlyDay = nextDate.toLocaleDateString("en-IN", { day: "numeric", month: "long" });
   const otherCauses = campaigns.status === "ready"
     ? CAUSES.filter((c) => c.slug !== cause.slug && false) : [];
+
+  if (reviewing && campaign) return (
+    <>
+    <StayPrompt open={leave !== null} amount={amount} causeTitle={cause.title} slug={cause.slug} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
+    <PledgeReview cause={cause} amount={amount ?? 0} tip={tip} total={total} monthlyDay={monthlyDay} wants80g={wants80g} email={email.trim()}
+      consent={consent} setConsent={setConsent} consentError={show("consent")} busy={busy} payError={payError}
+      onBack={() => { setReviewing(false); setTried(false); setPayError(null); }} onSubmit={pledge} />
+    </>
+  );
 
   return (
     <>
@@ -323,20 +341,6 @@ export function PledgeCheckout() {
           )}
         </section>
 
-        <section className={s.box} aria-labelledby="pf-ok-h">
-          <h2 id="pf-ok-h"><span className={s.step}>3</span><LandingText>Autopay consent</LandingText></h2>
-          <label className={s.check} style={{ marginTop: 0 }}>
-            <input id="pf-consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} aria-invalid={!!show("consent")} />
-            <span>
-              <LandingText>I authorise CauseKind to charge</LandingText> <b>{amount ? inr(total) : "—"}</b>{tip > 0 && amount ? <> ({inr(amount)} <LandingText>donation</LandingText> + {inr(tip)} <LandingText>support to CauseKind</LandingText>)</> : null} <LandingText>every month through Razorpay autopay, starting today, until I pause or stop it. I can do that any time from the link in my email.</LandingText>
-            </span>
-          </label>
-          {show("consent") && <p className={s.error} role="alert"><LandingText>{errors.consent!}</LandingText></p>}
-          <p className={s.hint} style={{ marginTop: 14 }}>
-            <LandingText>Your bank or UPI app will ask you to approve the mandate. Donations are not refundable once given; see our</LandingText>{" "}
-            <Link href="/refund" className={s.accent}><LandingText>refund policy</LandingText></Link>.
-          </p>
-        </section>
       </div>
 
       <aside className={s.summary} aria-labelledby="pf-sum-h">
@@ -380,13 +384,13 @@ export function PledgeCheckout() {
             <div className={s.total}><span><LandingText>Total monthly pledge</LandingText></span><strong>{amount ? inr(total) : "—"}</strong></div>
             <button type="submit" className={s.solid} disabled={busy}>
               {busy ? <LoaderCircle size={18} className={s.spin} aria-hidden="true" /> : <Heart size={17} fill="currentColor" aria-hidden="true" />}
-              <LandingText>Pledge monthly</LandingText>{amount ? <> · {inr(total)}</> : null}
+              <LandingText>Review my pledge</LandingText>{amount ? <> · {inr(total)}</> : null}
             </button>
             {payError && <p className={s.error} role="alert">{payError}</p>}
             {tried && firstError && !payError && <p className={s.error} role="alert"><LandingText>Please fix the highlighted fields.</LandingText></p>}
             <ul className={s.trustRow}>
               <li><ShieldCheck size={18} aria-hidden="true" /><span><LandingText>Secured by Razorpay</LandingText></span></li>
-              <li><BadgeCheck size={18} aria-hidden="true" /><span><LandingText>Verified NGOs</LandingText></span></li>
+              <li><BadgeCheck size={18} aria-hidden="true" /><span><LandingText>Verified campaigns</LandingText></span></li>
               <li><PauseCircle size={18} aria-hidden="true" /><span><LandingText>Pause or stop any time</LandingText></span></li>
             </ul>
             <p className={s.fine}><Lock size={13} aria-hidden="true" /><LandingText>Card and bank details go only to Razorpay.</LandingText></p>

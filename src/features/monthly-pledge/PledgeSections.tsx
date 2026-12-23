@@ -135,7 +135,7 @@ export function MonthlyMissions() {
             <motion.li key={c.slug} className={s.tile} {...reveal(i % 4)}>
               {closed
                 ? <div className={s.tileInner}>{inner}</div>
-                : <Link href={checkoutHref(c.slug, DEFAULT_AMOUNT)} className={s.tileInner} aria-label={`Donate monthly to ${c.title}`}>{inner}</Link>}
+                : <Link href={`/monthly-pledge/${c.slug}`} className={s.tileInner} aria-label={`Donate monthly to ${c.title}`}>{inner}</Link>}
             </motion.li>
           );
         })}
