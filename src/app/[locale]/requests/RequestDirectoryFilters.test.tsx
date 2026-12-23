@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -133,6 +134,22 @@ describe("RequestDirectory filters and drive support", () => {
     expect(screen.getByText("School Textbooks Class 10")).toBeInTheDocument();
     expect(screen.queryByText("Vasai Monsoon Medical Aid")).toBeNull();
     expect(screen.getByText("1 request")).toBeInTheDocument();
+  });
+
+  it("offers NGO sign-up to guests on the NGOs view only", () => {
+    const was = FEATURES.ngoRegistration;
+    FEATURES.ngoRegistration = true;
+    try {
+      const { rerender } = render(<RequestDirectory {...defaultProps} audience="ngos" guest />);
+      expect(screen.getByText("Register here").closest("a")).toHaveAttribute("href", "/register?role=NGO");
+      rerender(<RequestDirectory {...defaultProps} audience="ngos" guest={false} />);
+      expect(screen.queryByTestId("ngo-register-line")).toBeNull();
+      rerender(<RequestDirectory {...defaultProps} audience="all" guest />);
+      expect(screen.queryByTestId("ngo-register-line")).toBeNull();
+      FEATURES.ngoRegistration = false;
+      rerender(<RequestDirectory {...defaultProps} audience="ngos" guest />);
+      expect(screen.queryByTestId("ngo-register-line")).toBeNull();
+    } finally { FEATURES.ngoRegistration = was; }
   });
 
   it("shows NGO drives only and '{n} drives' counter when audience is 'ngos' (NGOs)", () => {

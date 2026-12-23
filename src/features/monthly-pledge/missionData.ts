@@ -1,5 +1,5 @@
 import type { SahasCampaignCard, SahasCampaignDetail, SahasPageMedia, SahasUpdate } from "@/lib/api";
-import { CAUSES, campaignLeft, pledgeTargets, type CauseSlug, type PledgeCause } from "./causes";
+import { CAUSES, campaignLeft, categoryCause, pledgeTargets, type CauseSlug, type PledgeCause } from "./causes";
 import type { MonthlyCampaigns } from "./useMonthlyCampaigns";
 
 /**
@@ -31,6 +31,11 @@ export function causeMission(slug: CauseSlug, data: MonthlyCampaigns): CauseMiss
   const pct = target ? Math.min(100, Math.round(((raised ?? 0) / target) * 100)) : null;
   const counts = own.map((c) => data.details[c.slug]?.donors?.count).filter((n): n is number => typeof n === "number");
   return { cause, campaigns: t.list, fallback: t.fallback, raised, target, pct, donors: counts.length ? counts.reduce((a, b) => a + b, 0) : null };
+}
+
+/** This cause's own campaign that has already reached its goal, so the page can say so instead of only "none open". */
+export function fundedCampaign(slug: CauseSlug, data: MonthlyCampaigns): SahasCampaignCard | null {
+  return data.campaigns.find((c) => campaignLeft(c) === 0 && categoryCause(data.categories[c.slug] ?? null) === slug) ?? null;
 }
 
 /** The campaign a pledge of `amount` goes to: the first with room for it, as the checkout picks. */
@@ -84,8 +89,3 @@ export function photosOf(details: (SahasCampaignDetail | null | undefined)[]): S
   return details.flatMap((d) => d?.page?.gallery ?? []).filter((m) => !!m.url);
 }
 
-/** Days until the campaign ends; null without an end date. */
-export function daysLeft(c: SahasCampaignCard | null, now = new Date()): number | null {
-  if (!c?.endDate) return null;
-  return Math.max(0, Math.ceil((new Date(c.endDate).getTime() - now.getTime()) / 86400000));
-}

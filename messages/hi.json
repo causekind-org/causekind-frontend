@@ -1357,6 +1357,8 @@
     }
   },
   "ui": {
+    "are_you_an_ngo_6e5d260a": "क्या आप एक NGO हैं?",
+    "register_here_d3830c9e": "यहाँ रजिस्टर करें",
     "all_f32e4a94": "सभी",
     "category_afb3e591": "श्रेणी",
     "check_your_connection_8e59e03c": "अपना इंटरनेट कनेक्शन जाँचें।",

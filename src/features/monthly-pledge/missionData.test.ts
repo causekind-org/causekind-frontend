@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SahasCampaignCard, SahasCampaignDetail } from "@/lib/api";
-import { campaignFor, causeMission, heroCauses, impactFor, shortInr, updatesOf } from "./missionData";
+import { campaignFor, causeMission, fundedCampaign, heroCauses, impactFor, shortInr, updatesOf } from "./missionData";
 import type { MonthlyCampaigns } from "./useMonthlyCampaigns";
 
 const card = (slug: string, title: string, target: number | null, raised: number): SahasCampaignCard => ({
@@ -32,6 +32,15 @@ describe("causeMission", () => {
   });
   it("has no percentage without a target", () => {
     expect(causeMission("child-education", data([card("a", "School books", null, 5000)])).pct).toBeNull();
+  });
+});
+
+describe("fundedCampaign", () => {
+  it("finds only the cause's own campaign, and only once its goal is reached", () => {
+    const d = { ...data([card("a", "Meals", 25000, 25000), card("b", "Books", 40000, 100)]), categories: { a: "Animal welfare", b: "Child Education" } };
+    expect(fundedCampaign("animal-welfare", d)?.slug).toBe("a");
+    expect(fundedCampaign("child-education", d)).toBeNull();
+    expect(fundedCampaign("healthcare", d)).toBeNull();
   });
 });
 
