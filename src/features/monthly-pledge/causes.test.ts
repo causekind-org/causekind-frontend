@@ -34,7 +34,8 @@ describe("helpers", () => {
     for (const bad of ["", "0", "12.5", "abc", null]) expect(parseAmount(bad)).toBeNull();
   });
   it("checks the backend's monthly limits", () => {
-    expect(amountProblem(999)).toMatch(/₹1,000/);
+    expect(amountProblem(9)).toMatch(/₹10 /);
+    for (const ok of [10, 50, 999]) expect(amountProblem(ok)).toBeNull();
     expect(amountProblem(100001)).toMatch(/1,00,000/);
     expect(amountProblem(1000)).toBeNull();
   });

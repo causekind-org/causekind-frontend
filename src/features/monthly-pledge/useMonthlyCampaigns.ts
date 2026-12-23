@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { sahasCampaigns, type SahasCampaignCard } from "@/lib/api";
+import { sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 
 export type MonthlyCampaigns = {
@@ -10,6 +10,8 @@ export type MonthlyCampaigns = {
   categories: Record<string, string | null>;
   /** slug → numeric id the monthly endpoint takes. */
   ids: Record<string, number>;
+  /** slug → the public detail (updates, gallery, tiers, donor count), already fetched for the ids. */
+  details: Record<string, SahasCampaignDetail>;
 };
 type State = { status: "loading" } | { status: "ready"; data: MonthlyCampaigns } | { status: "error" };
 
@@ -17,18 +19,19 @@ type State = { status: "loading" } | { status: "ready"; data: MonthlyCampaigns }
 let cache: Promise<MonthlyCampaigns> | null = null;
 
 function load(): Promise<MonthlyCampaigns> {
-  if (!FEATURES.sahas) return Promise.resolve({ campaigns: [], categories: {}, ids: {} });
+  if (!FEATURES.sahas) return Promise.resolve({ campaigns: [], categories: {}, ids: {}, details: {} });
   cache ??= sahasCampaigns.live().then(async (live) => {
     const money = live.filter((c) => c.collectsMoney && c.moneyOpen);
     // Only the category and id live on the detail; money campaigns are few, so ask in parallel.
     const details = await Promise.all(money.map((c) => sahasCampaigns.detail(c.slug).catch(() => null)));
     const categories: Record<string, string | null> = {};
     const ids: Record<string, number> = {};
+    const byslug: Record<string, SahasCampaignDetail> = {};
     money.forEach((c, i) => {
       const d = details[i];
-      if (d) { categories[c.slug] = d.category; ids[c.slug] = d.campaignId; }
+      if (d) { categories[c.slug] = d.category; ids[c.slug] = d.campaignId; byslug[c.slug] = d; }
     });
-    return { campaigns: money.filter((c) => ids[c.slug] !== undefined), categories, ids };
+    return { campaigns: money.filter((c) => ids[c.slug] !== undefined), categories, ids, details: byslug };
   }).catch((e) => { cache = null; throw e; });
   return cache;
 }
