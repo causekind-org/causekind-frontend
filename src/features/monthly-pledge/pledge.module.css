@@ -111,28 +111,28 @@
 .missions { padding: clamp(56px, 7vw, 104px) 0; background: var(--wash); border-radius: clamp(32px, 4vw, 56px); margin: 0 clamp(8px, 1.5vw, 20px); }
 .missionsHead { display: flex; flex-direction: column; align-items: center; max-width: 760px; margin: 0 auto; padding: 0 20px; text-align: center; }
 .missionsHead h2 { margin-top: 16px; }
-.missionsHead p { max-width: 56ch; margin: 14px 0 0; color: var(--muted); font-size: 1.02rem; line-height: 1.6; }
-.rail { position: relative; max-width: 1440px; margin: clamp(32px, 4vw, 52px) auto 0; padding: 0 clamp(16px, 3.5vw, 48px); }
-.missionGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 2.2vw, 34px); margin: 0; padding: 0; list-style: none; }
-.mission { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--hair); border-radius: 28px; background: var(--card); transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
-.mission:hover { transform: translateY(-6px); box-shadow: 0 30px 60px -36px rgb(60 30 10 / .5); }
-.missionImg { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--wash); }
-.missionImg img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
-.mission:hover .missionImg img { transform: scale(1.05); }
+.mosaic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(170px, 15vw, 220px); gap: clamp(10px, 1.1vw, 16px); max-width: 1380px; margin: clamp(28px, 4vw, 48px) auto 0; padding: 0 clamp(16px, 3.5vw, 48px); list-style: none; }
+.tile:nth-child(1) { grid-column: span 2; grid-row: span 2; }
+.tile:nth-child(6) { grid-column: span 2; }
+.tileInner { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 26px; background: var(--card); color: #fff; text-decoration: none; isolation: isolate; }
+.tileInner > img, .tileInner > .placeholder { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease); }
+.tileInner::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(31 20 13 / 0) 42%, rgb(31 20 13 / .74) 100%); }
+a.tileInner:hover > img { transform: scale(1.06); }
+.tileText { position: absolute; right: 20px; bottom: 18px; left: 22px; display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.tileTitle { display: block; font-size: 1.15rem; font-weight: 800; line-height: 1.18; letter-spacing: -.02em; text-shadow: 0 1px 10px rgb(0 0 0 / .3); }
+.tile:nth-child(1) .tileTitle { font-size: clamp(1.4rem, 2.3vw, 2.1rem); }
+.tileTag { display: block; margin-top: 4px; color: #fbe8d6; font-size: .86rem; font-weight: 600; }
+.tileGo { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #fffaf4; color: #1f140d; transition: transform .35s var(--ease), background-color .2s ease; }
+a.tileInner:hover .tileGo { background: #E07032; transform: translateX(4px) rotate(-45deg); }
+.tileSoon { flex: none; padding: 6px 12px; border-radius: 999px; background: rgb(255 250 244 / .92); color: #1f140d; font-size: .74rem; font-weight: 800; }
+a.tileInner:focus-visible { outline: 3px solid #E07032; outline-offset: 3px; }
 /* Reserved photo slot until the owner sends pictures: soft dotted paper with the cause's icon. */
 .placeholder { display: grid; width: 100%; height: 100%; place-items: center; color: color-mix(in srgb, var(--ac) 70%, transparent);
   background:
     radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ac) 18%, transparent) 1px, transparent 0) 0 0 / 16px 16px,
     linear-gradient(150deg, color-mix(in srgb, var(--ac) 14%, var(--card)), color-mix(in srgb, var(--ck-role-highlight, #f0b97a) 28%, var(--card))); }
 .placeholder > span { display: grid; width: 84px; height: 84px; place-items: center; border-radius: 50%; background: var(--card); box-shadow: 0 16px 30px -18px rgb(60 30 10 / .5); transition: transform .5s var(--ease); }
-.mission:hover .placeholder > span { transform: scale(1.08) rotate(-6deg); }
 .badge { position: absolute; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: var(--card); color: var(--ink); font-size: .74rem; font-weight: 800; box-shadow: 0 6px 16px -8px rgb(0 0 0 / .35); }
-.missionBadge { display: none; }
-.missionBody { display: flex; flex: 1; flex-direction: column; padding: 18px 22px 20px; }
-.missionBody h3 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -.015em; }
-.missionBody p { flex: 1; margin: 6px 0 16px; color: var(--muted); font-size: .92rem; line-height: 1.55; }
-.missionBody .solid { min-height: 48px; font-size: .95rem; }
-.soon { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; border: 1.5px dashed var(--hair); border-radius: 999px; color: var(--muted); font-size: .88rem; font-weight: 700; }
 
 /* ── 5. Impact line ──────────────────────────────────────────────────── */
 .impact { max-width: 1380px; margin: clamp(48px, 6vw, 88px) auto clamp(40px, 5vw, 72px); padding: 0 clamp(16px, 3.5vw, 48px); }
@@ -195,9 +195,6 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ── responsive ──────────────────────────────────────────────────────── */
-@media (max-width: 1100px) {
-  .missionGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 960px) {
   .hero { display: block; min-height: 0; padding: 0; }
   .photo { position: relative; aspect-ratio: 16 / 10; }
@@ -206,7 +203,8 @@
   .whyLayout { grid-template-columns: 1fr; }
   .whyList li { grid-template-columns: 48px minmax(0, 1fr); padding: 20px 0; }
   .whyNum { font-size: 2rem; }
-  .missionGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: clamp(150px, 30vw, 230px); }
+  .tile:nth-child(1) { grid-row: span 1; }
   .checkout { grid-template-columns: 1fr; }
   .summary { position: static; }
   .impactInner { flex-direction: column; align-items: flex-start; }
@@ -219,35 +217,19 @@
   .panel { margin-top: -32px; padding: 26px 18px 30px; border-radius: 26px 26px 0 0; }
   .trust li { flex-direction: column; align-items: flex-start; gap: 6px; font-size: .76rem; }
   .preset small { display: none; }
-  /* Phones (owner, 2026-12-15): an editorial photo mosaic instead of a sideways swipe. Two staggered
-     columns of photo tiles; the title sits on the photo; the whole tile is the link. */
   .missions { padding: 44px 0 40px; }
-  .missionsHead p { font-size: .95rem; }
-  .missionGrid { display: block; columns: 2; column-gap: 10px; overflow: visible; }
-  .missionGrid + * { display: none; }
-  .mission { position: relative; display: flex; break-inside: avoid; margin: 0 0 10px; min-height: 0; border: 0; border-radius: 22px; aspect-ratio: 4 / 5; box-shadow: 0 18px 30px -22px rgb(60 30 10 / .55); isolation: isolate; }
-  /* Column 1 holds tiles 1-4, column 2 tiles 5-8: tall/short in opposite order so the columns interlock. */
-  .mission:nth-child(2), .mission:nth-child(4), .mission:nth-child(5), .mission:nth-child(7) { aspect-ratio: 1 / 1; }
-  .mission:hover { transform: none; box-shadow: 0 18px 30px -22px rgb(60 30 10 / .55); }
-  .mission:active { transform: scale(.98); }
-  .missionImg { position: absolute; inset: 0; z-index: -1; aspect-ratio: auto; }
-  .missionImg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(20 10 4 / 0) 35%, rgb(20 10 4 / .55) 62%, rgb(20 10 4 / .88) 100%); }
-  .missionBadge { position: absolute; top: 10px; left: 10px; z-index: 1; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .92); color: var(--ac); box-shadow: 0 6px 14px -6px rgb(0 0 0 / .4); }
-  .missionBody { justify-content: flex-end; width: 100%; padding: 12px 12px 12px 14px; color: #fff; }
-  .missionBody h3 { padding-right: 40px; font-size: .98rem; line-height: 1.2; letter-spacing: -.01em; text-shadow: 0 1px 10px rgb(0 0 0 / .35); }
-  .missionBody p { display: none; }
-  /* The button shrinks to a round arrow, and its ::after stretches over the tile so any tap opens the checkout. */
-  .missionBody .solid { position: absolute; right: 10px; bottom: 10px; width: 34px; min-height: 0; height: 34px; padding: 0; gap: 0; font-size: 0; box-shadow: none; }
-  .missionBody .solid svg { width: 16px; height: 16px; }
-  .missionBody .solid::after { content: ""; position: absolute; inset: -400px -400px -12px -400px; }
-  .mission { overflow: hidden; }
-  .missionBody .soon { position: relative; align-self: flex-start; margin-top: 6px; padding: 4px 10px; font-size: .7rem; }
-  .fields { grid-template-columns: 1fr; }
+  .tileInner { border-radius: 20px; }
+  .tileText { right: 10px; bottom: 10px; left: 12px; gap: 8px; }
+  .tileTitle, .tile:nth-child(1) .tileTitle { font-size: .95rem; }
+  .tileTag { display: none; }
+  .tile:nth-child(1) .tileTag, .tile:nth-child(6) .tileTag { display: block; font-size: .76rem; }
+  .tileGo { width: 34px; height: 34px; }
+                .fields { grid-template-columns: 1fr; }
   .impactInner .solid { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .photo img, .underline path { animation: none; transform: none; stroke-dashoffset: 0; }
-  .bar, .barFaint, .toggle button, .mission, .solid { transition: none; }
+  .bar, .barFaint, .toggle button, .tileInner > img, .tileGo, .solid { transition: none; }
 }
 
 /* "Before you go" prompt on leaving the checkout. */

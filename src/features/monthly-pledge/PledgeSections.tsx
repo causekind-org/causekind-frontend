@@ -5,7 +5,6 @@ import Link from "@/components/AppLink";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { LandingText } from "@/components/LandingTranslation";
-import { SwipeHint } from "@/components/home/SwipeHint";
 import { CAUSES, DEFAULT_AMOUNT, checkoutHref, pledgeTargets } from "./causes";
 import { CauseIcon } from "./CauseIcon";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
@@ -89,7 +88,19 @@ export function WhyMonthly() {
   );
 }
 
-/** Section 3: one card per cause. "Donate monthly" opens the checkout with that cause chosen. */
+/** A few words per cause, so the mosaic reads at a glance (the full blurb stays on the checkout). */
+const TAGS: Record<string, string> = {
+  "child-education": "Keep a child in class",
+  healthcare: "Care when it is needed",
+  "food-hunger": "No empty plates",
+  "elderly-care": "Nobody grows old alone",
+  "disability-support": "Life on their own terms",
+  "child-protection": "A safe home for every child",
+  homelessness: "A roof and a blanket",
+  "animal-welfare": "Strays, fed and treated",
+};
+
+/** Section 3: the causes as a photo mosaic. A whole tile opens the checkout with that cause chosen. */
 export function MonthlyMissions() {
   const reveal = useReveal();
   const campaigns = useMonthlyCampaigns();
@@ -98,37 +109,37 @@ export function MonthlyMissions() {
       <motion.div className={s.missionsHead} {...reveal(0)}>
         <span className={s.chip}><LandingText>Your support can change lives</LandingText></span>
         <h2 id="missions-h"><LandingText>Join our</LandingText> <span className={s.accent}><LandingText>monthly missions</LandingText></span></h2>
-        <p><LandingText>Choose a cause that matters to you and become a part of someone&apos;s journey towards a better tomorrow.</LandingText></p>
       </motion.div>
-      <div className={s.rail}>
-        <ul className={s.missionGrid} aria-label="Monthly causes">
-          {CAUSES.map((c, i) => {
-            // Until the campaign list arrives (or if it fails) every card links; the checkout says what is open.
-            const closed = campaigns.status === "ready" && pledgeTargets(c.slug, campaigns.data.campaigns, campaigns.data.categories).list.length === 0;
-            return (
-              <motion.li key={c.slug} className={s.mission} {...reveal(i % 3)}>
-                <div className={s.missionImg}>
-                  {c.image
-                    // eslint-disable-next-line @next/next/no-img-element -- owner-supplied photos, any size
-                    ? <img src={c.image} alt="" loading="lazy" />
-                    : <span className={s.placeholder}><span><CauseIcon slug={c.slug} size={38} strokeWidth={1.6} /></span></span>}
-                  <span className={s.missionBadge} aria-hidden="true"><CauseIcon slug={c.slug} size={16} /></span>
-                </div>
-                <div className={s.missionBody}>
-                  <h3><LandingText>{c.title}</LandingText></h3>
-                  <p><LandingText>{c.blurb}</LandingText></p>
-                  {closed
-                    ? <span className={s.soon}><LandingText>Opening soon</LandingText></span>
-                    : <Link href={checkoutHref(c.slug, DEFAULT_AMOUNT)} className={s.solid} aria-label={`Donate monthly to ${c.title}`}>
-                        <LandingText>Donate monthly</LandingText><ArrowRight size={16} aria-hidden="true" />
-                      </Link>}
-                </div>
-              </motion.li>
-            );
-          })}
-        </ul>
-        <SwipeHint />
-      </div>
+      <ul className={s.mosaic} aria-label="Monthly causes">
+        {CAUSES.map((c, i) => {
+          // Until the campaign list arrives (or if it fails) every tile links; the checkout says what is open.
+          const closed = campaigns.status === "ready" && pledgeTargets(c.slug, campaigns.data.campaigns, campaigns.data.categories).list.length === 0;
+          const inner = (
+            <>
+              {c.image
+                // eslint-disable-next-line @next/next/no-img-element -- owner-supplied photos, any size
+                ? <img src={c.image} alt="" loading="lazy" decoding="async" />
+                : <span className={s.placeholder}><span><CauseIcon slug={c.slug} size={38} strokeWidth={1.6} /></span></span>}
+              <span className={s.tileText}>
+                <span>
+                  <span className={s.tileTitle}><LandingText>{c.title}</LandingText></span>
+                  <span className={s.tileTag}><LandingText>{TAGS[c.slug] ?? ""}</LandingText></span>
+                </span>
+                {closed
+                  ? <span className={s.tileSoon}><LandingText>Opening soon</LandingText></span>
+                  : <span className={s.tileGo} aria-hidden="true"><ArrowRight size={18} /></span>}
+              </span>
+            </>
+          );
+          return (
+            <motion.li key={c.slug} className={s.tile} {...reveal(i % 4)}>
+              {closed
+                ? <div className={s.tileInner}>{inner}</div>
+                : <Link href={checkoutHref(c.slug, DEFAULT_AMOUNT)} className={s.tileInner} aria-label={`Donate monthly to ${c.title}`}>{inner}</Link>}
+            </motion.li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
