@@ -86,14 +86,26 @@
 .whyHead { max-width: 760px; }
 .whyHead p { margin: 0; color: var(--muted); font-size: 1.05rem; font-weight: 600; }
 .whyHead h2, .missionsHead h2 { margin: 10px 0 0; font-size: clamp(2rem, 3.8vw, 3.2rem); font-weight: 800; line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; }
-.whyGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: clamp(28px, 4vw, 48px); }
-.whyCard { position: relative; overflow: hidden; padding: 32px 30px 34px; border: 1px solid var(--hair); border-radius: 32px; background: var(--card); transition: transform .35s var(--ease), border-color .25s ease, box-shadow .35s var(--ease); }
-.whyCard:hover { transform: translateY(-6px); border-color: color-mix(in srgb, var(--ac) 40%, var(--hair)); box-shadow: 0 30px 60px -38px rgb(60 30 10 / .45); }
-.whyNum { position: absolute; top: 18px; right: 26px; color: color-mix(in srgb, var(--ac) 16%, transparent); font-size: 4.2rem; font-weight: 800; line-height: 1; letter-spacing: -.05em; }
-.whyIcon { display: grid; width: 60px; height: 60px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--ac) 11%, transparent); color: var(--ac); transition: background-color .25s ease, color .25s ease, transform .35s var(--ease); }
-.whyCard:hover .whyIcon { background: var(--ac); color: var(--on-ac); transform: rotate(-8deg) scale(1.05); }
-.whyCard h3 { margin: 26px 0 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; }
-.whyCard p { margin: 10px 0 0; color: var(--muted); font-size: .98rem; line-height: 1.65; }
+.whyLayout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.chartCard { margin-top: clamp(24px, 3vw, 36px); padding: clamp(20px, 2.2vw, 28px); border: 1px solid var(--hair); border-radius: 28px; background: var(--card); }
+.chartTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.chartCard .chartTitle { margin: 0; color: var(--ink); font-size: .95rem; font-weight: 700; }
+.toggle { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ac) 10%, transparent); }
+.toggle button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; transition: background-color .25s ease, color .25s ease; }
+.toggle button[aria-pressed="true"] { background: #E07032; color: #1f140d; }
+.chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(4px, .8vw, 10px); height: 210px; margin-top: 24px; border-bottom: 2px solid var(--hair); }
+.barCol { display: flex; align-items: flex-end; }
+.bar, .barFaint { width: 100%; min-height: 4px; border-radius: 10px 10px 4px 4px; background: #E07032; transition: height .7s var(--ease), background-color .4s ease; }
+.barFaint { background: color-mix(in srgb, #E07032 32%, var(--hair)); }
+.months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(4px, .8vw, 10px); margin-top: 8px; }
+.months span { color: var(--muted); font-size: .74rem; font-weight: 700; text-align: center; }
+.chartCard .chartNote { margin: 16px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.55; }
+.whyList { margin: 0; padding: 0; list-style: none; }
+.whyList li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 18px; padding: 26px 0; border-bottom: 1px solid var(--hair); }
+.whyList li:last-child { border-bottom: 0; }
+.whyNum { color: #E07032; font-size: 2.5rem; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.whyList h3 { margin: 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; }
+.whyList p { margin: 8px 0 0; color: var(--muted); font-size: .98rem; line-height: 1.65; }
 
 /* ── 3. Missions ─────────────────────────────────────────────────────── */
 .missions { padding: clamp(56px, 7vw, 104px) 0; background: var(--wash); border-radius: clamp(32px, 4vw, 56px); margin: 0 clamp(8px, 1.5vw, 20px); }
@@ -191,18 +203,17 @@
   .photo { position: relative; aspect-ratio: 16 / 10; }
   .photo::after { background: none; }
   .panel { width: auto; margin: -40px 0 0; border-radius: 28px 28px 0 0; box-shadow: 0 -20px 40px -30px rgb(40 20 5 / .4); }
-  .whyGrid { grid-template-columns: 1fr; gap: 14px; }
-  .whyCard { display: grid; grid-template-columns: auto 1fr; column-gap: 18px; padding: 24px; }
-  .whyCard h3 { margin: 4px 0 0; }
-  .whyCard p { grid-column: 2; }
-  .whyIcon { grid-row: span 2; width: 52px; height: 52px; }
-  .whyNum { display: none; }
+  .whyLayout { grid-template-columns: 1fr; }
+  .whyList li { grid-template-columns: 48px minmax(0, 1fr); padding: 20px 0; }
+  .whyNum { font-size: 2rem; }
   .missionGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .checkout { grid-template-columns: 1fr; }
   .summary { position: static; }
   .impactInner { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 639px) {
+  .months span { font-size: .62rem; letter-spacing: -.01em; }
+  .chart { height: 170px; }
   .photo { aspect-ratio: 4 / 3.4; }
   .photo img { object-position: 22% 30%; }
   .panel { margin-top: -32px; padding: 26px 18px 30px; border-radius: 26px 26px 0 0; }
@@ -236,7 +247,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .photo img, .underline path { animation: none; transform: none; stroke-dashoffset: 0; }
-  .whyCard, .mission, .solid { transition: none; }
+  .bar, .barFaint, .toggle button, .mission, .solid { transition: none; }
 }
 
 /* "Before you go" prompt on leaving the checkout. */

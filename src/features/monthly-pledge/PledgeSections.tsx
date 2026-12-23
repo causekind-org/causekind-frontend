@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "@/components/AppLink";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, HandHeart, Home, Sprout } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { LandingText } from "@/components/LandingTranslation";
 import { SwipeHint } from "@/components/home/SwipeHint";
 import { CAUSES, DEFAULT_AMOUNT, checkoutHref, pledgeTargets } from "./causes";
@@ -13,13 +14,18 @@ import s from "./pledge.module.css";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const WHY = [
-  { Icon: HandHeart, title: "Creates lasting impact",
+  { title: "Creates lasting impact",
     text: "Your consistent support helps communities overcome everyday challenges and creates meaningful, lasting change in people's lives." },
-  { Icon: Home, title: "Helps NGOs plan better",
+  { title: "Helps NGOs plan better",
     text: "Regular contributions allow NGOs to plan ahead, manage resources effectively and provide uninterrupted support to the people who need it." },
-  { Icon: Sprout, title: "Builds long-term solutions",
+  { title: "Builds long-term solutions",
     text: "Monthly support goes beyond immediate relief. It helps organisations develop sustainable solutions and build a better future." },
 ];
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** Illustrative shapes (% of the chart height), not real figures. */
+const ONE_TIME = [92, 8, 14, 2, 70, 6, 2, 22, 4, 100, 12, 2];
+const MONTHLY = [62, 62, 64, 64, 66, 66, 68, 68, 70, 70, 72, 74];
 
 function useReveal() {
   const reduced = !!useReducedMotion();
@@ -29,24 +35,55 @@ function useReveal() {
   });
 }
 
-/** Section 2. */
+/** Section 2: one-time vs monthly giving, as a 12-month chart the visitor can switch. */
 export function WhyMonthly() {
   const reveal = useReveal();
+  const [monthly, setMonthly] = useState(true);
+  const bars = monthly ? MONTHLY : ONE_TIME;
   return (
     <section className={s.why} aria-labelledby="why-h">
-      <motion.div className={s.whyHead} {...reveal(0)}>
-        <p><LandingText>Steady help, lasting change</LandingText></p>
-        <h2 id="why-h"><LandingText>Why donate</LandingText> <span className={s.accent}><LandingText>monthly?</LandingText></span></h2>
-      </motion.div>
-      <div className={s.whyGrid}>
-        {WHY.map(({ Icon, title, text }, i) => (
-          <motion.article key={title} className={s.whyCard} {...reveal(i + 1)}>
-            <span className={s.whyNum} aria-hidden="true">0{i + 1}</span>
-            <span className={s.whyIcon}><Icon size={26} aria-hidden="true" /></span>
-            <h3><LandingText>{title}</LandingText></h3>
-            <p><LandingText>{text}</LandingText></p>
-          </motion.article>
-        ))}
+      <div className={s.whyLayout}>
+        <motion.div {...reveal(0)}>
+          <div className={s.whyHead}>
+            <p><LandingText>Steady help, lasting change</LandingText></p>
+            <h2 id="why-h"><LandingText>Why donate</LandingText> <span className={s.accent}><LandingText>monthly?</LandingText></span></h2>
+          </div>
+          <div className={s.chartCard}>
+            <div className={s.chartTop}>
+              <p className={s.chartTitle}><LandingText>What an NGO receives, month by month</LandingText></p>
+              <div className={s.toggle}>
+                <button type="button" aria-pressed={!monthly} onClick={() => setMonthly(false)}><LandingText>One-time gifts</LandingText></button>
+                <button type="button" aria-pressed={monthly} onClick={() => setMonthly(true)}><LandingText>Monthly gifts</LandingText></button>
+              </div>
+            </div>
+            <div className={s.chart} role="img" aria-label={monthly ? "Monthly gifts: an even, slowly rising amount every month" : "One-time gifts: large in a few months, near zero in others"}>
+              {bars.map((h, i) => (
+                <div key={MONTHS[i]} className={s.barCol}>
+                  <span className={monthly ? s.bar : s.barFaint} style={{ height: `${h}%` }} />
+                </div>
+              ))}
+            </div>
+            <div className={s.months} aria-hidden="true">
+              {MONTHS.map((m) => <span key={m}>{m}</span>)}
+            </div>
+            <p className={s.chartNote} aria-live="polite">
+              <LandingText>{monthly
+                ? "Monthly gifts arrive every month, so the NGO knows what it can promise next month."
+                : "One-time gifts come in bursts around festivals and appeals, then go quiet."}</LandingText>
+            </p>
+          </div>
+        </motion.div>
+        <ol className={s.whyList}>
+          {WHY.map(({ title, text }, i) => (
+            <motion.li key={title} {...reveal(i + 1)}>
+              <span className={s.whyNum} aria-hidden="true">0{i + 1}</span>
+              <div>
+                <h3><LandingText>{title}</LandingText></h3>
+                <p><LandingText>{text}</LandingText></p>
+              </div>
+            </motion.li>
+          ))}
+        </ol>
       </div>
     </section>
   );
