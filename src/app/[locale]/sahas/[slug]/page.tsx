@@ -1,15 +1,27 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
-import { ApiError, sahasCampaigns } from "@/lib/api";
+import Link from "@/components/AppLink";
+import { PageSkeleton } from "@/components/skeletons";
+import { UiText } from "@/components/UiText";
+import { ApiError, sahasCampaigns, type SahasCampaignDetail } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import SahasCampaignClient from "./SahasCampaignClient";
 
 type Props = { params: Promise<{ slug: string; locale: string }> };
 
+/** At most 160 characters, cut after a whole word so a search snippet never ends mid-word. */
+const snippet = (text: string) => {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= 160) return t;
+  const cut = t.slice(0, 160);
+  const space = t[160] === " " ? 160 : cut.lastIndexOf(" ");
+  return (space > 100 ? cut.slice(0, space) : cut).replace(/[\s,;:]+$/, "");
+};
+
 /**
- * The server part of /sahas/[slug]: the campaign itself is drawn in the browser
- * (SahasCampaignClient), but search engines read the title, description and
- * canonical from here, in the first HTML.
+ * The server part of /sahas/[slug]: the full campaign page is drawn in the
+ * browser (SahasCampaignClient), but search engines read the title, description,
+ * canonical and the campaign's text (CampaignFirstView) from here, in the first HTML.
  *
  * <p>The canonical is built from the slug alone, so a link shared with tracking
  * parameters (?utm_source=…) counts as the same page and does not become a
@@ -35,16 +47,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const fallback = `${c.title}: a campaign by Sahas Charitable Trust${place ? ` in ${place}` : ""}. ${how}`;
     // A short admin summary ("Feed a Stray Animal") makes a weak search snippet,
     // so it is followed by who runs the campaign and how to help.
-    const description = (summary && summary.length >= 110 ? summary : summary ? `${summary.replace(/[.\s]+$/, "")}. A campaign by Sahas Charitable Trust${place ? ` in ${place}` : ""}, 80G registered. ${how}` : fallback)
-      .replace(/\s+/g, " ")
-      .slice(0, 160);
+    const title = c.title.replace(/\s+/g, " ").trim();
+    const description = snippet(summary && summary.length >= 110 ? summary : summary ? `${summary.replace(/[.\s]+$/, "")}. A campaign by Sahas Charitable Trust${place ? ` in ${place}` : ""}, 80G registered. ${how}` : fallback);
     const images = c.imageUrl ? [c.imageUrl] : ["/og-default.png"];
 
     return {
-      title: c.title,
+      title,
       description,
       alternates: { canonical },
-      openGraph: { title: `${c.title} | CauseKind`, description, type: "website", images },
+      openGraph: { title: `${title} | CauseKind`, description, type: "website", images },
     };
   } catch (e) {
     // An unknown slug is a soft 404 on the page, so keep it out of search.
@@ -57,42 +68,53 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * The campaign is drawn in the browser, so a crawler that does not run
- * JavaScript sees an empty page: no heading, no text, no links. This is the
- * same content as a plain `<noscript>` fallback. Browsers with JavaScript
- * never show it, so nothing changes on screen.
+ * The campaign's title, story, items and questions as real text in the first
+ * HTML. It shows while the full page loads in the browser, so search engines
+ * and slow phones get the content instead of an empty skeleton.
  */
-async function NoJsFallback({ params }: Props) {
-  const { slug } = await params;
-  if (!FEATURES.sahas) return null;
+async function CampaignFirstView({ params }: Props) {
+  const { slug, locale } = await params;
+  setRequestLocale(locale);
+  const skeleton = <PageSkeleton><div className="h-96" /></PageSkeleton>;
+  if (!FEATURES.sahas) return skeleton;
+  let data: SahasCampaignDetail;
   try {
-    const { card: c, description, items } = await sahasCampaigns.detail(slug);
-    if (c.phase === "PAUSED") return null;
-    const place = [c.city, c.state].filter(Boolean).join(", ");
-    const about = (description || c.summary || "").replace(/\s+/g, " ").trim().slice(0, 700);
-    return (
-      <noscript>
-        <nav><a href="/sahas">CauseKind Campaigns</a> &rsaquo; {c.title}</nav>
-        <h1>{c.title}</h1>
-        <p>A campaign by Sahas Charitable Trust{place ? ` in ${place}` : ""}. Sahas is an 80G-registered trust; CauseKind hosts the campaign.</p>
-        {about && <p>{about}</p>}
-        {items.length > 0 && (
-          <ul>{items.map((i) => <li key={i.driveId}>{i.itemName}: {i.quantityNeeded} needed</li>)}</ul>
-        )}
-        <p><a href="/sahas">See all CauseKind campaigns</a> · <a href="/faq">Donation FAQ</a> · <a href="/blog/sahas-charitable-trust-campaigns">How the campaigns and 80G work</a></p>
-      </noscript>
-    );
+    data = await sahasCampaigns.detail(slug);
   } catch {
     // Backend down or unknown slug: the page itself shows the right message.
-    return null;
+    return skeleton;
   }
+  if (data.card.phase === "PAUSED") return skeleton;
+
+  const { card: c, items } = data;
+  const place = [c.city, c.state].filter(Boolean).join(", ");
+  const about = (data.description || c.summary || "").trim();
+  const faqs = (data.page?.faqs ?? []).filter((f) => f.question && f.answer);
+  const heading = "m-0 text-2xl font-bold";
+  return (
+    <div className="min-h-screen bg-[#FBF7F2] text-[#1F140D] dark:bg-zinc-950 dark:text-stone-100">
+      <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-8 text-base leading-relaxed sm:px-6 sm:py-12">
+        <nav className="text-sm"><Link href="/sahas" className="underline"><UiText>CauseKind Campaigns</UiText></Link> › {c.title}</nav>
+        <h1 className="m-0 text-3xl font-bold leading-tight sm:text-[44px]">{c.title}</h1>
+        <p className="m-0"><UiText>Organised by</UiText> <b>Sahas Charitable Trust</b>{place ? ` · ${place}` : ""}</p>
+        {about && <>
+          <h2 className={heading}><UiText>The need</UiText></h2>
+          <p className="m-0 whitespace-pre-line ck-user-text">{about}</p>
+        </>}
+        {items.length > 0 && <>
+          <h2 className={heading}><UiText>Items needed</UiText></h2>
+          <ul className="m-0 list-disc ps-6">{items.map((i) => <li key={i.driveId}>{i.itemName}: {i.quantityNeeded}</li>)}</ul>
+        </>}
+        {faqs.length > 0 && <>
+          <h2 className={heading}><UiText>FAQs</UiText></h2>
+          {faqs.map((f) => <div key={f.question}><h3 className="m-0 text-lg font-semibold">{f.question}</h3><p className="m-0">{f.answer}</p></div>)}
+        </>}
+        <Link href="/sahas" className="font-semibold text-[#b04a15] underline dark:text-orange-400"><UiText>See all CauseKind campaigns</UiText></Link>
+      </div>
+    </div>
+  );
 }
 
 export default function SahasCampaignPage({ params }: Partial<Props>) {
-  return (
-    <>
-      {params && <NoJsFallback params={params} />}
-      <SahasCampaignClient />
-    </>
-  );
+  return <SahasCampaignClient firstView={params && <CampaignFirstView params={params} />} />;
 }
