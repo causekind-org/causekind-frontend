@@ -215,7 +215,7 @@ describe("hero", () => {
 
   it.each([
     ["ROLE_ADMIN", "/admin/dashboard"],
-    ["SUPER_ADMIN", "/admin/dashboard"],
+    ["SUPER_ADMIN", "/super-admin"],
   ])("takes %s to its own dashboard", (role, href) => {
     authState.user = { email: "staff@example.com", role };
 

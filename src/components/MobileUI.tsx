@@ -73,7 +73,8 @@ export function MobileBottomNav() {
         : navT("signUp");
 
   const role = user?.role?.replace(/^ROLE_/, "");
-  const dashboardHref = role === "SUPER_ADMIN" || role === "ADMIN" ? "/admin/dashboard"
+  const dashboardHref = role === "SUPER_ADMIN" ? "/super-admin"
+    : role === "ADMIN" ? "/admin/dashboard"
     : role === "NGO" || role === "NGO_PARTNER" ? "/dashboard/ngo"
     : "/dashboard";
 

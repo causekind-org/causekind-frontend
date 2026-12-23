@@ -4436,8 +4436,7 @@ export type SuperAdminInsights = {
 export type SuperAdminOverview = {
   counts: Record<string, number>;
   roleBreakdown: Record<string, number>;
-  /** Left out for staff without the Money permission. */
-  totalRaised?: number;
+  totalRaised: number;
   /** Absent on a backend older than 2026-11-20. */
   insights?: SuperAdminInsights;
 };
@@ -4555,19 +4554,6 @@ export function superAdminSetAdminPermissions(adminId: number, changes: AdminCap
     method: "PUT",
     body: JSON.stringify(changes),
   });
-}
-
-/** User Access: create a staff login (an ADMIN that starts with no access). */
-export function superAdminCreateStaff(body: { fullName: string; email: string; phone: string; password: string }) {
-  return request<AdminAccount>("/api/v1/super-admin/admins", { method: "POST", body: JSON.stringify(body) });
-}
-
-export function superAdminResetStaffPassword(adminId: number, password: string) {
-  return request<void>(`/api/v1/super-admin/admins/${adminId}/password`, { method: "POST", body: JSON.stringify({ password }) });
-}
-
-export function superAdminSetStaffActive(adminId: number, active: boolean) {
-  return request<void>(`/api/v1/super-admin/admins/${adminId}/${active ? "enable" : "disable"}`, { method: "POST" });
 }
 
 // ── Calling CRM ──────────────────────────────────────────────────────────────

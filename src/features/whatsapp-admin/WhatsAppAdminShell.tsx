@@ -13,13 +13,12 @@ export type WhatsAppRailItem<T extends string> = {
 };
 
 /** The WhatsApp admin frame: a narrow dark icon rail on the left and a white page (light pink theme). */
-export function WhatsAppAdminShell<T extends string>({ items, active, onSelect, email, onSignOut, children }: {
+export function WhatsAppAdminShell<T extends string>({ items, active, onSelect, email, isSuperAdmin, onSignOut, children }: {
   items: WhatsAppRailItem<T>[];
   active: T;
   onSelect: (id: T) => void;
   email: string;
-  /** No longer used: every admin may return to the admin console. */
-  isSuperAdmin?: boolean;
+  isSuperAdmin: boolean;
   onSignOut: () => void;
   children: ReactNode;
 }) {
@@ -37,7 +36,9 @@ export function WhatsAppAdminShell<T extends string>({ items, active, onSelect, 
           </button>
         ))}
         <span className="wa-rail-spacer flex-1" />
-        <Link href="/admin/dashboard" className="wa-rail-item"><ShieldCheck className="size-[19px]" />Admin console</Link>
+        {isSuperAdmin && (
+          <Link href="/super-admin" className="wa-rail-item"><ShieldCheck className="size-[19px]" />Super admin</Link>
+        )}
         <button type="button" className="wa-rail-item" onClick={onSignOut} title={`Sign out ${email}`}>
           <LogOut className="size-[19px]" />Sign out
         </button>

@@ -175,7 +175,7 @@ function usePrimaryAction() {
   }
 
   if (role === "SUPER_ADMIN") {
-    return { href: "/admin/dashboard", label: t("ctaOpenDashboard") };
+    return { href: "/super-admin", label: t("ctaOpenDashboard") };
   }
 
   return {

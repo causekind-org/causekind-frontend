@@ -6,7 +6,7 @@ import {
 } from "recharts";
 import {
   LifeBuoy, Scale, SlidersHorizontal, HandCoins, Activity, AlertTriangle, ShieldAlert, Mail,
-  ChevronRight, Clock, Bot, Ban, Flag, Inbox,
+  ChevronRight, Clock, Bot, Ban, Flag, Inbox, ExternalLink,
 } from "lucide-react";
 import type { SuperAdminInsights, SaTrendPoint } from "@/lib/api";
 import { GlassCard, CardTitle } from "@/components/staff/primitives";
@@ -42,18 +42,7 @@ const ROLE_LABELS: Record<string, string> = {
   DONOR: "Donors", DONEE: "Donees", NGO_PARTNER: "NGO partners", ADMIN: "Admins", SUPER_ADMIN: "Super admins",
 };
 
-type CanOpen = (key: SectionKey) => boolean;
-const ALL: CanOpen = () => true;
-
-/**
- * `canOpen` decides which rows are links: a person only gets links to pages
- * they may open, and rows about pages they can't open are left out.
- * `showMoney` follows the Money permission (the backend also leaves the
- * amounts out for staff without it).
- */
-export function OverviewInsights({ data, onOpen, canOpen = ALL, showMoney = true }: {
-  data: SuperAdminInsights | undefined; onOpen: (key: SectionKey) => void; canOpen?: CanOpen; showMoney?: boolean;
-}) {
+export function OverviewInsights({ data, onOpen }: { data: SuperAdminInsights | undefined; onOpen: (key: SectionKey) => void }) {
   if (!data) {
     return (
       <GlassCard compact className="mt-4">
@@ -66,14 +55,14 @@ export function OverviewInsights({ data, onOpen, canOpen = ALL, showMoney = true
   return (
     <div className="mt-4 space-y-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <NeedsAttention data={data} onOpen={onOpen} canOpen={canOpen} showMoney={showMoney} />
-        <AdminQueues q={data.adminQueues} wide={!hasAttentionRows(canOpen, showMoney)} />
+        <NeedsAttention data={data} onOpen={onOpen} />
+        <AdminQueues q={data.adminQueues} />
       </div>
-      <ActivityAndTrends data={data} showMoney={showMoney} />
+      <ActivityAndTrends data={data} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Stuck s={data.stuck} onOpen={onOpen} canOpen={canOpen} />
-        <Trust t={data.trust} onOpen={onOpen} canOpen={canOpen} />
-        <MailHealth m={data.mail} onOpen={onOpen} canOpen={canOpen} />
+        <Stuck s={data.stuck} onOpen={onOpen} />
+        <Trust t={data.trust} onOpen={onOpen} />
+        <MailHealth m={data.mail} onOpen={onOpen} />
       </div>
       <p className="text-right text-[11px] text-[#57534e]">
         Figures as of {new Date(data.generatedAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
@@ -84,15 +73,7 @@ export function OverviewInsights({ data, onOpen, canOpen = ALL, showMoney = true
 
 // ── Needs attention ──────────────────────────────────────────────────────────
 
-const ATTENTION_KEYS: SectionKey[] = ["cases", "disputes", "interventions", "operations"];
-function hasAttentionRows(canOpen: CanOpen, showMoney: boolean) {
-  return ATTENTION_KEYS.some(canOpen) || (showMoney && canOpen("money"));
-}
-
-function NeedsAttention({ data, onOpen, canOpen, showMoney }: {
-  data: SuperAdminInsights; onOpen: (k: SectionKey) => void; canOpen: CanOpen; showMoney: boolean;
-}) {
-  if (!hasAttentionRows(canOpen, showMoney)) return null;
+function NeedsAttention({ data, onOpen }: { data: SuperAdminInsights; onOpen: (k: SectionKey) => void }) {
   const a = data.attention;
   const rows: { key: SectionKey; label: string; hint: string; icon: ComponentType<{ className?: string }>; count: number | null; warn?: boolean }[] = [
     { key: "cases", label: "Help requests", icon: LifeBuoy, count: a.openCases,
@@ -104,7 +85,7 @@ function NeedsAttention({ data, onOpen, canOpen, showMoney }: {
     <GlassCard compact className="lg:col-span-3">
       <CardTitle compact title="Needs your attention" description="Things waiting for you right now." icon={AlertTriangle} />
       <ul className="-mx-3 space-y-0.5">
-        {rows.filter((r) => canOpen(r.key)).map((r) => (
+        {rows.map((r) => (
           <li key={r.key}>
             <button type="button" onClick={() => onOpen(r.key)}
               className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors duration-150 hover:bg-white/70">
@@ -123,7 +104,7 @@ function NeedsAttention({ data, onOpen, canOpen, showMoney }: {
         {([
           ["money", "Money", "Money in, money back, and money sent out", HandCoins],
           ["operations", "Website health", "Check if the website is working fine", Activity],
-        ] as const).filter(([key]) => canOpen(key) && (key !== "money" || showMoney)).map(([key, label, hint, Icon]) => (
+        ] as const).map(([key, label, hint, Icon]) => (
           <li key={key}>
             <button type="button" onClick={() => onOpen(key)}
               className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors duration-150 hover:bg-white/70">
@@ -148,7 +129,7 @@ function Count({ value }: { value: number | null }) {
 
 // ── Admin queues (bar chart) ─────────────────────────────────────────────────
 
-function AdminQueues({ q, wide }: { q: SuperAdminInsights["adminQueues"]; wide: boolean }) {
+function AdminQueues({ q }: { q: SuperAdminInsights["adminQueues"] }) {
   const rows = [
     { name: "Requests", value: q.requests },
     { name: "Listings", value: q.listings },
@@ -160,9 +141,9 @@ function AdminQueues({ q, wide }: { q: SuperAdminInsights["adminQueues"]; wide: 
   const total = rows.reduce((s, r) => s + (r.value ?? 0), 0);
   const missing = rows.filter((r) => r.value == null).map((r) => r.name);
   return (
-    <GlassCard compact className={wide ? "lg:col-span-5" : "lg:col-span-2"}>
-      {/* No link: this card now sits inside the admin console, whose sidebar holds the queues. */}
-      <CardTitle compact title="Admin queues" description={`${nf.format(total)} items waiting for an admin decision`} icon={Inbox} />
+    <GlassCard compact className="lg:col-span-2">
+      <CardTitle compact title="Admin queues" description={`${nf.format(total)} items waiting for an admin decision`} icon={Inbox}
+        action={<a href="/admin/dashboard" className="inline-flex items-center gap-1 text-xs font-semibold text-[#b04a15] hover:underline">Admin console <ExternalLink className="size-3" aria-hidden /></a>} />
       <ul className="space-y-2" aria-label="Items waiting in each admin queue">
         {rows.map((r) => {
           const max = Math.max(1, ...rows.map((x) => x.value ?? 0));
@@ -203,7 +184,7 @@ const PERIOD_TITLES: Record<ActivityPeriod, string> = {
   overall: "All time",
 };
 
-function ActivityAndTrends({ data, showMoney }: { data: SuperAdminInsights; showMoney: boolean }) {
+function ActivityAndTrends({ data }: { data: SuperAdminInsights }) {
   const [period, setPeriod] = useState<ActivityPeriod>("last7Days");
   const [series, setSeries] = useState<TrendKey>("signups");
   // Older backends only send 7/30 days. Never borrow another period's numbers:
@@ -224,10 +205,8 @@ function ActivityAndTrends({ data, showMoney }: { data: SuperAdminInsights; show
     { label: "New requests", value: num(act.requests) },
     { label: "New listings", value: num(act.listings) },
     { label: "Certificates issued", value: num(act.certificatesIssued) },
-    ...(showMoney ? [
-      { label: "Money donations", value: num(act.moneyDonations) },
-      { label: "Money received", value: money(act.moneyReceived) },
-    ] : []),
+    { label: "Money donations", value: num(act.moneyDonations) },
+    { label: "Money received", value: money(act.moneyReceived) },
   ];
 
   return (
@@ -240,7 +219,7 @@ function ActivityAndTrends({ data, showMoney }: { data: SuperAdminInsights; show
             { value: "last30Days", label: "30 days" },
             { value: "overall", label: "Overall" },
           ]} />} />
-      <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${showMoney ? "xl:grid-cols-6" : "xl:grid-cols-4"}`}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-xl bg-white/80 px-3 py-2">
             <p className="whitespace-nowrap text-lg font-bold leading-tight tabular-nums">{t.value}</p>
@@ -261,7 +240,7 @@ function ActivityAndTrends({ data, showMoney }: { data: SuperAdminInsights; show
         </p>
       )}
 
-      <div className={`mt-4 grid grid-cols-1 gap-4 ${showMoney ? "xl:grid-cols-2" : ""}`}>
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[13px] font-semibold">Daily, last {data.trends.days} days</h3>
@@ -292,7 +271,7 @@ function ActivityAndTrends({ data, showMoney }: { data: SuperAdminInsights; show
           )}
         </div>
 
-        {showMoney && <div className="min-w-0">
+        <div className="min-w-0">
           <h3 className="mb-2 text-[13px] font-semibold">Money received per day</h3>
           {moneyPoints == null ? <Unavailable /> : (
             <figure aria-label={`Completed money donations per day for the last ${data.trends.days} days, ${money(moneyTotal)} in total`}>
@@ -312,7 +291,7 @@ function ActivityAndTrends({ data, showMoney }: { data: SuperAdminInsights; show
               <figcaption className="mt-1 text-xs text-[#57534e]">{money(moneyTotal)} from completed donations in {data.trends.days} days</figcaption>
             </figure>
           )}
-        </div>}
+        </div>
       </div>
     </GlassCard>
   );
@@ -366,23 +345,21 @@ function StatRow({ icon: Icon, label, hint, value, warn, onClick }: {
   );
 }
 
-function Stuck({ s, onOpen, canOpen }: { s: SuperAdminInsights["stuck"]; onOpen: (k: SectionKey) => void; canOpen: CanOpen }) {
-  const go = (k: SectionKey) => (canOpen(k) ? () => onOpen(k) : undefined);
+function Stuck({ s, onOpen }: { s: SuperAdminInsights["stuck"]; onOpen: (k: SectionKey) => void }) {
   return (
     <GlassCard compact>
       <CardTitle compact title="Looks stuck" description="Early warnings worth a look." icon={Clock} />
       <ul className="-mx-2">
-        <StatRow icon={AlertTriangle} label="Matches at risk" hint="Handover flagged at risk" value={num(s.matchesAtRisk)} warn={!!s.matchesAtRisk} onClick={go("interventions")} />
-        <StatRow icon={AlertTriangle} label="Offers at risk" hint="Handover flagged at risk" value={num(s.offersAtRisk)} warn={!!s.offersAtRisk} onClick={go("interventions")} />
-        <StatRow icon={Bot} label="Offers stuck in AI screening" hint="Submitted over an hour ago" value={num(s.offersStuckInScreening)} warn={!!s.offersStuckInScreening} onClick={go("operations")} />
+        <StatRow icon={AlertTriangle} label="Matches at risk" hint="Handover flagged at risk" value={num(s.matchesAtRisk)} warn={!!s.matchesAtRisk} onClick={() => onOpen("interventions")} />
+        <StatRow icon={AlertTriangle} label="Offers at risk" hint="Handover flagged at risk" value={num(s.offersAtRisk)} warn={!!s.offersAtRisk} onClick={() => onOpen("interventions")} />
+        <StatRow icon={Bot} label="Offers stuck in AI screening" hint="Submitted over an hour ago" value={num(s.offersStuckInScreening)} warn={!!s.offersStuckInScreening} onClick={() => onOpen("operations")} />
         <StatRow icon={Clock} label="Requests past verification deadline" hint="Still waiting for review" value={num(s.requestsPastVerificationDeadline)} warn={!!s.requestsPastVerificationDeadline} />
       </ul>
     </GlassCard>
   );
 }
 
-function Trust({ t, onOpen, canOpen }: { t: SuperAdminInsights["trust"]; onOpen: (k: SectionKey) => void; canOpen: CanOpen }) {
-  const go = (k: SectionKey) => (canOpen(k) ? () => onOpen(k) : undefined);
+function Trust({ t, onOpen }: { t: SuperAdminInsights["trust"]; onOpen: (k: SectionKey) => void }) {
   const reviewed = t.aiDecisionsReviewed30d;
   const overruled = t.aiDecisionsOverruled30d;
   const rate = reviewed && overruled != null && reviewed > 0 ? Math.round((overruled / reviewed) * 100) : null;
@@ -391,8 +368,8 @@ function Trust({ t, onOpen, canOpen }: { t: SuperAdminInsights["trust"]; onOpen:
       <CardTitle compact title="Safety and trust" description="Signals from the last 30 days and right now." icon={ShieldAlert} />
       <ul className="-mx-2">
         <StatRow icon={Flag} label="Fraud flags raised" hint="Last 30 days" value={num(t.fraudFlags30d)} warn={!!t.fraudFlags30d} />
-        <StatRow icon={Ban} label="Users suspended" hint="Suspension still running" value={num(t.usersSuspended)} onClick={go("directory")} />
-        <StatRow icon={ShieldAlert} label="Active restrictions" hint="Not expired or revoked" value={num(t.activeRestrictions)} onClick={go("directory")} />
+        <StatRow icon={Ban} label="Users suspended" hint="Suspension still running" value={num(t.usersSuspended)} onClick={() => onOpen("directory")} />
+        <StatRow icon={ShieldAlert} label="Active restrictions" hint="Not expired or revoked" value={num(t.activeRestrictions)} onClick={() => onOpen("directory")} />
         <StatRow icon={Bot} label="AI decisions overruled"
           hint={reviewed == null ? "Unavailable" : rate == null ? "No AI decisions reviewed by staff in 30 days" : `${rate}% of ${nf.format(reviewed)} reviewed by staff`}
           value={num(overruled)} />
@@ -401,12 +378,12 @@ function Trust({ t, onOpen, canOpen }: { t: SuperAdminInsights["trust"]; onOpen:
   );
 }
 
-function MailHealth({ m, onOpen, canOpen }: { m: SuperAdminInsights["mail"]; onOpen: (k: SectionKey) => void; canOpen: CanOpen }) {
+function MailHealth({ m, onOpen }: { m: SuperAdminInsights["mail"]; onOpen: (k: SectionKey) => void }) {
   const bounceRate = m.sent7d && m.bounced7d != null && m.sent7d > 0 ? Math.round((m.bounced7d / m.sent7d) * 1000) / 10 : null;
   return (
     <GlassCard compact>
       <CardTitle compact title="Mail health" description="Mail Center, last 7 days." icon={Mail}
-        action={canOpen("mail-center") ? <button type="button" onClick={() => onOpen("mail-center")} className="text-xs font-semibold text-[#b04a15] hover:underline">Open</button> : undefined} />
+        action={<button type="button" onClick={() => onOpen("mail-center")} className="text-xs font-semibold text-[#b04a15] hover:underline">Open</button>} />
       <ul className="-mx-2">
         <StatRow icon={Mail} label="Sent" value={num(m.sent7d)} />
         <StatRow icon={Mail} label="Delivered" value={num(m.delivered7d)} />

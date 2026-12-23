@@ -51,13 +51,9 @@ import { InventoryAdminPanel } from "@/features/whatsapp-admin/InventoryAdminPan
 import { FEATURES } from "@/lib/features";
 import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
 import { PageHeader } from "@/components/staff/primitives";
-import { TopbarSearch } from "@/components/super-admin/TopbarSearch";
-import {
-  NAV as CONSOLE_NAV, SECTION_CAPABILITY, ConsoleSectionsNav, useConsoleSections, type SectionKey,
-} from "@/features/admin-console/consoleSections";
 import {
   AlertTriangle, Bot, Bug, Building2, Check, ChevronDown, ChevronUp, ClipboardList, Clock, Gift, Handshake,
-  Image as ImageIcon, Loader2, LogOut, MapPin, Megaphone, MessageCircle, MessageSquare,
+  Image as ImageIcon, Loader2, LogOut, MapPin, Megaphone, MessageSquare,
   Package, Phone, RefreshCw, Search, ShieldCheck, Tag, TrendingUp, Truck, UserRound, X,
   type LucideIcon,
   Camera,
@@ -239,50 +235,31 @@ export default function AdminDashboardPage() {
   const [rejectedListings, setRejectedListings] = useState<ItemListing[]>([]);
   const [rejectedRequests, setRejectedRequests] = useState<ItemRequest[]>([]);
 
-  // Effective permissions — null while loading (treated as "everything granted"
-  // to avoid a flash-hide before the response arrives; SUPER_ADMIN also always
-  // resolves to all-true here since AdminPermissionService default-allows).
-  const [myPermissions, setMyPermissions] = useState<Record<string, boolean> | null>(null);
-  const [permissionsReady, setPermissionsReady] = useState(false);
-  useEffect(() => {
-    adminGetMyPermissions().then(setMyPermissions).catch(() => {}).finally(() => setPermissionsReady(true));
-  }, []);
-  /**
-   * Whether a review queue may be loaded: an explicit "no" skips it, so a staff
-   * login granted only other pages doesn't get 403 toasts for queues it can't see.
-   * Unknown permissions (the request failed) keep the old load-everything behaviour.
-   */
-  const mayLoad = useCallback(
-    (cap: string) => myPermissions === null || myPermissions[cap] !== false,
-    [myPermissions]
-  );
-
   // ── Data loading ── (declared before the live-update subscription that calls it)
   const loadData = useCallback(() => {
     setLoading(true);
     // Queue tabs show no NGO work; it is reviewed only in the NGO tabs.
     const queue = { excludeNgo: true };
-    const none = <T,>(): Promise<T[]> => Promise.resolve([]);
     Promise.all([
-      mayLoad("CAMPAIGNS") ? adminGetCampaigns("PENDING_APPROVAL", queue) : none<Awaited<ReturnType<typeof adminGetCampaigns>>[number]>(),
-      mayLoad("REQUEST_REVIEW") ? adminGetItemRequests("PENDING_VERIFICATION", queue) : none<ItemRequest>(),
-      mayLoad("LISTING_REVIEW") ? Promise.all([
+      adminGetCampaigns("PENDING_APPROVAL", queue),
+      adminGetItemRequests("PENDING_VERIFICATION", queue),
+      Promise.all([
         adminGetItemListings("SUBMITTED", queue),
         adminGetItemListings("MANUAL_REVIEW", queue),
-      ]).then(([submitted, manual]) => [...submitted, ...manual]) : none<Awaited<ReturnType<typeof adminGetItemListings>>[number]>(),
-      mayLoad("MATCH_INTERVENE") ? adminGetMatches("PENDING_APPROVAL", queue) : none<ItemMatch>(),
+      ]).then(([submitted, manual]) => [...submitted, ...manual]),
+      adminGetMatches("PENDING_APPROVAL", queue),
       // Offers tab manages its own list/loading inside OffersQueuePanel — here we only
       // need counts: needs-action for the tab badge, plus open offers so the header
       // doesn't claim "all clear" while an offer is mid-pipeline with the parties.
-      (mayLoad("OFFER_REVIEW") ? adminGetAllOffers(undefined, queue) : none<Awaited<ReturnType<typeof adminGetAllOffers>>[number]>()).then(all => ({
+      adminGetAllOffers(undefined, queue).then(all => ({
         needsAction: all.filter(o => ["DONOR_RECONFIRMED", "PENDING_ADMIN_APPROVAL"].includes(o.status)).length,
         open: all.filter(o => !["COMPLETED", "ADMIN_REJECTED", "WITHDRAWN", "DONEE_DECLINED", "CANCELLED", "DRAFT"].includes(o.status)).length,
       })),
       // Rejected items were previously fetched by nothing at all, so an AI
       // auto-reject was final AND invisible — no queue contained it and no admin
       // could act on it. These two make it reviewable.
-      mayLoad("LISTING_REVIEW") ? adminGetItemListings("REJECTED", queue) : none<Awaited<ReturnType<typeof adminGetItemListings>>[number]>(),
-      mayLoad("REQUEST_REVIEW") ? adminGetItemRequests("REJECTED", queue) : none<ItemRequest>(),
+      adminGetItemListings("REJECTED", queue),
+      adminGetItemRequests("REJECTED", queue),
     ]).then(([c, r, l, m, offerCounts, rejL, rejR]) => {
       setCampaigns(c); setRequests(r); setListings(l as ItemListing[]); setMatches(m);
       setOffersNeedingAction(offerCounts.needsAction);
@@ -291,7 +268,7 @@ export default function AdminDashboardPage() {
       setRejectedRequests(rejR as ItemRequest[]);
     }).catch(() => toast.error("Failed to load approval queue"))
       .finally(() => setLoading(false));
-  }, [mayLoad]);
+  }, []);
 
   useEntityUpdates(["CAMPAIGN", "REQUEST", "LISTING", "MATCH", "OFFER"], () => {
     loadData();
@@ -312,45 +289,24 @@ export default function AdminDashboardPage() {
   const [ngoExpanded, setNgoExpanded] = useState(false);
   const [journeyUserId, setJourneyUserId] = useState<number | null>(null);
 
+  // Effective permissions — null while loading (treated as "everything granted"
+  // to avoid a flash-hide before the response arrives; SUPER_ADMIN also always
+  // resolves to all-true here since AdminPermissionService default-allows).
+  const [myPermissions, setMyPermissions] = useState<Record<string, boolean> | null>(null);
+  useEffect(() => {
+    adminGetMyPermissions().then(setMyPermissions).catch(() => {});
+  }, []);
   const canSeeTab = useCallback(
     (key: TabKey) => myPermissions === null || myPermissions[TAB_CAPABILITY[key]] !== false,
     [myPermissions]
   );
   // If the tab currently open gets revoked (or the default "campaigns" tab
   // itself is revoked), fall back to the first tab this admin can still see.
-  // ── Console sections (the former super-admin pages) ──
-  // Shown only when explicitly granted; the dashboard has its own Website
-  // Assessment tab, so that section is not offered twice.
-  const canSeeSection = useCallback(
-    (key: SectionKey) => key !== "website-assessment" && myPermissions?.[SECTION_CAPABILITY[key]] === true,
-    [myPermissions]
-  );
-  const sections = useConsoleSections({ initial: null, canSee: canSeeSection });
-  const { open: openSection, close: closeSection } = sections;
-  const sectionOpen = sections.section !== null;
-
-  // Landing, once permissions are known: someone granted Overview starts there
-  // unless the link asked for a particular page.
-  const landedRef = useRef(false);
   useEffect(() => {
-    if (myPermissions === null || landedRef.current) return;
-    landedRef.current = true;
-    const qs = new URLSearchParams(window.location.search);
-    const asked = ["section", "tab", "journeyUser", "issue"].some((k) => qs.has(k));
-    if (!asked && canSeeSection("overview")) openSection("overview");
-  }, [myPermissions, canSeeSection, openSection]);
-
-  // If the tab currently open gets revoked (or the default "campaigns" tab
-  // itself is revoked), fall back to the first tab this person can still see,
-  // then to the first granted section. With nothing granted, `noAccess` below.
-  useEffect(() => {
-    if (myPermissions === null || sectionOpen || canSeeTab(tab)) return;
+    if (myPermissions === null || canSeeTab(tab)) return;
     const fallback = (Object.keys(TAB_CAPABILITY) as TabKey[]).find(canSeeTab);
-    if (fallback) { setTab(fallback); return; }
-    const first = CONSOLE_NAV.find((n) => n.key !== "sql" && !("sidebarHidden" in n) && canSeeSection(n.key));
-    if (first) openSection(first.key);
-  }, [myPermissions, tab, canSeeTab, sectionOpen, canSeeSection, openSection]);
-  const noAccess = myPermissions !== null && !sectionOpen && !canSeeTab(tab);
+    if (fallback) setTab(fallback);
+  }, [myPermissions, tab, canSeeTab]);
 
   // Elevate-on-scroll: the sticky header casts a shadow only once content
   // actually slides beneath it, fading in/out via transition-shadow.
@@ -387,15 +343,12 @@ export default function AdminDashboardPage() {
   // NGO applications awaiting review — the sidebar badge and the header total.
   // Its own request, so an admin without REQUEST_REVIEW (a 403 here) still gets
   // the rest of the queue; the badge just stays at zero for them.
-  // Asked for only once permissions are known, and only when granted: a staff
-  // login without the queue no longer sends requests that can only be refused.
   const loadNgoCount = useCallback(() => {
-    if (!mayLoad("REQUEST_REVIEW")) { setNgoAwaiting(0); return; }
     adminGetNgoApplications("UNDER_REVIEW", 0)
       .then(res => setNgoAwaiting(res.totalElements))
       .catch(() => setNgoAwaiting(0));
-  }, [mayLoad]);
-  useEffect(() => { if (permissionsReady) loadNgoCount(); }, [loadNgoCount, permissionsReady]);
+  }, []);
+  useEffect(() => { loadNgoCount(); }, [loadNgoCount]);
 
   // NGO drive queues: pending drives, donor offers to drives, distribution proofs.
   // Separate requests for the same reason as above: a 403 only zeroes its own badge.
@@ -405,7 +358,6 @@ export default function AdminDashboardPage() {
   const [activitiesPending, setActivitiesPending] = useState(0);
   /** A tab click: each tab has its own search, so ?q= (and an open item) never carries into the next tab. */
   const selectTab = useCallback((key: TabKey) => {
-    closeSection();
     setTab(current => {
       if (current !== key) writeUrlParams({ q: null, app: null, status: null });
       // Website Assessment keeps its place (mode, view, open assessment) in the URL, so a reload returns to it.
@@ -413,22 +365,18 @@ export default function AdminDashboardPage() {
       else if (current === "website-assessment") writeUrlParams({ tab: null, waMode: null, waView: null, waAssessment: null });
       return key;
     });
-  }, [closeSection]);
+  }, []);
   const [profileChangesPending, setProfileChangesPending] = useState(0);
   const loadDriveCounts = useCallback(() => {
-    if (mayLoad("REQUEST_REVIEW")) {
-      adminGetNgoDrives("PENDING_REVIEW").then(r => setDrivesPending(r.length)).catch(() => setDrivesPending(0));
-      adminGetNgoDriveProofs().then(r => setDriveProofsPending(r.length)).catch(() => setDriveProofsPending(0));
-      getPendingNgoActivities().then(r => setActivitiesPending(r.length)).catch(() => setActivitiesPending(0));
-      adminGetNgoProfileChangesCount().then(r => setProfileChangesPending(r.pending)).catch(() => setProfileChangesPending(0));
-    }
-    if (mayLoad("OFFER_REVIEW")) {
-      adminGetPendingNgoDriveOffers().then(r => setDriveOffersPending(r.length)).catch(() => setDriveOffersPending(0));
-    }
-  }, [mayLoad]);
+    adminGetNgoDrives("PENDING_REVIEW").then(r => setDrivesPending(r.length)).catch(() => setDrivesPending(0));
+    adminGetPendingNgoDriveOffers().then(r => setDriveOffersPending(r.length)).catch(() => setDriveOffersPending(0));
+    adminGetNgoDriveProofs().then(r => setDriveProofsPending(r.length)).catch(() => setDriveProofsPending(0));
+    getPendingNgoActivities().then(r => setActivitiesPending(r.length)).catch(() => setActivitiesPending(0));
+    adminGetNgoProfileChangesCount().then(r => setProfileChangesPending(r.pending)).catch(() => setProfileChangesPending(0));
+  }, []);
   // A new profile change request or a decision updates the badge live.
-  useEntityUpdates(["NGO_PROFILE_CHANGE"], () => { if (permissionsReady) loadDriveCounts(); });
-  useEffect(() => { if (permissionsReady) loadDriveCounts(); }, [loadDriveCounts, permissionsReady]);
+  useEntityUpdates(["NGO_PROFILE_CHANGE"], () => { loadDriveCounts(); });
+  useEffect(() => { loadDriveCounts(); }, [loadDriveCounts]);
 
   // CauseKind inventory: how many matches wait for our team to ship them.
   const [readyToShip, setReadyToShip] = useState(0);
@@ -445,16 +393,14 @@ export default function AdminDashboardPage() {
   const [openIssues, setOpenIssues] = useState(0);
   const [issueDeepLink, setIssueDeepLink] = useState<string | null>(null);
   useEffect(() => {
-    if (!permissionsReady || !mayLoad("SUPPORT_CASE_MANAGE")) return;
     adminListIssues({ status: "open", size: 1 }).then(r => setOpenIssues(r.openCount)).catch(() => setOpenIssues(0));
-  }, [permissionsReady, mayLoad]);
+  }, []);
   // ?tab=issues[&issue=<key>] — also when a notification link is clicked while
   // this page is already open, which does not remount it.
   const openIssueLink = useCallback((key: string | null) => {
-    closeSection();
     setTab("issues");
     setIssueDeepLink(key);
-  }, [closeSection]);
+  }, []);
 
   // Deep link: /admin/dashboard?tab=ngo-applications[&application=<id>]
   const [ngoDeepLink, setNgoDeepLink] = useState<string | null>(null);
@@ -539,12 +485,9 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     if (isLoading) return;
     if (!user) { router.push("/login"); return; }
-    // One console for every staff member: super admins work here too.
-    if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") { router.push("/"); return; }
-    // Wait for the permissions, so queues this person can't see aren't requested.
-    if (!permissionsReady) return;
+    if (user.role !== "ADMIN") { router.push("/"); return; }
     loadData();
-  }, [user, isLoading, router, loadData, permissionsReady]);
+  }, [user, isLoading, router, loadData]);
 
   useEffect(() => {
     if (tab === "match-history" && !allMatchesLoaded) loadAllMatches();
@@ -842,11 +785,10 @@ export default function AdminDashboardPage() {
   // Groups: review queues, NGO operations, fundraising & Sahas, support, reports.
   const adminNav = (
     <div className="space-y-1">
-      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection} groups={["Home"]} />
       {TABS.length > 0 && (
         <StaffNavGroup title="Review queues">
           {TABS.map(({ key, label, count, icon }) => (
-            <StaffNavItem key={key} label={label} title={label} icon={icon} count={count} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
+            <StaffNavItem key={key} label={label} icon={icon} count={count} active={tab === key} onClick={() => selectTab(key)} />
           ))}
         </StaffNavGroup>
       )}
@@ -854,11 +796,11 @@ export default function AdminDashboardPage() {
       {(showIssues || showWebsiteAssessment) && (
         <StaffNavGroup title="Support">
           {showIssues && (
-            <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={!sectionOpen && tab === "issues"}
+            <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={tab === "issues"}
               onClick={() => { selectTab("issues"); setIssueDeepLink(null); }} />
           )}
           {showWebsiteAssessment && (
-            <StaffNavItem label="Website Assessment" icon={Bug} active={!sectionOpen && tab === "website-assessment"}
+            <StaffNavItem label="Website Assessment" icon={Bug} active={tab === "website-assessment"}
               onClick={() => selectTab("website-assessment")} />
           )}
         </StaffNavGroup>
@@ -867,16 +809,16 @@ export default function AdminDashboardPage() {
       {NGO_TABS.length > 0 && (
         <StaffNavGroup title="NGO operations">
           {NGO_TABS.map(({ key, label, count, icon }) => (
-            <StaffNavItem key={key} label={label} icon={icon} count={count} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
+            <StaffNavItem key={key} label={label} icon={icon} count={count} active={tab === key} onClick={() => selectTab(key)} />
           ))}
         </StaffNavGroup>
       )}
 
       {(canSeeTab("fundraising") || (FEATURES.sahas && canSeeTab("sahas"))) && (
         <StaffNavGroup title="Fundraising &amp; Sahas">
-          <AdminFundraisingNav variant="sidebar" allowed={permissionsReady && canSeeTab("fundraising")} active={!sectionOpen && tab === "fundraising" ? frPath : null} onSelect={(href) => { closeSection(); openFundraising(href); }} />
+          <AdminFundraisingNav variant="sidebar" allowed={canSeeTab("fundraising")} active={tab === "fundraising" ? frPath : null} onSelect={openFundraising} />
           {FEATURES.sahas && canSeeTab("sahas") && (
-            <StaffNavItem label="CauseKind campaigns" icon={Megaphone} active={!sectionOpen && tab === "sahas"} onClick={() => { closeSection(); setTab("sahas"); }} />
+            <StaffNavItem label="CauseKind campaigns" icon={Megaphone} active={tab === "sahas"} onClick={() => setTab("sahas")} />
           )}
         </StaffNavGroup>
       )}
@@ -885,15 +827,10 @@ export default function AdminDashboardPage() {
       {REPORTS.length > 0 && (
         <StaffNavGroup title="Reports">
           {REPORTS.map(({ key, label, icon }) => (
-            <StaffNavItem key={key} label={label} icon={icon} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
+            <StaffNavItem key={key} label={label} icon={icon} active={tab === key} onClick={() => selectTab(key)} />
           ))}
         </StaffNavGroup>
       )}
-      <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
-        groups={["Users & support", "Messages", "Money", "Records", "Access & platform"]}
-        extra={myPermissions?.WHATSAPP === true ? {
-          Messages: <StaffNavItem label="WhatsApp" icon={MessageCircle} active={false} title="Open the WhatsApp inbox" onClick={() => router.push("/whatsapp-admin")} />,
-        } : undefined} />
     </div>
   );
 
@@ -901,22 +838,11 @@ export default function AdminDashboardPage() {
   return (
     <StaffShell
       compact
-      consoleLabel={user.role === "SUPER_ADMIN" ? "Super Admin" : "Admin"}
+      consoleLabel="Admin"
       email={user.email ?? ""}
       onSignOut={() => { logout(); router.push("/login"); }}
       nav={adminNav}
-      topbarStart={
-        <div className="flex min-w-0 items-center gap-4">
-          <StaffTopbarTitle label={sectionOpen ? (sections.current?.label ?? "") : noAccess ? "Admin" : headerTitle}
-            hint={!sectionOpen && !noAccess && total > 0 ? `${total} waiting across your queues` : undefined} />
-          {/* Search uses the overview's index, so it comes with the Overview permission. */}
-          {canSeeSection("overview") && (
-            <TopbarSearch onOpenUser={sections.openUser} onOpenIntervention={sections.openIntervention}
-              sections={CONSOLE_NAV.filter((n) => canSeeSection(n.key)).map(({ key, label, hint }) => ({ key, label, hint }))}
-              onOpenSection={(k) => openSection(k as SectionKey)} />
-          )}
-        </div>
-      }
+      topbarStart={<StaffTopbarTitle label={headerTitle} hint={total > 0 ? `${total} waiting across your queues` : undefined} />}
       topbarEnd={
         <>
           {tab === "ai-logs" && (
@@ -929,12 +855,6 @@ export default function AdminDashboardPage() {
         </>
       }
     >
-        {sectionOpen ? (
-          <div className="w-full max-w-6xl">{sections.panel}</div>
-        ) : noAccess ? (
-          <PageHeader title="No pages yet"
-            description="Your login works, but no pages have been switched on for you. Ask a super admin to grant them in User Access." />
-        ) : (<>
         <PageHeader title={headerTitle} description={headerSubtitle} />
 
         {/* ── Cards feed ── */}
@@ -1251,9 +1171,6 @@ export default function AdminDashboardPage() {
           {/* ── SAHAS CAMPAIGNS (2026-11-03) ── */}
           {tab === "sahas" && <AdminSahasPanel />}
         </div>
-        </>)}
-
-        {sections.modals}
 
         <ApprovalDetailDrawer
           selection={detailSelection}
