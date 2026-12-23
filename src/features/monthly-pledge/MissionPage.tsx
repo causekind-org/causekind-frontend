@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Info, PartyPopper, PauseCircle, Receipt, Share2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Info, PartyPopper, Share2, ShieldCheck } from "lucide-react";
 import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { toast } from "@/lib/toast";
 import type { SahasCampaignCard } from "@/lib/api";
 import { CampaignPhoto } from "./CampaignPhoto";
-import { CAUSES, DEFAULT_AMOUNT, PRESETS, checkoutHref, inr, type CauseSlug } from "./causes";
+import { CAUSES, PRESETS, inr, type CauseSlug } from "./causes";
 import { artSrc, bandFor, storyFor } from "./causeStories";
 import { FIELD_PHOTOS } from "./fieldPhotos";
 import { campaignFor, causeMission, fmtDay, fundedCampaign, impactFor, shortInr, updatesOf } from "./missionData";
 import { MissionCard } from "./PledgeLanding";
-import { AmountPicker, Faqs, YearLine } from "./PledgeParts";
+import { Faqs } from "./PledgeParts";
+import { PledgeCheckout } from "./PledgeCheckout";
+import s from "./pledge.module.css";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import m from "./mp.module.css";
 import p from "./pledgeSite.module.css";
@@ -26,57 +27,43 @@ const FACTS = [
 ];
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
 
-/** /monthly-pledge/[cause] — the cause's story, the live campaign behind it, and the pledge card. */
-export function MissionPage({ slug, startAmount }: { slug: CauseSlug; startAmount?: number }) {
-  const state = useMonthlyCampaigns();
-  const reduced = !!useReducedMotion();
-  const [amount, setAmount] = useState<number | null>(startAmount ?? DEFAULT_AMOUNT);
-  const [pickerKey, setPickerKey] = useState(0);
-  const [bar, setBar] = useState(false);
-  const cardRef = useRef<HTMLElement>(null);
+/**
+ * /monthly-pledge/[cause]: Prachi's mission page, and the pledge itself (owner, 2026-12-23).
+ * Photo hero with live progress, then the donation and details form with the summary card,
+ * then the cause's story, then other missions. There is no separate checkout page any more.
+ */
+export function MissionPage({ slug }: { slug: CauseSlug }) {
+  return (
+    <div className={`${m.root} ${p.page} ${s.page} ${s.secure}`}>
+      <PledgeCheckout slug={slug} hero={<MissionHero slug={slug} />} after={<OtherMissions slug={slug} />}>
+        {(amount, setAmount) => <MissionStory slug={slug} amount={amount} setAmount={setAmount} />}
+      </PledgeCheckout>
+    </div>
+  );
+}
 
+function useMission(slug: CauseSlug, amount: number | null) {
+  const state = useMonthlyCampaigns();
   const cause = CAUSES.find((c) => c.slug === slug) ?? CAUSES[0];
-  const story = storyFor(cause.slug);
   const data = state.status === "ready" ? state.data : null;
   const mission = data ? causeMission(cause.slug, data) : null;
   const campaign = mission ? campaignFor(mission.campaigns, amount) : null;
   const detail = campaign && data ? data.details[campaign.slug] : null;
   const own = !!mission && !mission.fallback;
+  return { state, cause, story: storyFor(cause.slug), data, mission, campaign, detail, own };
+}
+
+function MissionHero({ slug }: { slug: CauseSlug }) {
+  const { state, cause, story, data, mission, campaign, detail, own } = useMission(slug, null);
   const done = data && mission?.fallback ? fundedCampaign(cause.slug, data) : null;
   const doneDonors = done && data ? data.details[done.slug]?.donors?.count ?? null : null;
-  const closed = state.status === "ready" && !campaign;
-
-  const band = bandFor(amount);
-  const tier = story.amounts[band];
-  const campaignTier = own ? impactFor(detail, amount) : null;
-  const updates = own ? updatesOf(detail).slice(0, 5) : [];
-  const gallery = (detail?.page?.gallery ?? []).filter((g) => g.url);
-  const field = FIELD_PHOTOS[cause.slug] ?? [];
-  const faqs = own ? (detail?.page?.faqs ?? []).filter((f) => f.question && f.answer).map((f) => ({ q: f.question!, a: f.answer! })) : [];
-  const others = CAUSES.filter((c) => c.slug !== cause.slug);
-  const next = [0, 1, 2].map((i) => others[(CAUSES.indexOf(cause) + i) % others.length]);
-
-  // Phones: the bottom bar shows only while the pledge card itself is out of view.
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setBar(!e.isIntersecting && e.boundingClientRect.top < 0));
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  const choose = (v: number) => { setAmount(v); setPickerKey((k) => k + 1); };
   const share = () => {
     const url = `${window.location.origin}/monthly-pledge/${cause.slug}`;
     if (navigator.share) { navigator.share({ title: `${cause.title} | CauseKind`, text: story.headline, url }).catch(() => {}); return; }
     void navigator.clipboard?.writeText(url).then(() => toast.success("Link copied"), () => toast.error("Couldn't copy the link"));
   };
-  const cta = closed || amount === null
-    ? <span className={m.cta} aria-disabled="true"><LandingText>{closed ? "Not open right now" : "Choose an amount"}</LandingText></span>
-    : <Link href={checkoutHref(cause.slug, amount)} className={m.cta}><span><LandingText>Pledge</LandingText> {inr(amount)} <LandingText>a month</LandingText></span></Link>;
-
   return (
-    <div className={`${m.root} ${p.page}`}>
+    <>
       <section className={`${p.hero} ${p.mHero}`} aria-labelledby="ms-h1">
         {/* eslint-disable-next-line @next/next/no-img-element -- cause photo */}
         {cause.image && <img className={p.heroImg} src={cause.image} alt="" fetchPriority="high" />}
@@ -107,28 +94,23 @@ export function MissionPage({ slug, startAmount }: { slug: CauseSlug; startAmoun
         </section>
       </div>
 
-      <div className={`${p.wrap} ${p.body}`}>
-        <aside ref={cardRef} className={`${p.card} ${p.aside}`} aria-labelledby="ms-give" id="pledge">
-          <h2 id="ms-give"><LandingText>Give every month</LandingText></h2>
-          <AmountPicker key={pickerKey} amount={amount} onChange={setAmount} />
-          <YearLine amount={amount} />
-          {state.status === "loading" ? <div className={m.skel} style={{ height: 76 }} aria-hidden="true" /> : campaign && (
-            <div className={p.dest}>
-              <small><LandingText>Your gift goes to</LandingText></small>
-              <b><LandingText>{tidy(campaign.title)}</LandingText></b>
-              {!own && <span><Info size={15} aria-hidden="true" /><span><LandingText>{cause.title}</LandingText> <LandingText>has no open campaign of its own right now.</LandingText></span></span>}
-            </div>
-          )}
-          {state.status === "error" && <p className={p.goes}><LandingText>Live campaign details did not load. You will see the campaign before you pay.</LandingText></p>}
-          {cta}
-          <ul className={p.cardTrust}>
-            <li><ShieldCheck size={16} aria-hidden="true" /><LandingText>Secure Razorpay autopay</LandingText></li>
-            <li><PauseCircle size={16} aria-hidden="true" /><LandingText>Pause or stop anytime</LandingText></li>
-            <li><Receipt size={16} aria-hidden="true" /><LandingText>Receipt for every payment</LandingText></li>
-          </ul>
-        </aside>
+    </>
+  );
+}
 
-        <div className={p.main}>
+function MissionStory({ slug, amount, setAmount }: { slug: CauseSlug; amount: number | null; setAmount: (v: number) => void }) {
+  const reduced = !!useReducedMotion();
+  const { cause, story, campaign, detail, own } = useMission(slug, amount);
+  const band = bandFor(amount);
+  const tier = story.amounts[band];
+  const campaignTier = own ? impactFor(detail, amount) : null;
+  const updates = own ? updatesOf(detail).slice(0, 5) : [];
+  const gallery = (detail?.page?.gallery ?? []).filter((g) => g.url);
+  const field = FIELD_PHOTOS[cause.slug] ?? [];
+  const faqs = own ? (detail?.page?.faqs ?? []).filter((f) => f.question && f.answer).map((f) => ({ q: f.question!, a: f.answer! })) : [];
+  const choose = setAmount;
+  return (
+    <>
           <section className={p.why} aria-label="Why it matters">
             <p className={p.statement}><LandingText>{story.message}</LandingText></p>
             <dl>
@@ -206,19 +188,20 @@ export function MissionPage({ slug, startAmount }: { slug: CauseSlug; startAmoun
             <h2 id="ms-faq"><LandingText>Good to know</LandingText></h2>
             <Faqs items={faqs.length ? faqs : FACTS} />
           </section>
-        </div>
-      </div>
+    </>
+  );
+}
 
+function OtherMissions({ slug }: { slug: CauseSlug }) {
+  const { cause, data } = useMission(slug, null);
+  const others = CAUSES.filter((c) => c.slug !== cause.slug);
+  const next = [0, 1, 2].map((i) => others[(CAUSES.indexOf(cause) + i) % others.length]);
+  return (
       <section className={`${p.wrap} ${p.section}`} aria-labelledby="ms-more">
         <h2 id="ms-more"><LandingText>Other missions</LandingText></h2>
         <div className={`${p.missions} ${p.three}`}>{next.map((c) => <MissionCard key={c.slug} cause={c} data={data} />)}</div>
       </section>
 
-      <div className={p.bar} data-on={bar} inert={!bar}>
-        <span>{campaign ? <><small><LandingText>Goes to</LandingText></small><b><LandingText>{tidy(campaign.title)}</LandingText></b></> : <b><LandingText>{cause.title}</LandingText></b>}</span>
-        {cta}
-      </div>
-    </div>
   );
 }
 

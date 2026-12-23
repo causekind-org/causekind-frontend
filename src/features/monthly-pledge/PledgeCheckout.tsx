@@ -41,13 +41,24 @@ type Pledged = { slug: CauseSlug; title: string; amount: number; tip: number; gi
 /** `charged`: Razorpay has collected at least one payment. ACTIVE alone can mean the mandate is authorised but not yet charged. */
 type Phase = { at: "form" } | { at: "confirming" } | ({ at: "active" | "waiting"; charged: boolean } & Pledged);
 
-export function PledgeCheckout() {
+type Props = {
+  slug: CauseSlug;
+  /** The mission page's photo hero and progress, shown above the form. */
+  hero?: React.ReactNode;
+  /** The cause's story under the form; gets the amount so its impact section can follow and set it. */
+  children?: (amount: number | null, setAmount: (v: number) => void) => React.ReactNode;
+  /** Shown after the form grid (other missions). */
+  after?: React.ReactNode;
+};
+
+/** The pledge form on the mission page: amount, support, details, summary card, review, Razorpay. */
+export function PledgeCheckout({ slug, hero, children, after }: Props) {
   const params = useSearchParams();
   const router = useRouter();
   const { user } = useAuth();
   const campaigns = useMonthlyCampaigns();
 
-  const cause = causeBySlug(params.get("cause")) ?? CAUSES[0];
+  const cause = causeBySlug(slug) ?? CAUSES[0];
   const [text, setText] = useState(String(parseAmount(params.get("amount")) ?? DEFAULT_AMOUNT));
   const amount = parseAmount(text);
 
@@ -234,21 +245,7 @@ export function PledgeCheckout() {
   return (
     <>
     <StayPrompt open={leave !== null} amount={amount} causeTitle={cause.title} slug={cause.slug} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
-    <section className={`${p.hero} ${p.mHero} ${s.ckHero}`} aria-labelledby="pf-banner-h">
-      {/* eslint-disable-next-line @next/next/no-img-element -- cause photo */}
-      {cause.image && <img key={cause.slug} className={p.heroImg} src={cause.image} alt="" fetchPriority="high" />}
-      <div className={p.heroShade} aria-hidden="true" />
-      <div className={p.mTop}>
-        <Link href={`/monthly-pledge/${cause.slug}`}><ArrowLeft size={18} aria-hidden="true" /><LandingText>Back to</LandingText>&nbsp;<LandingText>{cause.title}</LandingText></Link>
-      </div>
-      <div className={p.heroIn}>
-        <div className={p.heroText}>
-          <span className={p.causeName}><LandingText>Your monthly pledge</LandingText> · <LandingText>{cause.title}</LandingText></span>
-          <h1 id="pf-banner-h"><LandingText>{story.headline}</LandingText></h1>
-          <p><LandingText>{story.checkoutLine}</LandingText></p>
-        </div>
-      </div>
-    </section>
+    {hero}
     <form className={`${p.wrap} ${p.body} ${s.ckBody}`} onSubmit={pledge} noValidate>
       <div className={`${p.main} ${s.ckMain}`}>
         <section className={s.box} aria-labelledby="pf-gift-h">
@@ -352,6 +349,7 @@ export function PledgeCheckout() {
           )}
         </section>
 
+        {children?.(amount, (v) => setText(String(v)))}
       </div>
 
       <aside className={`${p.card} ${p.aside} ${s.ckCard}`} aria-labelledby="pf-sum-h">
@@ -410,6 +408,7 @@ export function PledgeCheckout() {
         )}
       </aside>
     </form>
+    {after}
     </>
   );
 }

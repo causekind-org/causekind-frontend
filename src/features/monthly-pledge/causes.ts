@@ -84,9 +84,8 @@ export function amountProblem(amount: number | null): string | null {
 }
 
 export function checkoutHref(cause: CauseSlug, amount: number | null): string {
-  const q = new URLSearchParams({ cause });
-  if (amount !== null) q.set("amount", String(amount));
-  return `/monthly-pledge/checkout?${q.toString()}`;
+  // The pledge form lives on the mission page (owner, 2026-12-23); /monthly-pledge/checkout redirects here.
+  return amount !== null ? `/monthly-pledge/${cause}?amount=${amount}` : `/monthly-pledge/${cause}`;
 }
 
 /** What the campaign still needs; null when it has no target. The backend refuses a monthly gift above it. */
