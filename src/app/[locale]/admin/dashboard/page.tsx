@@ -95,9 +95,8 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   "ai-logs": "LISTING_REVIEW",
   "user-journey": "USER_READ",
   analytics: "PAYMENT_REVIEW",
-  // Same capability the backend checks on /admin/fundraising: the "Fundraisers" row in
-  // the permissions panel (was CAMPAIGNS until 2026-12-19, which showed View only on decisions).
-  fundraising: "FUNDRAISER_ADMIN",
+  // Fundraising pages render in the panel (2026-10-19); same capability as /admin/fundraising.
+  fundraising: "CAMPAIGNS",
   // Sahas campaigns (2026-11-03): same capability as the backend's sahas-campaigns segment.
   sahas: "CAMPAIGNS",
   // QA and UI/UX testing of the website: same capability as the backend's website-assessment segment.
