@@ -2,11 +2,16 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IN_KIND_CATEGORIES } from "@/lib/inKindCategories";
+import { categoryLabelKey } from "@/lib/categoryLabel";
+import en from "../../messages/en.json";
 
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null, isLoading: false }) }));
 vi.mock("@/lib/api", () => ({ getPlatformStats: vi.fn().mockResolvedValue(null) }));
 
 import { BeTheChangeSection } from "./BeTheChangeSection";
+
+/** The name people see: "Medical aid" is shown as "Medical help" (2026-12-01); the ID and route keep the old one. */
+const shownName = (id: string) => en.categoryStrip.categories[categoryLabelKey(id) as keyof typeof en.categoryStrip.categories];
 
 /**
  * The category pills on the landing page.
@@ -22,7 +27,7 @@ describe("category pills", () => {
   });
 
   function pillFor(name: string) {
-    return screen.getByRole("link", { name: `Browse ${name} requests` });
+    return screen.getByRole("link", { name: `Browse ${shownName(name)} requests` });
   }
 
   it("renders one link per canonical category, and no more", () => {
@@ -117,7 +122,7 @@ describe("the show-more toggle", () => {
   it("hides the overflow pills from the small-screen layout while collapsed", () => {
     const overflow = IN_KIND_CATEGORIES.slice(6);
     for (const c of overflow) {
-      const li = screen.getByRole("link", { name: `Browse ${c.name} requests` }).closest("li");
+      const li = screen.getByRole("link", { name: `Browse ${shownName(c.name)} requests` }).closest("li");
       // display:none below lg — which also removes them from the tab order, so
       // a keyboard user cannot land on a pill they cannot see.
       expect(li?.className ?? "").toMatch(/max-lg:hidden/);
@@ -128,14 +133,14 @@ describe("the show-more toggle", () => {
     const user = userEvent.setup();
     await user.click(toggle());
     for (const c of IN_KIND_CATEGORIES.slice(6)) {
-      const li = screen.getByRole("link", { name: `Browse ${c.name} requests` }).closest("li");
+      const li = screen.getByRole("link", { name: `Browse ${shownName(c.name)} requests` }).closest("li");
       expect(li?.className ?? "").not.toMatch(/max-lg:hidden/);
     }
   });
 
   it("leaves the first six visible at every width", () => {
     for (const c of IN_KIND_CATEGORIES.slice(0, 6)) {
-      const li = screen.getByRole("link", { name: `Browse ${c.name} requests` }).closest("li");
+      const li = screen.getByRole("link", { name: `Browse ${shownName(c.name)} requests` }).closest("li");
       expect(li?.className ?? "").not.toMatch(/hidden/);
     }
   });

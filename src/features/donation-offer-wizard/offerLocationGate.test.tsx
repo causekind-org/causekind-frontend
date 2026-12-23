@@ -24,12 +24,12 @@ describe("offer location gate", () => {
     api.checkDonorDistance.mockResolvedValue({ located: true, distanceKm: 3, radiusKm: 10, withinRadius: true, area: "Andheri East, Mumbai", approxLatitude: 19.1, approxLongitude: 72.9 });
     const onPass = vi.fn();
     render(<OfferLocationGate requestId={7} requestTitle="Wheelchair" onPass={onPass} onDecline={vi.fn()} />);
-    const go = screen.getByRole("button", { name: /continue to offer/i });
+    const go = screen.getByRole("button", { name: /^continue$/i });
     expect(go).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /use my current location/i }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /continue to offer/i })).toBeEnabled(), { timeout: 4000 });
-    fireEvent.click(screen.getByRole("button", { name: /continue to offer/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^continue$/i })).toBeEnabled(), { timeout: 4000 });
+    fireEvent.click(screen.getByRole("button", { name: /^continue$/i }));
 
     expect(onPass).toHaveBeenCalledWith(expect.objectContaining({
       latitude: 19.11, longitude: 72.87, pickupCity: "Mumbai", donorDropOffAvailable: false,
@@ -44,13 +44,13 @@ describe("offer location gate", () => {
     const onDecline = vi.fn();
     render(<OfferLocationGate requestId={7} requestTitle="Wheelchair" onPass={onPass} onDecline={onDecline} />);
     fireEvent.click(screen.getByRole("button", { name: /use my current location/i }));
-    await screen.findByText(/Do you want to donate outside your 10 km area\?/);
+    await screen.findByText(/Do you still want to give, even though it is more than 10 km away\?/);
     // Settled (lookup and check done), and still held: the question is unanswered.
-    await waitFor(() => expect(screen.getByRole("button", { name: /continue to offer/i })).toBeDisabled(), { timeout: 4000 });
+    await waitFor(() => expect(screen.getByRole("button", { name: /^continue$/i })).toBeDisabled(), { timeout: 4000 });
 
     fireEvent.click(screen.getByRole("button", { name: /yes, i'll take it there/i }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /continue to offer/i })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: /continue to offer/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^continue$/i })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: /^continue$/i }));
     expect(onPass).toHaveBeenCalledWith(expect.objectContaining({ donorDropOffAvailable: true }));
 
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));

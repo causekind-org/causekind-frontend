@@ -127,7 +127,7 @@ function NgoDrivesBoard({ initialDrives, className = "" }: NgoDrivesSectionProps
       data-testid="ngo-drives-section"
     >
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* â”€â”€ Section Header â”€â”€ */}
+        {/* ── Section Header ── */}
         <LiveBoardHeader
           headingId="ngo-drives-heading"
           badgeLabel="NGO DRIVES"
@@ -140,7 +140,7 @@ function NgoDrivesBoard({ initialDrives, className = "" }: NgoDrivesSectionProps
           }}
         />
 
-        {/* â”€â”€ Category Filter Pills Row â”€â”€ */}
+        {/* ── Category Filter Pills Row ── */}
         <CategoryChipsRow
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
@@ -149,7 +149,7 @@ function NgoDrivesBoard({ initialDrives, className = "" }: NgoDrivesSectionProps
           groupAriaLabel={ui("Filter NGO drives by category")}
         />
 
-        {/* â”€â”€ Cards Grid / Loading / Empty State â”€â”€ */}
+        {/* ── Cards Grid / Loading / Empty State ── */}
         {noLiveDrives ? (
           <div
             data-testid="ngo-drives-empty"
@@ -192,7 +192,7 @@ function NgoDrivesBoard({ initialDrives, className = "" }: NgoDrivesSectionProps
               {df("noActiveDrivesIn", { category: categoryLabel(selectedCategory) })}
             </p>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-sm">
-              <UiText>Check back soon â€” new drives are added regularly. Try another category in the meantime.</UiText>
+              <UiText>Check back soon — new drives are added regularly. Try another category in the meantime.</UiText>
             </p>
             <button
               type="button"
@@ -252,7 +252,7 @@ function NgoDrivesBoard({ initialDrives, className = "" }: NgoDrivesSectionProps
           </Link>
         )}
 
-        {/* â”€â”€ Bottom Banner â”€â”€ */}
+        {/* ── Bottom Banner ── */}
         <LiveBoardBanner
           heading={isMobile ? ui("Want to help an NGO?") : ui("Want to see every drive?")}
           subtext={isMobile ? "Browse drives near you and give the exact items they need." : "Browse every drive by a verified NGO and give the items they need."}

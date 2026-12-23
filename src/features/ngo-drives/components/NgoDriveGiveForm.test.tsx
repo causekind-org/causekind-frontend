@@ -40,6 +40,12 @@ const withPhotos = { ...emptyDraft, quantity: null, media: [photo(1), photo(2)] 
 
 const heading = () => screen.getAllByRole("heading").map(h => h.textContent).join(" | ");
 const field = (c: HTMLElement, name: string) => c.querySelector(`[name="${name}"]`) as HTMLInputElement;
+/** Condition is a row of tap cards (2026-12-02). */
+const conditionCards = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLButtonElement>('[data-field="condition"] button'));
+const pickCondition = (c: HTMLElement, name: string) => {
+  fireEvent.click(conditionCards(c).find(b => b.textContent === name)!);
+  expect(conditionCards(c).find(b => b.textContent === name)).toHaveAttribute("aria-pressed", "true");
+};
 const clickLast = (name: RegExp) => { const b = screen.getAllByRole("button", { name }); fireEvent.click(b[b.length - 1]); };
 
 function renderWizard(offer: unknown = emptyDraft, stillNeeded = 50) {
@@ -195,7 +201,7 @@ describe("drive give form: review", { timeout: 20000 }, () => {
     fireEvent.change(field(container, "approximateAge"), { target: { value: "1 year" } });
     clickLast(/^continue$/i);
     await waitFor(() => expect(heading()).toMatch(/Condition & fit/));
-    fireEvent.change(field(container, "condition"), { target: { value: "Like New" } });
+    pickCondition(container, "Like New");
     clickLast(/^continue$/i);
     await waitFor(() => expect(heading()).toMatch(/Review your offer/));
     return container;
@@ -240,8 +246,8 @@ describe("drive give form: review", { timeout: 20000 }, () => {
     clickLast(/^continue$/i);
     await waitFor(() => expect(heading()).toMatch(/Condition & fit/));
     expect(screen.getByText("This drive accepts: Unused, Like New")).toBeInTheDocument();
-    expect(within(field(container, "condition") as unknown as HTMLElement).getAllByRole("option").map(o => o.textContent)).toEqual(["Select…", "Unused", "Like New"]);
-    fireEvent.change(field(container, "condition"), { target: { value: "Like New" } });
+    expect(conditionCards(container).map(b => b.textContent)).toEqual(["Unused", "Like New"]);
+    pickCondition(container, "Like New");
     clickLast(/^continue$/i);
     await waitFor(() => expect(heading()).toMatch(/Review your offer/));
     container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach(c => { if (!c.checked) fireEvent.click(c); });

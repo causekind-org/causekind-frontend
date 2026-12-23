@@ -195,6 +195,8 @@ export function MobileBottomNav() {
     pathname?.startsWith("/super-admin") ||
     pathname?.startsWith("/admin/dashboard") ||
     /\/sahas\/[^/]+\/donate\/?$/.test(pathname ?? "") ||
+    // A monthly mission page has its own pledge bar at the bottom.
+    (/\/monthly-pledge\/[^/]+\/?$/.test(pathname ?? "") && !pathname?.includes("/checkout")) ||
     user?.role === "SUPER_ADMIN"
   ) return null;
 

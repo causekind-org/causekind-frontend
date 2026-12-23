@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { pickOption } from "@/components/ui/glide-select.test-utils";
 import Page from "./page";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), upload: vi.fn(), push: vi.fn(), replace: vi.fn(), user: {role:"DONEE"} }));
@@ -57,7 +58,7 @@ it("Next is blocked by an empty required field, and saves before moving on", asy
   expect(mocks.save).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText(/People who cannot earn/),{target:{value:"1"}});
   fireEvent.change(screen.getByLabelText(/Your age/),{target:{value:"30"}});
-  fireEvent.change(screen.getByLabelText(/Housing type/),{target:{value:"OWNED"}});
+  await pickOption(screen.getByLabelText(/Housing type/),"OWNED");
   fireEvent.click(screen.getByRole("button",{name:"Next section"}));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({dependents:1,age:30,housingType:"OWNED"})));
   expect(await screen.findByRole("heading",{name:"Financial situation"})).toBeVisible();

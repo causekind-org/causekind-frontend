@@ -315,7 +315,7 @@ export function LiveNeedsSection({
               <Sparkles className="w-6 h-6" />
             </div>
             <p className="text-sm sm:text-base font-bold text-stone-700 dark:text-stone-200"><LandingText>
-              No open requests in </LandingText><LandingText>{selectedCategory}</LandingText><LandingText> right now
+              No open requests in </LandingText><CategoryName id={selectedCategory} /><LandingText> right now
             </LandingText></p>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-sm">
               <LandingText>{emptyStateCta
@@ -420,7 +420,7 @@ export function LiveNeedsSection({
             <span className="font-bold text-stone-700 dark:text-stone-200 tabular-nums">
               <LandingText>{hiddenCount}</LandingText><LandingText> more open </LandingText><LandingText>{hiddenCount === 1 ? "need" : "needs"}</LandingText>
             </span>
-            {selectedCategory !== "All" && <span><LandingText>in </LandingText><LandingText>{selectedCategory}</LandingText></span>}
+            {selectedCategory !== "All" && <span><LandingText>in </LandingText><CategoryName id={selectedCategory} /></span>}
             <span className="text-stone-300 dark:text-stone-700">·</span>
             <span className="font-semibold"><LandingText>See them all</LandingText></span>
             <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/more:translate-x-1" />

@@ -30,7 +30,7 @@ const communityPhotos = [
 const actions = [
   { href: "/fundraisers", title: "Fundraisers", detail: "Help one person's need", image: "/images/ngo-stories/book-donation-drive.webp", icon: HandHeart, on: FEATURES.fundraising },
   { href: "/sahas", title: "CauseKind campaigns", detail: "Food, school and relief help", image: "/local_handover.webp", icon: Box, on: FEATURES.sahas },
-  { href: "/drives", title: "NGO campaigns", detail: "Help an NGO collect items", image: "/images/ngo-stories/community-food-kits.webp", icon: Package, on: FEATURES.ngoDrives },
+  { href: "/requests?type=ngos", title: "NGO campaigns", detail: "Help an NGO collect items", image: "/images/ngo-stories/community-food-kits.webp", icon: Package, on: FEATURES.ngoDrives },
 ];
 
 // Donees ask for things, so their cards show what they can ask for (owner, 2026-12-10).

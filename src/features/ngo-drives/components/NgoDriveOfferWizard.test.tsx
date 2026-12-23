@@ -49,6 +49,12 @@ const draftOffer = {
 
 const heading = () => screen.getAllByRole("heading").map(h => h.textContent).join(" | ");
 const field = (c: HTMLElement, name: string) => c.querySelector(`[name="${name}"]`) as HTMLInputElement;
+/** Condition is a row of tap cards (2026-12-02). */
+const conditionCards = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLButtonElement>('[data-field="condition"] button'));
+const pickCondition = (c: HTMLElement, name: string) => {
+  fireEvent.click(conditionCards(c).find(b => b.textContent === name)!);
+  expect(conditionCards(c).find(b => b.textContent === name)).toHaveAttribute("aria-pressed", "true");
+};
 const clickLast = (name: RegExp) => { const b = screen.getAllByRole("button", { name }); fireEvent.click(b[b.length - 1]); };
 
 function renderWizard(onSaveExit = vi.fn(), onSubmitted = vi.fn()) {
@@ -79,7 +85,7 @@ async function fillToReview(c: HTMLElement) {
   fireEvent.change(field(c, "accessoriesIncluded"), { target: { value: "Washed and folded" } });
   clickLast(/^continue$/i);
   await waitFor(() => expect(heading()).toMatch(/Condition & fit/));
-  fireEvent.change(field(c, "condition"), { target: { value: "Like New" } });
+  pickCondition(c, "Like New");
   clickLast(/^continue$/i);
   await waitFor(() => expect(screen.getByRole("button", { name: /Send offer to the NGO/ })).toBeInTheDocument());
   // The Review card mounts after the previous card's exit animation.
@@ -123,9 +129,9 @@ describe("NgoDriveOfferWizard request bodies", { timeout: 20000 }, () => {
     clickLast(/^back$/i);
     await waitFor(() => expect(heading()).toMatch(/Condition & fit/));
     expect(window.scrollTo).toHaveBeenCalled();
-    await waitFor(() => expect(field(container, "condition")).not.toBeNull());
+    await waitFor(() => expect(conditionCards(container)).not.toHaveLength(0));
     api.updateNgoDriveOfferItem.mockClear();
-    fireEvent.change(field(container, "condition"), { target: { value: "Good" } });
+    pickCondition(container, "Good");
     clickLast(/save & exit/i);
     await waitFor(() => expect(onSaveExit).toHaveBeenCalled());
     expect(api.updateNgoDriveOfferItem).toHaveBeenLastCalledWith(9, { ...WIZARD_ITEM_DETAILS, condition: "Good", matchesRequirements: false });
@@ -196,8 +202,7 @@ describe("NgoDriveOfferWizard condition options", { timeout: 20000 }, () => {
     fireEvent.change(field(container, "approximateAge"), { target: { value: "1 year" } });
     clickLast(/^continue$/i);
     await waitFor(() => expect(heading()).toMatch(/Condition & fit/));
-    const select = field(container, "condition") as unknown as HTMLSelectElement;
-    return Array.from(select.options).map(o => o.value).filter(Boolean);
+    return conditionCards(container).map(b => b.textContent);
   }
 
   it.each([

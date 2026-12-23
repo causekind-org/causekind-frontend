@@ -15,6 +15,8 @@ import { JellyRadio } from "@/components/ui/jelly-radio";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { LiveNeedCard, LiveNeedCardSkeleton } from "@/components/home/LiveNeedCard";
 import { loginUrlFor } from "@/lib/safeRedirect";
+import { FEATURES } from "@/lib/features";
+import { LANDING_ROUTES } from "@/lib/landingConstants";
 import { NgoDriveCard } from "@/features/ngo-drives/components/NgoDriveCard";
 import type { UnifiedNeedItem } from "@/features/ngo-drives/ngoDriveFilters";
 
@@ -407,6 +409,15 @@ export function RequestDirectory(props: Props) {
           {audience === "ngos" && (
             <p data-testid="ngo-drives-intro" className="mb-2 text-sm text-stone-600 dark:text-stone-400">
               NGOs across India list the exact items they need. Pick a drive and give. Every NGO is verified.
+            </p>
+          )}
+          {/* Guests only, and only while NGO sign-up is on (owner, 2026-12-23). */}
+          {audience === "ngos" && guest && FEATURES.ngoRegistration && (
+            <p data-testid="ngo-register-line" className="mb-3 flex flex-wrap items-center gap-x-2 text-sm text-stone-700 dark:text-stone-300">
+              <UiText>Are you an NGO?</UiText>
+              <Link href={LANDING_ROUTES.ngoRegister} className="inline-flex min-h-11 items-center gap-1.5 rounded font-bold text-[var(--ck-role-accent)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ck-role-accent)]">
+                <UiText>Register here</UiText><ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
+              </Link>
             </p>
           )}
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">

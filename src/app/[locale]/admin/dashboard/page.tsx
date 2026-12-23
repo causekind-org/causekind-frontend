@@ -3,12 +3,12 @@
 import { NgoDirectoryPanel } from "@/components/ngo/NgoDirectoryPanel";
 import { serverDate } from "@/lib/serverTime";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "@/lib/toast";
 import {
   adminGetCampaigns, approveCampaign, rejectCampaign, type Campaign,
   adminGetItemListings, adminApproveItemListing, adminRejectItemListing, adminMarkListingNeedsInformation, type ItemListing,
-  adminGetItemRequests, adminApproveItemRequest, type ItemRequest,
+  adminGetItemRequests, type ItemRequest,
   adminGetMatches, adminApproveMatch, adminRejectMatch, adminGetMatchHistory, type ItemMatch, type StatusHistoryEntry,
   adminGetAllOffers,
   adminGetAllAiAssessments, type AiAssessmentResponse,
@@ -34,11 +34,10 @@ import { NgoReviewPanel } from "../ngos/NgoReviewPanel";
 import { NgoActivityModerationPanel } from "../ngos/NgoActivityModerationPanel";
 import { NgoProfileChangesPanel } from "../ngos/NgoProfileChangesPanel";
 import { getPendingNgoActivities } from "@/lib/api";
-import { writeUrlParams } from "@/components/admin/adminUrlState";
+import { goToConsoleUrl, readUrlParam } from "@/components/admin/adminUrlState";
 import { NgoDriveReviewPanel, NgoDriveOffersPanel, NgoDriveProofsPanel } from "../ngo-drives/NgoDriveAdminPanels";
 import { VerificationQueuePanel } from "../verifications/VerificationQueuePanel";
 import { AiReviewPanel } from "@/components/admin/AiReviewPanel";
-import { UserJourneyPanel } from "@/components/admin/UserJourneyPanel";
 import { PhotoStrip } from "@/components/admin/PhotoStrip";
 import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
 import { CampaignHistoryList } from "@/components/admin/CampaignHistoryList";
@@ -54,19 +53,20 @@ import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/com
 import { PageHeader } from "@/components/staff/primitives";
 import { TopbarSearch } from "@/components/super-admin/TopbarSearch";
 import {
-  NAV as CONSOLE_NAV, SECTION_CAPABILITY, ConsoleSectionsNav, useConsoleSections, type SectionKey,
+  NAV as CONSOLE_NAV, SECTION_CAPABILITY, ConsoleSectionsNav, PageTabs, useConsoleSections, type SectionKey,
 } from "@/features/admin-console/consoleSections";
+import { LISTING_VIEWS, MATCH_VIEWS, OFFER_NEEDS_ACTION } from "@/features/admin-console/adminStatuses";
 import {
   AlertTriangle, Bot, Bug, Building2, Check, ChevronDown, ChevronUp, ClipboardList, Clock, Gift, Handshake,
   Image as ImageIcon, Loader2, LogOut, MapPin, Megaphone, MessageCircle, MessageSquare,
-  Package, Phone, RefreshCw, Search, ShieldCheck, Tag, TrendingUp, Truck, UserRound, X,
+  FileText, Package, Phone, RefreshCw, Search, ShieldCheck, Tag, TrendingUp, Truck, UserRound, X,
   type LucideIcon,
   Camera,
 } from "lucide-react";
 import { DashboardSkeleton } from "@/components/skeletons";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
-type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "user-journey" | "analytics" | "fundraising" | "sahas" | "website-assessment" | "inventory";
+type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "analytics" | "fundraising" | "sahas" | "website-assessment" | "inventory";
 
 /** Which AdminCapability (see backend AdminCapability enum) gates each tab —
  * used to hide tabs an admin has had revoked rather than just 403ing on click. */
@@ -93,7 +93,6 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   "match-history": "MATCH_INTERVENE",
   "handover-photos": "MATCH_INTERVENE",
   "ai-logs": "LISTING_REVIEW",
-  "user-journey": "USER_READ",
   analytics: "PAYMENT_REVIEW",
   // Same capability the backend checks on /admin/fundraising: the "Fundraisers" row in
   // the permissions panel (was CAMPAIGNS until 2026-12-19, which showed View only on decisions).
@@ -105,16 +104,22 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   // Items given to the CauseKind centre: the same API, and so the same permission, as the WhatsApp admin.
   inventory: "WHATSAPP",
 };
-/** ?tab= values that open an NGO tab (tab keys plus the longer names used in links). */
-const NGO_TAB_LINKS: Record<string, TabKey> = {
-  "ngo-registrations": "ngo-registrations", "registrations": "ngo-registrations",
-  "ngo-drives": "ngo-drives",
-  "drive-offers": "drive-offers", "ngo-drive-offers": "drive-offers",
-  "drive-proofs": "drive-proofs", "ngo-proofs": "drive-proofs",
-  "ngo-activities": "ngo-activities", "past-activity": "ngo-activities",
-  "ngo-profile-changes": "ngo-profile-changes", "profile-changes": "ngo-profile-changes",
+/** Longer ?tab= names used in links; every tab key also works as it is. */
+const TAB_LINK_NAMES: Record<string, TabKey> = {
+  "registrations": "ngo-registrations", "ngo-drive-offers": "drive-offers", "ngo-proofs": "drive-proofs",
+  "past-activity": "ngo-activities", "profile-changes": "ngo-profile-changes",
 };
-const NGO_TAB_KEYS: TabKey[] = ["ngo-registrations", "ngo-applications", "ngo-drives", "drive-offers", "drive-proofs", "ngo-activities", "ngo-profile-changes"];
+/** The tab a ?tab= value opens, or null when there is no such tab. */
+function tabFromLink(value: string | null): TabKey | null {
+  if (!value) return null;
+  if (Object.hasOwn(TAB_CAPABILITY, value)) return value as TabKey;
+  return Object.hasOwn(TAB_LINK_NAMES, value) ? TAB_LINK_NAMES[value] : null;
+}
+const FR_HOME = "/admin/fundraising";
+/** ?fr= keeps the open fundraising page; anything but a fundraising path opens the first one. */
+const frFromLink = (value: string) => /^\/admin\/fundraising(\/[a-z0-9-]+)*$/.test(value) ? value : FR_HOME;
+/** Matches is one page with two tabs. */
+const MATCH_TABS = [["matches", "Review"], ["match-history", "History"]] as const;
 
 type RejectType = "campaign" | "listing" | "match";
 type DetailSelection =
@@ -143,8 +148,8 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const ALL_MATCH_STATUSES = [
-  "ALL", "DONOR_REVIEW", "PENDING_APPROVAL", "AWAITING_DONEE_CONFIRMATION", "DONEE_ACCEPTED",
-  "BOTH_PARTIES_ACCEPTED", "LOGISTICS_CONFIRMED", "HANDOVER_SCHEDULED", "IN_TRANSIT", "HANDOVER_AT_RISK",
+  "ALL", "DONOR_REVIEW", "DONOR_REJECTED", "PENDING_APPROVAL", "AWAITING_DONEE_CONFIRMATION", "DONEE_ACCEPTED",
+  "BOTH_PARTIES_ACCEPTED", "LOGISTICS_CONFIRMED", "HANDOVER_SCHEDULED", "IN_TRANSIT", "HANDOVER_AT_RISK", "ISSUE_WINDOW_OPEN",
   "COMPLETED", "CERTIFICATE_ISSUED", "FAILED", "REJECTED", "CANCELLED",
 ];
 // Filter pills used to print raw enum names ("AWAITING DONEE CONFIRMATION").
@@ -225,6 +230,16 @@ function matchListingPhotos(match: ItemMatch) {
     .filter(Boolean) as string[];
 }
 
+/**
+ * Follows a link to another tab of this page (a bell) clicked while the page is already
+ * open, which does not remount it. Render inside <Suspense>: useSearchParams needs it.
+ */
+function LinkWatcher({ onChange }: { onChange: () => void }) {
+  const search = useSearchParams().toString();
+  useEffect(() => { onChange(); }, [search, onChange]);
+  return null;
+}
+
 export default function AdminDashboardPage() {
   const { user, isLoading, logout } = useAuth();
   const router = useRouter();
@@ -239,7 +254,6 @@ export default function AdminDashboardPage() {
   const [offersInFlight, setOffersInFlight] = useState(0);
   const [loading, setLoading] = useState(true);
   const [rejectedListings, setRejectedListings] = useState<ItemListing[]>([]);
-  const [rejectedRequests, setRejectedRequests] = useState<ItemRequest[]>([]);
 
   // Effective permissions — null while loading (treated as "everything granted"
   // to avoid a flash-hide before the response arrives; SUPER_ADMIN also always
@@ -271,29 +285,26 @@ export default function AdminDashboardPage() {
     Promise.all([
       mayLoad("CAMPAIGNS") ? adminGetCampaigns("PENDING_APPROVAL", queue) : none<Awaited<ReturnType<typeof adminGetCampaigns>>[number]>(),
       mayLoad("REQUEST_REVIEW") ? adminGetItemRequests("PENDING_VERIFICATION", queue) : none<ItemRequest>(),
-      mayLoad("LISTING_REVIEW") ? Promise.all([
-        adminGetItemListings("SUBMITTED", queue),
-        adminGetItemListings("MANUAL_REVIEW", queue),
-      ]).then(([submitted, manual]) => [...submitted, ...manual]) : none<Awaited<ReturnType<typeof adminGetItemListings>>[number]>(),
+      mayLoad("LISTING_REVIEW") ? Promise.all(
+        LISTING_VIEWS[0].statuses.map(status => adminGetItemListings(status, queue)),
+      ).then(lists => lists.flat()) : none<Awaited<ReturnType<typeof adminGetItemListings>>[number]>(),
       mayLoad("MATCH_INTERVENE") ? adminGetMatches("PENDING_APPROVAL", queue) : none<ItemMatch>(),
       // Offers tab manages its own list/loading inside OffersQueuePanel — here we only
       // need counts: needs-action for the tab badge, plus open offers so the header
       // doesn't claim "all clear" while an offer is mid-pipeline with the parties.
       (mayLoad("OFFER_REVIEW") ? adminGetAllOffers(undefined, queue) : none<Awaited<ReturnType<typeof adminGetAllOffers>>[number]>()).then(all => ({
-        needsAction: all.filter(o => ["DONOR_RECONFIRMED", "PENDING_ADMIN_APPROVAL"].includes(o.status)).length,
+        needsAction: all.filter(o => OFFER_NEEDS_ACTION.includes(o.status)).length,
         open: all.filter(o => !["COMPLETED", "ADMIN_REJECTED", "WITHDRAWN", "DONEE_DECLINED", "CANCELLED", "DRAFT"].includes(o.status)).length,
       })),
       // Rejected items were previously fetched by nothing at all, so an AI
       // auto-reject was final AND invisible — no queue contained it and no admin
-      // could act on it. These two make it reviewable.
+      // could act on it. (Rejected requests are in the Requests tab's own view.)
       mayLoad("LISTING_REVIEW") ? adminGetItemListings("REJECTED", queue) : none<Awaited<ReturnType<typeof adminGetItemListings>>[number]>(),
-      mayLoad("REQUEST_REVIEW") ? adminGetItemRequests("REJECTED", queue) : none<ItemRequest>(),
-    ]).then(([c, r, l, m, offerCounts, rejL, rejR]) => {
+    ]).then(([c, r, l, m, offerCounts, rejL]) => {
       setCampaigns(c); setRequests(r); setListings(l as ItemListing[]); setMatches(m);
       setOffersNeedingAction(offerCounts.needsAction);
       setOffersInFlight(offerCounts.open);
       setRejectedListings(rejL as ItemListing[]);
-      setRejectedRequests(rejR as ItemRequest[]);
     }).catch(() => toast.error("Failed to load approval queue"))
       .finally(() => setLoading(false));
   }, [mayLoad]);
@@ -306,16 +317,12 @@ export default function AdminDashboardPage() {
   const [tab, setTab] = useState<TabKey>("campaigns");
   // Campaigns tab: 0 = pending queue, 1 = approved, 2 = rejected (read-only history).
   const [campaignView, setCampaignView] = useState(0);
-  // Listings tab: 0 = pending queue (+ rejected review), 1 = waiting on donor, 2 = approved.
+  // Listings tab: index into LISTING_VIEWS (0 = the review queue).
   const [listingView, setListingView] = useState(0);
-  // Matches tab: 0 = approval queue, 1 = in progress, 2 = completed, 3 = stopped.
+  // Matches tab: index into MATCH_VIEWS (0 = the approval queue).
   const [matchView, setMatchView] = useState(0);
   // Which fundraising page the panel shows when tab === "fundraising".
-  const [frPath, setFrPath] = useState("/admin/fundraising");
-  const openFundraising = useCallback((href: string) => { setFrPath(href); setTab("fundraising"); }, []);
-  // NGO sidebar group: opens with its header, and always while one of its tabs is active.
-  const [ngoExpanded, setNgoExpanded] = useState(false);
-  const [journeyUserId, setJourneyUserId] = useState<number | null>(null);
+  const [frPath, setFrPath] = useState(FR_HOME);
 
   const canSeeTab = useCallback(
     (key: TabKey) => myPermissions === null || myPermissions[TAB_CAPABILITY[key]] !== false,
@@ -331,7 +338,7 @@ export default function AdminDashboardPage() {
     [myPermissions]
   );
   const sections = useConsoleSections({ initial: null, canSee: canSeeSection });
-  const { open: openSection, close: closeSection } = sections;
+  const { open: openSection, close: closeSection, follow: followSection } = sections;
   const sectionOpen = sections.section !== null;
 
   // Landing, once permissions are known: someone granted Overview starts there
@@ -342,7 +349,7 @@ export default function AdminDashboardPage() {
     landedRef.current = true;
     const qs = new URLSearchParams(window.location.search);
     const asked = ["section", "tab", "journeyUser", "issue"].some((k) => qs.has(k));
-    if (!asked && canSeeSection("overview")) openSection("overview");
+    if (!asked && canSeeSection("overview")) openSection("overview", { replace: true });
   }, [myPermissions, canSeeSection, openSection]);
 
   // If the tab currently open gets revoked (or the default "campaigns" tab
@@ -352,8 +359,8 @@ export default function AdminDashboardPage() {
     if (myPermissions === null || sectionOpen || canSeeTab(tab)) return;
     const fallback = (Object.keys(TAB_CAPABILITY) as TabKey[]).find(canSeeTab);
     if (fallback) { setTab(fallback); return; }
-    const first = CONSOLE_NAV.find((n) => n.key !== "sql" && !("sidebarHidden" in n) && canSeeSection(n.key));
-    if (first) openSection(first.key);
+    const first = CONSOLE_NAV.find((n) => n.key !== "sql" && canSeeSection(n.key));
+    if (first) openSection(first.key, { replace: true });
   }, [myPermissions, tab, canSeeTab, sectionOpen, canSeeSection, openSection]);
   const noAccess = myPermissions !== null && !sectionOpen && !canSeeTab(tab);
 
@@ -378,17 +385,6 @@ export default function AdminDashboardPage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Deep-link support: /admin/dashboard?journeyUser=<id> opens the User Journey
-  // tab preloaded with that user (used by the approvals queue links).
-  // window.location (not useSearchParams) — avoids the Suspense/CSR-bailout requirement.
-  useEffect(() => {
-    const ju = new URLSearchParams(window.location.search).get("journeyUser");
-    if (ju && !Number.isNaN(Number(ju))) {
-      setJourneyUserId(Number(ju));
-      setTab("user-journey");
-    }
-  }, []);
-
   // NGO applications awaiting review — the sidebar badge and the header total.
   // Its own request, so an admin without REQUEST_REVIEW (a 403 here) still gets
   // the rest of the queue; the badge just stays at zero for them.
@@ -408,16 +404,21 @@ export default function AdminDashboardPage() {
   const [driveOffersPending, setDriveOffersPending] = useState(0);
   const [driveProofsPending, setDriveProofsPending] = useState(0);
   const [activitiesPending, setActivitiesPending] = useState(0);
-  /** A tab click: each tab has its own search, so ?q= (and an open item) never carries into the next tab. */
+  /**
+   * A tab click. The tab goes into the address (as a history step), so a refresh keeps it and
+   * Back returns to the page before; everything else in the address belonged to the last page.
+   */
   const selectTab = useCallback((key: TabKey) => {
+    goToConsoleUrl({ tab: key });
     closeSection();
-    setTab(current => {
-      if (current !== key) writeUrlParams({ q: null, app: null, status: null });
-      // Website Assessment keeps its place (mode, view, open assessment) in the URL, so a reload returns to it.
-      if (key === "website-assessment") writeUrlParams({ tab: "website-assessment" });
-      else if (current === "website-assessment") writeUrlParams({ tab: null, waMode: null, waView: null, waAssessment: null });
-      return key;
-    });
+    setTab(key);
+  }, [closeSection]);
+  /** One of the fundraising pages; ?fr= keeps which. */
+  const openFundraising = useCallback((href: string) => {
+    goToConsoleUrl({ tab: "fundraising", fr: href === FR_HOME ? null : href });
+    closeSection();
+    setFrPath(href);
+    setTab("fundraising");
   }, [closeSection]);
   const [profileChangesPending, setProfileChangesPending] = useState(0);
   const loadDriveCounts = useCallback(() => {
@@ -461,25 +462,38 @@ export default function AdminDashboardPage() {
     setIssueDeepLink(key);
   }, [closeSection]);
 
-  // Deep link: /admin/dashboard?tab=ngo-applications[&application=<id>]
+  // ── The address ── every tab is ?tab=<key> (sections use ?section=).
+  // Deep links may add to it: ngo-applications&application=<id>, offers&view=purchases.
   const [ngoDeepLink, setNgoDeepLink] = useState<string | null>(null);
-  useEffect(() => {
-    const qs = new URLSearchParams(window.location.search);
-    const wanted = qs.get("tab");
-    if (wanted === "ngo-applications") {
-      setTab("ngo-applications");
-      setNgoDeepLink(qs.get("application"));
-    } else if (wanted && NGO_TAB_LINKS[wanted]) {
-      setTab(NGO_TAB_LINKS[wanted]);
-    } else if (wanted === "website-assessment") {
-      setTab("website-assessment");
-    } else if (wanted === "inventory") {
-      setTab("inventory");
-    } else if (wanted === "offers") {
-      // ?tab=offers&view=purchases — the "Purchase to verify" bell.
-      setTab("offers");
-    }
+  const [urlRead, setUrlRead] = useState(false);
+  /** Shows what the address asks for: on arrival, on Back/Forward, and for a link clicked while this page is open. */
+  const followUrl = useCallback(() => {
+    const wanted = tabFromLink(readUrlParam("tab"));
+    if (!wanted) return;
+    setNgoDeepLink(wanted === "ngo-applications" ? readUrlParam("application") || null : null);
+    if (wanted === "fundraising") setFrPath(frFromLink(readUrlParam("fr")));
+    setTab(wanted);
   }, []);
+  useEffect(() => {
+    followUrl();
+    setUrlRead(true);
+    window.addEventListener("popstate", followUrl);
+    return () => window.removeEventListener("popstate", followUrl);
+  }, [followUrl]);
+  const onLinkChange = useCallback(() => { followSection(); followUrl(); }, [followSection, followUrl]);
+  // Tabs opened without a click (the first page, a fallback) are written too. A deep link's extras stay.
+  useEffect(() => {
+    if (!urlRead || myPermissions === null) return;
+    const params = Object.fromEntries(new URLSearchParams(window.location.search));
+    if (sectionOpen || noAccess) {
+      if (!params.tab) return;
+      delete params.tab;
+    } else {
+      if (tabFromLink(params.tab ?? null) === tab) return;
+      params.tab = tab;
+    }
+    goToConsoleUrl(params, "replace");
+  }, [urlRead, myPermissions, sectionOpen, noAccess, tab]);
   const [rejectId, setRejectId] = useState<number | null>(null);
   const [rejectType, setRejectType] = useState<RejectType | null>(null);
   const [rejectReason, setRejectReason] = useState("");
@@ -513,7 +527,7 @@ export default function AdminDashboardPage() {
   // something that was blocked for a stated safety reason, so it is never a
   // single click.
   const [reinstateTarget, setReinstateTarget] = useState<
-    { kind: "listing" | "request"; id: number; title: string } | null
+    { id: number; title: string } | null
   >(null);
   const [reinstating, setReinstating] = useState(false);
 
@@ -669,16 +683,11 @@ export default function AdminDashboardPage() {
    */
   async function handleReinstate() {
     if (!reinstateTarget) return;
-    const { kind, id } = reinstateTarget;
+    const { id } = reinstateTarget;
     setReinstating(true);
     try {
-      if (kind === "listing") {
-        await adminApproveItemListing(id);
-        setRejectedListings(p => p.filter(l => l.id !== id));
-      } else {
-        await adminApproveItemRequest(id);
-        setRejectedRequests(p => p.filter(r => r.id !== id));
-      }
+      await adminApproveItemListing(id);
+      setRejectedListings(p => p.filter(l => l.id !== id));
       setReinstateTarget(null);
       toast.success("Back live — the owner has been notified.");
       loadData();
@@ -726,13 +735,8 @@ export default function AdminDashboardPage() {
   // badge counts handovers under way and is not added to the admin's to-do total.
   const total = campaigns.length + requests.length + listings.length + matches.length + offersNeedingAction + ngoAwaiting
     + drivesPending + driveProofsPending;
-  // "user-journey" belongs here too. Leaving it out meant that tab rendered its
-  // own panel *and* the approval-queue feed underneath it, and put it on the
-  // wrong side of the mobile nav split below.
-  const isDriveTab = tab === "ngo-drives" || tab === "drive-offers" || tab === "drive-proofs";
-  const isReportTab = tab === "match-history" || tab === "handover-photos" || tab === "ai-logs"
-    || tab === "user-journey" || tab === "analytics" || tab === "fundraising" || tab === "sahas" || tab === "issues"
-    || tab === "website-assessment" || tab === "inventory";
+  // The three tabs this page draws itself; every other tab has its own panel and loading state.
+  const isApprovalQueue = tab === "campaigns" || tab === "listings" || tab === "matches";
   const showIssues = canSeeTab("issues");
   const showWebsiteAssessment = canSeeTab("website-assessment");
 
@@ -746,8 +750,8 @@ export default function AdminDashboardPage() {
   ].filter(t => canSeeTab(t.key));
 
   // Everything NGO-related lives in its own group; capabilities still apply per tab.
+  // "NGOs" (the list of every NGO) is drawn separately, because two permissions open it.
   const NGO_TABS = [
-    { key: "ngo-registrations" as TabKey, label: "Registrations", count: 0, icon: Building2, color: "#3b82c4" },
     { key: "ngo-applications" as TabKey, label: "NGO Applications", count: ngoAwaiting, icon: Building2, color: "#34a578" },
     { key: "ngo-drives" as TabKey, label: "NGO Drives", count: drivesPending, icon: ClipboardList, color: "#2f8f6a" },
     { key: "drive-offers" as TabKey, label: "Drive Offers", count: driveOffersPending, icon: Gift, color: "#e05f9b" },
@@ -755,17 +759,15 @@ export default function AdminDashboardPage() {
     { key: "ngo-activities" as TabKey, label: "Past activity", count: activitiesPending, icon: Camera, color: "#1e6b4f" },
     { key: "ngo-profile-changes" as TabKey, label: "Profile changes", count: profileChangesPending, icon: Building2, color: "#2f6f8f" },
   ].filter(t => canSeeTab(t.key));
-  const ngoTotal = NGO_TABS.reduce((sum, t) => sum + t.count, 0);
-  const ngoGroupOpen = ngoExpanded || NGO_TAB_KEYS.includes(tab);
+  const fullNgoList = canSeeSection("ngos");
+  const showNgoList = fullNgoList || canSeeTab("ngo-registrations");
 
   // Single source for the report destinations, consumed by both the desktop
-  // sidebar and the mobile strip — the two were hand-duplicated before, which is
-  // how "User Journey" ended up in one list and not the other.
+  // sidebar and the mobile strip — the two were hand-duplicated before. Match History
+  // is a tab of Matches, and User Journey a tab of Users.
   const REPORTS = [
-    { key: "match-history" as TabKey, label: "Match History",     icon: Handshake,     color: "text-teal-400"   },
     { key: "handover-photos" as TabKey, label: "Handover Photo Log", icon: Camera,      color: "text-amber-400"  },
     { key: "ai-logs"       as TabKey, label: "AI Screening Logs", icon: Bot,           color: "text-violet-400" },
-    { key: "user-journey"  as TabKey, label: "User Journey",      icon: UserRound,     color: "text-sky-400"    },
     { key: "analytics"     as TabKey, label: "Analytics",         icon: TrendingUp,    color: "text-amber-400"  },
   ].filter(t => canSeeTab(t.key));
 
@@ -777,11 +779,10 @@ export default function AdminDashboardPage() {
     : tab === "drive-proofs" ? "Distribution Proofs"
     : tab === "ngo-activities" ? "Past activity"
     : tab === "ngo-profile-changes" ? "Profile changes"
-    : tab === "ngo-registrations" ? "NGO Registrations"
-    : tab === "match-history" ? "Match History"
+    : tab === "ngo-registrations" ? "NGOs"
+    : tab === "match-history" ? "Matches"
     : tab === "handover-photos" ? "Handover Photo Log"
     : tab === "ai-logs" ? "AI Screening Logs"
-    : tab === "user-journey" ? "User Journey"
     : tab === "analytics" ? "Analytics"
     : tab === "fundraising" ? "Fundraising"
     : tab === "sahas" ? "CauseKind campaigns"
@@ -817,8 +818,6 @@ export default function AdminDashboardPage() {
     ? "Every on-the-spot handover photo, with the full record of each donation"
     : tab === "match-history"
     ? `${allMatches.length} match${allMatches.length !== 1 ? "es" : ""} · complete lifecycle view`
-    : tab === "user-journey"
-    ? "One user's complete story — every step on record, from registration to today"
     : tab === "analytics"
     ? "Donation and campaign performance"
     : tab === "fundraising"
@@ -830,13 +829,13 @@ export default function AdminDashboardPage() {
     : tab === "campaigns" && !loading
     ? (campaigns.length > 0 ? `${campaigns.length} campaign${campaigns.length !== 1 ? "s" : ""} waiting for approval` : "No campaigns waiting — switch to Approved or Rejected to see past decisions")
     : tab === "listings" && !loading
-    ? (listings.length > 0 ? `${listings.length} donor listing${listings.length !== 1 ? "s" : ""} need review` : "No listings need review — switch view to see ones waiting on the donor or already approved")
+    ? (listings.length > 0 ? `${listings.length} donor listing${listings.length !== 1 ? "s" : ""} need review` : "No listings need review — switch view to see approved, matched, donated or rejected ones")
     : tab === "matches" && !loading
     ? (matches.length > 0 ? `${matches.length} donor–donee match${matches.length !== 1 ? "es" : ""} waiting for approval` : "No matches waiting — switch view to follow ones in progress, completed or stopped")
     : tab === "offers" && !loading
-    ? (offersNeedingAction > 0 ? `${offersNeedingAction} offer${offersNeedingAction !== 1 ? "s" : ""} waiting for your approval` : "Donor offers on requests — approve, follow and step in when a handover goes wrong")
+    ? (offersNeedingAction > 0 ? `${offersNeedingAction} offer${offersNeedingAction !== 1 ? "s" : ""} waiting for you` : "Donor offers on requests — approve, follow and step in when a handover goes wrong")
     : tab === "requests" && !loading
-    ? (requests.length > 0 ? `${requests.length} request${requests.length !== 1 ? "s" : ""} need verification` : "No requests need verification — use the filters to see held, verified or rejected ones")
+    ? (requests.length > 0 ? `${requests.length} request${requests.length !== 1 ? "s" : ""} need verification` : "No requests need verification — use the filters to see approved, matched, completed or rejected ones")
     : loading ? "Loading..." : total > 0
       ? `${total} item${total !== 1 ? "s" : ""} awaiting your review`
       : offersInFlight > 0
@@ -850,8 +849,12 @@ export default function AdminDashboardPage() {
     <div className="space-y-1">
       <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
         groups={["Home", "Money", "Users & support"]}
-        extra={(showIssues || showWebsiteAssessment) ? {
-          "Users & support": (
+        extra={{
+          Money: myPermissions?.PAYMENT_REVIEW === true ? (
+            <StaffNavItem label="Donation documents" icon={FileText} active={false}
+              title="Fundraiser donations whose certificate or 80G receipt is stuck" onClick={() => router.push("/admin/donations/documents")} />
+          ) : undefined,
+          "Users & support": (showIssues || showWebsiteAssessment) ? (
             <>
               {showIssues && (
                 <StaffNavItem label="Issues" icon={AlertTriangle} count={openIssues} countTone="danger" active={!sectionOpen && tab === "issues"}
@@ -862,19 +865,24 @@ export default function AdminDashboardPage() {
                   onClick={() => selectTab("website-assessment")} />
               )}
             </>
-          ),
-        } : undefined} />
+          ) : undefined,
+        }} />
 
       {TABS.length > 0 && (
         <StaffNavGroup title="Review queues">
           {TABS.map(({ key, label, count, icon }) => (
-            <StaffNavItem key={key} label={label} title={label} icon={icon} count={count} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
+            <StaffNavItem key={key} label={label} title={label} icon={icon} count={count} active={!sectionOpen && (tab === key || (key === "matches" && tab === "match-history"))} onClick={() => selectTab(key)} />
           ))}
         </StaffNavGroup>
       )}
 
-      {NGO_TABS.length > 0 && (
+      {(NGO_TABS.length > 0 || showNgoList) && (
         <StaffNavGroup title="NGO operations">
+          {showNgoList && (
+            <StaffNavItem label="NGOs" icon={Building2} title="Every NGO: sign-up progress, documents and drives"
+              active={sections.section === "ngos" || (!sectionOpen && tab === "ngo-registrations")}
+              onClick={() => { if (fullNgoList) openSection("ngos"); else selectTab("ngo-registrations"); }} />
+          )}
           {NGO_TABS.map(({ key, label, count, icon }) => (
             <StaffNavItem key={key} label={label} icon={icon} count={count} active={!sectionOpen && tab === key} onClick={() => selectTab(key)} />
           ))}
@@ -883,9 +891,9 @@ export default function AdminDashboardPage() {
 
       {(canSeeTab("fundraising") || (FEATURES.sahas && canSeeTab("sahas"))) && (
         <StaffNavGroup title="Fundraising &amp; Sahas">
-          <AdminFundraisingNav variant="sidebar" allowed={permissionsReady && canSeeTab("fundraising")} active={!sectionOpen && tab === "fundraising" ? frPath : null} onSelect={(href) => { closeSection(); openFundraising(href); }} />
+          <AdminFundraisingNav variant="sidebar" allowed={permissionsReady && canSeeTab("fundraising")} active={!sectionOpen && tab === "fundraising" ? frPath : null} onSelect={openFundraising} />
           {FEATURES.sahas && canSeeTab("sahas") && (
-            <StaffNavItem label="CauseKind campaigns" icon={Megaphone} active={!sectionOpen && tab === "sahas"} onClick={() => { closeSection(); setTab("sahas"); }} />
+            <StaffNavItem label="CauseKind campaigns" icon={Megaphone} active={!sectionOpen && tab === "sahas"} onClick={() => selectTab("sahas")} />
           )}
         </StaffNavGroup>
       )}
@@ -955,6 +963,11 @@ export default function AdminDashboardPage() {
         </>
       }
     >
+        {/* Outside the pages below, so a bell link works from any of them. */}
+        <Suspense fallback={null}><LinkWatcher onChange={onLinkChange} /></Suspense>
+        {showIssues && (
+          <Suspense fallback={null}><IssueLinkWatcher onOpen={openIssueLink} /></Suspense>
+        )}
         {sectionOpen ? (
           <div className="w-full">{sections.panel}</div>
         ) : noAccess ? (
@@ -966,8 +979,8 @@ export default function AdminDashboardPage() {
         {/* ── Cards feed ── */}
         <div className={`${tab === "website-assessment" ? "max-w-[1400px]" : tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" || tab === "inventory" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
 
-          {showIssues && (
-            <Suspense fallback={null}><IssueLinkWatcher onOpen={openIssueLink} /></Suspense>
+          {(tab === "matches" || tab === "match-history") && (
+            <PageTabs label="Matches" tabs={MATCH_TABS} active={tab} onSelect={selectTab} />
           )}
 
           {/* ── ISSUES — every problem report and support case, read-only ── */}
@@ -1001,7 +1014,7 @@ export default function AdminDashboardPage() {
           {tab === "requests" && <VerificationQueuePanel />}
 
           {/* ── APPROVAL QUEUE TABS ── */}
-          {!isReportTab && tab !== "offers" && tab !== "requests" && !isDriveTab && (
+          {isApprovalQueue && (
             loading ? (
               <div className="flex flex-col items-center justify-center py-28">
                 <Loader2 className="w-8 h-8 animate-spin text-stone-300" />
@@ -1045,18 +1058,15 @@ export default function AdminDashboardPage() {
                 {tab === "listings" && (
                   <div className="mb-5">
                     <AdminStatusTabs label="Listing status" selected={listingView} onSelect={setListingView}
-                      options={[{ label: `Needs review (${listings.length})` }, { label: "Waiting on donor" }, { label: "Approved" }]} />
+                      options={LISTING_VIEWS.map(v => ({ label: v.key === "NEEDS_REVIEW" ? `${v.label} (${listings.length})` : v.key === "REJECTED" ? `${v.label} (${rejectedListings.length})` : v.label }))} />
                   </div>
                 )}
-                {tab === "listings" && listingView === 1 && <ListingHistoryList status="NEEDS_INFORMATION" />}
-                {tab === "listings" && listingView === 2 && <ListingHistoryList status="ELIGIBLE_FOR_MATCHING" />}
-                {tab === "listings" && listingView === 0 && (
+                {tab === "listings" && listingView > 0 && (LISTING_VIEWS[listingView].key === "REJECTED" ? (
                   <RejectedReviewSection
                     listings={rejectedListings}
-                    requests={rejectedRequests}
-                    onReinstate={(kind, id, title) => setReinstateTarget({ kind, id, title })}
+                    onReinstate={(id, title) => setReinstateTarget({ id, title })}
                   />
-                )}
+                ) : <ListingHistoryList view={LISTING_VIEWS[listingView]} />)}
 
                 {tab === "listings" && listingView === 0 && (
                   listings.length === 0
@@ -1103,12 +1113,10 @@ export default function AdminDashboardPage() {
                 {tab === "matches" && (
                   <div className="mb-5">
                     <AdminStatusTabs label="Match status" selected={matchView} onSelect={setMatchView}
-                      options={[{ label: `Needs approval (${matches.length})` }, { label: "In progress" }, { label: "Completed" }, { label: "Rejected / cancelled" }]} />
+                      options={MATCH_VIEWS.map((v, i) => ({ label: i === 0 ? `${v.label} (${matches.length})` : v.label }))} />
                   </div>
                 )}
-                {tab === "matches" && matchView === 1 && <MatchHistoryList view="ACTIVE" />}
-                {tab === "matches" && matchView === 2 && <MatchHistoryList view="DONE" />}
-                {tab === "matches" && matchView === 3 && <MatchHistoryList view="STOPPED" />}
+                {tab === "matches" && matchView > 0 && <MatchHistoryList view={MATCH_VIEWS[matchView]} />}
                 {tab === "matches" && matchView === 0 && (
                   matches.length === 0
                     ? <AllClearState label="No matches waiting for approval" />
@@ -1141,7 +1149,7 @@ export default function AdminDashboardPage() {
           {/* ── HANDOVER PHOTO LOG (2026-10-08) ── */}
           {tab === "handover-photos" && <HandoverPhotoLog />}
 
-          {/* ── MATCH HISTORY TAB ── */}
+          {/* ── MATCHES · HISTORY ── every match (NGO ones too) with its full timeline */}
           {tab === "match-history" && (
             <div className="space-y-3 sm:space-y-4">
               {/* Status filter */}
@@ -1262,17 +1270,12 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {/* ── USER JOURNEY TAB ── */}
-          {tab === "user-journey" && (
-            <UserJourneyPanel initialUserId={journeyUserId} />
-          )}
-
           {/* ── ANALYTICS TAB — previously the standalone /admin/analytics page ── */}
           {tab === "analytics" && <AnalyticsPanel />}
 
 
           {/* ── FUNDRAISING — the /admin/fundraising pages, rendered in the panel ── */}
-          {tab === "fundraising" && <AdminFundraisingPanel path={frPath} go={setFrPath} />}
+          {tab === "fundraising" && <AdminFundraisingPanel path={frPath} go={openFundraising} />}
 
           {/* ── SAHAS CAMPAIGNS (2026-11-03) ── */}
           {tab === "sahas" && <AdminSahasPanel />}
@@ -2416,10 +2419,10 @@ function StatusPill({ value }: { value?: string | null }) {
   );
 }
 
-/** One rejected listing or request in {@link RejectedReviewSection}. */
-function RejectedRow({ id, title, subtitle, reason, kind, onReinstate }: {
-  id: number; title: string; subtitle: string; reason: string | null; kind: "listing" | "request";
-  onReinstate: (kind: "listing" | "request", id: number, title: string) => void;
+/** One rejected listing in {@link RejectedReviewSection}. */
+function RejectedRow({ id, title, subtitle, reason, onReinstate }: {
+  id: number; title: string; subtitle: string; reason: string | null;
+  onReinstate: (id: number, title: string) => void;
 }) {
   return (
     <div className="flex items-start justify-between gap-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">
@@ -2434,7 +2437,7 @@ function RejectedRow({ id, title, subtitle, reason, kind, onReinstate }: {
       </div>
       <button
         type="button"
-        onClick={() => onReinstate(kind, id, title)}
+        onClick={() => onReinstate(id, title)}
         className="shrink-0 rounded-full bg-green-600 px-3 py-1.5 text-2xs font-black text-white transition-colors hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
       >
         Make live again
@@ -2466,16 +2469,15 @@ function RejectedGroup({ title, note, children }: { title: string; note: string;
  * decision is stated rather than implied.
  */
 function RejectedReviewSection({
-  listings, requests, onReinstate,
+  listings, onReinstate,
 }: {
   listings: ItemListing[];
-  requests: ItemRequest[];
-  onReinstate: (kind: "listing" | "request", id: number, title: string) => void;
+  onReinstate: (id: number, title: string) => void;
 }) {
   const categoryLabel = useCategoryLabel();
   const byAi = listings.filter(l => l.rejectedByAi);
   const byAdmin = listings.filter(l => !l.rejectedByAi);
-  if (listings.length === 0 && requests.length === 0) return null;
+  if (listings.length === 0) return <p className="py-16 text-center text-xs text-stone-400">No rejected listings.</p>;
 
   return (
     <section className="mb-5 space-y-3 rounded-xl border border-amber-300 bg-amber-50/50 p-3 dark:border-amber-900 dark:bg-amber-950/10">
@@ -2489,7 +2491,7 @@ function RejectedReviewSection({
       {byAi.length > 0 && (
         <RejectedGroup title={`Rejected by AI (${byAi.length})`} note="Automated decision — check before trusting it.">
           {byAi.map(l => (
-            <RejectedRow onReinstate={onReinstate} key={l.id} kind="listing" id={l.id} title={l.title}
+            <RejectedRow onReinstate={onReinstate} key={l.id} id={l.id} title={l.title}
               subtitle={`${categoryLabel(l.category)}${l.subcategory ? ` · ${l.subcategory}` : ""} · ${l.donorName}`}
               reason={l.rejectionReason} />
           ))}
@@ -2499,21 +2501,13 @@ function RejectedReviewSection({
       {byAdmin.length > 0 && (
         <RejectedGroup title={`Rejected by an admin (${byAdmin.length})`} note="A human decided this — override only with reason.">
           {byAdmin.map(l => (
-            <RejectedRow onReinstate={onReinstate} key={l.id} kind="listing" id={l.id} title={l.title}
+            <RejectedRow onReinstate={onReinstate} key={l.id} id={l.id} title={l.title}
               subtitle={`${categoryLabel(l.category)}${l.subcategory ? ` · ${l.subcategory}` : ""} · ${l.donorName}`}
               reason={l.rejectionReason} />
           ))}
         </RejectedGroup>
       )}
 
-      {requests.length > 0 && (
-        <RejectedGroup title={`Rejected requests (${requests.length})`} note="Approval still requires verification to be satisfied.">
-          {requests.map(r => (
-            <RejectedRow onReinstate={onReinstate} key={r.id} kind="request" id={r.id} title={r.title}
-              subtitle={`${categoryLabel(r.category)} · ${r.city}`} reason={r.rejectionReason} />
-          ))}
-        </RejectedGroup>
-      )}
     </section>
   );
 }

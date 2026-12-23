@@ -29,7 +29,7 @@ describe("BlogLiveCauses", () => {
     expect(screen.getByText("Campaign d")).toBeTruthy();
     expect(screen.queryByText("Campaign b")).toBeNull();
     expect(screen.queryByText("Campaign c")).toBeNull();
-    expect(screen.getByRole("link", { name: /See all Sahas campaigns/ }).getAttribute("href")).toBe("/sahas");
+    expect(screen.getByRole("link", { name: /See all CauseKind campaigns/ }).getAttribute("href")).toBe("/sahas");
   });
 
   it("shows nothing when no campaign is live or the request fails", async () => {

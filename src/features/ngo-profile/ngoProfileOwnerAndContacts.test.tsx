@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickOption } from "@/components/ui/glide-select.test-utils";
 
 const api = vi.hoisted(() => ({
   getPublicNgo: vi.fn(),
@@ -116,7 +117,7 @@ describe("verified details need the wizard's fields", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit representatives" }));
     fireEvent.click(screen.getByRole("button", { name: /Add person/ }));
     fireEvent.change(screen.getByLabelText("Representative 2 name"), { target: { value: "Ravi Rao" } });
-    fireEvent.change(screen.getByLabelText("Representative 2 role"), { target: { value: "Director" } });
+    await pickOption(screen.getByLabelText("Representative 2 role"), "Director");
     fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
     expect(await screen.findByText(/Representative 2: Enter a 10-digit mobile number/)).toBeInTheDocument();
     expect(api.requestNgoProfileChange).not.toHaveBeenCalled();

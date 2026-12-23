@@ -26,3 +26,20 @@ export function statusIndexFromUrl<T extends { value?: string }>(options: T[], f
   const i = options.findIndex((o) => (o.value ?? "") === v);
   return i >= 0 ? i : fallback;
 }
+
+/**
+ * Moves the admin console to another page: the address keeps only `values`, so one
+ * page's search, filter or open item never carries into the next. No-op when already there.
+ * The state deliberately leaves out Next's own keys: Next then learns the new address, and
+ * a bell link to a page that was open earlier still counts as a change.
+ */
+export function goToConsoleUrl(values: Record<string, string | null | undefined>, mode: "push" | "replace" = "push", state: object | null = null) {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(values)) if (v) params.set(k, v);
+  const qs = params.toString();
+  const url = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
+  if (url === `${window.location.pathname}${window.location.search}`) return;
+  if (mode === "push") window.history.pushState(state, "", url);
+  else window.history.replaceState(state, "", url);
+}

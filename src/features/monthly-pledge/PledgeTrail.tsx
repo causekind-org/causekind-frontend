@@ -7,8 +7,9 @@ import { LandingText } from "@/components/LandingTranslation";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError, monthlyGifts, type MonthlyGiftView, type SahasCampaignDetail } from "@/lib/api";
 import { loginUrlFor } from "@/lib/safeRedirect";
-import { inr } from "./causes";
+import { categoryCause, causeBySlug, inr } from "./causes";
 import { fmtDay, updatesOf } from "./missionData";
+import { CampaignPhoto } from "./CampaignPhoto";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import m from "./mp.module.css";
 
@@ -49,6 +50,10 @@ function useCampaignOf(campaignId: number | null): SahasCampaignDetail | null {
   return useMemo(() => (c.status === "ready" && campaignId !== null
     ? Object.values(c.data.details).find((d) => d.campaignId === campaignId) ?? null : null), [c, campaignId]);
 }
+
+/** Shown when the campaign's own cover does not load: its cause photo, else the pledge page's photo. */
+const coverFallback = (d: SahasCampaignDetail | null) =>
+  causeBySlug(categoryCause(d?.category ?? null))?.image ?? "/images/monthly-pledge/hero-mother-son.webp";
 
 const q = (token: string | null) => (token ? `?t=${encodeURIComponent(token)}` : "");
 
@@ -102,8 +107,7 @@ export function PledgeTrail({ id, token }: { id: number; token: string | null })
             </div>
             {cover && (
               <div className={m.tPic}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- campaign cover */}
-                <img src={cover} alt={detail?.card.coverAltText ?? ""} />
+                <CampaignPhoto src={cover} alt={detail?.card.coverAltText} fallback={coverFallback(detail)} />
                 <div className={m.tPicCap}><b><LandingText>Since</LandingText> {fmtDay(gift.createdAt)}</b><span><LandingText>A Sahas Charitable Trust campaign on CauseKind</LandingText></span></div>
               </div>
             )}
@@ -117,10 +121,8 @@ export function PledgeTrail({ id, token }: { id: number; token: string | null })
               <ol className={m.tList}>
                 {updates.map((u, i) => (
                   <li key={u.id} className={m.tCard}>
-                    {gallery[i]
-                      // eslint-disable-next-line @next/next/no-img-element -- campaign gallery photo
-                      ? <img className={m.tCardPic} src={gallery[i].url!} alt={gallery[i].altText ?? ""} loading="lazy" />
-                      : <div className={m.tCardIcon} aria-hidden="true"><span className={m.pulse}><Heart size={24} /></span></div>}
+                    <CampaignPhoto className={m.tCardPic} src={gallery[i]?.url} alt={gallery[i]?.altText} lazy
+                      empty={<div className={m.tCardIcon} aria-hidden="true"><span className={m.pulse}><Heart size={24} /></span></div>} />
                     <div className={m.tCardBody}>
                       <div className={m.tCardTop}><h3 style={{ margin: 0, fontSize: 22 }}>{u.title}</h3><time dateTime={u.publishedAt ?? undefined} className={m.fine}>{fmtDay(u.publishedAt)}</time></div>
                       {u.body && <p>{u.body}</p>}
@@ -176,8 +178,7 @@ export function PledgeManage({ id, token }: { id: number; token: string | null }
         <section className={m.mCard} aria-labelledby="mg-h">
           <div className={m.mTop}>
             {detail?.card.imageUrl
-              // eslint-disable-next-line @next/next/no-img-element -- campaign cover
-              ? <img src={detail.card.imageUrl} alt="" />
+              ? <CampaignPhoto src={detail.card.imageUrl} fallback={coverFallback(detail)} />
               : <span className={m.mThumb} aria-hidden="true" />}
             <div>
               <span className={PILL[gift.status]} style={{ alignSelf: "flex-start" }}><LandingText>{LABEL[gift.status]}</LandingText></span>

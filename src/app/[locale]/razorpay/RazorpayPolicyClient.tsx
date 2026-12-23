@@ -17,7 +17,7 @@ import {
   Mail,
 } from "lucide-react";
 
-const LAST_UPDATED = "24 June 2026";
+const LAST_UPDATED = "23 December 2026";
 
 const SECTIONS = [
   { id: "gateway", num: "01", title: "Payment Gateway and Razorpay", icon: ShieldCheck },
@@ -394,7 +394,7 @@ export default function RazorpayPolicyPage() {
                     <><Lead>Amount and date:</Lead> The same amount is charged on about the same date each month, starting on the day you sign up.</>,
                     <><Lead>Notice before each charge:</Lead> Your bank or Razorpay may notify you before each debit, as required by RBI rules. Card payments above ₹15,000 may need your approval each time.</>,
                     <><Lead>Pause or stop any time:</Lead> Use the private link in your confirmation email, or &quot;My monthly giving&quot; if you are signed in. Once stopped, no further charges are made.</>,
-                    <><Lead>When a gift ends on its own:</Lead> If the campaign you support closes or reaches its goal, your monthly gift stops and we email you.</>,
+                    <><Lead>When a gift ends on its own:</Lead> If we close or pause the campaign you support, or it reaches its goal, your monthly gift stops and we email you. A campaign&apos;s end date alone does not stop it.</>,
                     <><Lead>Failed payments:</Lead> If a charge fails, Razorpay may retry. After repeated failures your monthly gift stops and we email you. No penalty is charged.</>,
                     <><Lead>No refunds:</Lead> Each monthly charge is a donation. Once a payment is successful, it cannot be refunded or cancelled. Please stop your monthly gift before the next charge date if you no longer wish to give.</>,
                     <><Lead>Receipts:</Lead> Each successful monthly charge gets its own donation certificate, and an 80G receipt where you asked for one and gave your PAN and address.</>,
