@@ -1,16 +1,15 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Info, PartyPopper, Share2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, PartyPopper, Share2, ShieldCheck } from "lucide-react";
 import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { toast } from "@/lib/toast";
 import type { SahasCampaignCard } from "@/lib/api";
 import { CampaignPhoto } from "./CampaignPhoto";
-import { CAUSES, PRESETS, inr, type CauseSlug } from "./causes";
-import { artSrc, bandFor, storyFor } from "./causeStories";
+import { CAUSES, inr, type CauseSlug } from "./causes";
+import { storyFor } from "./causeStories";
 import { FIELD_PHOTOS } from "./fieldPhotos";
-import { campaignFor, causeMission, fmtDay, fundedCampaign, impactFor, shortInr, updatesOf } from "./missionData";
+import { campaignFor, causeMission, fmtDay, fundedCampaign, shortInr, updatesOf } from "./missionData";
 import { MissionCard } from "./PledgeLanding";
 import { Faqs } from "./PledgeParts";
 import { PledgeCheckout } from "./PledgeCheckout";
@@ -36,7 +35,7 @@ export function MissionPage({ slug }: { slug: CauseSlug }) {
   return (
     <div className={`${m.root} ${p.page} ${s.page} ${s.secure}`}>
       <PledgeCheckout slug={slug} hero={<MissionHero slug={slug} />} after={<OtherMissions slug={slug} />}>
-        {(amount, setAmount) => <MissionStory slug={slug} amount={amount} setAmount={setAmount} />}
+        {(amount) => <MissionStory slug={slug} amount={amount} />}
       </PledgeCheckout>
     </div>
   );
@@ -98,17 +97,12 @@ function MissionHero({ slug }: { slug: CauseSlug }) {
   );
 }
 
-function MissionStory({ slug, amount, setAmount }: { slug: CauseSlug; amount: number | null; setAmount: (v: number) => void }) {
-  const reduced = !!useReducedMotion();
+function MissionStory({ slug, amount }: { slug: CauseSlug; amount: number | null }) {
   const { cause, story, campaign, detail, own } = useMission(slug, amount);
-  const band = bandFor(amount);
-  const tier = story.amounts[band];
-  const campaignTier = own ? impactFor(detail, amount) : null;
   const updates = own ? updatesOf(detail).slice(0, 5) : [];
   const gallery = (detail?.page?.gallery ?? []).filter((g) => g.url);
   const field = FIELD_PHOTOS[cause.slug] ?? [];
   const faqs = own ? (detail?.page?.faqs ?? []).filter((f) => f.question && f.answer).map((f) => ({ q: f.question!, a: f.answer! })) : [];
-  const choose = setAmount;
   return (
     <>
           <section className={p.why} aria-label="Why it matters">
@@ -117,44 +111,6 @@ function MissionStory({ slug, amount, setAmount }: { slug: CauseSlug; amount: nu
               <div><dt><LandingText>Who it is for</LandingText></dt><dd><LandingText>{story.whoBenefits}</LandingText></dd></div>
               <div><dt><LandingText>Why every month</LandingText></dt><dd><LandingText>{story.whyMonthly}</LandingText></dd></div>
             </dl>
-          </section>
-
-          <section aria-labelledby="ms-journey">
-            <h2 id="ms-journey"><LandingText>{story.journeyName}</LandingText></h2>
-            <ol className={p.journey}>
-              {story.journey.map(({ Icon, label }) => <li key={label}><span aria-hidden="true"><Icon size={44} /></span><b><LandingText>{label}</LandingText></b></li>)}
-            </ol>
-          </section>
-
-          <section className={p.impact} aria-labelledby="ms-impact">
-            <div className={p.impactHead}>
-              <h2 id="ms-impact"><LandingText>{own ? "What your amount can help with" : "What this cause needs"}</LandingText></h2>
-              <div className={p.seg} role="group" aria-label="Monthly amount">
-                {PRESETS.map((v) => <button key={v} type="button" aria-pressed={amount === v} onClick={() => choose(v)}>{inr(v)}</button>)}
-              </div>
-            </div>
-            <div aria-live="polite">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={band} className={p.impactBody}
-                  {...(reduced ? {} : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -6 }, transition: { duration: 0.22 } })}>
-                  <ul>
-                    {tier.supports.map((s) => (
-                      <li key={s.label}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- small static picture */}
-                        <img src={artSrc(s.art)} alt="" width={256} height={256} loading="lazy" decoding="async" />
-                        <LandingText>{s.label}</LandingText>
-                      </li>
-                    ))}
-                  </ul>
-                  <div><b><LandingText>{tier.title}</LandingText></b><p><LandingText>{tier.body}</LandingText></p></div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-            <p className={p.impactNote}><Info size={16} aria-hidden="true" /><span>
-              {campaignTier ? <><LandingText>In the campaign&apos;s own words</LandingText>: {inr(campaignTier.amount)} <LandingText>{campaignTier.text}</LandingText></>
-                : !own && campaign ? <><LandingText>These show what the cause needs. Right now your pledge goes to</LandingText> <b><LandingText>{tidy(campaign.title)}</LandingText></b>.</>
-                : <LandingText>Examples of what monthly gifts support. They are pooled for the campaign, not tied to one item.</LandingText>}
-            </span></p>
           </section>
 
           {field.length > 0 && (
