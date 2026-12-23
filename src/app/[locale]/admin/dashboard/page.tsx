@@ -375,12 +375,12 @@ export default function AdminDashboardPage() {
   // CauseKind inventory: how many matches wait for our team to ship them.
   const [readyToShip, setReadyToShip] = useState(0);
   const loadReadyToShip = useCallback(() => {
-    if (!mayLoad("WHATSAPP")) return;
+    if (!canSeeTab("inventory")) return; // the same WHATSAPP permission as the inventory tab
     waMatches().then(r => setReadyToShip(r.filter(m => m.matchType === "INVENTORY" && m.status === "READY_TO_SHIP").length))
       .catch(() => setReadyToShip(0));
-  }, [mayLoad]);
-  useEntityUpdates(["INVENTORY_MATCH"], () => { if (permissionsReady) loadReadyToShip(); });
-  useEffect(() => { if (permissionsReady) loadReadyToShip(); }, [loadReadyToShip, permissionsReady]);
+  }, [canSeeTab]);
+  useEntityUpdates(["INVENTORY_MATCH"], () => { if (myPermissions !== null) loadReadyToShip(); });
+  useEffect(() => { if (myPermissions !== null) loadReadyToShip(); }, [loadReadyToShip, myPermissions]);
 
   // Issues: open count for the sidebar badge, and the issue a deep link asked for.
   // A 403 (SUPPORT_CASE_MANAGE revoked) only zeroes the badge.
