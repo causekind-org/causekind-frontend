@@ -21,7 +21,6 @@ import { WhatsAppStaffPanel } from "@/features/whatsapp-admin/WhatsAppStaffPanel
 import { SaLoadError } from "@/components/super-admin/SaLoadError";
 import { OverviewInsights } from "@/components/super-admin/OverviewInsights";
 import { CasesPanel } from "@/components/super-admin/CasesPanel";
-import { WebsiteAssessmentPanel } from "@/features/website-assessment/admin/WebsiteAssessmentPanel";
 import { InterventionsPanel } from "@/components/super-admin/InterventionsPanel";
 import { CommunicationsPanel } from "@/components/super-admin/CommunicationsPanel";
 import { GovernancePanel } from "@/components/super-admin/GovernancePanel";
@@ -41,7 +40,7 @@ import {
   Handshake, Terminal, LogOut, ShieldAlert, Loader2, Database, TrendingUp,
   AlertTriangle, KeyRound, History, Scale, ChevronRight,
   UserSearch, LifeBuoy, Send, SlidersHorizontal, Activity, Lock, Mail,
-  ArrowLeft as BackArrow, Building2, Bug,
+  ArrowLeft as BackArrow, Building2,
 } from "lucide-react";
 import { NgoDirectoryPanel } from "@/components/ngo/NgoDirectoryPanel";
 import { serverDate } from "@/lib/serverTime";
@@ -355,7 +354,6 @@ const NAV = [
   { key: "directory",     label: "Users",       icon: UserSearch, group: "Work", hint: "Find a user, see everything about them, or edit the user table" },
   { key: "ngos",          label: "NGOs",        icon: Building2, group: "Work", hint: "Every NGO with its full page, plus all drives, drive offers, past activity and profile changes" },
   { key: "cases",         label: "Help requests", icon: LifeBuoy, group: "Work", hint: "People who asked us for help" },
-  { key: "website-assessment", label: "Website Assessment", icon: Bug, group: "Work", hint: "QA and UI/UX testing of the website by candidates: assessments, sign-up links and reports" },
   { key: "interventions", label: "Interventions", icon: SlidersHorizontal, group: "Work", hint: "Hold, resume or reassess a request, offer or match" },
   { key: "mail-center",   label: "Mail Center", icon: Mail, group: "People & access", hint: "Write, schedule and send email campaigns" },
   { key: "communications", label: "Communications", icon: Send, group: "People & access", hint: "Messages sent by staff, with delivery log" },
@@ -383,7 +381,7 @@ const NAV = [
 type SectionKey = (typeof NAV)[number]["key"];
 
 /** Panels that render no page title themselves (round 2 audit, 2026-11-19). */
-const UNTITLED_SECTIONS = new Set<SectionKey>(["directory", "cases", "mail-center", "admin-permissions", "audit-log", "website-assessment"]);
+const UNTITLED_SECTIONS = new Set<SectionKey>(["directory", "cases", "mail-center", "admin-permissions", "audit-log"]);
 
 /** Sidebar headings, in display order. Every NAV entry carries one of these. */
 const NAV_GROUPS = ["Work", "People & access", "Money", "Records", "Platform"] as const;
@@ -718,7 +716,6 @@ export default function SuperAdminPage() {
       case "whatsapp-staff": return <WhatsAppStaffPanel />;
       case "directory":     return <UserDirectoryPanel initialUserId={focusUserId} isDark={isDark} />;
       case "cases":         return <CasesPanel isDark={isDark} />;
-      case "website-assessment": return <WebsiteAssessmentPanel />;
       case "interventions": return <InterventionsPanel initialTarget={focusIntervention} isDark={isDark} />;
       case "mail-center":    return <MailCenterPanel isDark={isDark} />;
       case "communications": return <CommunicationsPanel isDark={isDark} />;

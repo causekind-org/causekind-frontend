@@ -11,7 +11,6 @@ const TASK_PATHS: RegExp[] = [
   /^(\/[a-z]{2})?\/matches\/\d+\/handover\/?$/,
   /^(\/[a-z]{2})?\/drives\/\d+\/(give|proof)\/?$/,
   /^(\/[a-z]{2})?\/volunteer-handover(\/.*)?$/,
-  /^(\/[a-z]{2})?\/website-assessment(\/.*)?$/,
   /^(\/[a-z]{2})?\/ngo\/drives\/new\/?$/,
   /^(\/[a-z]{2})?\/profile\/ngo-details\/?$/,
 ];
