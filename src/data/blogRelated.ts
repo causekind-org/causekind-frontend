@@ -44,6 +44,7 @@ export const BLOG_RELATED: Record<string, { category?: string; posts: string[] }
   "what-happens-after-clothes-are-donated-india": { category: "clothing", posts: ["where-to-donate-clothes-near-me-india", "complete-guide-donating-clothes-india", "the-last-chapter-causekind-impact-story"] },
   "where-to-donate-clothes-near-me-india": { category: "clothing", posts: ["complete-guide-donating-clothes-india", "how-to-prepare-clothes-for-donation-india", "how-to-donate-old-shoes-india"] },
   "why-company-csr-budget-doing-less": { posts: ["how-to-organise-item-donation-drive-india", "benefits-of-in-kind-donations-india", "donating-versus-recycling-electronics-india"] },
+  "donating-versus-recycling-electronics-india": { category: "electronics", posts: ["acceptable-condition-donated-devices-india", "how-to-erase-personal-data-before-donation-india", "what-to-do-with-old-items-india"] },
   "donating-laptops-to-students-india": { category: "electronics", posts: ["how-to-donate-laptops-electronics-india", "how-to-erase-personal-data-before-donation-india", "donating-versus-recycling-electronics-india"] },
   "qr-codes-impact-certificates-and-the-future-of-verified-giving": { posts: ["how-to-verify-ngo-before-donating-india", "how-local-donation-matching-works-india", "decoding-section-80g"] },
   "monsoon-giving-most-neglected-season": { category: "relief", posts: ["what-to-donate-each-month-india", "how-to-donate-old-shoes-india", "how-to-organise-item-donation-drive-india"] },
