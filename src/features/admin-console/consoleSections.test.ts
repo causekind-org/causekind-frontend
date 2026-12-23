@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { NAV, NAV_GROUPS, SECTION_CAPABILITY, isSectionKey, superAdminRedirectTarget } from "./consoleSections";
-import { PAGE_GROUPS, rowChanges, rowLevel } from "@/components/super-admin/AdminPermissionsPanel";
+import { CAPABILITY_GROUPS } from "@/components/super-admin/AdminPermissionsPanel";
 
-const ROWS = PAGE_GROUPS.flatMap((g) => g.rows);
-const grantable = new Set(ROWS.flatMap((r) => r.view));
+const grantable = new Set(CAPABILITY_GROUPS.flatMap((g) => g.capabilities));
 
 describe("console sections", () => {
   it("gives every section a permission that User Access can grant", () => {
@@ -19,22 +18,8 @@ describe("console sections", () => {
   });
 
   it("lists each permission once in User Access", () => {
-    const all = ROWS.flatMap((r) => [...r.view, ...(r.edit ?? [])]);
+    const all = CAPABILITY_GROUPS.flatMap((g) => g.capabilities);
     expect(new Set(all).size).toBe(all.length);
-  });
-
-  it("sets a page row to View, Edit or No access", () => {
-    const users = ROWS.find((r) => r.key === "users")!;
-    expect(rowChanges(users, "VIEW")).toEqual({ USERS_VIEW: "VIEW", USER_READ: "VIEW", USERS_EDIT: "NONE", USER_SUSPEND: "NONE" });
-    expect(rowLevel(users, rowChanges(users, "VIEW"))).toBe("VIEW");
-    expect(rowLevel(users, rowChanges(users, "EDIT"))).toBe("EDIT");
-    expect(rowLevel(users, rowChanges(users, "NONE"))).toBe("NONE");
-    // Edit on the view part alone is still View until the edit part is granted too.
-    expect(rowLevel(users, { USERS_VIEW: "EDIT", USER_READ: "EDIT" })).toBe("VIEW");
-    // An older grant holding only part of the view side still shows as View.
-    expect(rowLevel(users, { USERS_VIEW: "EDIT" })).toBe("VIEW");
-    const sql = ROWS.find((r) => r.key === "sql")!;
-    expect(rowLevel(sql, { SQL_CONSOLE: "EDIT" })).toBe("VIEW");
   });
 
   it("recognises only real section keys from the URL", () => {
