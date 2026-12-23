@@ -37,9 +37,17 @@ export const APPLICATION_STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "NEEDS_INFORMATION", label: "Corrections requested" },
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
-  { value: "PENDING_VERIFICATION", label: "Email verification pending" },
   { value: "", label: "All current applications" },
 ];
+/**
+ * What an application in "Pending verification" waits for. The backend uses that status for
+ * one thing only: the NGO has submitted, but not yet typed the code emailed to its address.
+ */
+export const pendingStep = (app: { status: string; officialEmail?: string | null }) =>
+  app.status !== "PENDING_VERIFICATION" ? null : {
+    title: "Email verification pending",
+    detail: `The NGO hasn't entered the code sent to ${app.officialEmail || "its official email"} yet. It moves to Awaiting review once they do.`,
+  };
 const DISCARD_PROMPT = "Discard your unsaved decision?";
 /** The NGO's latest application id when this one is an older submission (none when it is the latest). */
 export const supersededBy = (d: { current?: boolean; application: { applicationId: string }; submissions?: { applicationId: string }[] } | null) =>
@@ -335,6 +343,10 @@ export function NgoReviewPanel({
                 { header: "Organization", cell: app => <TwoLine main={app.organizationName} sub={<span className="break-all font-mono text-[11px]">{app.applicationId}</span>} /> },
                 { header: "State", cell: app => <span className="capitalize">{label(app.status)}
                   {app.status === "UNDER_REVIEW" && isResubmitted(app) && <span data-testid="resubmitted-badge" className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold normal-case text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">Resubmitted</span>}
+                  {pendingStep(app) && <span data-testid="pending-step" className="mt-1 block normal-case">
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{pendingStep(app)!.title}</span>
+                    <span className="mt-1 block text-xs text-stone-500">{pendingStep(app)!.detail}</span>
+                  </span>}
                 </span> },
               ]} />
           </div>}
@@ -366,6 +378,9 @@ export function NgoReviewPanel({
                 : " · Historical submission")}
               {detail.application.status === "UNDER_REVIEW" && (isResubmitted(detail.application) || !!detail.resubmitted) && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold normal-case text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">Resubmitted</span>}
             </p>
+            {pendingStep(detail.application) && <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <strong>{pendingStep(detail.application)!.title}.</strong> {pendingStep(detail.application)!.detail}
+            </p>}
             <dl className="mt-3 grid gap-x-6 gap-y-2.5 text-xs sm:grid-cols-2 xl:grid-cols-3">
               {Object.entries({
                 "Legal structure": detail.application.legalStructure,

@@ -427,7 +427,7 @@ function IssueDetailView({ issueKey, nonce, onBack }: { issueKey: string; nonce:
         // super admin, so say so instead of leaving the admin looking for a button.
         <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-xs text-sky-900">
           <p className="font-bold">Who decides this</p>
-          <p className="mt-1">This kind of issue is settled by a super admin in Disputes and Support cases. You can follow it here, and it will move to Resolved once they act.</p>
+          <p className="mt-1">This kind of issue is settled by a super admin in Complaints and Help requests. You can follow it here, and it will move to Resolved once they act.</p>
         </div>
       )}
 

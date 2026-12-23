@@ -13,6 +13,7 @@ vi.mock("@/lib/api", () => ({
   ]) },
 }));
 
+import { pickOption } from "@/components/ui/glide-select.test-utils";
 import { MoneyPanel } from "./MoneyPanel";
 
 describe("MoneyPanel", () => {
@@ -22,7 +23,7 @@ describe("MoneyPanel", () => {
     expect(within(totals).getByText("₹1,600")).toBeInTheDocument();
     expect(within(totals).getByText("₹1,450")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Money type"), { target: { value: "platformSupport" } });
+    await pickOption(screen.getByRole("combobox", { name: "Money type" }), "platformSupport");
     expect(screen.queryByText("Donor D2")).not.toBeInTheDocument();
     expect(within(totals).getByText("₹1,100")).toBeInTheDocument();
     expect(within(totals).getByText("₹950")).toBeInTheDocument();

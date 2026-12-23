@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { StaffNavGroup, StaffNavItem } from "@/components/staff/StaffShell";
 import { PageHeader, GlassCard, CardTitle, MetricTile } from "@/components/staff/primitives";
 import {
@@ -32,6 +31,9 @@ import { MonthlyGiftsPanel } from "@/components/super-admin/MonthlyGiftsPanel";
 import { MailCenterPanel } from "@/components/super-admin/MailCenterPanel";
 import { DonationDetailModal } from "@/components/super-admin/DonationDetailModal";
 import { DonationsPanel } from "@/components/super-admin/DonationsPanel";
+import { UserJourneyPanel } from "@/components/admin/UserJourneyPanel";
+import { goToConsoleUrl } from "@/components/admin/adminUrlState";
+import { LISTING_STATUSES, MATCH_STATUSES, REQUEST_STATUSES } from "./adminStatuses";
 import { ListingDetailModal } from "@/components/super-admin/ListingDetailModal";
 import { RequestDetailModal } from "@/components/super-admin/RequestDetailModal";
 import type { SaInterventionEntity } from "@/lib/api";
@@ -157,9 +159,6 @@ function approvalPill(status: string): Pill {
 
 const renderPill = (p: Pill) => <span className={`${PILL_BASE} ${p.cls}`}>{p.label}</span>;
 const DONATION_STATUS = ["INITIATED", "COMPLETED", "FAILED"];
-const REQUEST_STATUS = ["DRAFT", "PENDING_VERIFICATION", "VERIFIED_PRIVATE_MATCHING", "POTENTIAL_MATCH_FOUND", "AWAITING_MATCH_APPROVAL", "PUBLICATION_CONSENT_REQUIRED", "PUBLIC_REQUEST", "RESERVED", "FULFILMENT_IN_PROGRESS", "FULFILLED", "EXPIRED", "REJECTED"];
-const LISTING_STATUS = ["DRAFT", "PENDING_REVIEW", "AVAILABLE", "POTENTIAL_MATCH", "AWAITING_DONOR_CONFIRMATION", "RESERVED", "HANDOVER_SCHEDULED", "IN_TRANSIT", "FULFILLED", "EXPIRED", "WITHDRAWN", "REJECTED"];
-const FULFILMENT_STATUS = ["PENDING_APPROVAL", "TRANSPORT_DISCUSSION", "ARRANGEMENT_AGREED", "PICKUP_SCHEDULED", "PICKED_UP", "IN_TRANSIT", "DELIVERY_ATTEMPTED", "DELIVERED_PENDING_CONFIRMATION", "FULFILLED", "RESCHEDULED", "FAILED", "CANCELLED", "REJECTED"];
 const URGENCY = ["NORMAL", "HIGH", "CRITICAL"];
 
 // ── Column configs per entity ─────────────────────────────────────────────────
@@ -208,7 +207,7 @@ const DONATION_FILTERS: TableFilter[] = [
 ];
 const nice =(v: string) => v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ");
 const REQUEST_FILTERS: TableFilter[] = [
-  { key: "status", label: "Status", options: REQUEST_STATUS.map(v => ({ value: v, label: nice(v), match: (r: Record<string, unknown>) => r.status === v })) },
+  { key: "status", label: "Status", options: REQUEST_STATUSES.map(v => ({ value: v, label: nice(v), match: (r: Record<string, unknown>) => r.status === v })) },
   { key: "urgency", label: "Urgency", options: URGENCY.map(v => ({ value: v, label: nice(v), match: (r: Record<string, unknown>) => r.urgency === v })) },
   { key: "created", label: "Created", options: [
     { value: "1", label: "Today", match: joinedWithin(1) },
@@ -232,8 +231,8 @@ const CAMPAIGN_FILTERS: TableFilter[] = [
   ] },
   CREATED_FILTER,
 ];
-const LISTING_FILTERS: TableFilter[] = [statusFilter(LISTING_STATUS), CREATED_FILTER];
-const MATCH_FILTERS: TableFilter[] = [statusFilter(FULFILMENT_STATUS), CREATED_FILTER];
+const LISTING_FILTERS: TableFilter[] = [statusFilter(LISTING_STATUSES), CREATED_FILTER];
+const MATCH_FILTERS: TableFilter[] = [statusFilter(MATCH_STATUSES), CREATED_FILTER];
 const USER_CREATE_COLS: Column[] = [
   { key: "fullName", label: "Name", editable: true },
   { key: "email", label: "Email", editable: true },
@@ -291,7 +290,7 @@ const REQUEST_COLS: Column[] = [
   { key: "urgency", label: "Urgency", editable: true, type: "select", options: URGENCY },
   { key: "city", label: "City", editable: true, inTable: false },
   { key: "pincode", label: "Pincode", editable: true, inTable: false },
-  { key: "status", label: "Status", editable: true, type: "select", options: REQUEST_STATUS },
+  { key: "status", label: "Status", editable: true, type: "select", options: REQUEST_STATUSES },
   { key: "description", label: "Description", editable: true, type: "textarea", inTable: false },
   { key: "rejectionReason", label: "Rejection reason", editable: true, type: "text", inTable: false },
 ];
@@ -303,7 +302,7 @@ const LISTING_COLS: Column[] = [
   { key: "condition", label: "Condition", editable: true, inTable: false },
   { key: "city", label: "City", editable: true, inTable: false },
   { key: "pincode", label: "Pincode", editable: true, inTable: false },
-  { key: "status", label: "Status", editable: true, type: "select", options: LISTING_STATUS },
+  { key: "status", label: "Status", editable: true, type: "select", options: LISTING_STATUSES },
   { key: "description", label: "Description", editable: true, type: "textarea", inTable: false },
   { key: "rejectionReason", label: "Rejection reason", editable: true, type: "text", inTable: false },
 ];
@@ -342,7 +341,7 @@ const MATCH_COLS: Column[] = [
   { key: "doneeName", label: "Donee" },
   { key: "requestId", label: "Request ID", inTable: false },
   { key: "listingId", label: "Listing ID", inTable: false },
-  { key: "status", label: "Status", editable: true, type: "select", options: FULFILMENT_STATUS },
+  { key: "status", label: "Status", editable: true, type: "select", options: MATCH_STATUSES },
   { key: "matchScore", label: "AI score", editable: true, type: "number", inTable: false },
   { key: "rejectionReason", label: "Rejection reason", editable: true, type: "text", inTable: false },
 ];
@@ -353,7 +352,11 @@ export const NAV = [
   // The "Edit table" tab of Users. Kept as its own key so ?section=users links
   // still work, but not shown in the sidebar (sidebarHidden).
   { key: "users",         label: "Users · Edit table", icon: Users, group: "Users & support", hint: "Edit user fields directly or add a user", sidebarHidden: true },
-  { key: "ngos",          label: "NGOs",        icon: Building2, group: "Users & support", hint: "Every NGO with its full page, plus all drives, drive offers, past activity and profile changes" },
+  // The "User journey" tab of Users (?journeyUser=<id> opens one person's). It needs
+  // its own permission, so someone without the user directory can still have it.
+  { key: "user-journey",  label: "Users · User journey", icon: UserSearch, group: "Users & support", hint: "One user's complete story, from registration to today", sidebarHidden: true },
+  // Its sidebar item is "NGOs" under NGO operations, which the dashboard draws.
+  { key: "ngos",          label: "NGOs",        icon: Building2, group: "Users & support", hint: "Every NGO with its full page, plus all drives, drive offers, past activity and profile changes", sidebarHidden: true },
   { key: "cases",         label: "Help requests", icon: LifeBuoy, group: "Users & support", hint: "People who asked us for help" },
   { key: "disputes",      label: "Complaints",  icon: Scale, group: "Users & support", hint: "Problems after an item was given" },
   { key: "interventions", label: "Interventions", icon: SlidersHorizontal, group: "Users & support", hint: "Hold, resume or reassess a request, offer or match" },
@@ -594,6 +597,7 @@ export const SECTION_CAPABILITY: Record<SectionKey, string> = {
   overview: "OVERVIEW",
   directory: "USERS_VIEW",
   users: "USERS_VIEW",
+  "user-journey": "USER_READ",
   ngos: "NGO_DIRECTORY",
   cases: "HELP_REQUESTS",
   disputes: "COMPLAINTS",
@@ -635,6 +639,36 @@ export function superAdminRedirectTarget(search: string): string {
   return "/admin/dashboard";
 }
 
+/** The section the current address asks for; old ?journeyUser=<id> links mean the User journey tab. */
+function sectionFromUrl(): { section: SectionKey | null; journeyUser: number | null } {
+  const qs = new URLSearchParams(window.location.search);
+  const wanted = qs.get("section");
+  const id = Number(qs.get("journeyUser"));
+  const journeyUser = Number.isInteger(id) && id > 0 ? id : null;
+  if (isSectionKey(wanted)) return { section: wanted, journeyUser };
+  return { section: journeyUser || qs.get("tab") === "user-journey" ? "user-journey" : null, journeyUser };
+}
+
+/** Tabs at the top of a page. Shows nothing when there is only one to choose. */
+export function PageTabs<K extends string>({ label, tabs, active, onSelect, small }: {
+  label: string; tabs: readonly (readonly [K, string])[]; active: string | null; onSelect: (key: K) => void; small?: boolean;
+}) {
+  if (tabs.length < 2) return null;
+  return (
+    <div role="tablist" aria-label={label} className={`${small ? "mb-4" : "mb-6"} inline-flex gap-1 rounded-xl border border-stone-200 bg-white/80 p-1`}>
+      {tabs.map(([key, text]) => (
+        <button key={key} type="button" role="tab" aria-selected={active === key}
+          onClick={() => onSelect(key)}
+          className={`rounded-lg ${small ? "px-3.5 py-1.5 text-xs" : "px-4 py-2 text-sm"} font-medium transition-colors ${active === key ? "bg-stone-900 text-white" : "text-stone-700 hover:bg-white"}`}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const USER_TABS = [["directory", "Find a user"], ["user-journey", "User journey"], ["users", "Edit table"]] as const;
+
 /**
  * Everything one console needs to show the sections above: which one is open,
  * its content, the headers and tab strips around it, and its modals.
@@ -651,8 +685,9 @@ export function useConsoleSections({ initial, canSee }: {
   initial: SectionKey | null;
   canSee: (key: SectionKey) => boolean;
 }) {
-  const router = useRouter();
   const [section, setSection] = useState<SectionKey | null>(initial);
+  // Whose story the User journey tab opens on (null = its list of users).
+  const [journeyUserId, setJourneyUserId] = useState<number | null>(null);
   // True while the open section was reached from an Overview card or link.
   const [fromOverview, setFromOverview] = useState(false);
 
@@ -661,8 +696,9 @@ export function useConsoleSections({ initial, canSee }: {
   // pass then reads that back.
   const [urlRead, setUrlRead] = useState(false);
   useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get("section");
-    if (isSectionKey(wanted)) setSection(wanted);
+    const wanted = sectionFromUrl();
+    if (wanted.section) setSection(wanted.section);
+    setJourneyUserId(wanted.journeyUser);
     setUrlRead(true);
   }, []);
   useEffect(() => {
@@ -697,7 +733,7 @@ export function useConsoleSections({ initial, canSee }: {
   const [viewingRequest, setViewingRequest] = useState<SuperAdminRow | null>(null);
 
   /** Opening a section from the sidebar, search or a tab strip. */
-  const open = useCallback((key: SectionKey) => {
+  const open = useCallback((key: SectionKey, opts?: { replace?: boolean }) => {
     if (key === "sql" && !sqlAck) {
       setSqlModalOpen(true);
       return;
@@ -706,9 +742,20 @@ export function useConsoleSections({ initial, canSee }: {
     // record I looked at earlier".
     if (key !== "directory") setFocusUserId(undefined);
     if (key !== "interventions") setFocusIntervention(undefined);
+    setJourneyUserId(null);
     setFromOverview(false);
+    // A history step, so browser Back returns to the page before.
+    goToConsoleUrl({ section: key }, opts?.replace ? "replace" : "push");
     setSection(key);
   }, [sqlAck]);
+
+  /** One person's full story, in the User journey tab. */
+  const openJourney = useCallback((id: number) => {
+    setFromOverview(false);
+    goToConsoleUrl({ section: "user-journey", journeyUser: String(id) });
+    setJourneyUserId(id);
+    setSection("user-journey");
+  }, []);
 
   /** Leave the sections (the host shows its own page again). */
   const close = useCallback(() => {
@@ -723,24 +770,22 @@ export function useConsoleSections({ initial, canSee }: {
   const openFromOverview = useCallback((key: SectionKey) => {
     setFocusUserId(undefined);
     if (key !== "directory") setFocusIntervention(undefined);
-    const url = new URL(window.location.href);
-    url.searchParams.set("section", key);
-    window.history.pushState({ ...window.history.state, ckSaFromOverview: true }, "", url);
+    goToConsoleUrl({ section: key }, "push", { ckSaFromOverview: true });
     setFromOverview(true);
     setSection(key);
   }, []);
 
-  // Browser Back/Forward: follow ?section= in the URL.
-  useEffect(() => {
-    function onPop() {
-      const wanted = new URLSearchParams(window.location.search).get("section");
-      const next = isSectionKey(wanted) ? wanted : null;
-      setSection(next);
-      setFromOverview(next !== null && next !== "overview" && !!window.history.state?.ckSaFromOverview);
-    }
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+  /** Show what the address asks for: browser Back/Forward, or a link clicked while this page is open. */
+  const follow = useCallback(() => {
+    const { section: next, journeyUser } = sectionFromUrl();
+    setSection(next);
+    setJourneyUserId(journeyUser);
+    setFromOverview(next !== null && next !== "overview" && !!window.history.state?.ckSaFromOverview);
   }, []);
+  useEffect(() => {
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, [follow]);
 
   function backToOverview() {
     if (window.history.state?.ckSaFromOverview) { window.history.back(); return; }
@@ -751,12 +796,16 @@ export function useConsoleSections({ initial, canSee }: {
   /** Search lands on the User 360 workspace. */
   const openUser = useCallback((id: number) => {
     setFocusUserId(id);
+    setFromOverview(false);
+    goToConsoleUrl({ section: "directory" });
     setSection("directory");
   }, []);
 
   /** Offers and matches land in Interventions, already looked up. */
   const openIntervention = useCallback((entity: SaInterventionEntity, id: number) => {
     setFocusIntervention({ entity, id });
+    setFromOverview(false);
+    goToConsoleUrl({ section: "interventions" });
     setSection("interventions");
   }, []);
 
@@ -767,6 +816,7 @@ export function useConsoleSections({ initial, canSee }: {
       case "crm-staff":     return <CrmStaffPanel />;
       case "whatsapp-staff": return <WhatsAppStaffPanel />;
       case "directory":     return <UserDirectoryPanel initialUserId={focusUserId} isDark={isDark} />;
+      case "user-journey":  return <div className="max-w-5xl"><UserJourneyPanel key={journeyUserId ?? "all"} initialUserId={journeyUserId} /></div>;
       case "cases":         return <CasesPanel isDark={isDark} />;
       case "website-assessment": return <WebsiteAssessmentPanel />;
       case "interventions": return <InterventionsPanel initialTarget={focusIntervention} isDark={isDark} />;
@@ -779,7 +829,7 @@ export function useConsoleSections({ initial, canSee }: {
       case "monthly-gifts": return <MonthlyGiftsPanel isDark={isDark} />;
       case "money":       return <MoneyPanel isDark={isDark} onOpenProfile={openUser} />;
       case "users":         return <EntityTable entity="users"         title="Edit table"    columns={USER_COLS}    filters={USER_FILTERS} compact hideTitle canCreate createColumns={USER_CREATE_COLS} isDark={isDark}
-                              onView={(row) => router.push(`/admin/dashboard?journeyUser=${row.id}`)}
+                              onView={canSee("user-journey") ? (row) => openJourney(Number(row.id)) : undefined}
                               onRowClick={(row) => openUser(Number(row.id))} />;
       case "campaigns":     return <EntityTable entity="campaigns"     title="Campaigns"     columns={CAMPAIGN_COLS} filters={CAMPAIGN_FILTERS} compact isDark={isDark} />;
       case "donations":     return <DonationsPanel isDark={isDark} onOpenProfile={openUser}
@@ -797,26 +847,14 @@ export function useConsoleSections({ initial, canSee }: {
       case "sql":           return <SqlConsole isDark={isDark} />;
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [section, isDark, focusUserId, focusIntervention, openFromOverview, openUser, canSee]);
+  }, [section, isDark, focusUserId, focusIntervention, journeyUserId, openFromOverview, openUser, openJourney, canSee]);
 
   const current = section === null ? undefined : NAV.find((n) => n.key === section);
   const allowed = section !== null && canSee(section);
 
   /** A tab strip whose tabs are only the ones this person may open. */
   function tabStrip(label: string, tabs: readonly (readonly [SectionKey, string])[], small: boolean) {
-    const visible = tabs.filter(([key]) => canSee(key));
-    if (visible.length < 2) return null;
-    return (
-      <div role="tablist" aria-label={label} className={`${small ? "mb-4" : "mb-6"} inline-flex gap-1 rounded-xl border border-stone-200 bg-white/80 p-1`}>
-        {visible.map(([key, text]) => (
-          <button key={key} type="button" role="tab" aria-selected={section === key}
-            onClick={() => open(key)}
-            className={`rounded-lg ${small ? "px-3.5 py-1.5 text-xs" : "px-4 py-2 text-sm"} font-medium transition-colors ${section === key ? "bg-stone-900 text-white" : "text-stone-700 hover:bg-white"}`}>
-            {text}
-          </button>
-        ))}
-      </div>
-    );
+    return <PageTabs label={label} tabs={tabs.filter(([key]) => canSee(key))} active={section} onSelect={(key) => open(key)} small={small} />;
   }
 
   const panel = section === null ? null : (
@@ -835,9 +873,9 @@ export function useConsoleSections({ initial, canSee }: {
         <>
           {/* Sections whose panel prints no title of its own get one here. */}
           {current && UNTITLED_SECTIONS.has(current.key) && <PageHeader title={current.label} description={current.hint} />}
-          {section === "users" && <PageHeader title="Users" description="Find a user, see everything about them, or edit the user table" />}
-          {(section === "directory" || section === "users") &&
-            tabStrip("Users", [["directory", "Find a user"], ["users", "Edit table"]], false)}
+          {(section === "users" || section === "user-journey") && <PageHeader title="Users"
+            description={canSee("directory") ? "Find a user, see everything about them, or edit the user table" : "One user's complete story, from registration to today"} />}
+          {(section === "directory" || section === "users" || section === "user-journey") && tabStrip("Users", USER_TABS, false)}
           {(section === "donations" || section === "money") &&
             tabStrip("Donations", [["donations", "Payments"], ["money", "Money split"]], true)}
           {content}
@@ -938,7 +976,7 @@ export function useConsoleSections({ initial, canSee }: {
     </>
   );
 
-  return { section, current, open, close, openUser, openIntervention, panel, modals };
+  return { section, current, open, close, follow, openUser, openIntervention, panel, modals };
 }
 
 /** The sidebar groups for the sections this person may open (empty groups are left out). */
@@ -954,14 +992,16 @@ export function ConsoleSectionsNav({ section, canSee, onOpen, extra, groups = NA
   return (
     <>
       {groups.map((group) => {
-        const items = NAV.filter((n) => n.group === group && !("sidebarHidden" in n) && canSee(n.key));
+        // Someone who may open only the User journey tab still gets a "Users" item, for that tab.
+        const journeyOnly = !canSee("directory") && canSee("user-journey");
+        const items = NAV.filter((n) => n.group === group && !("sidebarHidden" in n) && (canSee(n.key) || (n.key === "directory" && journeyOnly)));
         if (items.length === 0 && !extra?.[group]) return null;
         return (
           <StaffNavGroup key={group} title={group}>
             {items.map(({ key, label, icon, hint }) => (
               <StaffNavItem key={key} label={label} icon={icon} title={hint}
-                active={section === key || (key === "directory" && section === "users") || (key === "donations" && section === "money")}
-                onClick={() => onOpen(key)}
+                active={section === key || (key === "directory" && (section === "users" || section === "user-journey")) || (key === "donations" && section === "money")}
+                onClick={() => onOpen(key === "directory" && journeyOnly ? "user-journey" : key)}
                 trailing={key === "sql" ? <span className="ml-auto rounded-full bg-red-500/25 px-2 py-0.5 text-[10px] font-bold uppercase text-red-100">Danger</span> : undefined} />
             ))}
             {extra?.[group]}

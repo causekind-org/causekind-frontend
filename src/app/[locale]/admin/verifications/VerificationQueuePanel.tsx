@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { CategoryName } from "@/components/CategoryName";
 import { Dropdown } from "@/components/ui/glide-select";
+import { inView, REQUEST_VIEWS, statusName } from "@/features/admin-console/adminStatuses";
+import { displayReason } from "@/lib/rejectionReason";
 
 function formatLocalDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -62,27 +64,11 @@ const BLOCKER_LABEL: Record<string, string> = {
   HARD_ESCALATION_AI_FLAGGED_MANDATORY_DOCUMENT: "the AI flagged a required document as invalid",
 };
 
-const STATUS_FILTERS = [
-  { key: "ALL", label: "All" },
-  { key: "ON_HOLD", label: "On Hold" },
-  { key: "PENDING_VERIFICATION", label: "Needs Review" },
-  { key: "VERIFIED_PRIVATE_MATCHING", label: "Verified" },
-  { key: "REJECTED", label: "Rejected" },
-];
-
-const STATUS_LABELS: Record<string, string> = {
-  PENDING_VERIFICATION: "Needs Review",
-  ON_HOLD: "On Hold",
-  VERIFIED_PRIVATE_MATCHING: "Verified",
-  REJECTED: "Rejected",
+/** Badge colour by the view a status belongs to. */
+const VIEW_TONE: Record<string, StatusTone> = {
+  NEEDS_REVIEW: "waiting", ON_HOLD: "waiting", OPEN: "success", MATCHED: "info", COMPLETED: "success", REJECTED: "danger",
 };
-
-const STATUS_TONE: Record<string, StatusTone> = {
-  PENDING_VERIFICATION: "waiting",
-  ON_HOLD: "waiting",
-  VERIFIED_PRIVATE_MATCHING: "success",
-  REJECTED: "danger",
-};
+const statusTone = (s: string): StatusTone => VIEW_TONE[REQUEST_VIEWS.find((v) => v.statuses.includes(s))?.key ?? ""] ?? "neutral";
 
 /** Shared pill-control look for the toolbar (40px tall, frosted). */
 const CONTROL = "h-10 rounded-full border border-white/80 bg-white/85 px-4 text-[13px] font-medium text-[#1c1917] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-colors duration-150 hover:bg-white";
@@ -144,7 +130,7 @@ export function VerificationQueuePanel() {
   const [requests, setRequests] = useState<ItemRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [statusFilter, setStatusFilter] = useState("PENDING_VERIFICATION");
+  const [statusFilter, setStatusFilter] = useState("NEEDS_REVIEW");
   const [tierFilter, setTierFilter] = useState("ALL");
   const [listedSince, setListedSince] = useState("");
   const [listedOrder, setListedOrder] = useState<"newest" | "oldest">("newest");
@@ -156,6 +142,8 @@ export function VerificationQueuePanel() {
   const [rejectReason, setRejectReason] = useState("");
   const [holdId, setHoldId] = useState<number | null>(null);
   const [holdReason, setHoldReason] = useState("");
+  // Republishes something that was rejected, so it is confirmed first.
+  const [reinstate, setReinstate] = useState<{ id: number; title: string } | null>(null);
 
   useEntityUpdates(["REQUEST"], () => load());
 
@@ -163,8 +151,10 @@ export function VerificationQueuePanel() {
     setLoading(true);
     setLoadError(false);
     try {
-      const status = statusFilter === "ALL" ? undefined : statusFilter;
-      const data = await adminGetItemRequests(status, { excludeNgo: true });
+      const view = REQUEST_VIEWS.find((v) => v.key === statusFilter) ?? REQUEST_VIEWS[0];
+      // One status is asked for by name; a view of several is picked out of the full list.
+      const data = (await adminGetItemRequests(view.statuses.length === 1 ? view.statuses[0] : undefined, { excludeNgo: true }))
+        .filter((r) => inView(view, r.status));
       setRequests(data.sort((a, b) => serverDate(a.verificationDueAt ?? a.createdAt).getTime() - serverDate(b.verificationDueAt ?? b.createdAt).getTime()));
     } catch {
       toast.error("Failed to load requests");
@@ -256,6 +246,22 @@ export function VerificationQueuePanel() {
     }
   }
 
+  /** Puts a rejected request back: the same approve call, so its document checks still apply. */
+  async function handleReinstate() {
+    if (!reinstate) return;
+    setActing(reinstate.id);
+    try {
+      await adminApproveItemRequest(reinstate.id);
+      toast.success("Back live — the owner has been notified.");
+      setReinstate(null); setExpanded(null);
+      load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not put this request back live");
+    } finally {
+      setActing(null);
+    }
+  }
+
   /** Re-runs the AI gates. Deliberately not an approve — it may leave the request queued. */
   async function handleReassess(id: number) {
     if (acting === id) return;   // guard the handler too: the button's disabled
@@ -340,8 +346,8 @@ export function VerificationQueuePanel() {
     <div className="space-y-4 sm:space-y-5">
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 justify-between">
-        <div role="group" aria-label="Request status" className="flex max-w-full gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-full border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-          {STATUS_FILTERS.map((f) => (
+        <div role="group" aria-label="Request status" className="flex max-w-full flex-wrap gap-1 rounded-3xl border border-white/80 bg-white/55 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
+          {REQUEST_VIEWS.map((f) => (
             <button key={f.key} aria-pressed={statusFilter === f.key} onClick={() => setStatusFilter(f.key)}
               className={`h-9 shrink-0 rounded-full px-4 text-[13px] font-medium transition-colors duration-150 ${statusFilter === f.key ? "bg-[#1c1917] text-white" : "text-[#44403c] hover:bg-white/70"}`}>
               {f.label}
@@ -441,7 +447,7 @@ export function VerificationQueuePanel() {
                       </div>
                       <div>
                         <span className="sr-only">Status: </span>
-                        <StatusBadge label={STATUS_LABELS[r.status] ?? r.status.replace(/_/g, " ")} tone={STATUS_TONE[r.status] ?? "neutral"} />
+                        <StatusBadge label={statusName(r.status)} tone={statusTone(r.status)} />
                       </div>
                     </div>
                   </div>
@@ -473,6 +479,12 @@ export function VerificationQueuePanel() {
                       ) : <span className="text-stone-400">{due.label}</span>}
                     </Stat>
                   </div>
+
+                  {r.status === "REJECTED" && r.rejectionReason && (
+                    <p className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">
+                      <span className="font-bold">Why it was rejected:</span> {displayReason(r.rejectionReason)}
+                    </p>
+                  )}
 
                   {/* Expand toggle — a dedicated bar rather than the whole card, so the
                       identity/stat rows above stay readable without inviting an accidental
@@ -534,12 +546,18 @@ export function VerificationQueuePanel() {
                               : <><RefreshCw className="w-3.5 h-3.5" /> Re-run AI</>}
                           </button>
                         </>
+                      ) : r.status === "REJECTED" ? (
+                        <button onClick={() => setReinstate({ id: r.id, title: r.title })} disabled={acting === r.id}
+                          className="flex items-center gap-1.5 h-9 px-4 rounded-full bg-green-600 hover:bg-green-700 text-white text-[13px] font-semibold disabled:opacity-50">
+                          <RefreshCw className="w-3.5 h-3.5" /> Make live again
+                        </button>
+                      ) : r.status === "DRAFT" ? (
+                        <p className="text-[13px] text-[#57534e]">Draft: the donee hasn&apos;t submitted it yet.</p>
                       ) : (
-                        // "All", "Verified" and "Rejected" show decided requests too. Before
-                        // this, they all showed Approve/Reject/Hold, which the backend refuses
-                        // for anything past verification.
+                        // The other views show decided requests too; the backend refuses
+                        // Approve/Reject/Hold for anything past verification.
                         <p className="text-[13px] text-[#57534e]">
-                          Already decided ({STATUS_LABELS[r.status] ?? r.status.replace(/_/g, " ").toLowerCase()}) — no review action needed.
+                          Already decided ({statusName(r.status)}) — no review action needed.
                         </p>
                       )}
                     </div>
@@ -578,6 +596,20 @@ export function VerificationQueuePanel() {
               <button onClick={() => setRejectId(null)} className="h-10 px-4 rounded-full text-xs font-semibold text-[#57534e] hover:bg-[#f5f0ea]">Cancel</button>
               <button onClick={handleReject} disabled={acting === rejectId} className="h-10 px-4 rounded-full bg-red-600 text-white text-xs font-semibold disabled:opacity-50">Confirm reject</button>
             </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Reinstate modal */}
+      {reinstate && (
+        <Modal title="Put this back live?" onClose={() => setReinstate(null)}>
+          <p className="text-xs leading-relaxed text-[#57534e]">
+            &ldquo;{reinstate.title}&rdquo; will become visible to the matching engine again, its rejection will be cleared,
+            and the owner will be notified. Required documents must still have passed.
+          </p>
+          <div className="flex justify-end gap-2 mt-4">
+            <button onClick={() => setReinstate(null)} className="h-10 px-4 rounded-full text-xs font-semibold text-[#57534e] hover:bg-[#f5f0ea]">Cancel</button>
+            <button onClick={handleReinstate} disabled={acting === reinstate.id} className="h-10 px-4 rounded-full bg-green-600 text-white text-xs font-semibold disabled:opacity-50">Make live again</button>
           </div>
         </Modal>
       )}
