@@ -385,7 +385,7 @@ export type SectionKey = (typeof NAV)[number]["key"];
 export const UNTITLED_SECTIONS = new Set<SectionKey>(["directory", "cases", "mail-center", "admin-permissions", "audit-log", "website-assessment"]);
 
 /** Sidebar headings, in display order. Every NAV entry carries one of these. */
-export const NAV_GROUPS = ["Home", "Money", "Users & support", "Messages", "Records", "Access & platform"] as const;
+export const NAV_GROUPS = ["Home", "Users & support", "Messages", "Money", "Records", "Access & platform"] as const;
 
 // ── Count-up tile ─────────────────────────────────────────────────────────────
 function useCountUp(target: number, ms = 900) {

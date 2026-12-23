@@ -28,9 +28,13 @@ export const PAGE_GROUPS: { label: string; rows: PageRow[] }[] = [
   { label: "Home", rows: [
     { key: "overview", label: "Overview", hint: "Totals and what needs attention", view: ["OVERVIEW"], readOnly: true },
   ] },
-  { label: "Money", rows: [
-    { key: "money", label: "Donations & money", hint: "Edit adds changing donation records", view: ["MONEY_VIEW"], edit: ["MONEY_EDIT"] },
-    { key: "fundraisers", label: "Fundraisers", view: ["FUNDRAISER_ADMIN"] },
+  { label: "Review queues", rows: [
+    { key: "campaigns", label: "Campaigns", view: ["CAMPAIGNS"] },
+    { key: "requests", label: "Requests & NGO queues", hint: "Requests, NGO applications, drives, profile changes", view: ["REQUEST_REVIEW"] },
+    { key: "listings", label: "Listings", view: ["LISTING_REVIEW"] },
+    { key: "offers", label: "Offers", hint: "Including drive offers and handover feedback", view: ["OFFER_REVIEW"] },
+    { key: "matches", label: "Matches", hint: "Including handover photos", view: ["MATCH_INTERVENE"] },
+    { key: "payments", label: "Donations & tips queue", view: ["PAYMENT_REVIEW"] },
   ] },
   { label: "Users & support", rows: [
     { key: "users", label: "Users", hint: "Edit adds changing, restricting and suspending users", view: ["USERS_VIEW", "USER_READ"], edit: ["USERS_EDIT", "USER_SUSPEND"] },
@@ -42,14 +46,6 @@ export const PAGE_GROUPS: { label: string; rows: PageRow[] }[] = [
     { key: "interventions", label: "Interventions", view: ["INTERVENTIONS"] },
     { key: "website-assessment", label: "Website Assessment", hint: "Edit adds building fix prompts", view: ["WEBSITE_ASSESSMENT"], edit: ["WEBSITE_ASSESSMENT_PROMPTS"] },
   ] },
-  { label: "Review queues", rows: [
-    { key: "campaigns", label: "Campaigns", view: ["CAMPAIGNS"] },
-    { key: "requests", label: "Requests & NGO queues", hint: "Requests, NGO applications, drives, profile changes", view: ["REQUEST_REVIEW"] },
-    { key: "listings", label: "Listings", view: ["LISTING_REVIEW"] },
-    { key: "offers", label: "Offers", hint: "Including drive offers and handover feedback", view: ["OFFER_REVIEW"] },
-    { key: "matches", label: "Matches", hint: "Including handover photos", view: ["MATCH_INTERVENE"] },
-    { key: "payments", label: "Donations & tips queue", view: ["PAYMENT_REVIEW"] },
-  ] },
   { label: "Messages", rows: [
     { key: "whatsapp", label: "WhatsApp", view: ["WHATSAPP"] },
     { key: "mail-center", label: "Mail Center", view: ["MAIL_CENTER"] },
@@ -58,6 +54,10 @@ export const PAGE_GROUPS: { label: string; rows: PageRow[] }[] = [
   { label: "Calling CRM", rows: [
     { key: "crm", label: "Call list", view: ["CRM_ACCESS"] },
     { key: "crm-manage", label: "Call team management", hint: "Assigning contacts, team reports", view: ["CRM_MANAGE"] },
+  ] },
+  { label: "Money", rows: [
+    { key: "money", label: "Donations & money", hint: "Edit adds changing donation records", view: ["MONEY_VIEW"], edit: ["MONEY_EDIT"] },
+    { key: "fundraisers", label: "Fundraisers", view: ["FUNDRAISER_ADMIN"] },
   ] },
   { label: "Records", rows: [
     { key: "records", label: "Records", hint: "Campaigns, requests, listings, matches, NGO records", view: ["RECORDS_VIEW"], edit: ["RECORDS_EDIT"] },
