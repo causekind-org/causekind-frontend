@@ -389,3 +389,14 @@
   :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::after,
   :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-santa-wave { animation: none; }
 }
+
+/* ---------- Falling and settling snow over the whole page (XmasSnowfall.tsx) ---------- */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snowfall {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
