@@ -158,10 +158,11 @@ describe("admin console", { timeout: 30000 }, () => {
     expect(screen.getByText("NGO LIST admin")).toBeInTheDocument();
   });
 
-  it("links Donation documents only for people who may review payments", async () => {
+  it("opens Donation documents as a console tab for people who may review payments", async () => {
     await open("?tab=requests", { ...QUEUES, PAYMENT_REVIEW: true });
     await go(/^Donation documents/);
-    expect(h.push).toHaveBeenCalledWith("/admin/donations/documents");
+    expect(h.push).not.toHaveBeenCalledWith("/admin/donations/documents");
+    expect(await screen.findByText(/certificate or receipt needs a person/)).toBeInTheDocument();
   });
   it("hides Donation documents from everyone else", async () => {
     await open("?tab=requests", QUEUES);

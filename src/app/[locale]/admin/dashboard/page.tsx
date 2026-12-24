@@ -29,6 +29,7 @@ import { OffersQueuePanel } from "../offers/OffersQueuePanel";
 import { HandoverPhotoLog } from "../HandoverPhotoLog";
 import { IssueLinkWatcher, IssuesPanel } from "../issues/IssuesPanel";
 import { WebsiteAssessmentPanel } from "@/features/website-assessment/admin/WebsiteAssessmentPanel";
+import { DonationDocumentsPanel } from "@/features/fundraising/DonationDocumentsPanel";
 import { NotificationBell } from "@/components/NotificationBell";
 import { NgoReviewPanel } from "../ngos/NgoReviewPanel";
 import { NgoActivityModerationPanel } from "../ngos/NgoActivityModerationPanel";
@@ -66,7 +67,7 @@ import {
 import { DashboardSkeleton } from "@/components/skeletons";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
-type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "analytics" | "fundraising" | "sahas" | "website-assessment" | "inventory";
+type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "analytics" | "fundraising" | "sahas" | "website-assessment" | "inventory" | "donation-documents";
 
 /** Which AdminCapability (see backend AdminCapability enum) gates each tab —
  * used to hide tabs an admin has had revoked rather than just 403ing on click. */
@@ -103,6 +104,8 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   "website-assessment": "WEBSITE_ASSESSMENT",
   // Items given to the CauseKind centre: the same API, and so the same permission, as the WhatsApp admin.
   inventory: "WHATSAPP",
+  // Fundraiser donations whose certificate or 80G receipt is stuck: same capability as the backend queue.
+  "donation-documents": "PAYMENT_REVIEW",
 };
 /** Longer ?tab= names used in links; every tab key also works as it is. */
 const TAB_LINK_NAMES: Record<string, TabKey> = {
@@ -772,6 +775,7 @@ export default function AdminDashboardPage() {
   ].filter(t => canSeeTab(t.key));
 
   const headerTitle = tab === "issues" ? "Issues"
+    : tab === "donation-documents" ? "Donation documents"
     : tab === "website-assessment" ? "Website Assessment"
     : tab === "ngo-applications" ? "NGO Applications"
     : tab === "ngo-drives" ? "NGO Drives"
@@ -794,7 +798,9 @@ export default function AdminDashboardPage() {
     : tab === "offers" ? "Offers"
     : "Approval Queue";
 
-  const headerSubtitle = tab === "issues"
+  const headerSubtitle = tab === "donation-documents"
+    ? "Fundraiser donations whose certificate or receipt needs a person. Payment is already confirmed for all of these."
+    : tab === "issues"
     ? `${openIssues} open · every problem report and support case, with its full story`
     : tab === "website-assessment"
     ? "QA and UI/UX testing of the live website by invited and self-signed-up candidates"
@@ -851,8 +857,8 @@ export default function AdminDashboardPage() {
         groups={["Home", "Money", "Users & support"]}
         extra={{
           Money: myPermissions?.PAYMENT_REVIEW === true ? (
-            <StaffNavItem label="Donation documents" icon={FileText} active={false}
-              title="Fundraiser donations whose certificate or 80G receipt is stuck" onClick={() => router.push("/admin/donations/documents")} />
+            <StaffNavItem label="Donation documents" icon={FileText} active={!sectionOpen && tab === "donation-documents"}
+              title="Fundraiser donations whose certificate or 80G receipt is stuck" onClick={() => selectTab("donation-documents")} />
           ) : undefined,
           "Users & support": (showIssues || showWebsiteAssessment) ? (
             <>
@@ -988,6 +994,7 @@ export default function AdminDashboardPage() {
 
           {/* ── WEBSITE ASSESSMENT — QA and UI/UX testing by candidates ── */}
           {tab === "website-assessment" && <WebsiteAssessmentPanel />}
+          {tab === "donation-documents" && <DonationDocumentsPanel />}
 
           {/* ── CAUSEKIND INVENTORY — the same items and matches as in the WhatsApp admin ── */}
           {tab === "inventory" && <InventoryAdminPanel />}
