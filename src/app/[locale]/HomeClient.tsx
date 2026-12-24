@@ -100,6 +100,9 @@ import { NewHomeStories } from "@/components/home/new/NewHomeStories";
 import { NewHomeDrives, NewHomeFinalCta } from "@/components/home/new/NewHomeClosing";
 import { refreshScrollTrigger } from "@/lib/gsapLoader";
 import { CategoryName } from "@/components/CategoryName";
+import { isChristmasThemeActive } from "@/lib/christmas";
+// Christmas 2026 on the guest home (guests only, see the file).
+import "@/components/home/christmas/christmasHome.css";
 
 // Width/role-gated sections do not need to compile/download in every visitor's
 // initial homepage chunk. Their existing viewport/auth guards select the chunk.
@@ -348,13 +351,16 @@ export default function HomeClient({
   const afterFilmRef = useRef<HTMLElement>(null);
   const whoWeAreLabel = useLandingTranslation("Who we are");
 
+  // Christmas look for guests (lib/christmas.ts); the CSS keeps it off for signed-in visitors.
+  const christmas = isChristmasThemeActive();
+
   // The general landing redesign must not replace the NGO-specific home.
   if (!isRestoring && (roleStr === "NGO" || roleStr === "NGO_PARTNER")) {
     return <NgoLandingView />;
   }
 
   return (
-    <div className={`ck-home-page bg-[#fbf9f4] dark:bg-[#09090b] text-stone-900 dark:text-stone-100 min-h-[100svh] overflow-x-clip transition-colors duration-300`}>
+    <div className={`ck-home-page${christmas ? " ck-xmas" : ""} bg-[#fbf9f4] dark:bg-[#09090b] text-stone-900 dark:text-stone-100 min-h-[100svh] overflow-x-clip transition-colors duration-300`}>
       <div aria-hidden className="ck-home-grain" />
       {/* Full-screen Raksha Bandhan intro. Mounted here rather than in the
           root layout, which is what makes it homepage-only — HomeClient renders

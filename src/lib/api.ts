@@ -7762,7 +7762,7 @@ export const fundraisers = {
         ? cards.map(card => stagingCard(card, stagingHost)) : cards),
   detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true })
     .then(detail => typeof window === "undefined" ? detail : stagingDetail(detail, window.location.hostname)),
-  /** Home "Community giving" card (2026-12-09): donors by total given across all fundraisers, biggest first. */
+  /** Home "Community giving" card (2026-12-09): donors by total given across fundraisers and CauseKind campaigns, biggest first. */
   topDonors: (limit = 5) => request<TopDonor[]>(`/api/v1/fundraising/public/campaigns/top-donors?limit=${limit}`, { silent401: true }),
   /** Donor-only: asks Razorpay directly when the webhook is late (or never comes, e.g. localhost). */
   checkDonation: (donationId: number, guestToken?: string | null) => guestToken

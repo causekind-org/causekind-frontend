@@ -10,6 +10,7 @@ import { ApiError, contactForm, type ContactTopic } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { EASE, line, lines } from "./bits";
 import s from "./give.module.css";
+import { XmasSnow } from "@/components/home/christmas/XmasDecor";
 
 // Matches what CauseKind actually does; money topics show only while those features are on.
 const ALL_TOPICS: { value: ContactTopic; label: string; on: boolean }[] = [
@@ -77,6 +78,7 @@ export function HomeContact() {
 
   return (
     <section ref={section} id="contact" className={`${s.root} ${s.help} ${s.contact}`} aria-labelledby="home-contact-h">
+      <XmasSnow />
       <motion.div className={s.helpPhoto} style={{ y }}>
         <Image src="/images/causekind-hero-handoff.webp" alt="" fill sizes="100vw" />
       </motion.div>

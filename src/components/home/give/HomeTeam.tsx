@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import { UserRound } from "lucide-react";
 import { SwipeHint } from "@/components/home/SwipeHint";
+import { XmasSanta } from "@/components/home/christmas/XmasDecor";
 
 /**
  * "Meet our team" — sits right below the founder's note on the new home.
@@ -36,7 +37,8 @@ export function HomeTeam() {
 /** Tablet and desktop (768px+): the five-column grid from staging, unchanged. */
 function TeamGrid() {
   return (
-    <section aria-labelledby="home-team-grid-h" className="mx-auto hidden w-full max-w-[1360px] px-5 py-16 sm:px-12 md:block lg:px-20 lg:py-24">
+    <section aria-labelledby="home-team-grid-h" className="relative mx-auto hidden w-full max-w-[1360px] px-5 py-16 sm:px-12 md:block lg:px-20 lg:py-24">
+      <XmasSanta className="ck-xd-santa-grid" />
       <div className="mx-auto max-w-xl text-center">
         <h2 id="home-team-grid-h" className="font-serif text-4xl font-semibold tracking-tight text-neutral-900 sm:text-5xl dark:text-stone-50">
           Meet our team
@@ -117,7 +119,8 @@ function TeamFilmstrip() {
 
   return (
     <section aria-labelledby="home-team-h" className="w-full overflow-hidden py-12 md:hidden">
-      <div className="px-5 text-center">
+      <div className="relative px-5 text-center">
+        <XmasSanta className="ck-xd-santa-m" />
         <span className="inline-block rounded-lg px-3.5 py-1.5 text-[13px] font-bold" style={{ background: "color-mix(in srgb, var(--ck-role-accent) 13%, transparent)", color: "var(--ck-role-accent)" }}>
           The people behind CauseKind
         </span>

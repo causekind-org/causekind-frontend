@@ -62,3 +62,18 @@
   .select { width: 100%; font-size: 1rem; }
   .menu { left: 0; }
 }
+
+/* ── Christmas 2026, guests only (components/home/christmas): an airmail envelope edge. ── */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .card {
+  --env: #fffaf0;
+  border: 11px solid transparent;
+  border-radius: 26px;
+  background:
+    linear-gradient(var(--env), var(--env)) padding-box,
+    repeating-linear-gradient(-45deg, #b3181d 0 16px, #fffaf0 16px 26px, #1d6b4f 26px 42px, #fffaf0 42px 52px) border-box;
+  box-shadow: 0 24px 40px -30px rgb(70 30 10 / .5);
+}
+:global(:root.dark:not([data-ck-role-theme]) .ck-xmas) .card { --env: #241c16; }
+@media (max-width: 899px) {
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .card { border-width: 9px; border-radius: 22px; }
+}

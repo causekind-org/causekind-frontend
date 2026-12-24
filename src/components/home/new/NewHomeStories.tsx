@@ -6,6 +6,7 @@ import { Star } from "lucide-react";
 import { LandingText } from "@/components/LandingTranslation";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { getReviews, type GoogleReviewsData } from "@/data/googleReviews";
+import { XmasTree } from "@/components/home/christmas/XmasDecor";
 
 /**
  * Phase 3 Guest Home Stories & Verified Outcomes (2026-12-08):
@@ -61,7 +62,8 @@ export function NewHomeStories({ initialReviews }: { initialReviews: GoogleRevie
           </h2>
           {reviews && reviews.totalReviews > 0 && (
             <div className="mt-5 sm:mt-8">
-              <div className="flex items-end gap-4">
+              <div className="relative flex items-end gap-4">
+                <XmasTree />
                 <b className="text-[64px] font-extrabold sm:text-[96px] leading-[0.85] tracking-[-0.05em] text-stone-900 sm:text-[128px] dark:text-stone-50">
                   {reviews.overallRating.toFixed(1)}
                 </b>

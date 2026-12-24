@@ -609,3 +609,144 @@
   .helpActions .white { width: 100%; min-height: 52px; }
   .helpActions small { text-align: center; }
 }
+
+/* ── Christmas 2026, guests only (components/home/christmas). Decorations come from XmasDecor;
+   these rules dress the existing sections. Red replaces the guest orange through --ck-role-*. ── */
+/* Every chip gets a sprig of holly. */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .chip,
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .helpChip { display: inline-flex; align-items: center; gap: 7px; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .chip::before,
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .helpChip::before { content: ""; flex: none; display: inline-block; vertical-align: -2px; width: 22px; height: 14px; background: url("/images/christmas/holly.svg") no-repeat center / contain; }
+/* Phones turn these chips into inline blocks (styles.css), so the sprig keeps its own gap. */
+@media (max-width: 767px) {
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .chip::before,
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .helpChip::before { margin-right: 7px; }
+}
+
+/* What we do: each card is a present under its lid (desktop); phones get candy-cane edges. */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .whatGrid { row-gap: 44px; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .whatGrid > div { position: relative; padding-top: 20px; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .whatGrid .whatCard {
+  border-color: transparent;
+  border-radius: 8px 8px 30px 30px;
+  box-shadow: 0 34px 50px -38px rgb(70 30 10 / .5), 0 2px 6px rgb(70 30 10 / .05);
+}
+@media (max-width: 639px) {
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .deck .whatCard {
+    padding-top: 30px;
+    background: repeating-linear-gradient(-45deg, #b3181d 0 9px, #fffaf0 9px 18px) top / 100% 9px no-repeat, var(--card);
+  }
+}
+
+/* Choose amount: a snowy pine-green night with the card as a little shop under an awning. */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .amount { --ink: #fffaf0; --muted: #cfe0d6; --hair: rgb(255 255 255 / .38); --page: #fbf9f4; }
+:global(:root.dark:not([data-ck-role-theme]) .ck-xmas) .amount { --page: #09090b; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .hill { background: #155640; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .amountBody {
+  padding-bottom: calc(clamp(30px, 4.5vw, 72px) + 64px);
+  background:
+    radial-gradient(circle, rgb(255 255 255 / .2) 1.3px, transparent 2px) 0 0 / 46px 46px,
+    radial-gradient(circle, rgb(255 255 255 / .12) 1px, transparent 1.6px) 23px 23px / 46px 46px,
+    radial-gradient(ellipse 70% 60% at 50% 40%, #1b6a4d, transparent 75%),
+    linear-gradient(#155640, #0f3d2e);
+}
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .amountBody::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: clamp(30px, 4.5vw, 72px);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: var(--page);
+}
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .heartA,
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .heartB { display: none; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .amount .chip { background: rgb(255 255 255 / .12) !important; color: var(--x-gold) !important; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .amountCard {
+  position: relative;
+  margin-top: calc(clamp(36px, 4vw, 54px) + 34px);
+  padding-top: calc(clamp(26px, 4vw, 48px) + 30px);
+  border: 7px solid var(--x-brown);
+  border-radius: 18px;
+  box-shadow: 0 44px 70px -40px rgb(0 0 0 / .75);
+}
+:global(:root:not(.dark):not([data-ck-role-theme]) .ck-xmas) .amountCard { --ink: #1f140d; --muted: #665a51; --hair: #e4dcd1; --card: #fffaf0; background: var(--card); color: var(--ink); }
+@media (max-width: 639px) {
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .amountBody { padding-bottom: 80px; }
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .amountCard { margin-top: 52px; padding-top: 44px; border-width: 6px; }
+}
+
+/* Fundraisers: the open story in gold, the photo as a postage stamp, a coloured bead per row. */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .list { --wash: #f8dc8f; }
+:global(:root.dark:not([data-ck-role-theme]) .ck-xmas) .list { --wash: #4a3a17; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .pinned {
+  padding: 11px;
+  border-radius: 0;
+  background: #2f6f73;
+  -webkit-mask: radial-gradient(circle 6px, #0000 95%, #000) -9px -9px / 18px 18px round, linear-gradient(#000 0 0) content-box;
+  mask: radial-gradient(circle 6px, #0000 95%, #000) -9px -9px / 18px 18px round, linear-gradient(#000 0 0) content-box;
+}
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .pinnedPic { inset: 11px; }
+@media (min-width: 640px) {
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .rowTop::before {
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: 2.5px solid var(--dot, #b3181d);
+    border-radius: 50%;
+  }
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .row:nth-child(3n + 2) { --dot: #1d6b4f; }
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .row:nth-child(3n) { --dot: #c9973f; }
+}
+
+/* Volunteer: berry red with snow; the round photos hang like baubles on gold strings. */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .vol {
+  --ink: #fffaf0;
+  --muted: #f7d9d4;
+  --hair: rgb(233 196 106 / .8);
+  --ac: #ffd98a;
+  --ac-hover: #ffe6ad;
+  --on-ac: #3a1a0c;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / .22) 1.3px, transparent 2px) 0 0 / 46px 46px,
+    radial-gradient(ellipse 60% 70% at 50% 45%, #c3242a, #8f1218 80%);
+}
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .vol .chip,
+:global(:root:not([data-ck-role-theme]) .ck-xmas .ck-x-volphone) .chip { background: rgb(255 255 255 / .14) !important; color: #ffd98a !important; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .volBubble {
+  overflow: visible;
+  background: #d9a93f;
+  box-shadow: 0 0 0 5px #d9a93f, 0 0 0 9px rgb(255 226 150 / .22), 0 28px 46px -22px rgb(40 0 0 / .65);
+}
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .volBubble img { border-radius: 50%; }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .volBubble::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 13px);
+  width: 2px;
+  height: 1400px;
+  translate: -50% 0;
+  background: linear-gradient(#c9973f, #f0d68c);
+}
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .volBubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  width: max(18px, 24%);
+  height: 15px;
+  translate: -50% 0;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(90deg, #a87a2a, #f3d98b 45%, #a87a2a);
+}
+
+/* Contact us: snow falls over the photo, under the form. */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .help .helpInner { position: relative; z-index: 1; }
+
+/* CauseKind campaigns and open needs: gold frames and candy-cane tops. */
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .stories .photo { box-shadow: 0 0 0 4px #e9c46a, 0 0 0 10px rgb(233 196 106 / .18); }
+:global(:root:not([data-ck-role-theme]) .ck-xmas) .need { background: repeating-linear-gradient(-45deg, #b3181d 0 9px, #fffaf0 9px 18px) top / 100% 7px no-repeat, var(--card); }
