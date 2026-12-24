@@ -29,6 +29,8 @@ import { OffersQueuePanel } from "../offers/OffersQueuePanel";
 import { HandoverPhotoLog } from "../HandoverPhotoLog";
 import { IssueLinkWatcher, IssuesPanel } from "../issues/IssuesPanel";
 import { WebsiteAssessmentPanel } from "@/features/website-assessment/admin/WebsiteAssessmentPanel";
+import { DonationDocumentsPanel } from "@/features/fundraising/DonationDocumentsPanel";
+import { FlowProgress } from "@/components/admin/FlowProgress";
 import { NotificationBell } from "@/components/NotificationBell";
 import { NgoReviewPanel } from "../ngos/NgoReviewPanel";
 import { NgoActivityModerationPanel } from "../ngos/NgoActivityModerationPanel";
@@ -67,7 +69,7 @@ import {
 import { DashboardSkeleton } from "@/components/skeletons";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
-type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "analytics" | "fundraising" | "sahas" | "missions" | "website-assessment" | "inventory";
+type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "analytics" | "fundraising" | "sahas" | "missions" | "website-assessment" | "inventory" | "donation-documents";
 
 /** Which AdminCapability (see backend AdminCapability enum) gates each tab —
  * used to hide tabs an admin has had revoked rather than just 403ing on click. */
@@ -106,6 +108,8 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   "website-assessment": "WEBSITE_ASSESSMENT",
   // Items given to the CauseKind centre: the same API, and so the same permission, as the WhatsApp admin.
   inventory: "WHATSAPP",
+  // Fundraiser donations whose certificate or 80G receipt is stuck: same capability as the backend queue.
+  "donation-documents": "PAYMENT_REVIEW",
 };
 /** Longer ?tab= names used in links; every tab key also works as it is. */
 const TAB_LINK_NAMES: Record<string, TabKey> = {
@@ -340,7 +344,7 @@ export default function AdminDashboardPage() {
     (key: SectionKey) => key !== "website-assessment" && myPermissions?.[SECTION_CAPABILITY[key]] === true,
     [myPermissions]
   );
-  const sections = useConsoleSections({ initial: null, canSee: canSeeSection });
+  const sections = useConsoleSections({ initial: null, canSee: canSeeSection, ready: permissionsReady });
   const { open: openSection, close: closeSection, follow: followSection } = sections;
   const sectionOpen = sections.section !== null;
 
@@ -775,6 +779,7 @@ export default function AdminDashboardPage() {
   ].filter(t => canSeeTab(t.key));
 
   const headerTitle = tab === "issues" ? "Issues"
+    : tab === "donation-documents" ? "Donation documents"
     : tab === "website-assessment" ? "Website Assessment"
     : tab === "ngo-applications" ? "NGO Applications"
     : tab === "ngo-drives" ? "NGO Drives"
@@ -798,7 +803,9 @@ export default function AdminDashboardPage() {
     : tab === "offers" ? "Offers"
     : "Approval Queue";
 
-  const headerSubtitle = tab === "issues"
+  const headerSubtitle = tab === "donation-documents"
+    ? "Fundraiser donations whose certificate or receipt needs a person. Payment is already confirmed for all of these."
+    : tab === "issues"
     ? `${openIssues} open · every problem report and support case, with its full story`
     : tab === "website-assessment"
     ? "QA and UI/UX testing of the live website by invited and self-signed-up candidates"
@@ -857,8 +864,8 @@ export default function AdminDashboardPage() {
         groups={["Home", "Money", "Users & support"]}
         extra={{
           Money: myPermissions?.PAYMENT_REVIEW === true ? (
-            <StaffNavItem label="Donation documents" icon={FileText} active={false}
-              title="Fundraiser donations whose certificate or 80G receipt is stuck" onClick={() => router.push("/admin/donations/documents")} />
+            <StaffNavItem label="Donation documents" icon={FileText} active={!sectionOpen && tab === "donation-documents"}
+              title="Fundraiser donations whose certificate or 80G receipt is stuck" onClick={() => selectTab("donation-documents")} />
           ) : undefined,
           "Users & support": (showIssues || showWebsiteAssessment) ? (
             <>
@@ -907,20 +914,9 @@ export default function AdminDashboardPage() {
         </StaffNavGroup>
       )}
 
+      {/* WhatsApp and CRM open in this panel as sections (owner, 2026-12-24). */}
       <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
-        groups={["Messages"]}
-        extra={myPermissions?.WHATSAPP === true || myPermissions?.CRM_ACCESS === true ? {
-          Messages: (
-            <>
-              {myPermissions?.WHATSAPP === true && (
-                <StaffNavItem label="WhatsApp" icon={MessageCircle} active={false} title="Open the WhatsApp inbox" onClick={() => router.push("/whatsapp-admin")} />
-              )}
-              {myPermissions?.CRM_ACCESS === true && (
-                <StaffNavItem label="CRM" icon={Phone} active={false} title="Open the call list" onClick={() => router.push("/crm")} />
-              )}
-            </>
-          ),
-        } : undefined} />
+        groups={["Messages"]} />
 
       {REPORTS.length > 0 && (
         <StaffNavGroup title="Reports">
@@ -978,7 +974,7 @@ export default function AdminDashboardPage() {
           <Suspense fallback={null}><IssueLinkWatcher onOpen={openIssueLink} /></Suspense>
         )}
         {sectionOpen ? (
-          <div className="w-full">{sections.panel}</div>
+          <div className="ck-console-main w-full">{sections.panel}</div>
         ) : noAccess ? (
           <PageHeader title="No pages yet"
             description="Your login works, but no pages have been switched on for you. Ask a super admin to grant them in User Access." />
@@ -986,7 +982,8 @@ export default function AdminDashboardPage() {
         <PageHeader title={headerTitle} description={headerSubtitle} />
 
         {/* ── Cards feed ── */}
-        <div className={`${tab === "website-assessment" ? "max-w-[1400px]" : tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" || tab === "inventory" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
+        {/* Every tab uses the full width of the right panel (owner, 2026-12-24). */}
+        <div className="ck-console-main w-full space-y-3 sm:space-y-4">
 
           {(tab === "matches" || tab === "match-history") && (
             <PageTabs label="Matches" tabs={MATCH_TABS} active={tab} onSelect={selectTab} />
@@ -997,6 +994,7 @@ export default function AdminDashboardPage() {
 
           {/* ── WEBSITE ASSESSMENT — QA and UI/UX testing by candidates ── */}
           {tab === "website-assessment" && <WebsiteAssessmentPanel />}
+          {tab === "donation-documents" && <DonationDocumentsPanel />}
 
           {/* ── CAUSEKIND INVENTORY — the same items and matches as in the WhatsApp admin ── */}
           {tab === "inventory" && <InventoryAdminPanel />}
@@ -1140,6 +1138,7 @@ export default function AdminDashboardPage() {
                         meta={`Donor: ${m.donorName} (${m.donorCity ?? "—"}) · Donee: ${m.doneeName ?? "—"} (${m.doneeCity ?? "—"})`}
                         description={m.donorItemDescription ?? m.doneeReason}
                         badge={m.matchScore != null ? `AI ${m.matchScore.toFixed(0)}%` : undefined}
+                        progress={<FlowProgress kind="match" status={m.status} />}
                         isRejecting={rejectId === m.id && rejectType === "match"}
                         rejectReason={rejectReason} setRejectReason={setRejectReason}
                         processing={processing}
@@ -1632,6 +1631,8 @@ interface ApprovalCardProps {
   onConfirmReject: () => void;
   onCancelReject: () => void;
   onOpenDetails?: () => void;
+  /** Where the item is in its flow (FlowProgress). */
+  progress?: ReactNode;
   reviewSlot?: ReactNode;
 }
 
@@ -1639,7 +1640,7 @@ function ApprovalCard({
   id, title, meta, description, badge,
   isRejecting, rejectReason, setRejectReason,
   processing, onApprove, onOpenReject, onConfirmReject, onCancelReject,
-  onOpenDetails, reviewSlot,
+  onOpenDetails, reviewSlot, progress,
 }: ApprovalCardProps) {
   const clickable = Boolean(onOpenDetails);
 
@@ -1664,6 +1665,7 @@ function ApprovalCard({
             <div className="min-w-0">
               <p className="font-bold text-stone-900 leading-snug">{title}</p>
               <p className="text-xs text-stone-400 mt-1 leading-relaxed">{meta}</p>
+              {progress && <div className="mt-2">{progress}</div>}
             </div>
             {badge && (
               <span className="shrink-0 text-3xs font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
@@ -1771,6 +1773,7 @@ function ListingApprovalCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-bold text-stone-900 leading-snug">{l.title}</p>
+              <div className="mt-2"><FlowProgress kind="listing" status={l.status} /></div>
               {l.handoverRoute === "INVENTORY" && (
                 <p className="mt-1 text-xs font-semibold text-[#1e3a60]">
                   For the CauseKind centre · {l.inboundMethod === "COURIER" ? "donor will courier it" : "donor will drop it off"}

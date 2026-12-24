@@ -33,6 +33,8 @@ import { DonationDetailModal } from "@/components/super-admin/DonationDetailModa
 import { DonationsPanel } from "@/components/super-admin/DonationsPanel";
 import { UserJourneyPanel } from "@/components/admin/UserJourneyPanel";
 import { goToConsoleUrl } from "@/components/admin/adminUrlState";
+import { WhatsAppConsoleSection } from "@/features/whatsapp-admin/WhatsAppConsole";
+import { CrmConsoleSection } from "@/features/crm/CrmConsole";
 import { LISTING_STATUSES, MATCH_STATUSES, REQUEST_STATUSES } from "./adminStatuses";
 import { ListingDetailModal } from "@/components/super-admin/ListingDetailModal";
 import { RequestDetailModal } from "@/components/super-admin/RequestDetailModal";
@@ -43,6 +45,7 @@ import {
   AlertTriangle, KeyRound, History, Scale, ChevronRight,
   UserSearch, LifeBuoy, Send, SlidersHorizontal, Activity, Lock, Mail,
   ArrowLeft as BackArrow, Building2, Bug,
+  MessageCircle, Phone,
 } from "lucide-react";
 import { NgoDirectoryPanel } from "@/components/ngo/NgoDirectoryPanel";
 import { serverDate } from "@/lib/serverTime";
@@ -363,6 +366,9 @@ export const NAV = [
   { key: "website-assessment", label: "Website Assessment", icon: Bug, group: "Users & support", hint: "QA and UI/UX testing of the website by candidates: assessments, sign-up links and reports" },
   { key: "mail-center",   label: "Mail Center", icon: Mail, group: "Messages", hint: "Write, schedule and send email campaigns" },
   { key: "communications", label: "Communications", icon: Send, group: "Messages", hint: "Messages sent by staff, with delivery log" },
+  // The whole WhatsApp admin and CRM, in the right panel (owner, 2026-12-24). /whatsapp-admin and /crm stay for their staff logins.
+  { key: "whatsapp",      label: "WhatsApp",    icon: MessageCircle, group: "Messages", hint: "The WhatsApp inbox, registrations, items, matching, templates, campaigns and consent" },
+  { key: "crm",           label: "CRM",         icon: Phone, group: "Messages", hint: "The call list: leads, contacts, follow-ups and the calling report" },
   { key: "donations",     label: "Donations",   icon: CreditCard, group: "Money", hint: "Every payment, and where the money went" },
   // Second tab of Donations; own key so ?section=money links still work.
   { key: "money",         label: "Donations · Money split", icon: HandCoins, group: "Money", hint: "Money in, money back, and money sent out", sidebarHidden: true },
@@ -605,6 +611,8 @@ export const SECTION_CAPABILITY: Record<SectionKey, string> = {
   "website-assessment": "WEBSITE_ASSESSMENT",
   "mail-center": "MAIL_CENTER",
   communications: "COMMUNICATIONS",
+  whatsapp: "WHATSAPP",
+  crm: "CRM_ACCESS",
   donations: "MONEY_VIEW",
   money: "MONEY_VIEW",
   "monthly-gifts": "MONEY_VIEW",
@@ -681,9 +689,15 @@ const USER_TABS = [["directory", "Find a user"], ["user-journey", "User journey"
  * the panel shows a short "no access" note instead, and the backend refuses
  * the data anyway.
  */
-export function useConsoleSections({ initial, canSee }: {
+export function useConsoleSections({ initial, canSee, ready = true }: {
   initial: SectionKey | null;
   canSee: (key: SectionKey) => boolean;
+  /**
+   * False while the person's permissions are still loading. The section then shows a spinner
+   * instead of "You don't have access", which would be a false denial on a reload. The access
+   * check itself is unchanged: once loaded, `canSee` decides, and the backend enforces it anyway.
+   */
+  ready?: boolean;
 }) {
   const [section, setSection] = useState<SectionKey | null>(initial);
   // Whose story the User journey tab opens on (null = its list of users).
@@ -816,12 +830,14 @@ export function useConsoleSections({ initial, canSee }: {
       case "crm-staff":     return <CrmStaffPanel />;
       case "whatsapp-staff": return <WhatsAppStaffPanel />;
       case "directory":     return <UserDirectoryPanel initialUserId={focusUserId} isDark={isDark} />;
-      case "user-journey":  return <div className="max-w-5xl"><UserJourneyPanel key={journeyUserId ?? "all"} initialUserId={journeyUserId} /></div>;
+      case "user-journey":  return <div className="ck-console-main w-full"><UserJourneyPanel key={journeyUserId ?? "all"} initialUserId={journeyUserId} /></div>;
       case "cases":         return <CasesPanel isDark={isDark} />;
       case "website-assessment": return <WebsiteAssessmentPanel />;
       case "interventions": return <InterventionsPanel initialTarget={focusIntervention} isDark={isDark} />;
       case "mail-center":    return <MailCenterPanel isDark={isDark} />;
       case "communications": return <CommunicationsPanel isDark={isDark} />;
+      case "whatsapp":      return <WhatsAppConsoleSection />;
+      case "crm":           return <CrmConsoleSection />;
       case "governance": return <GovernancePanel isDark={isDark} />;
       case "signup-blocks": return <SignupBlocksPanel isDark={isDark} />;
       case "operations": return <OperationsPanel isDark={isDark} />;
@@ -866,7 +882,11 @@ export function useConsoleSections({ initial, canSee }: {
           Back to Overview
         </button>
       )}
-      {!allowed ? (
+      {!ready ? (
+        <div className="flex justify-center py-16" role="status" aria-label="Loading">
+          <Loader2 className="size-7 animate-spin text-stone-400" aria-hidden />
+        </div>
+      ) : !allowed ? (
         <PageHeader title={current?.label ?? "Not available"}
           description="You don't have access to this page. Ask a super admin to grant it in User Access." />
       ) : (

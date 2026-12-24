@@ -10,11 +10,12 @@ import AdminFundraisingReviewPage from "@/app/[locale]/admin/fundraising/[id]/pa
  * The full fundraiser application, shown inside the WhatsApp admin (2026-12-09). /admin/... pages send a
  * super admin back to /super-admin, so the website's review page is embedded here instead.
  */
-export function WhatsAppFundraiserApplication({ id, onBack }: { id: number; onBack: () => void }) {
+export function WhatsAppFundraiserApplication({ id, onBack, onOpen }: { id: number; onBack: () => void; onOpen?: (id: number) => void }) {
   const router = useRouter();
   // Links between fundraising admin pages: another application stays here; anything else opens normally.
   const go = (href: string) => {
     const m = href.match(/^\/admin\/fundraising\/(\d+)$/);
+    if (m && onOpen) { onOpen(Number(m[1])); return; }
     router.push(m ? `/whatsapp-admin/fundraisers/${m[1]}` : href);
   };
   return (

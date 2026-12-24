@@ -51,6 +51,9 @@ vi.mock("@/features/fundraising/AdminFundraisingNav", () => ({
 }));
 vi.mock("@/features/fundraising/AdminFundraisingPanel", () => ({ AdminFundraisingPanel: ({ path }: { path: string }) => `FUNDRAISING ${path}` }));
 
+vi.mock("@/features/whatsapp-admin/WhatsAppConsole", () => ({ WhatsAppConsoleSection: stub("WHATSAPP CONSOLE") }));
+vi.mock("@/features/crm/CrmConsole", () => ({ CrmConsoleSection: stub("CRM CONSOLE") }));
+
 import AdminDashboardPage from "./page";
 
 const QUEUES = { CAMPAIGNS: true, REQUEST_REVIEW: true, LISTING_REVIEW: true, MATCH_INTERVENE: true, OFFER_REVIEW: true };
@@ -69,6 +72,40 @@ const query = () => window.location.search;
 beforeEach(() => { vi.clearAllMocks(); window.scrollTo = vi.fn() as never; Element.prototype.scrollIntoView = vi.fn(); });
 
 describe("admin console", { timeout: 30000 }, () => {
+  it("opens WhatsApp and CRM in the right panel instead of leaving the console", async () => {
+    await open("?tab=requests", { ...QUEUES, WHATSAPP: true, CRM_ACCESS: true });
+    await go(/^WhatsApp$/);
+    expect(await screen.findByText("WHATSAPP CONSOLE")).toBeInTheDocument();
+    expect(new URLSearchParams(query()).get("section")).toBe("whatsapp");
+    await go(/^CRM$/);
+    expect(await screen.findByText("CRM CONSOLE")).toBeInTheDocument();
+    expect(new URLSearchParams(query()).get("section")).toBe("crm");
+    expect(h.push).not.toHaveBeenCalledWith("/whatsapp-admin");
+    expect(h.push).not.toHaveBeenCalledWith("/crm");
+  });
+
+  it("keeps WhatsApp and CRM hidden and closed without their permissions", async () => {
+    await open("?section=crm", { ...QUEUES, WHATSAPP: false, CRM_ACCESS: false });
+    expect(menu(/^WhatsApp$/)).toBeUndefined();
+    expect(menu(/^CRM$/)).toBeUndefined();
+    expect(screen.queryByText("CRM CONSOLE")).toBeNull();
+    expect(screen.getByText(/don't have access to this page/)).toBeInTheDocument();
+  });
+
+  it("shows a spinner, not a false denial, while permissions load on a reload", async () => {
+    let finish: (p: Record<string, boolean>) => void = () => {};
+    const api = await import("@/lib/api");
+    vi.mocked(api.adminGetMyPermissions).mockImplementationOnce(() => new Promise((r) => { finish = r; }));
+    window.history.replaceState(null, "", "/admin/dashboard?section=crm&crm=followups");
+    render(<AdminDashboardPage />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(screen.queryByText(/don't have access to this page/)).toBeNull();
+    expect(screen.queryByText("CRM CONSOLE")).toBeNull();
+    await act(async () => { finish({ ...NONE, ...QUEUES, CRM_ACCESS: true }); await new Promise((r) => setTimeout(r, 30)); });
+    expect(await screen.findByText("CRM CONSOLE")).toBeInTheDocument();
+    expect(screen.queryByText(/don't have access to this page/)).toBeNull();
+  });
+
   it("opens the tab in the address, which is what a refresh does", async () => {
     await open("?tab=requests", QUEUES);
     expect(screen.getByText("REQUESTS PANEL")).toBeInTheDocument();
@@ -158,10 +195,11 @@ describe("admin console", { timeout: 30000 }, () => {
     expect(screen.getByText("NGO LIST admin")).toBeInTheDocument();
   });
 
-  it("links Donation documents only for people who may review payments", async () => {
+  it("opens Donation documents as a console tab for people who may review payments", async () => {
     await open("?tab=requests", { ...QUEUES, PAYMENT_REVIEW: true });
     await go(/^Donation documents/);
-    expect(h.push).toHaveBeenCalledWith("/admin/donations/documents");
+    expect(h.push).not.toHaveBeenCalledWith("/admin/donations/documents");
+    expect(await screen.findByText(/certificate or receipt needs a person/)).toBeInTheDocument();
   });
   it("hides Donation documents from everyone else", async () => {
     await open("?tab=requests", QUEUES);

@@ -61,7 +61,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
 
   return (
     <section className={`${styles.hero}${isDonee ? ` ${styles.donee}` : ""}`} aria-labelledby="guest-home-heading">
-      <div className={styles.intro}>
+      <div className={styles.intro} data-xsnow>
         {!isDonee && <XmasToLine font={handwritten.className} />}
         <h1 id="guest-home-heading">
           {isDonee ? <>
@@ -91,7 +91,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
             ? <LandingText>Post what you need. Our team checks it once, and a donor near you offers it. Free, always.</LandingText>
             : <LandingText>People across India share what they need, and we check each one. Donate clothes, books and other old things in person: they confirm it with a code, and you get a certificate. It is always free.</LandingText>}
         </p>
-        <div className={styles.buttons}>
+        <div className={styles.buttons} data-xsnow-area>
           {isDonee ? (
             <Link href="/requests/new" className={styles.ask}><LandingText>Post a need</LandingText><ArrowRight size={17} aria-hidden="true" /></Link>
           ) : <DonateNowButton size="lg" className={styles.donate} href={FEATURES.sahas ? "/sahas" : undefined} direct={FEATURES.sahas} />}
@@ -115,7 +115,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
         </picture>
       </div>
 
-      <div className={styles.cards}>
+      <div className={styles.cards} data-xsnow-area>
         {visibleActions.map(({ href, title, detail, image, icon: Icon }) => (
           <Link key={title} href={href} className={styles.card}>
             <div className={styles.cardPhoto}>

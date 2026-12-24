@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { FlowProgress } from "./FlowProgress";
 import { adminGetMatches, type ItemMatch } from "@/lib/api";
 import { inView, statusName, type StatusView } from "@/features/admin-console/adminStatuses";
 
@@ -47,6 +48,7 @@ export function MatchHistoryList({ view }: { view: StatusView }) {
           <p className="text-xs text-stone-500 mt-1">
             Donor {m.donorName} ({m.donorCity ?? "—"}) → Donee {m.doneeName ?? "—"} ({m.doneeCity ?? "—"})
           </p>
+          <div className="mt-2"><FlowProgress kind="match" status={m.status} /></div>
         </li>
       ))}
     </ul>

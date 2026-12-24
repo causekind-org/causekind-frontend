@@ -37,7 +37,8 @@ export function XmasBow({ colour = "#c92a2f", shade = "#8f1418", className = "",
 export function XmasLid({ lid, bow, bowShade }: { lid: string; bow: string; bowShade: string }) {
   if (!on()) return null;
   return (
-    <span aria-hidden="true" className="ck-xd ck-xd-lid" style={{ "--lid": lid } as CSSProperties}>
+    // data-xsnow="live": snow settles on it, and it moves (it opens on hover), so XmasSnowfall reads its tilt every frame
+    <span aria-hidden="true" data-xsnow="live" className="ck-xd ck-xd-lid" style={{ "--lid": lid } as CSSProperties}>
       <XmasBow colour={bow} shade={bowShade} />
     </span>
   );
@@ -56,7 +57,8 @@ export function XmasCardBow() {
 /** Striped shop awning with a scalloped edge, over the donate card (after Atharva's gift shop). */
 export function XmasAwning() {
   if (!on()) return null;
-  return <span aria-hidden="true" className="ck-xd ck-xd-awning" />;
+  // data-xsnow: snow settles on top (XmasSnowfall); "plain" because its mask scallops the bottom edge, not the top
+  return <span aria-hidden="true" data-xsnow="plain" className="ck-xd ck-xd-awning" />;
 }
 
 /** A Santa hat, perched on the corner of the phone in "How it works". */

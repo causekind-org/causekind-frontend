@@ -52,7 +52,7 @@ function TeamGrid() {
           <li key={m.name} className="group">
             <div className="relative aspect-[4/5] w-full">
               <div className="absolute right-[14%] top-0 h-6 w-[28%] rounded-t-2xl bg-neutral-200" />
-              <div className="absolute inset-x-0 bottom-0 top-4 overflow-hidden rounded-[28px] rounded-tr-[22px] bg-neutral-200">
+              <div data-xsnow className="absolute inset-x-0 bottom-0 top-4 overflow-hidden rounded-[28px] rounded-tr-[22px] bg-neutral-200">
                 {m.photo
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={m.photo} alt={m.name} loading="lazy" className="h-full w-full object-cover" />

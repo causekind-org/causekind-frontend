@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { FlowProgress } from "./FlowProgress";
 import { adminGetItemListings, type ItemListing } from "@/lib/api";
 import { inView, LISTING_VIEWS, statusName, type StatusView } from "@/features/admin-console/adminStatuses";
 import { displayReason } from "@/lib/rejectionReason";
@@ -49,6 +50,7 @@ export function ListingHistoryList({ view }: { view: StatusView }) {
                 <p className="font-bold text-stone-900 truncate">{l.title}</p>
                 <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-2xs font-black uppercase tracking-wide ${badgeFor(l.status)}`}>{statusName(l.status)}</span>
               </div>
+              <div className="mt-2"><FlowProgress kind="listing" status={l.status} /></div>
               <p className="text-xs text-stone-500 mt-1">
                 {[l.donorName, l.city, l.category, `Qty ${l.quantity}`, l.condition].filter(Boolean).join(" · ")}
               </p>

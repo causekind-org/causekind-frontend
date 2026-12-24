@@ -196,7 +196,7 @@ function NeedCard({ r, isDonor }: { r: PublicItemRequest; isDonor: boolean }) {
   return (
     <motion.article layout variants={card} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.25 } }}
       className={`${s.needShell} ${on ? s.needOn : ""}`}>
-      <motion.div className={s.need}
+      <motion.div className={s.need} data-xsnow
         onPointerEnter={enter} onPointerMove={track} onPointerLeave={leave}
         onFocus={() => setOn(true)}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOn(false); }}

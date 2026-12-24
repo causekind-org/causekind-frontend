@@ -64,7 +64,7 @@ export default function AdminFundraisingReviewPage() {
         <button type="button" className={`${a.btn} ${a.bs}`} style={{ color: "#8f1d1d" }} disabled={!decidable} onClick={() => setDecision("decline")}>Do not approve</button>
         <button type="button" className={`${a.btn} ${a.bp}`} disabled={!decidable} onClick={() => setDecision("approve")}>{data.pageCampaignId != null ? "Approve application and page" : "Approve application"}</button>
       </div>
-      {app.status === "WITHDRAWN" && <div role="status" style={{ padding: "10px 28px", background: "#fdf3e1", color: "#5c3800" }}>The applicant withdrew this application. You can&apos;t record a decision.</div>}
+      {app.status === "WITHDRAWN" && <div role="status" style={{ padding: "10px 28px", background: "var(--wa-soft, #fdf3e1)", color: "var(--wa-ink, #5c3800)" }}>The applicant withdrew this application. You can&apos;t record a decision.</div>}
       {error && <div role="alert" style={{ padding: "10px 28px", background: "#fbeaea" }} className={a.err}>{error} <button type="button" className={`${a.btn} ${a.bs}`} onClick={() => { setError(null); load(); }}>Refresh</button></div>}
 
       <div data-fr-grid="app3" style={{ padding: "20px 28px 48px", display: "grid", gridTemplateColumns: "340px minmax(0,1fr) 320px", gap: 18, alignItems: "start" }}>
@@ -146,7 +146,7 @@ export default function AdminFundraisingReviewPage() {
           <div style={{ flex: 1, padding: 20, background: "#3a3330", display: "flex", flexDirection: "column", gap: 10 }}>
             {doc?.viewUrl ? (
               <>
-                <div className={a.small} style={{ color: "#e8ddd2", display: "flex", justifyContent: "space-between" }}><span>{doc.fileName ?? "Document"} · uploaded {formatDate(doc.uploadedAt)}</span><a href={doc.viewUrl} target="_blank" rel="noreferrer" style={{ color: "#f0b97a" }}>Open full size</a></div>
+                <div className={a.small} style={{ color: "#e8ddd2", display: "flex", justifyContent: "space-between" }}><span>{doc.fileName ?? "Document"} · uploaded {formatDate(doc.uploadedAt)}</span><a href={doc.viewUrl} target="_blank" rel="noreferrer" style={{ color: "var(--wa-highlight, #f0b97a)" }}>Open full size</a></div>
                 {/\.pdf($|\?)/i.test(doc.viewUrl) || doc.fileName?.toLowerCase().endsWith(".pdf")
                   ? <iframe title="Evidence preview" src={doc.viewUrl} style={{ flex: 1, border: 0, background: "#fbf9f6", borderRadius: 4, minHeight: 600 }} />
                   // eslint-disable-next-line @next/next/no-img-element
@@ -232,10 +232,10 @@ function DecisionDialog({ data, initial, onClose, onDone, onStale }: {
         {mode === "approve" && (
           <>
             <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-              <legend className={a.lbl}>Scope of approval <FieldInfo k="dScope" /> <span style={{ fontSize: 11, fontWeight: 700, color: "#7a4a00", background: "#fdf3e1", borderRadius: 99, padding: "1px 7px" }}>† undecided policy</span></legend>
+              <legend className={a.lbl}>Scope of approval <FieldInfo k="dScope" /> <span style={{ fontSize: 11, fontWeight: 700, color: "var(--wa-ink, #7a4a00)", background: "var(--wa-soft, #fdf3e1)", borderRadius: 99, padding: "1px 7px" }}>† undecided policy</span></legend>
               {([["THIS_NEED", "This need", "Can become one campaign for this need."], ["ACCOUNT", "Account eligibility", "May start further campaigns; each still goes through publication review."]] as const).map(([k, t, d]) => (
                 <label key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", border: "1px solid #d6ccc1", borderRadius: 8 }}>
-                  <input type="radio" name="scope" checked={scope === k} onChange={() => setScope(k)} style={{ width: 18, height: 18, marginTop: 2, accentColor: "#b04a15" }} />
+                  <input type="radio" name="scope" checked={scope === k} onChange={() => setScope(k)} style={{ width: 18, height: 18, marginTop: 2, accentColor: "var(--wa-accent, #b04a15)" }} />
                   <span><strong>{t}</strong><br /><span className={`${a.muted} ${a.small}`}>{d}</span></span>
                 </label>
               ))}
@@ -267,7 +267,7 @@ function DecisionDialog({ data, initial, onClose, onDone, onStale }: {
           <>
             <div><label className={a.lbl} htmlFor="r1">Reason the applicant will see (required) <FieldInfo k="dDeclineReason" /></label><textarea id="r1" className={a.in} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
             <div><label className={a.lbl} htmlFor="r2">Internal note (required) <FieldInfo k="dDeclineNote" /></label><textarea id="r2" className={a.in} rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-            <label style={{ display: "flex", gap: 10, alignItems: "center" }}><input type="checkbox" checked={resubmit} onChange={(e) => setResubmit(e.target.checked)} style={{ width: 18, height: 18, accentColor: "#b04a15" }} />Applicant may apply again for this need</label>
+            <label style={{ display: "flex", gap: 10, alignItems: "center" }}><input type="checkbox" checked={resubmit} onChange={(e) => setResubmit(e.target.checked)} style={{ width: 18, height: 18, accentColor: "var(--wa-accent, #b04a15)" }} />Applicant may apply again for this need</label>
           </>
         )}
 
@@ -309,14 +309,14 @@ function EvidenceByRequirement({ app, doc, onPick }: {
   const chip = (e: FundraisingEvidence) => (
     <button key={e.id} type="button" onClick={() => onPick(e)} aria-current={doc?.id === e.id}
       style={{ display: "flex", gap: 6, alignItems: "center", padding: doc?.id === e.id ? "7px 9px" : "8px 10px", borderRadius: 8, cursor: "pointer", font: "inherit",
-        border: doc?.id === e.id ? "2px solid #b04a15" : "1px solid #e4ddd5", background: "#fff", opacity: e.superseded ? 0.6 : 1 }}>
+        border: doc?.id === e.id ? "2px solid var(--wa-accent, #b04a15)" : "1px solid #e4ddd5", background: "#fff", opacity: e.superseded ? 0.6 : 1 }}>
       <span className={a.small}>{e.fileName ?? typeWords(e.type)}{e.superseded ? " · earlier version" : ""}{e.fromProfile ? " · from profile" : ""}</span>
     </button>
   );
   const badge = (g: FundraisingEvidenceRequirement) =>
     g.state === "MET" ? <span className={a.small} style={{ color: "#1d5b3a", fontWeight: 700 }}>Provided</span>
       : g.state === "MISSING" ? <span className={a.small} style={{ color: "#8f1d1d", fontWeight: 700 }}>Missing</span>
-      : g.state === "NEXT_SUBMISSION" ? <span className={a.small} style={{ color: "#8a5a00", fontWeight: 700 }}>Required from the next submission</span>
+      : g.state === "NEXT_SUBMISSION" ? <span className={a.small} style={{ color: "var(--wa-ink, #8a5a00)", fontWeight: 700 }}>Required from the next submission</span>
       : null;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
