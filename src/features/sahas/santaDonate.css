@@ -44,14 +44,19 @@
 .ck-santa .cksd-gift:hover { transform: translateY(-3px); box-shadow: 0 10px 20px -12px rgb(0 0 0 / 0.5); }
 .ck-santa .cksd-gift[aria-pressed="true"] .cksd-toys svg { animation: cksd-bob 1.8s ease-in-out infinite; }
 @keyframes cksd-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-/* Words that sit straight on the night sky turn light; the white form cards keep dark text. */
+/* The page's words are light, for the night sky. Anything with its own white or cream background
+   (cards, boxes, inputs, Back, the campaign slider) goes back to dark words, at any depth.
+   Dark mode is left out: those backgrounds are dark there, so light words are right. */
+html:not(.dark) .cksd-page :is([class*="bg-white"], [class*="bg-[#fcf8f4]"], [class*="bg-[#fdf8f3]"], [class*="bg-[#FDF1EF]"], [class*="bg-[#FFF8EC]"]):not([class*=" text-[#"], [class*=" text-stone-"], [aria-pressed="true"]) { color: #1f140d; }
+.dark .cksd-page :not(button)[class*=" text-[#6B5A4E]"]:not([class*="dark:text-"]) { color: #a8a29e; }
+.dark .cksd-page section .text-red-700 { color: #fca5a5; }
 .cksd-page > div > :is(a, h1) { color: #fffaf0 !important; }
 .cksd-page > div > h1 { text-shadow: 0 3px 16px rgb(0 0 0 / 0.35); }
-.cksd-page > div > p { color: #cfe0d6 !important; }
-.cksd-page > div > section { color: #1f140d; }
-.cksd-page > div > div { color: #fffaf0; }
-.cksd-page > div > div button:not([class*="from-"]) { border-color: rgb(233 196 106 / 0.6); color: #fffaf0; }
-.cksd-page > div > section { box-shadow: 0 0 0 2px rgb(233 196 106 / 0.45), 0 18px 34px -20px rgb(0 0 0 / 0.6); }
+.cksd-page > div > p,
+.cksd-page > div > div:not([role]) > p,
+.cksd-page section[class*="@container"] > p { color: #cfe0d6 !important; }
+/* The summary line on step 2 sits on the sky, so it has no candy-cane edge to cover its words. */
+.ck-santa .cksd-page details { background-image: none; }
 @media (prefers-reduced-motion: reduce) {
   .cksd-page::before, .cksd-page::after, .cksd-page > div > *, .ck-santa .cksd-gift[aria-pressed="true"] .cksd-toys svg { animation: none; }
 }
@@ -79,7 +84,6 @@
 .cksd-page > div { gap: 0.9rem !important; }
 .cksd-step p { color: #e9c46a !important; text-align: end; white-space: nowrap; padding-bottom: 0.35rem; }
 .cksd-page > div > div:has(> .cksd-step) h1 { color: #fffaf0; text-shadow: 0 3px 16px rgb(0 0 0 / 0.35); }
-.cksd-page > div > section { padding: 1rem 1.1rem; }
 
 /* You pay and Continue / Pay: in the page flow on phones; on desktop they stay on screen. */
 .cksd-footer {
@@ -88,10 +92,10 @@
   box-shadow: 0 0 0 1px rgb(233 196 106 / 0.45), 0 -10px 30px -12px rgb(0 0 0 / 0.6);
   color: #fffaf0;
 }
-.cksd-footer section { background: transparent !important; padding: 0 !important; color: #fffaf0 !important; }
-.cksd-footer :is(p, span) { color: #cfe0d6 !important; }
-.cksd-footer .flex.justify-between span { color: #fffaf0 !important; }
-.cksd-footer button:not([class*="from-"]) { border-color: rgb(233 196 106 / 0.6); color: #fffaf0; }
+/* Not the Summary window or the buttons: those have their own backgrounds. */
+.cksd-footer :is(p, span):not(dialog *, button *) { color: #cfe0d6 !important; }
+.cksd-footer button[aria-haspopup="dialog"] { color: #fffaf0; }
+.cksd-footer button[aria-haspopup="dialog"]:hover { background: rgb(255 255 255 / 0.12); }
 
 @media (min-width: 640px) {
   .ck-santa .cksd-gift { min-height: 128px; }
