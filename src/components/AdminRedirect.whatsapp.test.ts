@@ -32,6 +32,8 @@ describe("public cause pages for admins", () => {
     expect(isPublicCausePagePath("/sahas/school-kits")).toBe(true);
     expect(isPublicCausePagePath("/hi/sahas/school-kits")).toBe(true);
     expect(isPublicCausePagePath("/fundraisers/45")).toBe(true);
+    expect(isPublicCausePagePath("/monthly-pledge/food-hunger")).toBe(true);
+    expect(isPublicCausePagePath("/monthly-pledge")).toBe(false);
     expect(isPublicCausePagePath("/sahas/school-kits/donate")).toBe(false);
     expect(isPublicCausePagePath("/fundraisers/45/donate")).toBe(false);
     expect(isPublicCausePagePath("/sahas")).toBe(false);

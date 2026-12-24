@@ -3,12 +3,15 @@
 import { ArrowLeft, Lock, LoaderCircle, ShieldCheck } from "lucide-react";
 import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
-import { inr, type PledgeCause } from "./causes";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
+import { inr } from "./causes";
+import type { Mission } from "./missionData";
+import { GoesTo } from "./MissionProof";
 import m from "./mp.module.css";
 
 /** The checkout's last step: one ticket with the real totals, the autopay consent, and the Razorpay approval. */
-export function PledgeReview({ cause, amount, tip, total, monthlyDay, wants80g, email, consent, setConsent, consentError, busy, payError, onBack, onSubmit }: {
-  cause: PledgeCause; amount: number; tip: number; total: number; monthlyDay: string; wants80g: boolean; email: string;
+export function PledgeReview({ mission, amount, tip, total, monthlyDay, wants80g, email, consent, setConsent, consentError, busy, payError, onBack, onSubmit }: {
+  mission: Mission; amount: number; tip: number; total: number; monthlyDay: string; wants80g: boolean; email: string;
   consent: boolean; setConsent: (v: boolean) => void; consentError: string | null; busy: boolean; payError: string | null;
   onBack: () => void; onSubmit: (e: React.FormEvent) => void;
 }) {
@@ -25,17 +28,18 @@ export function PledgeReview({ cause, amount, tip, total, monthlyDay, wants80g, 
         <section className={m.ticket} aria-labelledby="pr-h">
           <div className={m.ticketPic}>
             {/* eslint-disable-next-line @next/next/no-img-element -- cause photo */}
-            {cause.image && <img src={cause.image} alt="" />}
+            {mission.image && <img src={resolveMediaUrl(mission.image) ?? undefined} alt="" />}
             <div className={m.scrimUp} aria-hidden="true" />
             <div className={m.ticketCap}>
               <span><LandingText>Your monthly pledge to</LandingText></span>
-              <b><LandingText>{cause.title}</LandingText></b>
+              <b><LandingText>{mission.title}</LandingText></b>
               <span><LandingText>Collected by Sahas Charitable Trust through CauseKind</LandingText></span>
             </div>
           </div>
           <div className={m.ticketBody}>
             <h1 id="pr-h" className={m.h2} style={{ margin: 0 }}><LandingText>Check, then approve.</LandingText></h1>
             <div className={m.big}><b>{inr(total)}</b><span><LandingText>every month</LandingText></span></div>
+            <GoesTo title={mission.title} />
             <dl className={m.facts}>
               <div><dt><LandingText>Donation</LandingText></dt><dd>{inr(amount)}</dd></div>
               <div><dt><LandingText>Support to CauseKind</LandingText></dt><dd>{tip ? inr(tip) : <LandingText>None</LandingText>}</dd></div>

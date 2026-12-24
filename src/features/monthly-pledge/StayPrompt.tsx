@@ -4,15 +4,15 @@ import { useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { HandHeart, X } from "lucide-react";
 import { LandingText } from "@/components/LandingTranslation";
-import { inr, type CauseSlug } from "./causes";
-import { storyFor } from "./causeStories";
+import { inr } from "./causes";
 import s from "./pledge.module.css";
 
 type Props = {
   open: boolean;
   amount: number | null;
   causeTitle: string;
-  slug: CauseSlug;
+  /** The mission's own line on why monthly giving helps. */
+  why: string;
   onStay: () => void;
   onLeave: () => void;
 };
@@ -21,7 +21,7 @@ type Props = {
  * Shown when a donor tries to leave the checkout (owner, 2026-12-15). Appreciative, never guilt:
  * no "someone will suffer", no urgency; "Not now" is a plain, equal way out.
  */
-export function StayPrompt({ open, amount, causeTitle, slug, onStay, onLeave }: Props) {
+export function StayPrompt({ open, amount, causeTitle, why, onStay, onLeave }: Props) {
   const reduced = useReducedMotion();
   const stayRef = useRef<HTMLButtonElement>(null);
 
@@ -51,7 +51,7 @@ export function StayPrompt({ open, amount, causeTitle, slug, onStay, onLeave }: 
             <p id="stay-p">
               {amount ? <><strong>{inr(amount)}</strong> <LandingText>a month for</LandingText> </> : <LandingText>Your monthly pledge for</LandingText>}{" "}
               <strong><LandingText>{causeTitle}</LandingText></strong>.{" "}
-              <LandingText>{storyFor(slug).whyMonthly}</LandingText>{" "}
+              {why && <><LandingText>{why}</LandingText>{" "}</>}
               <LandingText>You can pause or stop any time.</LandingText>
             </p>
             <button ref={stayRef} type="button" className={s.solid} onClick={onStay}>

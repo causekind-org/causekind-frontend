@@ -1,32 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SahasCampaignCard } from "@/lib/api";
-import { amountProblem, billingAddress, campaignsFor, categoryCause, checkoutHref, parseAmount } from "./causes";
-
-const card = (slug: string, title: string, summary: string, extra: Partial<SahasCampaignCard> = {}): SahasCampaignCard => ({
-  slug, title, summary, city: null, state: null, imageUrl: null, coverAltText: null, collectsItems: false, collectsMoney: true,
-  targetAmount: 40000, amountRaised: 1000, startDate: null, endDate: null, phase: "OPEN", featured: false, description: null, moneyOpen: true, ...extra,
-});
-const school = card("kits", "School Kits for Children", "Support school supplies for children.");
-const strays = card("strays", "Meals and Care for Stray Animals", "Food and basic care for stray animals.");
-
-describe("campaignsFor", () => {
-  it("matches campaigns to causes by their words", () => {
-    expect(campaignsFor("child-education", [school, strays]).map((c) => c.slug)).toEqual(["kits"]);
-    expect(campaignsFor("animal-welfare", [school, strays]).map((c) => c.slug)).toEqual(["strays"]);
-  });
-  it("sends a campaign to its best cause only, so meals for animals is not Food", () => {
-    expect(campaignsFor("food-hunger", [school, strays])).toEqual([]);
-  });
-  it("lets an admin category pin a campaign to a cause", () => {
-    expect(campaignsFor("elderly-care", [school], { kits: "Elderly Care" }).map((c) => c.slug)).toEqual(["kits"]);
-    expect(campaignsFor("child-education", [school], { kits: "elderly-care" })).toEqual([]);
-  });
-  it("skips campaigns that are closed, paused, full or not taking money", () => {
-    for (const extra of [{ moneyOpen: false }, { phase: "PAUSED" as const }, { amountRaised: 40000 }, { collectsMoney: false }]) {
-      expect(campaignsFor("child-education", [card("k", "School kits", "", extra)])).toEqual([]);
-    }
-  });
-});
+import { amountProblem, billingAddress, categoryCause, checkoutHref, parseAmount } from "./causes";
 
 describe("helpers", () => {
   it("parses whole rupees only", () => {

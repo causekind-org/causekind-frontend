@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarHeart, CircleStop, Heart, Mail, PauseCircle, PlayCircle, Receipt, Settings2 } from "lucide-react";
 import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { useAuth } from "@/hooks/useAuth";
-import { ApiError, monthlyGifts, type MonthlyGiftView, type SahasCampaignDetail } from "@/lib/api";
+import { ApiError, monthlyGifts, type MissionMedia, type MonthlyGiftView } from "@/lib/api";
 import { loginUrlFor } from "@/lib/safeRedirect";
 import { categoryCause, causeBySlug, inr } from "./causes";
-import { fmtDay, updatesOf } from "./missionData";
+import { fmtDay } from "./missionData";
+import { UpdateMedia } from "./MissionProof";
 import { CampaignPhoto } from "./CampaignPhoto";
+import { useMonthlyMissions } from "./useMonthlyMissions";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import m from "./mp.module.css";
 
@@ -44,16 +46,28 @@ export function useGift(id: number, token: string | null): [GiftState, (g: Month
   return [state, (gift) => setState({ at: "ready", gift })];
 }
 
-/** The live campaign behind a gift, when it is still listed. */
-function useCampaignOf(campaignId: number | null): SahasCampaignDetail | null {
-  const c = useMonthlyCampaigns();
-  return useMemo(() => (c.status === "ready" && campaignId !== null
-    ? Object.values(c.data.details).find((d) => d.campaignId === campaignId) ?? null : null), [c, campaignId]);
-}
+type Behind = {
+  cover: string | null; alt: string | null; fallback: string;
+  updates: { id: number; title: string; body: string; publishedAt: string | null; media: MissionMedia[] }[];
+};
+const PLAIN = "/images/monthly-pledge/hero-mother-son.webp";
 
-/** Shown when the campaign's own cover does not load: its cause photo, else the pledge page's photo. */
-const coverFallback = (d: SahasCampaignDetail | null) =>
-  causeBySlug(categoryCause(d?.category ?? null))?.image ?? "/images/monthly-pledge/hero-mother-son.webp";
+/** What a gift supports, while it is public: its mission, or the campaign of a gift started before missions (2026-12-24). */
+function useBehind(campaignId: number | null): Behind {
+  const { status, missions } = useMonthlyMissions();
+  const mission = campaignId === null ? undefined : missions.find((x) => x.campaignId === campaignId);
+  const old = useMonthlyCampaigns(status !== "loading" && campaignId !== null && !mission);
+  if (mission) return {
+    cover: mission.image, alt: mission.imageAlt, fallback: causeBySlug(mission.slug)?.image ?? PLAIN,
+    updates: mission.updates.map((u) => ({ id: u.id, title: u.title || "Update", body: u.note, publishedAt: u.publishedAt, media: u.media })),
+  };
+  const d = old.find((x) => x.campaignId === campaignId);
+  return {
+    cover: d?.card.imageUrl ?? null, alt: d?.card.coverAltText ?? null, fallback: causeBySlug(categoryCause(d?.category ?? null))?.image ?? PLAIN,
+    updates: (d?.updates ?? []).filter((u) => u.publishedAt).sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
+      .map((u) => ({ id: u.id, title: u.title, body: u.body, publishedAt: u.publishedAt, media: [] })),
+  };
+}
 
 const q = (token: string | null) => (token ? `?t=${encodeURIComponent(token)}` : "");
 
@@ -70,14 +84,11 @@ function GiftGate({ state, path }: { state: Exclude<GiftState, { at: "ready" }>;
   return <div className={m.state} role="alert"><b><LandingText>We could not open this gift.</LandingText></b><LandingText>{state.message}</LandingText></div>;
 }
 
-/** /monthly-giving/[id] — the monthly trail: what was given, what is next, and the campaign's own updates. */
+/** /monthly-giving/[id] — the monthly trail: what was given, what is next, and its updates. */
 export function PledgeTrail({ id, token }: { id: number; token: string | null }) {
   const [state] = useGift(id, token);
   const gift = state.at === "ready" ? state.gift : null;
-  const detail = useCampaignOf(gift?.campaignId ?? null);
-  const updates = updatesOf(detail);
-  const gallery = (detail?.page?.gallery ?? []).filter((g) => g.url);
-  const cover = detail?.card.imageUrl ?? null;
+  const { cover, alt, fallback, updates } = useBehind(gift?.campaignId ?? null);
 
   return (
     <Shell>
@@ -86,7 +97,7 @@ export function PledgeTrail({ id, token }: { id: number; token: string | null })
         <>
           <section className={m.tHead} aria-labelledby="tr-h">
             <div className={m.tHeadText}>
-              <span className={PILL[gift.status]}><LandingText>{LABEL[gift.status]}</LandingText></span>
+              <span className={PILL[gift.status]} style={{ alignSelf: "flex-start" }}><LandingText>{LABEL[gift.status]}</LandingText></span>
               <h1 id="tr-h">{gift.campaignTitle}</h1>
               <dl className={m.tNums}>
                 <div><dt><LandingText>given in all</LandingText></dt><dd>{inr(gift.totalGiven)}</dd></div>
@@ -107,25 +118,25 @@ export function PledgeTrail({ id, token }: { id: number; token: string | null })
             </div>
             {cover && (
               <div className={m.tPic}>
-                <CampaignPhoto src={cover} alt={detail?.card.coverAltText} fallback={coverFallback(detail)} />
-                <div className={m.tPicCap}><b><LandingText>Since</LandingText> {fmtDay(gift.createdAt)}</b><span><LandingText>A Sahas Charitable Trust campaign on CauseKind</LandingText></span></div>
+                <CampaignPhoto src={cover} alt={alt} fallback={fallback} />
+                <div className={m.tPicCap}><b><LandingText>Since</LandingText> {fmtDay(gift.createdAt)}</b><span><LandingText>Run by Sahas Charitable Trust on CauseKind</LandingText></span></div>
               </div>
             )}
           </section>
 
           <section className={m.col} style={{ gap: 20 }} aria-labelledby="tr-upd">
-            <h2 id="tr-upd" className={m.h2}><LandingText>From the campaign</LandingText></h2>
+            <h2 id="tr-upd" className={m.h2}><LandingText>What your giving does</LandingText></h2>
             {updates.length === 0 ? (
-              <div className={m.state}><b><LandingText>No updates yet</LandingText></b><LandingText>When the campaign posts news, it shows here with its date.</LandingText></div>
+              <div className={m.state}><b><LandingText>No updates yet</LandingText></b><LandingText>When the team posts news, it shows here with its date.</LandingText></div>
             ) : (
               <ol className={m.tList}>
-                {updates.map((u, i) => (
+                {updates.map((u) => (
                   <li key={u.id} className={m.tCard}>
-                    <CampaignPhoto className={m.tCardPic} src={gallery[i]?.url} alt={gallery[i]?.altText} lazy
-                      empty={<div className={m.tCardIcon} aria-hidden="true"><span className={m.pulse}><Heart size={24} /></span></div>} />
+                    <div className={m.tCardIcon} aria-hidden="true"><span className={m.pulse}><Heart size={24} /></span></div>
                     <div className={m.tCardBody}>
                       <div className={m.tCardTop}><h3 style={{ margin: 0, fontSize: 22 }}>{u.title}</h3><time dateTime={u.publishedAt ?? undefined} className={m.fine}>{fmtDay(u.publishedAt)}</time></div>
                       {u.body && <p>{u.body}</p>}
+                      <UpdateMedia media={u.media} />
                     </div>
                   </li>
                 ))}
@@ -148,7 +159,7 @@ export function PledgeTrail({ id, token }: { id: number; token: string | null })
 export function PledgeManage({ id, token }: { id: number; token: string | null }) {
   const [state, setGift] = useGift(id, token);
   const gift = state.at === "ready" ? state.gift : null;
-  const detail = useCampaignOf(gift?.campaignId ?? null);
+  const { cover, fallback } = useBehind(gift?.campaignId ?? null);
   const [ask, setAsk] = useState<null | "pause" | "resume" | "cancel">(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -168,7 +179,7 @@ export function PledgeManage({ id, token }: { id: number; token: string | null }
   const COPY = {
     pause: { t: "Pause this pledge?", p: "No payment is taken while it is paused. You can start it again any time.", b: "Yes, pause" },
     resume: { t: "Start this pledge again?", p: "Monthly payments start again on the next due date.", b: "Yes, start again" },
-    cancel: { t: "Stop this pledge?", p: "Nothing more will be charged. Money already given stays with the campaign and is not refunded.", b: "Yes, stop it" },
+    cancel: { t: "Stop this pledge?", p: "Nothing more will be charged. Money already given is not refunded.", b: "Yes, stop it" },
   } as const;
 
   return (
@@ -177,8 +188,8 @@ export function PledgeManage({ id, token }: { id: number; token: string | null }
       {!gift ? <GiftGate state={state as Exclude<GiftState, { at: "ready" }>} path={`/monthly-giving/${id}/manage`} /> : (
         <section className={m.mCard} aria-labelledby="mg-h">
           <div className={m.mTop}>
-            {detail?.card.imageUrl
-              ? <CampaignPhoto src={detail.card.imageUrl} fallback={coverFallback(detail)} />
+            {cover
+              ? <CampaignPhoto src={cover} fallback={fallback} />
               : <span className={m.mThumb} aria-hidden="true" />}
             <div>
               <span className={PILL[gift.status]} style={{ alignSelf: "flex-start" }}><LandingText>{LABEL[gift.status]}</LandingText></span>

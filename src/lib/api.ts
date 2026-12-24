@@ -8322,6 +8322,74 @@ export const monthlyGifts = {
       `/api/v1/super-admin/monthly-gifts?page=${page}&size=50${status ? `&status=${status}` : ""}`),
 };
 
+// ── Monthly missions (2026-12-24): the causes donors pledge to. Not CauseKind Campaigns. ──
+/** `file` is only sent to admins, who send it back when saving. `url` is a signed link that runs out. */
+export type MissionMedia = { file: string | null; url: string | null; video: boolean; alt: string | null };
+export type MissionContent = {
+  headline: string | null; message: string | null; whoFor: string | null; whyMonthly: string | null;
+  /** Any part of a row can be empty: nothing in the admin form is compulsory. */
+  amounts: number[]; prices: { amount: number | null; text: string | null }[];
+  facts: { figure: string | null; text: string | null; source: string | null; href: string | null }[];
+  gallery: MissionMedia[]; faqs: { question: string | null; answer: string | null }[];
+};
+export type MissionUpdate = {
+  id: number; version: number; title: string; note: string; delivered: boolean; media: MissionMedia[];
+  publishedAt: string | null; correctedAt: string | null;
+};
+export type MonthlyMission = {
+  slug: string; campaignId: number; name: string; open: boolean; imageUrl: string | null; imageAlt: string | null;
+  content: MissionContent; raised: number; monthlyDonors: number; updates: MissionUpdate[];
+};
+export const monthlyMissions = {
+  list: () => request<MonthlyMission[]>("/api/v1/monthly-missions", { silent401: true }),
+  pledge: (slug: string, body: MonthlyGiftInput) =>
+    request<MonthlyGiftStart>(`/api/v1/monthly-missions/${encodeURIComponent(slug)}/pledges`, { method: "POST", body: JSON.stringify(body), silent401: true }),
+};
+
+export type MissionStatus = "DRAFT" | "LIVE" | "PAUSED" | "CLOSED";
+export type MissionAdminRow = {
+  id: number; slug: string; name: string; status: MissionStatus; activePledges: number; monthlyTotal: number; raised: number; updatedAt: string;
+};
+export type MissionAdminDetail = {
+  id: number; version: number; status: MissionStatus; slug: string; slugFixed: boolean; name: string; sortOrder: number;
+  imageUrl: string | null; imageAlt: string | null; photoConsent: boolean; content: MissionContent; raised: number;
+  activePledges: number; monthlyTotal: number;
+  /** Pledges that closing would stop: active, paused by the donor, or waiting for approval. */
+  openPledges: number;
+  /** What still blocks going live. */
+  missing: string[]; updates: MissionUpdate[];
+};
+export type MissionInput = {
+  name: string; slug: string; sortOrder?: number; imageAlt?: string | null; photoConsent?: boolean; content?: Partial<MissionContent>; version?: number;
+};
+export type MissionUpdateInput = { title: string; note: string; delivered: boolean; media: MissionMedia[]; consent: boolean; version?: number };
+
+const MA = "/api/v1/admin/monthly-missions";
+async function missionUpload<T>(path: string, file: File): Promise<T> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch(`${BASE_URL}${MA}${path}`, { method: "POST", credentials: "include", body: fd });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, body?.fieldErrors?.[0]?.message || body?.detail || "The file didn't upload. Try again.", body);
+  return body as T;
+}
+/** Every change sends the mission's current version; a stale one is refused (409). Needs CAMPAIGNS. */
+export const missionAdmin = {
+  list: () => request<MissionAdminRow[]>(MA),
+  get: (id: number) => request<MissionAdminDetail>(`${MA}/${id}`),
+  create: (body: MissionInput) => request<MissionAdminDetail>(MA, { method: "POST", body: JSON.stringify(body) }),
+  update: (id: number, body: MissionInput) => request<MissionAdminDetail>(`${MA}/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+  move: (id: number, to: "live" | "pause" | "close", version: number) =>
+    request<MissionAdminDetail>(`${MA}/${id}/${to}`, { method: "POST", body: JSON.stringify({ version }) }),
+  uploadCover: (id: number, version: number, file: File) => missionUpload<MissionAdminDetail>(`/${id}/cover?version=${version}`, file),
+  uploadMedia: (id: number, file: File) => missionUpload<MissionMedia>(`/${id}/media`, file),
+  postUpdate: (id: number, body: MissionUpdateInput) => request<MissionUpdate>(`${MA}/${id}/updates`, { method: "POST", body: JSON.stringify(body) }),
+  correctUpdate: (id: number, updateId: number, body: MissionUpdateInput) =>
+    request<MissionUpdate>(`${MA}/${id}/updates/${updateId}`, { method: "PUT", body: JSON.stringify(body) }),
+  removeUpdate: (id: number, updateId: number, version: number) =>
+    request<void>(`${MA}/${id}/updates/${updateId}?version=${version}`, { method: "DELETE" }),
+};
+
 // ── Sahas campaigns admin (Phase D2, 2026-11-03): /api/v1/admin/sahas-campaigns ──
 // Every mutation sends the campaign's current version; a stale one is refused (409).
 // Offers endpoints need OFFER_REVIEW, the rest CAMPAIGNS.

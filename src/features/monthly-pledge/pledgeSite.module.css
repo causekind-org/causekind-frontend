@@ -77,8 +77,6 @@
 .missionLine { font-size: 15px; line-height: 1.4; color: #f6ebdf; }
 .missionFoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; color: #f6ebdf; font-variant-numeric: tabular-nums; }
 .missionFoot svg { flex: none; transition: transform .4s var(--out); }
-.track { display: block; height: 6px; border-radius: 6px; overflow: hidden; background: rgb(255 253 250 / .28); }
-.track i { display: block; height: 100%; border-radius: inherit; background: var(--or); }
 @media (hover: hover) and (min-width: 1025px) {
   .missionLine { display: grid; max-height: 0; margin-top: -10px; opacity: 0; transition: max-height .5s var(--out), opacity .3s, margin .5s var(--out); }
   .mission:hover .missionLine, .mission:focus-visible .missionLine { max-height: 90px; margin-top: 0; opacity: 1; }
@@ -148,30 +146,16 @@
 /* ── mission page ── */
 .mHero { min-height: clamp(560px, calc(92svh - 96px), 820px); }
 .mHero .heroImg { object-position: 50% 35%; }
-.mHero .heroIn { padding-bottom: 96px; }
+.mHero .heroIn { padding-bottom: 48px; }
 .mHero .heroText { max-width: 900px; }
 .mHero .heroText h1 { font-size: clamp(2.5rem, 5.6vw, 5rem); }
 .causeName { font-size: 18px; font-weight: 700; color: #fffdfa; }
+.pills { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 8px 0 0; padding: 0; list-style: none; }
+.pills li { padding: 8px 18px; border: 1.5px solid #E07032; border-radius: 999px; background: rgb(26 15 8 / .45); color: #fffdfa; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.pills li:nth-child(2) { border-color: #5fb87f; }
 .mTop { position: absolute; z-index: 1; inset: 20px 0 auto; max-width: 1360px; margin-inline: auto; padding-inline: var(--edge); display: flex; justify-content: space-between; }
 .mTop a, .mTop button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: rgb(26 15 8 / .72); color: #fffdfa; font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color .2s; }
 .mTop a:hover, .mTop button:hover { background: #1f140d; color: #fffdfa; }
-.progressWrap { position: relative; z-index: 1; margin-top: -56px; }
-.progress { min-height: 112px; box-sizing: border-box; display: flex; align-items: center; gap: clamp(20px, 4vw, 56px); padding: 24px clamp(20px, 3vw, 36px); border-radius: 20px; background: var(--card); box-shadow: 0 24px 48px -28px rgb(70 35 10 / .55); }
-.progress p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--ink2); max-width: 78ch; }
-.progress p b { color: var(--ink); }
-.doneIcon { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--okbg); color: var(--ok); }
-.progressMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.progressFor { font-size: 15px; color: var(--muted); }
-.progressFor b { color: var(--ink); }
-.progressTop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.progressTop strong { font-size: 28px; letter-spacing: -.02em; color: var(--ink); }
-.progressTop em { margin-inline-start: auto; font-style: normal; font-weight: 800; color: var(--ink); }
-.progress .track { height: 10px; background: var(--track); }
-.progress .track i { animation: fill 1.4s var(--out) both; }
-@keyframes fill { from { width: 0; } }
-.progress dl { flex: none; display: flex; gap: clamp(20px, 3vw, 40px); margin: 0; }
-.progress dd { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
-.progress dt { font-size: 15px; color: var(--muted); }
 
 .body { display: grid; grid-template-columns: minmax(0, 1fr) 384px; gap: clamp(40px, 6vw, 88px); align-items: start; padding-top: clamp(56px, 6vw, 88px); }
 .aside { grid-column: 2; grid-row: 1; position: sticky; top: 104px; border: 1px solid var(--line); box-shadow: 0 28px 56px -36px rgb(70 35 10 / .5); }
@@ -220,10 +204,32 @@
 .timeline li { position: relative; padding: 0 0 40px 32px; display: flex; flex-direction: column; gap: 6px; }
 .timeline li::before { content: ""; position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--or); }
 .timeline li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 26px; bottom: 4px; width: 2px; background: var(--line2); }
-.timeline time { font-size: 15px; color: var(--muted); }
 .timeline b { font-size: 20px; }
 .timeline p { margin: 0; max-width: 65ch; font-size: 16px; line-height: 1.6; color: var(--ink2); white-space: pre-line; }
-.timeline img { width: 100%; max-width: 520px; margin-top: 10px; border-radius: 16px; aspect-ratio: 16 / 10; object-fit: cover; }
+.timeline li[data-done="true"]::before { background: var(--ok); }
+.timeline small { font-size: 14px; color: var(--muted); }
+.stamp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 15px; font-weight: 700; color: var(--muted); }
+.stamp time { font-weight: 500; }
+.badge { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 10px; border-radius: 8px; background: var(--okbg); color: var(--ok); font-size: 14px; font-weight: 800; }
+.more { min-height: 48px; padding: 0 20px; border: 1.5px solid var(--line2); border-radius: 12px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color .2s; }
+.more:hover { border-color: var(--ink); }
+.result { margin-top: 28px; padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.result > b { font-size: 20px; line-height: 1.3; }
+.result p { margin: 0; max-width: 65ch; font-size: 16px; line-height: 1.6; color: var(--ink2); white-space: pre-line; }
+.result ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 16px; }
+/* Sourced figures: a ruled list, figure on the left, its sentence and source on the right. */
+.facts { list-style: none; margin: 20px 0 0; padding: 0; }
+.facts li { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 4px 28px; padding: 22px 0; border-top: 1px solid var(--line2); }
+.facts strong { grid-row: span 2; font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.05; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.facts p { margin: 0; max-width: 56ch; font-size: 17px; line-height: 1.5; color: var(--ink2); }
+.facts a, .ngo a { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 32px; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.facts small { font-size: 14px; color: var(--muted); }
+.facts a:hover, .ngo a:hover { color: var(--ink); }
+.facts svg, .ngo a svg { flex: none; }
+.ngo { margin-top: 20px; display: flex; gap: 20px; padding: 24px; border-radius: 18px; background: var(--wash); }
+.ngo > span { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: var(--card); color: var(--ok); }
+.ngo b { font-size: 20px; }
+.ngo p { margin: 6px 0 8px; max-width: 60ch; font-size: 16px; line-height: 1.6; color: var(--ink2); }
 .main .faqs { margin-top: 14px; }
 .bar { display: none; }
 
@@ -245,7 +251,7 @@
   .card { flex: none; width: 100%; max-width: 560px; margin-inline: auto; }
   .mHero { min-height: min(125vw, 720px); overflow: hidden; }
   .mHero .heroImg, .mHero .heroShade { height: 100%; }
-  .mHero .heroIn { margin-top: auto; padding-top: 96px; padding-bottom: 84px; }
+  .mHero .heroIn { margin-top: auto; padding-top: 96px; padding-bottom: 32px; }
   .missions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yearIn, .faqWrap { grid-template-columns: minmax(0, 1fr); align-items: start; }
   .chartTotal { margin-bottom: -24px; }
@@ -258,7 +264,14 @@
   .bar b { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
   .bar small { font-size: 14px; color: var(--muted); }
   .bar b { font-size: 15px; line-height: 1.25; }
-  .bar > a, .bar > span:last-child { flex: none; padding: 15px 16px; font-size: 16px; box-shadow: none; }
+  .bar small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar button { flex: none; min-height: 52px; padding: 0 20px; border: 0; border-radius: 14px; background: var(--or); color: #1f140d; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  /* Fields and headings the page scrolls to stay clear of the bar. */
+  .page input, .page textarea { scroll-margin-block: 120px; }
+}
+/* From this width the round support button floats bottom right: keep the bar's button clear of it. */
+@media (min-width: 1024px) {
+  .bar { padding-inline-end: 88px; }
 }
 @media (max-width: 640px) {
   .trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; font-size: 15px; }
@@ -269,9 +282,6 @@
   .how li { padding: 4px 0 36px 84px; }
   .how li:not(:last-child)::after { top: 72px; bottom: 8px; left: 29px; right: auto; width: 2px; height: auto; background: repeating-linear-gradient(0deg, var(--line2) 0 8px, transparent 8px 16px); }
   .col em { font-size: 12px; }
-  .progress { flex-direction: column; align-items: stretch; gap: 16px; }
-  .progress:has(.doneIcon) { flex-direction: row; align-items: flex-start; }
-  .doneIcon { width: 44px; height: 44px; }
   .hero:not(.mHero) .heroIn { padding-top: 71vw; }
   .hero:not(.mHero) .heroImg, .hero:not(.mHero) .heroShade { height: 136vw; }
   .hero:not(.mHero) .heroText { gap: 12px; }
@@ -281,7 +291,9 @@
   .collage[data-n="3"] figure:first-child { grid-row: auto; grid-column: 1 / -1; aspect-ratio: 1; }
   .collage[data-n="3"] figure:not(:first-child) { aspect-ratio: 4 / 5; }
   .collage figcaption { padding: 40px 14px 12px; }
-  .progress p { font-size: 16px; }
+  .facts li { grid-template-columns: minmax(0, 1fr); padding: 18px 0; }
+  .facts strong { grid-row: auto; }
+  .ngo { flex-direction: column; gap: 14px; padding: 20px; }
   .why dl { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .journey li > span { width: 76px; height: 76px; } .journey svg { width: 34px; height: 34px; }
   .journey li:not(:last-child)::after { top: 37px; left: calc(50% + 44px); right: calc(-50% + 44px); }
@@ -291,6 +303,18 @@
   .finalCta { width: 100%; justify-content: center; box-sizing: border-box; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .heroImg, .causePick img, .pips i, .progress .track i { animation: none; }
+  .heroImg, .causePick img, .pips i { animation: none; }
   .mission > img, .missionLine, .bar, .col span { transition: none; }
 }
+
+/* An update's photos and video, under its note. */
+.media { margin-top: 10px; display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 720px; }
+.media[data-n="1"] { grid-template-columns: minmax(0, 520px); }
+.media[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.media img, .media video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: var(--track); display: block; }
+.media video { object-fit: contain; background: #1f140d; grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+@media (max-width: 639px) { .media[data-n="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* A mission without a photo: a short header, so its name is seen at once. */
+.mHero[data-plain] { min-height: 0; }
+.mHero[data-plain] .heroIn { padding-top: 120px; }

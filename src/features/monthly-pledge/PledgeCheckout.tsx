@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, useEffect, useMemo, useRef, useState } from "react";
+import { cloneElement, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, BadgeCheck, CalendarHeart, Heart, HeartHandshake, LoaderCircle, Lock, MailCheck, PauseCircle, ShieldCheck } from "lucide-react";
@@ -8,16 +8,19 @@ import Link from "@/components/AppLink";
 import { GlideSelect } from "@/components/ui/glide-select";
 import { LandingText, useLandingTranslation } from "@/components/LandingTranslation";
 import { useAuth } from "@/hooks/useAuth";
-import { ApiError, monthlyGifts } from "@/lib/api";
+import { ApiError, monthlyGifts, monthlyMissions } from "@/lib/api";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 import {
-  CAUSES, DEFAULT_AMOUNT, DEFAULT_TIP_PERCENT, EMAIL, TIP_PERCENTS, tipFor, PAN, PHONE, PINCODE, PRESETS, amountProblem, billingAddress, campaignLeft,
-  causeBySlug, pledgeTargets, checkoutHref, inr, parseAmount, type CauseSlug,
+  DEFAULT_TIP_PERCENT, EMAIL, TIP_PERCENTS, tipFor, PAN, PHONE, PINCODE, amountProblem, billingAddress,
+  causeBySlug, checkoutHref, inr, parseAmount,
 } from "./causes";
 import { CauseIcon } from "./CauseIcon";
-import { storyFor } from "./causeStories";
 import { ImpactTiles } from "./ImpactStory";
+import { GoesTo, RealImpact } from "./MissionProof";
+import { firstAmount, type Mission } from "./missionData";
+import { PledgeBar } from "./PledgeBar";
 import { StayPrompt } from "./StayPrompt";
-import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
+import type { MissionsState } from "./useMonthlyMissions";
 import { PledgeReview } from "./PledgeReview";
 import s from "./pledge.module.css";
 import p from "./pledgeSite.module.css";
@@ -37,29 +40,32 @@ function loadRazorpay(): Promise<boolean> {
 }
 
 /** After Razorpay: "confirming" while we ask the server; "active" only when its webhook has marked the gift ACTIVE. */
-type Pledged = { slug: CauseSlug; title: string; amount: number; tip: number; giftId: number };
+type Pledged = { slug: string; title: string; thanks: string; amount: number; tip: number; giftId: number };
 /** `charged`: Razorpay has collected at least one payment. ACTIVE alone can mean the mandate is authorised but not yet charged. */
 type Phase = { at: "form" } | { at: "confirming" } | ({ at: "active" | "waiting"; charged: boolean } & Pledged);
 
 type Props = {
-  slug: CauseSlug;
-  /** The mission page's photo hero and progress, shown above the form. */
+  mission: Mission;
+  status: MissionsState["status"];
+  /** The missions a donor can switch to. */
+  options: Mission[];
+  /** The mission's photo hero, shown above the form. */
   hero?: React.ReactNode;
-  /** The cause's story under the form; gets the amount so its impact section can follow and set it. */
-  children?: (amount: number | null, setAmount: (v: number) => void) => React.ReactNode;
+  /** The mission's story, under the form. */
+  children?: React.ReactNode;
   /** Shown after the form grid (other missions). */
   after?: React.ReactNode;
 };
 
 /** The pledge form on the mission page: amount, support, details, summary card, review, Razorpay. */
-export function PledgeCheckout({ slug, hero, children, after }: Props) {
+export function PledgeCheckout({ mission, status, options, hero, children, after }: Props) {
   const params = useSearchParams();
   const router = useRouter();
   const { user } = useAuth();
-  const campaigns = useMonthlyCampaigns();
 
-  const cause = causeBySlug(slug) ?? CAUSES[0];
-  const [text, setText] = useState(String(parseAmount(params.get("amount")) ?? DEFAULT_AMOUNT));
+  // null until the donor picks: then the mission's own suggested amount shows, once it has loaded.
+  const [typed, setText] = useState<string | null>(() => { const n = parseAmount(params.get("amount")); return n === null ? null : String(n); });
+  const text = typed ?? String(firstAmount(mission.amounts));
   const amount = parseAmount(text);
 
   const [name, setName] = useState("");
@@ -83,7 +89,8 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
   const [phase, setPhase] = useState<Phase>({ at: "form" });
   const poll = useRef<number | null>(null);
   const reduced = !!useReducedMotion();
-  const story = storyFor(cause.slug);
+  const cause = causeBySlug(mission.slug);
+  const open = status === "ready" && mission.state === "open";
   const causeLabel = useLandingTranslation("Cause");
   const otherLabel = useLandingTranslation("Other amount");
   const tipLabel = useLandingTranslation("Support CauseKind");
@@ -99,21 +106,10 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
   }, [user]);
   useEffect(() => () => { if (poll.current) window.clearTimeout(poll.current); }, []);
 
-  const target = useMemo(
-    () => (campaigns.status === "ready" ? pledgeTargets(cause.slug, campaigns.data.campaigns, campaigns.data.categories) : { list: [], fallback: false }),
-    [campaigns, cause.slug],
-  );
-  const open = target.list;
-  // One cause, one campaign: the first open one (owner, 2026-12-14: donors pick only the cause).
-  // Quietly use an open campaign with room for this amount; donors never see campaigns (owner, 2026-12-14).
-  const fits = (c: (typeof open)[number]) => { const l = campaignLeft(c); return l === null || amount === null || amount <= l; };
-  const campaign = open.find(fits) ?? open[0] ?? null;
-  // The most any open campaign for this cause can take a month; null when none has a limit.
-
   // Keep the address bar in step so a refresh or a shared link shows the same choice.
-  function setCause(slug: CauseSlug) { router.replace(checkoutHref(slug, amount), { scroll: false }); }
+  function setCause(slug: string) { router.replace(checkoutHref(slug, amount), { scroll: false }); }
   useEffect(() => {
-    if (amount !== null && params.get("amount") !== String(amount)) router.replace(checkoutHref(cause.slug, amount), { scroll: false });
+    if (typed !== null && amount !== null && params.get("amount") !== String(amount)) router.replace(checkoutHref(mission.slug, amount), { scroll: false });
   }, [amount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tipText = customTip ?? String(tipFor(amount, 5));
@@ -137,10 +133,24 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
   const firstError = Object.entries(errors).find(([, v]) => v)?.[0] ?? null;
   const show = (k: string) => (tried ? errors[k] : null);
 
+  // The phone bar: up to the amount first, then to whatever is still missing, then on to the review.
+  const form = useRef<HTMLFormElement>(null);
+  const card = useRef<HTMLElement>(null);
+  function fromBar() {
+    const gift = document.getElementById("pf-gift");
+    if (gift && gift.getBoundingClientRect().top > window.innerHeight * 0.6) {
+      gift.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+      return;
+    }
+    const missing = Object.entries(errors).find(([k, v]) => v && k !== "consent")?.[0];
+    if (missing) { document.getElementById(`pf-${missing}`)?.focus(); return; }
+    form.current?.requestSubmit();
+  }
+
   async function pledge(e: React.FormEvent) {
     e.preventDefault();
     setTried(true); setPayError(null);
-    if (!campaign || amount === null) return;
+    if (!open || amount === null) return;
     if (!reviewing) {
       const detailsError = Object.entries(errors).find(([k, v]) => v && k !== "consent")?.[0];
       if (detailsError) { document.getElementById(`pf-${detailsError}`)?.focus(); return; }
@@ -151,9 +161,7 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
     setBusy(true);
     try {
       if (!(await loadRazorpay()) || !rzpCtor()) throw new Error("open");
-      const id = campaigns.status === "ready" ? campaigns.data.ids[campaign.slug] : undefined;
-      if (id === undefined) throw new Error("open");
-      const start = await monthlyGifts.start(id, {
+      const start = await monthlyMissions.pledge(mission.slug, {
         amount, tipAmount: tip, anonymous, mobileNumber: phoneDigits,
         address: billingAddress(address, pin), wants80g,
         ...(wants80g ? { panNumber: pan.trim().toUpperCase() } : {}),
@@ -162,11 +170,11 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
       const Rzp = rzpCtor()!;
       const rzp = new Rzp({
         key: start.razorpayKeyId, subscription_id: start.subscriptionId,
-        name: "CauseKind", description: `Monthly pledge · ${inr(amount)}${tip ? ` + ${inr(tip)} CauseKind support` : ""} · ${cause.title}`.slice(0, 250),
+        name: "CauseKind", description: `Monthly pledge · ${inr(amount)}${tip ? ` + ${inr(tip)} CauseKind support` : ""} · ${mission.title}`.slice(0, 250),
         prefill: { name: name.trim(), email: email.trim(), contact: phoneDigits },
         theme: { color: "#E07032" },
         // The browser callback is not proof of payment; only the server (via Razorpay's webhook) marks the gift ACTIVE.
-        handler: () => confirm(start.manageToken, { slug: cause.slug, title: cause.title, amount, tip, giftId: start.giftId }),
+        handler: () => confirm(start.manageToken, { slug: mission.slug, title: mission.title, thanks: mission.thanks, amount, tip, giftId: start.giftId }),
         modal: { ondismiss: () => setBusy(false) },
       });
       rzp.on("payment.failed", () => { setPayError("The payment did not go through, and nothing was set up. Please try again."); setBusy(false); });
@@ -230,13 +238,11 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
 
   const nextDate = new Date(); nextDate.setMonth(nextDate.getMonth() + 1);
   const monthlyDay = nextDate.toLocaleDateString("en-IN", { day: "numeric", month: "long" });
-  const otherCauses = campaigns.status === "ready"
-    ? CAUSES.filter((c) => c.slug !== cause.slug && false) : [];
 
-  if (reviewing && campaign) return (
+  if (reviewing && open) return (
     <>
-    <StayPrompt open={leave !== null} amount={amount} causeTitle={cause.title} slug={cause.slug} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
-    <PledgeReview cause={cause} amount={amount ?? 0} tip={tip} total={total} monthlyDay={monthlyDay} wants80g={wants80g} email={email.trim()}
+    <StayPrompt open={leave !== null} amount={amount} causeTitle={mission.title} why={mission.whyMonthly} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
+    <PledgeReview mission={mission} amount={amount ?? 0} tip={tip} total={total} monthlyDay={monthlyDay} wants80g={wants80g} email={email.trim()}
       consent={consent} setConsent={setConsent} consentError={show("consent")} busy={busy} payError={payError}
       onBack={() => { setReviewing(false); setTried(false); setPayError(null); }} onSubmit={pledge} />
     </>
@@ -244,23 +250,24 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
 
   return (
     <>
-    <StayPrompt open={leave !== null} amount={amount} causeTitle={cause.title} slug={cause.slug} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
+    <StayPrompt open={leave !== null} amount={amount} causeTitle={mission.title} why={mission.whyMonthly} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
     {hero}
-    <form className={`${p.wrap} ${p.body} ${s.ckBody}`} onSubmit={pledge} noValidate>
+    <form ref={form} className={`${p.wrap} ${p.body} ${s.ckBody}`} onSubmit={pledge} noValidate>
       <div className={`${p.main} ${s.ckMain}`}>
-        <section className={s.box} aria-labelledby="pf-gift-h">
+        {(open || status === "loading") && <>
+        <section id="pf-gift" className={s.box} aria-labelledby="pf-gift-h">
           <h2 id="pf-gift-h"><span className={s.step}>1</span><LandingText>Monthly donation</LandingText></h2>
           <div className={s.fields}>
             <div className={s.full}>
               <span className={s.label}><LandingText>Cause</LandingText></span>
               <GlideSelect className={s.selectRoot} triggerClassName={s.selectTrigger} ariaLabel={causeLabel}
-                value={cause.slug} onChange={(v) => setCause(v as CauseSlug)}
-                options={CAUSES.map((c) => ({ value: c.slug, label: c.title }))} />
+                value={mission.slug} onChange={setCause}
+                options={(options.some((x) => x.slug === mission.slug) ? options : [mission, ...options]).map((c) => ({ value: c.slug, label: c.title }))} />
             </div>
             <div className={s.full}>
               <span className={s.label}><LandingText>Amount every month</LandingText></span>
               <div className={s.presets}>
-                {PRESETS.map((v) => (
+                {mission.amounts.map((v) => (
                   <button key={v} type="button" className={s.preset} aria-pressed={amount === v} onClick={() => setText(String(v))}>
                     {amount === v && <motion.span layoutId="checkout-preset" className={s.presetOn} transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                     {v === 3000 && <span className={s.presetTag}><LandingText>Most impactful</LandingText></span>}
@@ -278,11 +285,13 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
               {(show("amount") || (errors.amount && text !== ""))
                 ? <p className={s.error} role="alert"><LandingText>{errors.amount!}</LandingText></p>
                 : null}
-              <ImpactTiles cause={cause} amount={amount} />
+              {/* The mission's own prices first; the general pictures only for the causes the website has them for. */}
+              {mission.prices.length > 0 ? <RealImpact prices={mission.prices} amount={amount} />
+                : cause && <ImpactTiles cause={cause} amount={amount} />}
               <AnimatePresence mode="wait" initial={false}>
-                <motion.p key={cause.slug} className={s.thanks}
+                <motion.p key={mission.slug} className={s.thanks}
                   {...(reduced ? {} : { initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.3 } })}>
-                  <LandingText>{story.thanks}</LandingText>
+                  <LandingText>{mission.thanks}</LandingText>
                 </motion.p>
               </AnimatePresence>
             </div>
@@ -299,7 +308,7 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
                     { value: "other", label: otherTip },
                   ]} />
               </div>
-              <p className={s.tipNote}><LandingText>A small extra each month helps us verify NGOs, check every delivery and send you updates, so more causes can be reached. It is added on top of your donation; the cause still gets your full amount.</LandingText></p>
+              <p className={s.tipNote}><LandingText>A small extra each month helps us verify NGOs, check every delivery and send you updates, so more causes can be reached. It is added on top of your donation, and is separate from the 5% platform fee deducted from the donation itself.</LandingText></p>
               {tipPick === "other" && (
                 <label className={s.custom}>
                   <span aria-hidden="true">₹</span>
@@ -322,7 +331,7 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
             <Field id="phone" label="Mobile number" err={show("phone")} hint="Payment updates come to this number.">
               <input id="pf-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={16} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />
             </Field>
-            <Field id="email" label="Email" err={show("email")} hint={user ? "From your account." : "We email you a private link to pause or stop."}>
+            <Field id="email" label="Email" err={show("email")} hint={user ? "From your account." : "Once you approve, we email you a private link to pause or stop."}>
               <input id="pf-email" type="email" autoComplete="email" maxLength={254} value={email} readOnly={!!user} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
             </Field>
             <Field id="address" label="Billing address" err={show("address")} className={s.full}>
@@ -349,23 +358,24 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
           )}
         </section>
 
-        {children?.(amount, (v) => setText(String(v)))}
+        </>}
+
+        {children}
       </div>
 
-      <aside className={`${p.card} ${p.aside} ${s.ckCard}`} aria-labelledby="pf-sum-h">
-        {campaigns.status === "loading" ? (
+      <aside ref={card} className={`${p.card} ${p.aside} ${s.ckCard}`} aria-labelledby="pf-sum-h">
+        {status === "loading" ? (
           <p className={s.fine}><LoaderCircle size={16} className={s.spin} aria-hidden="true" /><LandingText>Getting things ready…</LandingText></p>
-        ) : !campaign ? (
+        ) : !open ? (
           <div className={s.notice} role="status">
-            <b><LandingText>{campaigns.status === "error" ? "We could not load this page." : "Monthly giving is not open right now."}</LandingText></b>
+            <b><LandingText>{status === "error" ? "We could not load this page." : "New pledges are paused."}</LandingText></b>
             <p style={{ margin: "6px 0 0" }}>
-              {campaigns.status === "error"
-                ? <LandingText>Please refresh the page to try again.</LandingText>
-                : <LandingText>Nothing would be charged. Please check back soon.</LandingText>}
+              <LandingText>{status === "error" ? "Please refresh the page to try again."
+                : "Pledges that are already running go on as usual."}</LandingText>
             </p>
-            {otherCauses.length > 0 && (
+            {options.length > 0 && (
               <div className={s.options}>
-                {otherCauses.map((c) => <a key={c.slug} href={checkoutHref(c.slug, amount)} onClick={(e) => { e.preventDefault(); setCause(c.slug); }}>{c.title}</a>)}
+                {options.map((x) => <Link key={x.slug} href={checkoutHref(x.slug, null)}>{x.title}</Link>)}
               </div>
             )}
           </div>
@@ -373,18 +383,19 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
           <>
             <div className={s.ticketHead}>
               <span className={s.ticketPhoto}>
-                {cause.image
+                {mission.image
                   // eslint-disable-next-line @next/next/no-img-element -- cause photo
-                  ? <img src={cause.image} alt="" />
-                  : <CauseIcon slug={cause.slug} size={24} />}
+                  ? <img src={resolveMediaUrl(mission.image) ?? undefined} alt="" />
+                  : <CauseIcon slug={mission.slug} size={24} />}
               </span>
               <span>
                 <small><LandingText>Monthly pledge to</LandingText></small>
-                <h3 id="pf-sum-h"><LandingText>{cause.title}</LandingText></h3>
+                <h3 id="pf-sum-h"><LandingText>{mission.title}</LandingText></h3>
               </span>
             </div>
+            <GoesTo title={mission.title} />
             <dl className={s.rows}>
-                            <div><dt><LandingText>Monthly donation</LandingText></dt><dd>{amount ? inr(amount) : "—"}</dd></div>
+              <div><dt><LandingText>Monthly donation</LandingText></dt><dd>{amount ? inr(amount) : "—"}</dd></div>
               <div><dt><LandingText>Support to CauseKind</LandingText></dt><dd>{tip ? inr(tip) : <LandingText>None</LandingText>}</dd></div>
               <div><dt><LandingText>First charge</LandingText></dt><dd><LandingText>Today</LandingText></dd></div>
               <div><dt><LandingText>Next charge</LandingText></dt><dd>{monthlyDay}</dd></div>
@@ -399,15 +410,16 @@ export function PledgeCheckout({ slug, hero, children, after }: Props) {
             {tried && firstError && !payError && <p className={s.error} role="alert"><LandingText>Please fix the highlighted fields.</LandingText></p>}
             <ul className={s.trustRow}>
               <li><ShieldCheck size={18} aria-hidden="true" /><span><LandingText>Secured by Razorpay</LandingText></span></li>
-              <li><BadgeCheck size={18} aria-hidden="true" /><span><LandingText>Verified campaigns</LandingText></span></li>
+              <li><BadgeCheck size={18} aria-hidden="true" /><span><LandingText>80G if you ask for it</LandingText></span></li>
               <li><PauseCircle size={18} aria-hidden="true" /><span><LandingText>Pause or stop any time</LandingText></span></li>
             </ul>
             <p className={s.fine}><Lock size={13} aria-hidden="true" /><LandingText>Card and bank details go only to Razorpay.</LandingText></p>
-            <p className={s.whyMini}><CalendarHeart size={15} aria-hidden="true" /><span><LandingText>{story.whyMonthly}</LandingText></span></p>
+            {mission.whyMonthly && <p className={s.whyMini}><CalendarHeart size={15} aria-hidden="true" /><span><LandingText>{mission.whyMonthly}</LandingText></span></p>}
           </>
         )}
       </aside>
     </form>
+    {open && <PledgeBar card={card} title={mission.title} total={total} onPledge={fromBar} />}
     {after}
     </>
   );
@@ -439,7 +451,6 @@ function Outcome({ phase, signedIn }: { phase: Exclude<Phase, { at: "form" }>; s
   // "active" only after the server, via Razorpay's webhook, has marked the gift ACTIVE. Until then the
   // mandate may be approved but the pledge is not confirmed, and the page says so.
   const active = phase.at === "active";
-  const story = storyFor(phase.slug);
   return (
     <div className={s.done} role="status">
       <span className={s.doneIcon}>{active ? <CalendarHeart size={32} aria-hidden="true" /> : <MailCheck size={32} aria-hidden="true" />}</span>
@@ -457,9 +468,9 @@ function Outcome({ phase, signedIn }: { phase: Exclude<Phase, { at: "form" }>; s
         <div><dt><LandingText>Reference</LandingText></dt><dd>CK-MG-{phase.giftId}</dd></div>
       </dl>
       {active && !phase.charged && <p className={s.doneNote}><LandingText>Your bank collects each payment on its own schedule. We&apos;ll email a receipt as each one is received.</LandingText></p>}
-      {active && <p className={s.doneThanks}><LandingText>{story.thanks}</LandingText></p>}
+      {active && <p className={s.doneThanks}><LandingText>{phase.thanks}</LandingText></p>}
       <p className={s.doneManage}>
-        <LandingText>To pause or stop your pledge, use the private link we&apos;ve emailed you</LandingText>
+        <LandingText>{active ? "To pause or stop your pledge, use the private link we've emailed you" : "To pause or stop your pledge, use the private link in that email"}</LandingText>
         {signedIn ? <> <LandingText>or open My monthly giving</LandingText></> : null}. <LandingText>No questions asked.</LandingText>
       </p>
       <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 22, flexWrap: "wrap" }}>

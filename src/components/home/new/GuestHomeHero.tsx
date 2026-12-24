@@ -11,6 +11,7 @@ import { DonateNowButton } from "@/components/donate/DonateNowButton";
 import { getInKindStats } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { RotatingText } from "@/components/ui/rotating-text";
+import { PledgeLink } from "@/features/monthly-pledge/PledgeLink";
 import { CommunityGiving } from "./CommunityGiving";
 import { XmasGiftTag, XmasToLine } from "@/components/home/christmas/XmasDecor";
 import styles from "./GuestHomeHero.module.css";
@@ -94,11 +95,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
           {isDonee ? (
             <Link href="/requests/new" className={styles.ask}><LandingText>Post a need</LandingText><ArrowRight size={17} aria-hidden="true" /></Link>
           ) : <DonateNowButton size="lg" className={styles.donate} href={FEATURES.sahas ? "/sahas" : undefined} direct={FEATURES.sahas} />}
-          {!isDonee && FEATURES.sahas && (
-            <Link href="/monthly-pledge" className={styles.pledge}>
-              <LandingText>Pledge monthly for a cause</LandingText>
-            </Link>
-          )}
+          {!isDonee && FEATURES.sahas && <PledgeLink className={styles.pledge} />}
           <a href="#how-it-works" className={styles.walkthrough}>
             <span><Play size={16} fill="currentColor" aria-hidden="true" /></span>
             <LandingText>See how it works</LandingText>

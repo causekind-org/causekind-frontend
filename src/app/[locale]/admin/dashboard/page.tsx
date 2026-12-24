@@ -47,6 +47,7 @@ import { AdminStatusTabs } from "@/components/admin/AdminStatusTabs";
 import { AdminFundraisingNav } from "@/features/fundraising/AdminFundraisingNav";
 import { AdminFundraisingPanel } from "@/features/fundraising/AdminFundraisingPanel";
 import { AdminSahasPanel } from "@/features/sahas/AdminSahasPanel";
+import { AdminMissionsPanel } from "@/features/monthly-pledge/admin/AdminMissionsPanel";
 import { InventoryAdminPanel } from "@/features/whatsapp-admin/InventoryAdminPanel";
 import { FEATURES } from "@/lib/features";
 import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
@@ -57,7 +58,7 @@ import {
 } from "@/features/admin-console/consoleSections";
 import { LISTING_VIEWS, MATCH_VIEWS, OFFER_NEEDS_ACTION } from "@/features/admin-console/adminStatuses";
 import {
-  AlertTriangle, Bot, Bug, Building2, Check, ChevronDown, ChevronUp, ClipboardList, Clock, Gift, Handshake,
+  AlertTriangle, Bot, Bug, Building2, CalendarHeart, Check, ChevronDown, ChevronUp, ClipboardList, Clock, Gift, Handshake,
   Image as ImageIcon, Loader2, LogOut, MapPin, Megaphone, MessageCircle, MessageSquare,
   FileText, Package, Phone, RefreshCw, Search, ShieldCheck, Tag, TrendingUp, Truck, UserRound, X,
   type LucideIcon,
@@ -66,7 +67,7 @@ import {
 import { DashboardSkeleton } from "@/components/skeletons";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
-type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "analytics" | "fundraising" | "sahas" | "website-assessment" | "inventory";
+type TabKey = "campaigns" | "requests" | "ngo-registrations" | "ngo-applications" | "ngo-drives" | "drive-offers" | "drive-proofs" | "ngo-activities" | "ngo-profile-changes" | "listings" | "matches" | "offers" | "issues" | "match-history" | "handover-photos" | "ai-logs" | "analytics" | "fundraising" | "sahas" | "missions" | "website-assessment" | "inventory";
 
 /** Which AdminCapability (see backend AdminCapability enum) gates each tab —
  * used to hide tabs an admin has had revoked rather than just 403ing on click. */
@@ -99,6 +100,8 @@ const TAB_CAPABILITY: Record<TabKey, string> = {
   fundraising: "FUNDRAISER_ADMIN",
   // Sahas campaigns (2026-11-03): same capability as the backend's sahas-campaigns segment.
   sahas: "CAMPAIGNS",
+  // Monthly missions (2026-12-24): the backend's monthly-missions segment, same capability.
+  missions: "CAMPAIGNS",
   // QA and UI/UX testing of the website: same capability as the backend's website-assessment segment.
   "website-assessment": "WEBSITE_ASSESSMENT",
   // Items given to the CauseKind centre: the same API, and so the same permission, as the WhatsApp admin.
@@ -786,6 +789,7 @@ export default function AdminDashboardPage() {
     : tab === "analytics" ? "Analytics"
     : tab === "fundraising" ? "Fundraising"
     : tab === "sahas" ? "CauseKind campaigns"
+    : tab === "missions" ? "Monthly missions"
     : tab === "campaigns" ? "Campaigns"
     : tab === "requests" ? "Requests"
     : tab === "listings" ? "Listings"
@@ -824,6 +828,8 @@ export default function AdminDashboardPage() {
     ? "Applications, publication, updates and reports for donee fundraisers"
     : tab === "sahas"
     ? "Campaigns organised by Sahas Charitable Trust: items, publishing, offers and handovers"
+    : tab === "missions"
+    ? "The causes donors pledge to every month: their pages, updates and pledges"
     : tab === "ai-logs"
     ? `${assessments.length} assessment${assessments.length !== 1 ? "s" : ""} across all listings`
     : tab === "campaigns" && !loading
@@ -894,6 +900,9 @@ export default function AdminDashboardPage() {
           <AdminFundraisingNav variant="sidebar" allowed={permissionsReady && canSeeTab("fundraising")} active={!sectionOpen && tab === "fundraising" ? frPath : null} onSelect={openFundraising} />
           {FEATURES.sahas && canSeeTab("sahas") && (
             <StaffNavItem label="CauseKind campaigns" icon={Megaphone} active={!sectionOpen && tab === "sahas"} onClick={() => selectTab("sahas")} />
+          )}
+          {FEATURES.sahas && canSeeTab("missions") && (
+            <StaffNavItem label="Monthly missions" icon={CalendarHeart} active={!sectionOpen && tab === "missions"} onClick={() => selectTab("missions")} />
           )}
         </StaffNavGroup>
       )}
@@ -1279,6 +1288,7 @@ export default function AdminDashboardPage() {
 
           {/* ── SAHAS CAMPAIGNS (2026-11-03) ── */}
           {tab === "sahas" && <AdminSahasPanel />}
+          {tab === "missions" && <AdminMissionsPanel />}
         </div>
         </>)}
 

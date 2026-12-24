@@ -5,9 +5,10 @@ import Link from "@/components/AppLink";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { LandingText } from "@/components/LandingTranslation";
-import { CAUSES, DEFAULT_AMOUNT, checkoutHref, pledgeTargets } from "./causes";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { CauseIcon } from "./CauseIcon";
-import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
+import { liveOnly } from "./missionData";
+import { useMonthlyMissions } from "./useMonthlyMissions";
 import s from "./pledge.module.css";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -103,42 +104,33 @@ const TAGS: Record<string, string> = {
 /** Section 3: the causes as a photo mosaic. A whole tile opens the checkout with that cause chosen. */
 export function MonthlyMissions() {
   const reveal = useReveal();
-  const campaigns = useMonthlyCampaigns();
+  // Only what an admin has made live (owner, 2026-12-24); with nothing live there is no section.
+  const missions = liveOnly(useMonthlyMissions().missions);
+  if (missions.length === 0) return null;
   return (
     <section className={s.missions} aria-labelledby="missions-h">
       <motion.div className={s.missionsHead} {...reveal(0)}>
         <span className={s.chip}><LandingText>Your support can change lives</LandingText></span>
         <h2 id="missions-h"><LandingText>Join our</LandingText> <span className={s.accent}><LandingText>monthly missions</LandingText></span></h2>
       </motion.div>
-      <ul className={s.mosaic} aria-label="Monthly causes">
-        {CAUSES.map((c, i) => {
-          // Until the campaign list arrives (or if it fails) every tile links; the checkout says what is open.
-          const closed = campaigns.status === "ready" && pledgeTargets(c.slug, campaigns.data.campaigns, campaigns.data.categories).list.length === 0;
-          const inner = (
-            <>
+      <ul className={s.mosaic} data-n={missions.length} aria-label="Monthly causes">
+        {missions.map((c, i) => (
+          <motion.li key={c.slug} className={s.tile} {...reveal(i % 4)}>
+            <Link href={`/monthly-pledge/${c.slug}`} className={s.tileInner} aria-label={`Donate monthly to ${c.title}`}>
               {c.image
                 // eslint-disable-next-line @next/next/no-img-element -- owner-supplied photos, any size
-                ? <img src={c.image} alt="" loading="lazy" decoding="async" />
+                ? <img src={resolveMediaUrl(c.image) ?? undefined} alt="" loading="lazy" decoding="async" />
                 : <span className={s.placeholder}><span><CauseIcon slug={c.slug} size={38} strokeWidth={1.6} /></span></span>}
               <span className={s.tileText}>
                 <span>
                   <span className={s.tileTitle}><LandingText>{c.title}</LandingText></span>
-                  <span className={s.tileTag}><LandingText>{TAGS[c.slug] ?? ""}</LandingText></span>
+                  {(TAGS[c.slug] || c.headline !== c.title) && <span className={s.tileTag}><LandingText>{TAGS[c.slug] ?? c.headline}</LandingText></span>}
                 </span>
-                {closed
-                  ? <span className={s.tileSoon}><LandingText>Opening soon</LandingText></span>
-                  : <span className={s.tileGo} aria-hidden="true"><ArrowRight size={18} /></span>}
+                <span className={s.tileGo} aria-hidden="true"><ArrowRight size={18} /></span>
               </span>
-            </>
-          );
-          return (
-            <motion.li key={c.slug} className={s.tile} {...reveal(i % 4)}>
-              {closed
-                ? <div className={s.tileInner}>{inner}</div>
-                : <Link href={`/monthly-pledge/${c.slug}`} className={s.tileInner} aria-label={`Donate monthly to ${c.title}`}>{inner}</Link>}
-            </motion.li>
-          );
-        })}
+            </Link>
+          </motion.li>
+        ))}
       </ul>
     </section>
   );
@@ -147,6 +139,7 @@ export function MonthlyMissions() {
 /** Section 5: one short line before the site footer. */
 export function ImpactLine() {
   const reveal = useReveal();
+  const canGive = liveOnly(useMonthlyMissions().missions).length > 0;
   return (
     <section className={s.impact} aria-labelledby="impact-h">
       <motion.div className={s.impactInner} {...reveal(0)}>
@@ -158,7 +151,7 @@ export function ImpactLine() {
           </h2>
           <p><LandingText>Change doesn&apos;t happen overnight. It happens when people come together, one contribution at a time.</LandingText></p>
         </div>
-        <a href="#pledge" className={s.solid}><LandingText>Start your pledge</LandingText><ArrowRight size={18} aria-hidden="true" /></a>
+        {canGive && <a href="#pledge" className={s.solid}><LandingText>Start your pledge</LandingText><ArrowRight size={18} aria-hidden="true" /></a>}
       </motion.div>
     </section>
   );

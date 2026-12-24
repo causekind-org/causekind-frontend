@@ -12,7 +12,7 @@ const ICONS: Record<CauseSlug, React.ComponentType<LucideProps>> = {
   "animal-welfare": PawPrint,
 };
 
-export function CauseIcon({ slug, ...props }: { slug: CauseSlug } & LucideProps) {
-  const Icon = ICONS[slug];
+export function CauseIcon({ slug, ...props }: { slug: string } & LucideProps) {
+  const Icon = ICONS[slug as CauseSlug] ?? HandHeart;
   return <Icon aria-hidden="true" {...props} />;
 }

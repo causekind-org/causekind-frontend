@@ -8,7 +8,7 @@ import { GlideSelect } from "@/components/ui/glide-select";
 import Link from "@/components/AppLink";
 import { LandingText, useLandingTranslation } from "@/components/LandingTranslation";
 import { useDynamicTranslations } from "@/hooks/useDynamicTranslation";
-import { ApiError, fundraisers, monthlyGifts, sahasCampaigns } from "@/lib/api";
+import { ApiError, fundraisers, monthlyMissions, sahasCampaigns } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { FEATURES } from "@/lib/features";
 import { EASE, RingLink, SectionHead } from "./bits";
@@ -17,7 +17,7 @@ import s from "./give.module.css";
 import { XmasAwning } from "@/components/home/christmas/XmasDecor";
 
 /** Something a visitor can give money to right now. `href` is its donate page. */
-type Cause = { href: string; title: string; left: number | null; slug?: string };
+type Cause = { href: string; title: string; left: number | null; mission?: string };
 type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void };
 const rzpCtor = () => (window as unknown as { Razorpay?: RazorpayCtor }).Razorpay;
 function loadRazorpay(): Promise<boolean> {
@@ -46,25 +46,28 @@ export function HomeChooseAmount() {
     void Promise.all([
       FEATURES.fundraising ? fundraisers.live().catch(() => []) : [],
       FEATURES.sahas ? sahasCampaigns.live().catch(() => []) : [],
-    ]).then(([fr, ck]) => {
+      FEATURES.sahas ? monthlyMissions.list().catch(() => []) : [],
+    ]).then(([fr, ck, mm]) => {
       if (!live) return;
       const all: Cause[] = [
         ...(fr ?? []).map((c) => ({ href: `/fundraisers/${c.id}/donate`, title: c.title ?? "Fundraiser", left: leftOf(c.target, c.raised) })),
         ...(ck ?? []).filter((c) => c.collectsMoney && c.moneyOpen)
-          .map((c) => ({ href: `/sahas/${c.slug}/donate`, title: c.title, left: leftOf(c.targetAmount, c.amountRaised), slug: c.slug })),
+          .map((c) => ({ href: `/sahas/${c.slug}/donate`, title: c.title, left: leftOf(c.targetAmount, c.amountRaised) })),
+        // Monthly giving goes to a mission, never to a campaign (owner, 2026-12-24).
+        ...(mm ?? []).filter((m) => m.open).map((m) => ({ href: `/monthly-pledge/${m.slug}`, title: m.name, left: null, mission: m.slug })),
       ];
       setCauses(all.filter((c) => c.left !== 0));
     });
     return () => { live = false; };
   }, []);
-  return causes.length ? <AmountCard causes={causes} /> : null;
+  return causes.some((c) => !c.mission) ? <AmountCard causes={causes} /> : null;
 }
 
 function AmountCard({ causes }: { causes: Cause[] }) {
   const [href, setHref] = useState(causes[0].href);
   const [text, setText] = useState("501");
   const [hidden, setHidden] = useState(false);
-  // Monthly giving (owner, 2026-12-10): Razorpay autopay, Sahas campaigns only. Guests allowed.
+  // Monthly giving (owner, 2026-12-10): Razorpay autopay, monthly missions only. Guests allowed.
   const [monthly, setMonthly] = useState(false);
   const [pledged, setPledged] = useState(false);
   const [details, setDetails] = useState(false);
@@ -92,8 +95,9 @@ function AmountCard({ causes }: { causes: Cause[] }) {
   const slow = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [110, -110]);
   const fast = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [-70, 90]);
 
-  const monthlyCauses = causes.filter((c) => c.slug);
-  const shown = monthly ? monthlyCauses : causes;
+  const monthlyCauses = causes.filter((c) => c.mission);
+  const oneTime = causes.filter((c) => !c.mission);
+  const shown = monthly ? monthlyCauses : oneTime;
   const cause = shown.find((c) => c.href === href) ?? shown[0] ?? causes[0];
   const amount = Number(text);
   const tooMuch = cause.left !== null && amount > cause.left;
@@ -111,8 +115,7 @@ function AmountCard({ causes }: { causes: Cause[] }) {
       const loaded = await loadRazorpay();
       const Rzp = rzpCtor();
       if (!loaded || !Rzp) throw new Error("open");
-      const { campaignId } = await sahasCampaigns.detail(cause.slug!);
-      const start = await monthlyGifts.start(campaignId, {
+      const start = await monthlyMissions.pledge(cause.mission!, {
         amount, anonymous: hidden, ...(user ? {} : { fullName: name.trim(), email: email.trim() }),
       });
       new Rzp({
@@ -197,7 +200,7 @@ function AmountCard({ causes }: { causes: Cause[] }) {
                   <span><LandingText>Next gift</LandingText>: <b>{nextDate}</b> · ₹{amount.toLocaleString("en-IN")}</span>
                 </motion.span>
                 <strong><LandingText>Thank you for giving every month!</LandingText></strong>
-                <small><LandingText>We have emailed you a private link to pause or stop it any time.</LandingText>{user && <> <Link href="/monthly-giving" className={s.textBtn}><LandingText>My monthly giving</LandingText></Link></>}</small>
+                <small><LandingText>We will email you a private link to pause or stop it any time.</LandingText>{user && <> <Link href="/monthly-giving" className={s.textBtn}><LandingText>My monthly giving</LandingText></Link></>}</small>
               </motion.div>
             ) : details && !user ? (
               <motion.div key="details" className={s.monthlyDetails}
