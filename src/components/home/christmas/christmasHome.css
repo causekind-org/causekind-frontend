@@ -109,6 +109,23 @@
   box-shadow: 0 10px 14px -10px rgb(40 15 5 / .55);
   pointer-events: none;
 }
+/* Hover the card and its lid pops open: it lifts and tips back on its left corner, with a little
+   overshoot, so the snow on it is flung off and the rest slides away downhill (XmasSnowfall). */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-lid {
+  transform-origin: 4% 100%;
+  transition: rotate .55s cubic-bezier(.3, 1.7, .55, 1), translate .55s cubic-bezier(.3, 1.7, .55, 1);
+}
+:root:not([data-ck-role-theme]) .ck-xmas :hover > .ck-xd-lid,
+:root:not([data-ck-role-theme]) .ck-xmas :focus-within > .ck-xd-lid {
+  rotate: -14deg;
+  translate: 0 -20px;
+  transition-duration: .5s;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-lid { transition: none; }
+  :root:not([data-ck-role-theme]) .ck-xmas :hover > .ck-xd-lid,
+  :root:not([data-ck-role-theme]) .ck-xmas :focus-within > .ck-xd-lid { rotate: none; translate: none; }
+}
 :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-lid > svg {
   position: absolute;
   left: 50%;
@@ -393,10 +410,14 @@
 /* ---------- Falling and settling snow over the whole page (XmasSnowfall.tsx) ---------- */
 :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snowfall {
   display: block;
-  position: fixed;
-  inset: 0;
+  /* sits in the page, not fixed to the screen: the browser scrolls it together with the cards
+     (on phones the page scrolls ahead of script), and each frame it is moved back into view */
+  position: absolute;
+  top: 0;
+  left: 0;
   z-index: 45;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   pointer-events: none;
+  will-change: transform;
 }

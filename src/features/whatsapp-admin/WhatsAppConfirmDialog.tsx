@@ -36,7 +36,7 @@ export function WhatsAppConfirmDialog({ title, message, confirmLabel, reasonLabe
 
   return (
     <AlertDialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
-      <AlertDialogContent>
+      <AlertDialogContent className="wa-theme">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{message}</AlertDialogDescription>

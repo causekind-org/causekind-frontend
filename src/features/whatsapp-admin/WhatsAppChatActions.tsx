@@ -14,7 +14,7 @@ type Dialog = null | "template" | "report" | "delete";
 function IconButton({ label, onClick, children, active }: { label: string; onClick: () => void; children: ReactNode; active?: boolean }) {
   return (
     <button type="button" title={label} aria-label={label} onClick={onClick}
-      className={`flex size-9 items-center justify-center rounded-full ${active ? "bg-[#d9467a]/20 text-[#d9467a]" : "text-[#6b5a62] hover:bg-[#fbe3ec]"}`}>
+      className={`flex size-9 items-center justify-center rounded-full ${active ? "bg-[#d9467a]/20 text-[#8a2350]" : "text-[#6b5a62] hover:bg-[#fbe3ec]"}`}>
       {children}
     </button>
   );
@@ -38,7 +38,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 }
 
 const field = "wa-dark-input w-full px-3 py-2 text-sm outline-none";
-const primary = "rounded-full bg-[#d9467a] px-4 py-2 text-[13px] font-semibold text-[#ffffff] disabled:opacity-40";
+const primary = "rounded-full bg-primary px-4 py-2 text-[13px] font-semibold text-[#ffffff] disabled:opacity-40";
 const secondary = "rounded-full px-4 py-2 text-[13px] font-semibold text-[#6b5a62] hover:bg-[#fbe3ec]";
 
 /**
@@ -70,7 +70,7 @@ export function WhatsAppChatActions({ thread, onChanged, onDeleted }: {
         takenOver ? "Handed back to the bot." : "You took over. The bot will not reply in this chat.")}
         title={takenOver ? "Let the bot answer again" : "Stop the bot and answer this person yourself"}
         className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold ${takenOver
-          ? "border border-[#d9467a] text-[#d9467a] hover:bg-[#d9467a]/10" : "text-[#6b5a62] hover:bg-[#fbe3ec]"}`}>
+          ? "border border-[#d9467a] text-[#8a2350] hover:bg-[#d9467a]/10" : "text-[#6b5a62] hover:bg-[#fbe3ec]"}`}>
         {takenOver ? <Bot className="size-4" /> : <Headset className="size-4" />}
         {takenOver ? "Hand back to bot" : "Take over"}
       </button>

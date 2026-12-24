@@ -29,7 +29,7 @@ export function WhatsAppItemsHub() {
     <button type="button" onClick={() => setSide(id)} aria-pressed={side === id}
       className={`flex flex-1 items-center gap-3 rounded-xl border p-3 text-left transition ${side === id
         ? "border-[#d9467a] bg-[#fdf0f4] ring-2 ring-[#d9467a]/30" : "border-[color:var(--wa-line)] bg-white hover:bg-[#fdf6f9]"}`}>
-      <span className={`flex size-10 items-center justify-center rounded-full ${side === id ? "bg-[#d9467a] text-white" : "bg-[#fbe3ec] text-[#b8325f]"}`}>{icon}</span>
+      <span className={`flex size-10 items-center justify-center rounded-full ${side === id ? "bg-primary text-white" : "bg-[#fbe3ec] text-[#b8325f]"}`}>{icon}</span>
       <span className="min-w-0">
         <span className="flex items-center gap-2 font-semibold">{title}
           {!!badge && <span className="rounded-full bg-[#b8325f] px-2 text-[11px] font-bold leading-5 text-white">{badge}</span>}

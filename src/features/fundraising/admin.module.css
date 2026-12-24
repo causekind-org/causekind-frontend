@@ -5,8 +5,8 @@
   background: #f6f4f1; color: #1f140c; min-height: 100vh;
   font-family: var(--font-plus-jakarta-sans), system-ui, sans-serif; font-size: 14px; line-height: 1.5;
 }
-.root a { color: #9a3f11; }
-.root a:hover { color: #7a3410; }
+.root a { color: var(--wa-accent, #9a3f11); }
+.root a:hover { color: var(--wa-ink, #7a3410); }
 .root h1, .root h2, .root h3, .root p, .root ol, .root dl, .root dd { margin: 0; }
 .root *, .root *::before, .root *::after { box-sizing: border-box; }
 .serif { font-family: var(--font-source-serif-4), Georgia, serif; font-weight: 600; }
@@ -21,8 +21,8 @@
   border: 1px solid transparent; cursor: pointer; white-space: nowrap;
 }
 .btn:disabled { opacity: .45; pointer-events: none; }
-.bp { background: #b04a15; color: #fff !important; }
-.bp:hover { background: #c45520; }
+.bp { background: var(--wa-accent, #b04a15); color: #fff !important; }
+.bp:hover { background: var(--wa-ink, #c45520); }
 .bs { background: #fff; color: #1f140c !important; border-color: #d6ccc1; }
 .bx { background: #8f1d1d; color: #fff !important; }
 .muted { color: #6b5d52; }

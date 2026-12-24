@@ -1,5 +1,7 @@
 "use client";
 
+import "@/styles/whatsapp-admin.css";
+
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
@@ -64,7 +66,7 @@ export function WhatsAppStaffPanel() {
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <div className="space-y-4">
+    <div className="wa-theme space-y-4">
       <div>
         <h2 className="ck-page-title">WhatsApp admin logins</h2>
         <p className="text-sm text-muted-foreground">

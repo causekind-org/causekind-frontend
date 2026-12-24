@@ -38,13 +38,13 @@ export function WhatsAppOverviewPanel({ onOpen }: { onOpen: (v: WhatsAppAdminVie
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricTile label="Messages in today" value={data.incomingToday} icon={Inbox} onOpen={() => onOpen("inbox")} />
+        <MetricTile label="Messages in today" value={data.incomingToday} icon={Inbox} tone="pink" onOpen={() => onOpen("inbox")} />
         <MetricTile label="Messages out today" value={data.outgoingToday} icon={Send} tone="teal" onOpen={() => onOpen("messages")} />
         <MetricTile label="Failed (last 7 days)" value={data.failedLast7Days} icon={AlertTriangle} tone="red"
           hint={`${data.waitingToSend} waiting to send`} onOpen={() => onOpen("messages")} />
-        <MetricTile label="New item donations" value={data.newItemDonations} icon={Box} tone="amber" onOpen={() => onOpen("items")} />
-        <MetricTile label="Open 'talk to a human'" value={data.openSupportRequests} icon={LifeBuoy} tone="amber" onOpen={() => onOpen("inbox")} />
-        <MetricTile label="Opted in" value={data.optedIn} icon={UserCheck} onOpen={() => onOpen("consent")} />
+        <MetricTile label="New item donations" value={data.newItemDonations} icon={Box} tone="pink" onOpen={() => onOpen("items")} />
+        <MetricTile label="Open 'talk to a human'" value={data.openSupportRequests} icon={LifeBuoy} tone="pink" onOpen={() => onOpen("inbox")} />
+        <MetricTile label="Opted in" value={data.optedIn} icon={UserCheck} tone="pink" onOpen={() => onOpen("consent")} />
         <MetricTile label="Opted out" value={data.optedOut} icon={UserX} tone="neutral" onOpen={() => onOpen("consent")} />
       </div>
 

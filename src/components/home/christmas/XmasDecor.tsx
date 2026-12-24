@@ -37,7 +37,8 @@ export function XmasBow({ colour = "#c92a2f", shade = "#8f1418", className = "",
 export function XmasLid({ lid, bow, bowShade }: { lid: string; bow: string; bowShade: string }) {
   if (!on()) return null;
   return (
-    <span aria-hidden="true" className="ck-xd ck-xd-lid" style={{ "--lid": lid } as CSSProperties}>
+    // data-xsnow="live": snow settles on it, and it moves (it opens on hover), so XmasSnowfall reads its tilt every frame
+    <span aria-hidden="true" data-xsnow="live" className="ck-xd ck-xd-lid" style={{ "--lid": lid } as CSSProperties}>
       <XmasBow colour={bow} shade={bowShade} />
     </span>
   );

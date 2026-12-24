@@ -32,7 +32,8 @@ function rupees(n: number | null) {
 }
 
 /** WhatsApp admin → Fundraisers: requests started on WhatsApp, waiting for the team's call. */
-export function WhatsAppFundraisersPanel() {
+/** `onOpen`: in the admin console, open an application in place instead of going to /whatsapp-admin. */
+export function WhatsAppFundraisersPanel({ onOpen }: { onOpen?: (id: number) => void } = {}) {
   const [rows, setRows] = useState<WhatsAppFundraiserRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"ALL" | "DRAFT" | "OTHER">("ALL");
@@ -98,10 +99,16 @@ export function WhatsAppFundraisersPanel() {
 
             <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               {r.email && <span>{r.email}</span>}
-              <Link href={`/whatsapp-admin/fundraisers/${r.id}`}
-                className="inline-flex items-center gap-1 font-medium text-primary">
-                Open full application <ExternalLink className="size-3.5" />
-              </Link>
+              {onOpen ? (
+                <button type="button" onClick={() => onOpen(r.id)} className="inline-flex items-center gap-1 font-medium text-primary">
+                  Open full application <ExternalLink className="size-3.5" />
+                </button>
+              ) : (
+                <Link href={`/whatsapp-admin/fundraisers/${r.id}`}
+                  className="inline-flex items-center gap-1 font-medium text-primary">
+                  Open full application <ExternalLink className="size-3.5" />
+                </Link>
+              )}
             </div>
           </article>
         ))}
