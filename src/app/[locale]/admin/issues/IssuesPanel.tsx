@@ -330,7 +330,7 @@ function IssueDetailView({ issueKey, nonce, onBack }: { issueKey: string; nonce:
   if (d.purchase) {
     const p = d.purchase;
     return (
-      <article className="mx-auto max-w-5xl space-y-4" aria-label={`Issue ${s.caseNumber ?? s.key}`}>
+      <article className="w-full space-y-4" aria-label={`Issue ${s.caseNumber ?? s.key}`}>
         {back}
         <PurchaseIssueCase d={d} purchase={p} decidable={decidable} onDecided={() => setDecided(x => x + 1)}
           extra={

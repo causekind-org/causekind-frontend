@@ -976,7 +976,7 @@ export default function AdminDashboardPage() {
           <Suspense fallback={null}><IssueLinkWatcher onOpen={openIssueLink} /></Suspense>
         )}
         {sectionOpen ? (
-          <div className="w-full">{sections.panel}</div>
+          <div className="ck-console-main w-full">{sections.panel}</div>
         ) : noAccess ? (
           <PageHeader title="No pages yet"
             description="Your login works, but no pages have been switched on for you. Ask a super admin to grant them in User Access." />
@@ -984,7 +984,8 @@ export default function AdminDashboardPage() {
         <PageHeader title={headerTitle} description={headerSubtitle} />
 
         {/* ── Cards feed ── */}
-        <div className={`${tab === "website-assessment" ? "max-w-[1400px]" : tab === "ngo-applications" || tab === "ngo-drives" || tab === "issues" || tab === "inventory" ? "max-w-6xl" : "max-w-5xl"} space-y-3 sm:space-y-4`}>
+        {/* Every tab uses the full width of the right panel (owner, 2026-12-24). */}
+        <div className="ck-console-main w-full space-y-3 sm:space-y-4">
 
           {(tab === "matches" || tab === "match-history") && (
             <PageTabs label="Matches" tabs={MATCH_TABS} active={tab} onSelect={selectTab} />

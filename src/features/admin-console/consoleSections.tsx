@@ -816,7 +816,7 @@ export function useConsoleSections({ initial, canSee }: {
       case "crm-staff":     return <CrmStaffPanel />;
       case "whatsapp-staff": return <WhatsAppStaffPanel />;
       case "directory":     return <UserDirectoryPanel initialUserId={focusUserId} isDark={isDark} />;
-      case "user-journey":  return <div className="max-w-5xl"><UserJourneyPanel key={journeyUserId ?? "all"} initialUserId={journeyUserId} /></div>;
+      case "user-journey":  return <div className="ck-console-main w-full"><UserJourneyPanel key={journeyUserId ?? "all"} initialUserId={journeyUserId} /></div>;
       case "cases":         return <CasesPanel isDark={isDark} />;
       case "website-assessment": return <WebsiteAssessmentPanel />;
       case "interventions": return <InterventionsPanel initialTarget={focusIntervention} isDark={isDark} />;
