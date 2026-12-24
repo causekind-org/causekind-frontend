@@ -357,6 +357,8 @@
 
 /* Nudge the top givers pill closer to the bottom-right corner, into the hero padding (2026-12-09). */
 @media (min-width: 768px) { .categories .giving { translate: clamp(25px, 3vw, 52px) clamp(25px, 2.2vh, 22px); } }
+/* Until the screen is wide enough for both, the pill stops left of the chat button in that corner. */
+@media (min-width: 768px) and (max-width: 1639px) { .categories .giving { translate: -34px clamp(25px, 2.2vh, 22px); } }
 
 /* "Small Help Big Change" in the top-right corner, diagonal to the beige circle (2026-12-09). */
 @media (min-width: 1100px) {

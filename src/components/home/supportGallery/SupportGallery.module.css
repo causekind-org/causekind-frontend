@@ -78,13 +78,14 @@
 
 .title {
   position: absolute;
-  left: 6cqw;
-  top: 27%;
+  /* Size and position keep all three lines clear of the photos around them. */
+  left: 4cqw;
+  top: 28.5%;
   z-index: 20;
   margin: 0;
   font-family: var(--font-sg-serif), Georgia, serif;
   font-weight: 650;
-  font-size: 8.6cqw;
+  font-size: 7.5cqw;
   line-height: 0.9;
   letter-spacing: -0.035em;
   word-spacing: 0.15em;

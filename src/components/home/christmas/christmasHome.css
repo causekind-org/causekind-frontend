@@ -228,25 +228,24 @@
   overflow: hidden;
   pointer-events: none;
 }
+/* Two drawn layers of scattered flakes (near and far). Each falls by its own height, so it loops unseen. */
 :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::before,
-:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::after { content: ""; position: absolute; inset: -360px 0 0; }
-:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::before {
-  background-image:
-    radial-gradient(circle at 18% 22%, rgb(255 255 255 / .85) 0 2px, transparent 2.8px),
-    radial-gradient(circle at 72% 48%, rgb(255 255 255 / .7) 0 1.6px, transparent 2.4px),
-    radial-gradient(circle at 40% 81%, rgb(255 255 255 / .8) 0 2.4px, transparent 3.2px),
-    radial-gradient(circle at 91% 90%, rgb(255 255 255 / .6) 0 1.4px, transparent 2px);
-  background-size: 170px 180px;
-  animation: ck-xd-fall 11s linear infinite;
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::after { content: ""; position: absolute; inset: calc(var(--fall) * -1) 0 0; animation: ck-xd-fall linear infinite; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::before { --fall: 760px; background: url("/images/christmas/snow-near.svg") 0 0 / 680px 760px; animation-duration: 38s; }
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::after { --fall: 540px; background: url("/images/christmas/snow-far.svg") 0 0 / 470px 540px; animation-duration: 54s; }
+@keyframes ck-xd-fall { to { transform: translateY(var(--fall)); } }
+/* Snow stays off the words and the form. Wide screens: the right side and the top left corner.
+   Narrow screens: above the heading and the top right corner. */
+:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow {
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(50% + 190px), #000 calc(50% + 310px)), radial-gradient(ellipse 34% 225px at 0 0, #000 60%, transparent);
+  mask-image: linear-gradient(90deg, transparent calc(50% + 190px), #000 calc(50% + 310px)), radial-gradient(ellipse 34% 225px at 0 0, #000 60%, transparent);
 }
-:root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow::after {
-  background-image:
-    radial-gradient(circle at 30% 60%, rgb(255 255 255 / .35) 0 3px, transparent 4.5px),
-    radial-gradient(circle at 80% 15%, rgb(255 255 255 / .3) 0 2px, transparent 3px);
-  background-size: 290px 360px;
-  animation: ck-xd-fall 30s linear infinite;
+@media (max-width: 899px) {
+  :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snow {
+    -webkit-mask-image: linear-gradient(#000 20px, transparent 52px), radial-gradient(ellipse 34% 235px at 100% 0, #000 55%, transparent);
+    mask-image: linear-gradient(#000 20px, transparent 52px), radial-gradient(ellipse 34% 235px at 100% 0, #000 55%, transparent);
+  }
 }
-@keyframes ck-xd-fall { to { transform: translateY(360px); } }
 
 /* ---------- NGO drives: a pine panel with parcel cards (sections built from utility classes) ---------- */
 :root:not([data-ck-role-theme]) .ck-xmas .ck-x-drives {
