@@ -30,6 +30,7 @@ import { HandoverPhotoLog } from "../HandoverPhotoLog";
 import { IssueLinkWatcher, IssuesPanel } from "../issues/IssuesPanel";
 import { WebsiteAssessmentPanel } from "@/features/website-assessment/admin/WebsiteAssessmentPanel";
 import { DonationDocumentsPanel } from "@/features/fundraising/DonationDocumentsPanel";
+import { FlowProgress } from "@/components/admin/FlowProgress";
 import { NotificationBell } from "@/components/NotificationBell";
 import { NgoReviewPanel } from "../ngos/NgoReviewPanel";
 import { NgoActivityModerationPanel } from "../ngos/NgoActivityModerationPanel";
@@ -1138,6 +1139,7 @@ export default function AdminDashboardPage() {
                         meta={`Donor: ${m.donorName} (${m.donorCity ?? "—"}) · Donee: ${m.doneeName ?? "—"} (${m.doneeCity ?? "—"})`}
                         description={m.donorItemDescription ?? m.doneeReason}
                         badge={m.matchScore != null ? `AI ${m.matchScore.toFixed(0)}%` : undefined}
+                        progress={<FlowProgress kind="match" status={m.status} />}
                         isRejecting={rejectId === m.id && rejectType === "match"}
                         rejectReason={rejectReason} setRejectReason={setRejectReason}
                         processing={processing}
@@ -1629,6 +1631,8 @@ interface ApprovalCardProps {
   onConfirmReject: () => void;
   onCancelReject: () => void;
   onOpenDetails?: () => void;
+  /** Where the item is in its flow (FlowProgress). */
+  progress?: ReactNode;
   reviewSlot?: ReactNode;
 }
 
@@ -1636,7 +1640,7 @@ function ApprovalCard({
   id, title, meta, description, badge,
   isRejecting, rejectReason, setRejectReason,
   processing, onApprove, onOpenReject, onConfirmReject, onCancelReject,
-  onOpenDetails, reviewSlot,
+  onOpenDetails, reviewSlot, progress,
 }: ApprovalCardProps) {
   const clickable = Boolean(onOpenDetails);
 
@@ -1661,6 +1665,7 @@ function ApprovalCard({
             <div className="min-w-0">
               <p className="font-bold text-stone-900 leading-snug">{title}</p>
               <p className="text-xs text-stone-400 mt-1 leading-relaxed">{meta}</p>
+              {progress && <div className="mt-2">{progress}</div>}
             </div>
             {badge && (
               <span className="shrink-0 text-3xs font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
@@ -1768,6 +1773,7 @@ function ListingApprovalCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-bold text-stone-900 leading-snug">{l.title}</p>
+              <div className="mt-2"><FlowProgress kind="listing" status={l.status} /></div>
               {l.handoverRoute === "INVENTORY" && (
                 <p className="mt-1 text-xs font-semibold text-[#1e3a60]">
                   For the CauseKind centre · {l.inboundMethod === "COURIER" ? "donor will courier it" : "donor will drop it off"}

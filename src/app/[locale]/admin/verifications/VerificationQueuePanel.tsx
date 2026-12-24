@@ -1,6 +1,7 @@
 "use client";
 
 
+import { FlowProgress } from "@/components/admin/FlowProgress";
 import { AdminCourierAnswer } from "@/features/donee-request-wizard/AdminCourierAnswer";
 import { AdminRequestMedia } from "@/features/donee-request-wizard/AdminRequestMedia";
 import { serverDate } from "@/lib/serverTime";
@@ -448,6 +449,7 @@ export function VerificationQueuePanel() {
                       <div>
                         <span className="sr-only">Status: </span>
                         <StatusBadge label={statusName(r.status)} tone={statusTone(r.status)} />
+                        <div className="mt-1.5"><FlowProgress kind="request" status={r.status} /></div>
                       </div>
                     </div>
                   </div>
