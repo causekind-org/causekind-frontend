@@ -410,10 +410,14 @@
 /* ---------- Falling and settling snow over the whole page (XmasSnowfall.tsx) ---------- */
 :root:not([data-ck-role-theme]) .ck-xmas .ck-xd-snowfall {
   display: block;
-  position: fixed;
-  inset: 0;
+  /* sits in the page, not fixed to the screen: the browser scrolls it together with the cards
+     (on phones the page scrolls ahead of script), and each frame it is moved back into view */
+  position: absolute;
+  top: 0;
+  left: 0;
   z-index: 45;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   pointer-events: none;
+  will-change: transform;
 }

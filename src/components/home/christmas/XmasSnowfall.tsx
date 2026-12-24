@@ -24,8 +24,10 @@ import { isChristmasThemeActive } from "@/lib/christmas";
  */
 
 const COL = 3; // px per snow column
-const MAX_DEPTH = 64; // deepest snow can get, px (reached only after a long while in one place)
-const MAX_FLAKES = 170;
+const MAX_DEPTH = 22; // deepest snow can get, px (reached only after a long while in one place)
+// fewer flakes in the air on phones; each one then leaves more snow, so the build-up keeps pace
+const MAX_FLAKES = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? 60 : 170;
+const CATCH = 1.17 * (90 / MAX_FLAKES); // the same build-up speed on phones and computers
 const MAX_BALLS = 8;
 
 type Surface = { el: Element; h: Float32Array; w: number; hh: number; cx: number; cy: number; c: number; s: number; R: number; seed: number; perf: [number, number] | null };
@@ -45,10 +47,19 @@ export function XmasSnowfall() {
 
     let W = 0, H = 0;
     const size = () => {
-      const dpr = Math.min(2, devicePixelRatio || 1);
+      const dpr = Math.min(innerWidth < 768 ? 1.5 : 2, devicePixelRatio || 1); // fewer pixels to fill on phones
       W = innerWidth; H = innerHeight;
       cv.width = W * dpr; cv.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cv.style.width = W + "px"; cv.style.height = H + "px";
+    };
+    // keep the canvas over the screen while it scrolls with the page: it is drawn in screen
+    // coordinates for this instant, and moves with the cards until the next frame
+    const pin = () => {
+      const op = cv.offsetParent as HTMLElement | null;
+      const base = op && op !== document.body ? op.getBoundingClientRect().top : -scrollY;
+      const left = op && op !== document.body ? op.getBoundingClientRect().left : -scrollX;
+      cv.style.transform = `translate(${-left}px, ${-base}px)`;
     };
     size();
 
@@ -96,12 +107,16 @@ export function XmasSnowfall() {
       }
       return (a * Math.PI) / 180;
     };
+    // only what is on (or near) the screen is measured each frame
+    const onScreen = new Set<Element>();
+    const io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) onScreen.add(e.target); else onScreen.delete(e.target); } }, { rootMargin: "80px 0px" });
     const collect = () => {
       const list = new Set<Element>();
       document.querySelectorAll("[data-xsnow]").forEach((e) => list.add(e));
       document.querySelectorAll("[data-xsnow-area] a, [data-xsnow-area] button").forEach((e) => list.add(visibleBox(e)));
       els = [...list];
       for (const e of els) {
+        io.observe(e);
         tilt.set(e, angleOf(e));
         radius.set(e, parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0);
         if (!seeds.has(e)) seeds.set(e, Math.random() * 100);
@@ -113,7 +128,7 @@ export function XmasSnowfall() {
     // the edge (with a small lip) instead of standing there as a wall.
     const EDGE_SLOPE = 0.78; // about 38 degrees, settled snow
     const cap = (s: Surface, i: number) => {
-      const top = Math.min(MAX_DEPTH, Math.max(9, s.w * 0.17));
+      const top = Math.min(MAX_DEPTH, Math.max(7, s.w * 0.065));
       const lx = (i + 0.5) * COL, e = Math.min(lx, s.w - lx);
       // a rounded lip right at the edge (like a cornice), then the repose slope; and none on the
       // curved part of a rounded corner, where real snow cannot hold and slips off
@@ -129,6 +144,7 @@ export function XmasSnowfall() {
     const measure = () => {
       const out: Surface[] = [];
       for (const el of els) {
+        if (!onScreen.has(el)) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 30 || r.height < 16 || r.bottom < -40 || r.top > H + 40) continue;
         const he = el as HTMLElement;
@@ -190,7 +206,7 @@ export function XmasSnowfall() {
         const i = i0 + k;
         if (i < 0 || i >= s.h.length) continue;
         // no clamp here: whatever is too much slides off in the settle step
-        s.h[i] += amt * Math.exp(-(k * k) / 5) * 0.16 * catchAt(s, i) * (0.4 + Math.random() * 1.2);
+        s.h[i] += amt * Math.exp(-(k * k) / 5) * CATCH * catchAt(s, i) * (0.4 + Math.random() * 1.2);
       }
     };
     // take snow off a stretch of a surface; returns how much was taken, per column
@@ -211,12 +227,12 @@ export function XmasSnowfall() {
         ps.push({ x: x + (Math.random() - 0.5) * COL, y: y - Math.random() * take, vx, vy, r: 0.9 + Math.random() * 1.6, grain: true, sway: 0 });
       }
     };
-    const near = (s: Surface, x: number, y: number, pad: number) => {
+    const near = (s: Surface, x: number, y: number, pad: number, below = 0.6) => {
       const i = colAt(s, x);
       if (i < -pad / COL || i > s.h.length + pad / COL) return false;
       const ii = Math.max(0, Math.min(s.h.length - 1, i));
       const top = edgeY(s, (ii + 0.5) * COL);
-      return y > top - s.h[ii] - pad && y < top + pad * 0.6;
+      return y > top - s.h[ii] - pad && y < top + pad * below;
     };
 
     // ---------- pointer ----------
@@ -225,21 +241,41 @@ export function XmasSnowfall() {
     // a ball picked up to be put somewhere else; anything stacked on it comes along
     let carried: Ball | null = null, grabDX = 0, grabDY = 0;
     let lastTap: { b: Ball; t: number } | null = null;
+    // on a phone: press and hold on snow for a moment, then drag to roll a snowball (a quick
+    // swipe still scrolls the page, a tap knocks the snow off)
+    // how far from the snow a press may land and still start a ball: no need to aim exactly
+    const HOLD_REACH = 56;
+    let holdTimer = 0, touchRoll = false, touchMoved = false;
+    const startTouchRoll = (touch = true) => {
+      holdTimer = 0;
+      if ((touch && touchMoved) || rolling || balls.length >= MAX_BALLS || !surfaces.some((s) => near(s, mx, my, HOLD_REACH, 1))) return;
+      if (touch) touchRoll = true;
+      held = dragged = true;
+      // a hold takes a good handful of the snow under it, so the ball starts at a decent size
+      const b: Ball = { r: 7, x: mx, y: my - 3, vy: 0, on: null, lx: 0, spin: 0, under: null, blink: 0, phase: Math.random() * 6.283 };
+      rolling = b;
+      balls.push(b);
+      for (const s of surfaces) if (near(s, mx, my, HOLD_REACH, 1)) scoop(s, mx, 30, (_x, _y, take) => { b.r = Math.min(30, Math.cbrt(b.r ** 3 + take * COL * 6)); });
+      lock(true);
+      if (touch) navigator.vibrate?.(12);
+    };
     const move = (e: PointerEvent) => {
       if (carried) { carried.x = e.clientX + grabDX; carried.y = e.clientY + grabDY; carried.vy = 0; mx = e.clientX; my = e.clientY; return; }
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse") {
+        if (!touchRoll) { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 20) { touchMoved = true; clearTimeout(holdTimer); } return; }
+      }
       const dx = e.clientX - mx, dy = e.clientY - my;
       mx = e.clientX; my = e.clientY;
       if (held && !dragged && Math.hypot(mx - sx, my - sy) > 8) dragged = true;
       if (Math.hypot(dx, dy) < 0.5) return;
       for (const s of surfaces) {
-        if (!near(s, mx, my, 14)) continue;
+        if (!near(s, mx, my, rolling ? 26 + rolling.r : 14)) continue;
         if (held && dragged) {
           // rolling a snowball: the snow goes into the ball
-          if (!rolling && balls.length < MAX_BALLS) { rolling = { r: 3, x: mx, y: my, vy: 0, on: null, lx: 0, spin: 0, under: null, blink: 0, phase: Math.random() * 6.283 }; balls.push(rolling); }
+          if (!rolling && balls.length < MAX_BALLS) { rolling = { r: 6, x: mx, y: my, vy: 0, on: null, lx: 0, spin: 0, under: null, blink: 0, phase: Math.random() * 6.283 }; balls.push(rolling); }
           if (rolling) {
             const b = rolling;
-            scoop(s, mx, 10 + b.r * 0.6, (_x, _y, take) => { const v = b.r ** 3 + take * COL * 2.2; b.r = Math.min(30, Math.cbrt(v)); });
+            scoop(s, mx, 18 + b.r * 0.8, (_x, _y, take) => { const v = b.r ** 3 + take * COL * 6; b.r = Math.min(30, Math.cbrt(v)); });
           }
         } else {
           scoop(s, mx, 16, (x, y, take) => grains(x, y, take, () => [Math.sign(x - mx || 1) * (0.4 + Math.random() * 1.4) + dx * 0.08, -(0.8 + Math.random() * 1.8)]));
@@ -266,7 +302,14 @@ export function XmasSnowfall() {
         grabDX = hitBall.x - e.clientX; grabDY = hitBall.y - e.clientY;
         return;
       }
-      if (e.pointerType !== "mouse") knock(e.clientX, e.clientY);
+      if (e.pointerType !== "mouse") {
+        touchMoved = false; touchRoll = false;
+        clearTimeout(holdTimer);
+        holdTimer = window.setTimeout(startTouchRoll, 160); // a short press is enough
+      } else {
+        clearTimeout(holdTimer);
+        holdTimer = window.setTimeout(() => startTouchRoll(false), 220); // click and hold
+      }
     };
     const knock = (x: number, y: number) => {
       for (const s of surfaces) {
@@ -277,15 +320,51 @@ export function XmasSnowfall() {
     };
     const up = (e: PointerEvent) => {
       if (carried) { carried.vy = 0; carried = null; return; } // put down: it drops onto what is below
-      if (e.pointerType !== "mouse" || !held) return;
+      if (e.pointerType !== "mouse") {
+        clearTimeout(holdTimer);
+        if (touchRoll) { touchRoll = held = false; if (rolling) { rolling.vy = 0; rolling = null; } return; }
+        if (!touchMoved && e.type === "pointerup") knock(e.clientX, e.clientY); // a tap
+        return;
+      }
+      clearTimeout(holdTimer);
+      if (!held) return;
       held = false;
       if (rolling) { rolling.vy = 0; rolling = null; return; } // let go: it drops
       if (!dragged) knock(e.clientX, e.clientY);
     };
+    // while a snowball is being rolled or carried, the drag must not select text or drag an image
+    const root = document.documentElement.style;
+    let locked = false;
+    const lock = (on: boolean) => {
+      if (on === locked) return;
+      locked = on;
+      root.userSelect = root.webkitUserSelect = on ? "none" : "";
+      root.setProperty("-webkit-touch-callout", on ? "none" : "");
+      if (on) getSelection()?.removeAllRanges();
+    };
+    const guard = (e: Event) => { if (rolling || carried) e.preventDefault(); };
+    const watch = () => lock(!!(rolling || carried));
+    const later = () => setTimeout(watch); // after the release has dropped the ball
+    addEventListener("selectstart", guard);
+    addEventListener("dragstart", guard);
+    addEventListener("pointermove", watch, { passive: true });
+    addEventListener("pointerup", later, { passive: true });
+    addEventListener("pointercancel", later, { passive: true });
     addEventListener("pointermove", move, { passive: true });
     addEventListener("pointerdown", down, { passive: true });
     addEventListener("pointerup", up, { passive: true });
-    addEventListener("pointercancel", up, { passive: true });
+    // A finger on a ball keeps steering it even when the page scrolls under it: the browser then
+    // stops sending pointer events, but touch events keep coming
+    const tmove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t && (touchRoll || carried)) move({ pointerType: "touch", clientX: t.clientX, clientY: t.clientY } as PointerEvent);
+    };
+    const tend = () => { if (touchRoll || carried) up({ pointerType: "touch", type: "pointerup", clientX: mx, clientY: my } as PointerEvent); };
+    const cancel = (e: PointerEvent) => { if (e.pointerType !== "mouse" && (touchRoll || carried)) return; up(e); };
+    addEventListener("touchmove", tmove, { passive: true });
+    addEventListener("touchend", tend, { passive: true });
+    addEventListener("touchcancel", tend, { passive: true });
+    addEventListener("pointercancel", cancel, { passive: true });
     addEventListener("resize", size);
 
     // fine grain, like packed snow
@@ -451,8 +530,8 @@ export function XmasSnowfall() {
       const dt = Math.min(2.5, (now - last) / 16.7); last = now;
       // a slow, gusty breeze that drifts the flakes one way and then the other
       wind = Math.sin(now * 0.00011) * 0.55 + Math.sin(now * 0.00047 + 1.3) * 0.3 + Math.sin(now * 0.0019) * 0.12;
-      if (++tick % 90 === 0) collect();
-      measure();
+      if (++tick % 180 === 0) collect();
+      pin(); measure();
 
       let flakes = 0;
       for (let k = ps.length - 1; k >= 0; k--) {
@@ -610,9 +689,10 @@ export function XmasSnowfall() {
         const g = ctx.createLinearGradient(0, mid - MAX_DEPTH, 0, mid + 2);
         g.addColorStop(0, "#ffffff"); g.addColorStop(0.7, "#ffffff"); g.addColorStop(1, "#f1f4f7");
         ctx.fillStyle = g;
-        ctx.shadowColor = "rgba(80, 95, 110, .12)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+        // a faint shade under the snow, drawn as an offset copy (a blurred shadow costs far more)
+        ctx.save(); ctx.translate(0, 1); ctx.fillStyle = "rgba(80, 95, 110, .1)"; ctx.fill(); ctx.restore();
+        ctx.fillStyle = g;
         ctx.fill();
-        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
         if (grain) { ctx.fillStyle = grain; ctx.fill(); }
       }
       // bottom balls first, so each one sits in front of the one under it
@@ -633,12 +713,15 @@ export function XmasSnowfall() {
         if (grain) { ctx.fillStyle = grain; ctx.fill(); }
         if (head) { face(b, now); if (level(b) === 3) muffler(b); }
       }
+      // flakes: a faint blue-grey rim (so they show on white) under a white dot, no blur
+      ctx.fillStyle = "rgba(70, 95, 125, .22)";
+      ctx.beginPath();
+      for (const p of ps) { ctx.moveTo(p.x + p.r + 0.8, p.y); ctx.arc(p.x, p.y, p.r + 0.8, 0, 6.283); }
+      ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,.95)";
-      ctx.shadowColor = "rgba(70, 95, 125, .45)"; ctx.shadowBlur = 2;
       ctx.beginPath();
       for (const p of ps) { ctx.moveTo(p.x + p.r, p.y); ctx.arc(p.x, p.y, p.r, 0, 6.283); }
       ctx.fill();
-      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
     };
     const vis = () => { cancelAnimationFrame(raf); if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
     document.addEventListener("visibilitychange", vis);
@@ -646,10 +729,21 @@ export function XmasSnowfall() {
 
     return () => {
       cancelAnimationFrame(raf);
+      io.disconnect();
+      clearTimeout(holdTimer);
+      removeEventListener("selectstart", guard);
+      removeEventListener("dragstart", guard);
+      removeEventListener("pointermove", watch);
+      removeEventListener("pointerup", later);
+      removeEventListener("pointercancel", later);
+      lock(false);
       removeEventListener("pointermove", move);
       removeEventListener("pointerdown", down);
       removeEventListener("pointerup", up);
-      removeEventListener("pointercancel", up);
+      removeEventListener("pointercancel", cancel);
+      removeEventListener("touchmove", tmove);
+      removeEventListener("touchend", tend);
+      removeEventListener("touchcancel", tend);
       removeEventListener("resize", size);
       document.removeEventListener("visibilitychange", vis);
     };
