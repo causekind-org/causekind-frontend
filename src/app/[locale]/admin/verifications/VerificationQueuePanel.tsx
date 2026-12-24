@@ -437,20 +437,18 @@ export function VerificationQueuePanel() {
                         </span>
                       </div>
                     </div>
-                    <div className="shrink-0 text-right space-y-1">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <div className="shrink-0 flex flex-col items-end gap-1.5">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <span className="font-mono text-[11px] text-[#57534e]">#{r.id}</span>
                         {r.verificationTier && (
                           <span className="ck-status" data-tone="info">
                             {TIER_LABELS[r.verificationTier] ?? r.verificationTier}
                           </span>
                         )}
-                      </div>
-                      <div>
                         <span className="sr-only">Status: </span>
                         <StatusBadge label={statusName(r.status)} tone={statusTone(r.status)} />
-                        <div className="mt-1.5"><FlowProgress kind="request" status={r.status} /></div>
                       </div>
+                      <FlowProgress kind="request" status={r.status} compact />
                     </div>
                   </div>
 

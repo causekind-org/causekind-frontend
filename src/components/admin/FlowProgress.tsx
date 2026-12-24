@@ -56,12 +56,30 @@ export function flowStep(kind: FlowKind, status: string) {
   return { step, total, broken, done, label: done ? f.steps[total - 1] : label, steps: f.steps };
 }
 
-export function FlowProgress({ kind, status }: { kind: FlowKind; status: string }) {
+/** `compact`: one line, the bar then a short "2/5 Verification", for rows that already show a status badge. */
+export function FlowProgress({ kind, status, compact = false }: { kind: FlowKind; status: string; compact?: boolean }) {
   const p = flowStep(kind, status);
   const tone = p.broken ? "bg-red-50 text-red-700 border-red-200"
     : p.done ? "bg-emerald-50 text-emerald-700 border-emerald-200"
     : "bg-sky-50 text-sky-700 border-sky-200";
   const fill = p.broken ? "bg-red-400" : p.done ? "bg-emerald-400" : "bg-sky-400";
+  const bar = (
+    <div className="flex gap-0.5" aria-hidden={compact || undefined} aria-label={compact ? undefined : p.broken ? p.label : `Step ${p.step} of ${p.total}`}>
+      {Array.from({ length: p.total }, (_, i) => (
+        <span key={i} className={`h-1 w-3.5 rounded-full ${p.broken ? (i === 0 ? fill : "bg-stone-200") : i < p.step ? fill : "bg-stone-200"}`} />
+      ))}
+    </div>
+  );
+  if (compact) {
+    const text = p.broken || p.done ? p.label : `${p.step}/${p.total} ${p.steps[p.step - 1]}`;
+    const color = p.broken ? "text-red-700" : p.done ? "text-emerald-700" : "text-sky-700";
+    return (
+      <div className="inline-flex items-center gap-1.5" title={p.steps.join(" → ")}>
+        {bar}
+        <span className={`text-[11px] font-semibold leading-none ${color}`}><span className="sr-only">Progress: </span>{text}</span>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-1" title={p.steps.join(" → ")}>
       <span className={`inline-flex w-fit rounded-full border px-2 py-0.5 text-[11px] font-semibold ${tone}`}>{p.label}</span>
