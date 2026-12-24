@@ -5,11 +5,45 @@
  * variables, so redefining them here re-skins them without touching their code.
  */
 @layer components {
+  /* Staff logins and portalled dialogs need the palette without the page layout. */
+  .wa-admin, .wa-theme {
+    --wa-accent: #b8325f;
+    --wa-selected: var(--wa-accent);
+    --wa-ink: #8a2350;
+    --wa-soft: #fdf2f6;
+    --wa-picked: #fbe3ec;
+    --wa-highlight: #f7c6d7;
+    --primary: var(--wa-accent);
+    --primary-foreground: #fff;
+    --ring: var(--wa-accent);
+    --accent: var(--wa-picked);
+    --accent-foreground: var(--wa-ink);
+    --secondary: var(--wa-picked);
+    --secondary-foreground: var(--wa-ink);
+    /* Shared warning utilities also appear in non-WhatsApp inventory. */
+    --color-amber-50: var(--wa-soft);
+    --color-amber-300: var(--wa-highlight);
+    --color-amber-700: var(--wa-ink);
+    --color-amber-800: var(--wa-ink);
+    --color-amber-900: var(--wa-ink);
+    accent-color: var(--wa-accent);
+  }
+
+  .wa-admin .ck-status[data-tone="waiting"] {
+    background: var(--wa-picked);
+    color: var(--wa-ink);
+  }
+
+  .wa-admin :is(.glide-select, .glide-select__menu) {
+    --gs-highlight: var(--wa-picked);
+    --gs-accent: var(--wa-accent);
+  }
+
   .wa-admin {
     --st-primary: #d9467a;
-    --st-primary-strong: #b8325f;
+    --st-primary-strong: var(--wa-accent);
     --st-text: #3a2a30;
-    --st-text-2: #8a7680;
+    --st-text-2: #6b5a62;
     --wa-rail: #fdf0f4;
     --wa-rail-w: 76px;
     --wa-page: #fff7fa;
@@ -69,7 +103,7 @@
     transition: background-color 150ms, color 150ms;
   }
   .wa-rail-item:hover { background: #fbe3ec; color: #8a2350; }
-  .wa-rail-item[aria-current="page"] { background: #d9467a; color: #fff; }
+  .wa-rail-item[aria-current="page"] { background: var(--wa-accent); color: #fff; }
   .wa-rail-badge {
     position: absolute;
     top: 2px;
@@ -106,7 +140,7 @@
     font-weight: 500;
     color: #6b5a62;
   }
-  .wa-chip[aria-pressed="true"] { background: #d9467a; border-color: #d9467a; color: #fff; }
+  .wa-chip[aria-pressed="true"] { background: var(--wa-accent); border-color: var(--wa-accent); color: #fff; }
 
   /* Inbox (light pink) */
   .wa-inbox { display: grid; grid-template-columns: 360px 1fr; height: 100vh; }
@@ -159,4 +193,11 @@
   .wa-tab[aria-current="page"] { background: #fff; color: var(--st-primary-strong); box-shadow: 0 1px 2px rgba(138, 35, 80, 0.12); }
   .wa-tab-badge { position: static; margin-left: 2px; }
   .wa-embedded .wa-inbox { height: calc(100vh - 210px); min-height: 520px; }
+}
+
+/* Override the unlayered staff workspace focus outline as well. */
+:is(.wa-admin, .wa-theme) :focus-visible,
+.ck-staff .ck-staff-workspace :is(.wa-admin, .wa-theme) :focus-visible {
+  outline: 2px solid var(--wa-accent);
+  outline-offset: 2px;
 }

@@ -26,7 +26,7 @@ export function WhatsAppAdminShell<T extends string>({ items, active, onSelect, 
   return (
     <div className="wa-admin">
       <nav className="wa-rail" aria-label="WhatsApp admin">
-        <span className="wa-rail-brand mb-3 flex size-11 items-center justify-center rounded-full bg-[#d9467a] text-[14px] font-bold text-white"
+        <span className="wa-rail-brand mb-3 flex size-11 items-center justify-center rounded-full bg-primary text-[14px] font-bold text-white"
           title="CauseKind WhatsApp admin">CK</span>
         {items.map((it) => (
           <button key={it.id} type="button" className="wa-rail-item relative" aria-current={it.id === active ? "page" : undefined}
@@ -52,7 +52,7 @@ export function WhatsAppPageHead({ title, description, actions }: { title: strin
   return (
     <div className="mb-6 flex flex-col gap-3 border-b border-[color:var(--wa-line)] pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#d9467a]">WhatsApp admin</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#8a2350]">WhatsApp admin</p>
         <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.02em] sm:text-[32px]">{title}</h1>
         <p className="mt-1 text-sm text-[color:var(--st-text-2)]">{description}</p>
       </div>

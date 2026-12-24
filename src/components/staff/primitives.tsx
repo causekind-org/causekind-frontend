@@ -47,6 +47,7 @@ export function CardTitle({ title, description, icon: Icon, action, compact = fa
 }
 
 const TONE_BG: Record<string, string> = {
+  pink: "bg-[#fbe3ec] text-[#8a2350]",
   green: "bg-[#fbeee6] text-[#b04a15]",
   amber: "bg-[#fbefd5] text-[#8a5a10]",
   teal: "bg-[#dcedf1] text-[#1f5f6d]",

@@ -148,7 +148,7 @@ export function WhatsAppMatchingPanel({ inventoryOnly = false }: {
       className={`flex-1 rounded-xl border p-4 text-left transition ${type === t
         ? "border-[#d9467a] bg-[#fdf0f4] ring-2 ring-[#d9467a]/30" : "border-[color:var(--wa-line)] bg-white hover:bg-[#fdf6f9]"}`}>
       <p className="flex items-center gap-2 text-base font-semibold"><span className="text-xl">{emoji}</span>{title}
-        {type === t && <span className="ml-auto rounded-full bg-[#d9467a] px-2.5 text-[11px] font-bold leading-5 text-white">Selected</span>}
+        {type === t && <span className="ml-auto rounded-full bg-[var(--wa-selected,#d9467a)] px-2.5 text-[11px] font-bold leading-5 text-white">Selected</span>}
       </p>
       <ul className="mt-2 space-y-0.5 text-[13px] text-[color:var(--st-text-2)]">{lines.map((l) => <li key={l}>• {l}</li>)}</ul>
     </button>

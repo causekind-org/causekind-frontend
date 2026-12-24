@@ -50,7 +50,7 @@ export function PayoutDetails({ applicationId, payout, organiserName, beneficiar
           <p className={a.small}><span className={a.muted}>Account holder:</span> {payout.holderName || "—"}</p>
           {(() => {
             const check = nameCheck(payout.holderName, organiserName, beneficiaryName);
-            const warn = (text: string) => <p className={a.small} role="status" style={{ padding: "8px 10px", borderRadius: 8, background: "#fdf3e1", color: "#4a3000" }}>{text} Check before confirming bank details.</p>;
+            const warn = (text: string) => <p className={a.small} role="status" style={{ padding: "8px 10px", borderRadius: 8, background: "var(--wa-soft, #fdf3e1)", color: "var(--wa-ink, #4a3000)" }}>{text} Check before confirming bank details.</p>;
             return check === "mismatch" ? warn("The account holder's name matches neither the organiser nor the beneficiary.")
               : check === "organiserOnly" ? warn(beneficiaryName === undefined
                   ? "Does not match organiser; beneficiary name unavailable."

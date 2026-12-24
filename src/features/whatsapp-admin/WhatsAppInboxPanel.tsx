@@ -138,7 +138,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map(([id, label]) => (
               <button key={id} type="button" aria-pressed={filter === id} onClick={() => { setPage(0); setFilter(id); }}
-                className={`h-7 rounded-full px-3 text-[12px] font-medium ${filter === id ? "bg-[#d9467a] text-[#ffffff]" : "bg-[#fdeef3] text-[#6b5a62] hover:bg-[#fbe3ec]"}`}>
+                className={`h-7 rounded-full px-3 text-[12px] font-medium ${filter === id ? "bg-primary text-[#ffffff]" : "bg-[#fdeef3] text-[#6b5a62] hover:bg-[#fbe3ec]"}`}>
                 {label}
               </button>
             ))}
@@ -158,7 +158,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-[15px] font-medium">{r.name || waPhone(r.phoneMasked)}</span>
-                  <span className={`shrink-0 text-[11px] ${r.waiting ? "text-[#d9467a]" : "text-[#8a7680]"}`}>{waWhen(r.lastAt)}</span>
+                  <span className={`shrink-0 text-[11px] ${r.waiting ? "text-[#8a2350]" : "text-[#8a7680]"}`}>{waWhen(r.lastAt)}</span>
                 </span>
                 <span className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-[#8a7680]">
                   {r.lastDirection === "OUT" && <WhatsAppDeliveryTick status={r.lastStatus} />}
@@ -220,7 +220,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
               <div className="flex shrink-0 items-center gap-2">
                 {thread.openSupportId && (
                   <button type="button" onClick={resolve}
-                    className="shrink-0 rounded-full border border-[#d9467a] px-3 py-1.5 text-[12.5px] font-semibold text-[#d9467a] hover:bg-[#d9467a]/10">
+                    className="shrink-0 rounded-full border border-[#d9467a] px-3 py-1.5 text-[12.5px] font-semibold text-[#8a2350] hover:bg-[#d9467a]/10">
                     Mark resolved
                   </button>
                 )}
@@ -272,7 +272,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                     value={text} onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
                   <button type="button" aria-label="Send reply" disabled={busy || !text.trim()} onClick={send}
-                    className="flex size-[42px] items-center justify-center rounded-full bg-[#d9467a] text-[#ffffff] disabled:opacity-40">
+                    className="flex size-[42px] items-center justify-center rounded-full bg-primary text-[#ffffff] disabled:opacity-40">
                     <Send className="size-5" />
                   </button>
                 </div>
