@@ -24,12 +24,12 @@ import { isChristmasThemeActive } from "@/lib/christmas";
  */
 
 const COL = 3; // px per snow column
-const MAX_DEPTH = 26; // deepest snow can get, px
+const MAX_DEPTH = 64; // deepest snow can get, px (reached only after a long while in one place)
 const MAX_FLAKES = 170;
 const MAX_BALLS = 8;
 
 type Surface = { el: Element; h: Float32Array; w: number; hh: number; cx: number; cy: number; c: number; s: number; R: number; seed: number; perf: [number, number] | null };
-type P = { x: number; y: number; vx: number; vy: number; r: number; grain: boolean; sway: number };
+type P = { x: number; y: number; vx: number; vy: number; r: number; grain: boolean; sway: number; skip?: Element };
 type Ball = { r: number; x: number; y: number; vy: number; on: Element | null; lx: number; spin: number; under: Ball | null; blink: number; phase: number };
 
 export function XmasSnowfall() {
@@ -108,16 +108,23 @@ export function XmasSnowfall() {
         perfs.set(e, perfOf(e));
       }
     };
-    // How deep snow can stand at column i: soft drifts that rise and fall along the edge, and
-    // taper to nothing as the edge curves away round a rounded corner.
+    // The most snow column i can ever hold. Inside, a ceiling that grows with the element's width;
+    // towards each end it may stand no steeper than its angle of repose, so the pile slopes off
+    // the edge (with a small lip) instead of standing there as a wall.
+    const EDGE_SLOPE = 0.78; // about 38 degrees, settled snow
     const cap = (s: Surface, i: number) => {
-      const top = Math.min(MAX_DEPTH, Math.max(7, s.w * 0.07));
+      const top = Math.min(MAX_DEPTH, Math.max(9, s.w * 0.17));
       const lx = (i + 0.5) * COL, e = Math.min(lx, s.w - lx);
-      const R = Math.max(s.R * 1.05, top * 1.4);
-      const end = e >= R ? 1 : Math.sqrt(Math.max(0, 1 - (1 - e / R) ** 2));
-      const u = lx / Math.max(1, s.w);
-      const dune = 0.72 + 0.2 * Math.sin(u * 7.3 + s.seed) + 0.1 * Math.sin(u * 15.1 + s.seed * 2.1);
-      return top * end * Math.min(1, dune);
+      // a rounded lip right at the edge (like a cornice), then the repose slope; and none on the
+      // curved part of a rounded corner, where real snow cannot hold and slips off
+      const corner = s.R > 1 ? Math.max(0, Math.min(1, (e - s.R * 0.55) / (s.R * 0.45))) : 1;
+      return Math.min(top, Math.sqrt(12 * e), 4 + e * EDGE_SLOPE) * corner * corner * (3 - 2 * corner);
+    };
+    // Some spots catch more snow than others (a little roughness, a hollow, a draught): a fixed,
+    // gently varying "catch" along each surface makes the snow build up unevenly.
+    const catchAt = (s: Surface, i: number) => {
+      const u = (i + 0.5) * COL / Math.max(1, s.w);
+      return 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(u * 5.3 + s.seed)) + 0.3 * (0.5 + 0.5 * Math.sin(u * 13.9 + s.seed * 1.7)) * (0.5 + 0.5 * Math.sin(u * 2.1 + s.seed * 0.6));
     };
     const measure = () => {
       const out: Surface[] = [];
@@ -125,12 +132,14 @@ export function XmasSnowfall() {
         const r = el.getBoundingClientRect();
         if (r.width < 30 || r.height < 16 || r.bottom < -40 || r.top > H + 40) continue;
         const he = el as HTMLElement;
+        // a moving part (the gift-box lids open on hover) is re-read every frame
+        if (he.dataset?.xsnow === "live") tilt.set(el, angleOf(el));
         const w = he.offsetWidth || r.width, hh = he.offsetHeight || r.height, a = tilt.get(el) ?? 0;
         const n = Math.max(3, Math.round(w / COL));
         const s: Surface = { el, h: store.get(el) ?? new Float32Array(n), w, hh, cx: r.left + r.width / 2, cy: r.top + r.height / 2, c: Math.cos(a), s: Math.sin(a), R: Math.min(radius.get(el) ?? 0, w / 2, hh / 2), seed: seeds.get(el) ?? 0, perf: perfs.get(el) ?? null };
         if (s.h.length !== n) s.h = new Float32Array(n);
         if (!store.has(el) || store.get(el) !== s.h) {
-          for (let i = 0; i < n; i++) s.h[i] = cap(s, i) * 0.55; // starts snowy
+          for (let i = 0; i < n; i++) s.h[i] = Math.min(cap(s, i), 8) * 0.7; // starts with a thin layer that builds up
           store.set(el, s.h);
         }
         out.push(s);
@@ -165,9 +174,10 @@ export function XmasSnowfall() {
     });
     for (let i = 0; i < MAX_FLAKES * 0.7; i++) ps.push(flake(false));
 
-    const surfaceAt = (x: number, y0: number, y1: number) => {
+    const surfaceAt = (x: number, y0: number, y1: number, skip?: Element) => {
       let best: Surface | null = null, by = Infinity, bi = 0;
       for (const s of surfaces) {
+        if (s.el === skip) continue;
         const i = colAt(s, x);
         if (i < 0 || i >= s.h.length) continue;
         const top = edgeY(s, (i + 0.5) * COL) - s.h[i];
@@ -176,10 +186,11 @@ export function XmasSnowfall() {
       return best ? { s: best, i: bi, y: by } : null;
     };
     const deposit = (s: Surface, i0: number, amt: number) => {
-      for (let k = -6; k <= 6; k++) {
+      for (let k = -4; k <= 4; k++) {
         const i = i0 + k;
         if (i < 0 || i >= s.h.length) continue;
-        s.h[i] = Math.min(cap(s, i), s.h[i] + amt * Math.exp(-(k * k) / 14) * 0.07);
+        // no clamp here: whatever is too much slides off in the settle step
+        s.h[i] += amt * Math.exp(-(k * k) / 5) * 0.16 * catchAt(s, i) * (0.4 + Math.random() * 1.2);
       }
     };
     // take snow off a stretch of a surface; returns how much was taken, per column
@@ -291,6 +302,64 @@ export function XmasSnowfall() {
       grain = ctx.createPattern(gc, "repeat");
     }
 
+    // Inertia, for a moving surface: snow rides along while it moves, but when the surface brakes
+    // hard (the lid snapping open and stopping) the snow keeps its speed and flies off.
+    const motion = new WeakMap<Element, { x: Float32Array; y: Float32Array; vx: Float32Array; vy: Float32Array }>();
+    const inertia = (s: Surface, baseAbs: Float32Array, bxAbs: Float32Array, dt: number) => {
+      const n = baseAbs.length;
+      // measured against its card, so scrolling the page is not mistaken for the lid moving
+      const pr = s.el.parentElement?.getBoundingClientRect();
+      const ox = pr?.left ?? 0, oy = pr?.top ?? 0;
+      const base = baseAbs.map((v) => v - oy), bx = bxAbs.map((v) => v - ox);
+      let m = motion.get(s.el);
+      if (!m || m.x.length !== n) { m = { x: Float32Array.from(bx), y: Float32Array.from(base), vx: new Float32Array(n), vy: new Float32Array(n) }; motion.set(s.el, m); return; }
+      for (let i = 0; i < n; i++) {
+        const vx = (bx[i] - m.x[i]) / dt, vy = (base[i] - m.y[i]) / dt;
+        const brake = Math.hypot(vx - m.vx[i], vy - m.vy[i]), up = m.vy[i] < -0.6 && vy > m.vy[i];
+        if (up && brake > 0.45 && s.h[i] > 0.3 && ps.length < MAX_FLAKES + 420) {
+          const f = Math.min(0.85, brake * 0.45), take = s.h[i] * f;
+          s.h[i] -= take;
+          const count = Math.min(3, Math.ceil(take / 1.8));
+          for (let q = 0; q < count; q++) {
+            ps.push({ x: bxAbs[i] + (Math.random() - 0.5) * COL, y: baseAbs[i] - Math.random() * (s.h[i] + take), vx: m.vx[i] * (0.8 + Math.random() * 0.5) + (Math.random() - 0.5) * 0.8, vy: m.vy[i] * (0.9 + Math.random() * 0.6) - Math.random() * 0.8, r: 0.9 + Math.random() * 1.6, grain: true, sway: 0 });
+          }
+        }
+        m.x[i] = bx[i]; m.y[i] = base[i]; m.vx[i] = vx; m.vy[i] = vy;
+      }
+    };
+
+    // Sliding, for a tilted smooth surface: past the friction angle the whole layer slides
+    // downhill together, speeding up like a sled, and pours off the lower edge as grains.
+    // Below it, the slide brakes and stops.
+    const FRICTION = (9 * Math.PI) / 180;
+    const steep = (s: Surface) => (s.el as HTMLElement).dataset?.xsnow === "live" && Math.abs(Math.atan2(s.s, s.c)) > FRICTION;
+    const slideV = new WeakMap<Element, number>();
+    const slide = (s: Surface, dt: number) => {
+      const a = Math.atan2(s.s, s.c), t = Math.abs(a);
+      let v = slideV.get(s.el) ?? 0;
+      if (t > FRICTION) v = Math.min(7, v + 0.32 * (Math.sin(t) - Math.sin(FRICTION) * Math.cos(t)) * dt);
+      else v *= 0.7;
+      slideV.set(s.el, v);
+      if (v < 0.02) return;
+      const h = s.h, n = h.length, dir = a < 0 ? -1 : 1; // a < 0: the left end is the low one
+      const shift = (v * dt) / COL; // columns moved this frame
+      const out = new Float32Array(n);
+      let lost = 0;
+      for (let i = 0; i < n; i++) {
+        const j = i + dir * shift, j0 = Math.floor(j), f = j - j0;
+        if (j0 >= 0 && j0 < n) out[j0] += h[i] * (1 - f); else lost += h[i] * (1 - f);
+        if (j0 + 1 >= 0 && j0 + 1 < n) out[j0 + 1] += h[i] * f; else lost += h[i] * f;
+      }
+      h.set(out);
+      if (lost < 0.05) return;
+      // the snow that went past the end pours off, carrying the slide's speed
+      const lx = dir < 0 ? 0 : s.w, ex = edgeX(s, lx), ey = edgeY(s, lx);
+      const count = Math.min(10, Math.ceil(lost / 1.1));
+      for (let q = 0; q < count && ps.length < MAX_FLAKES + 420; q++) {
+        ps.push({ x: ex + dir * Math.random() * 3, y: ey - Math.random() * Math.max(2, lost / count + 2), vx: dir * v * s.c * (0.7 + Math.random() * 0.5), vy: v * Math.abs(s.s) * (0.7 + Math.random() * 0.5), r: 0.9 + Math.random() * 1.7, grain: true, sway: 0 });
+      }
+    };
+
     // how many balls high a stack is, counting this one
     const level = (b: Ball) => { let n = 1; for (let o = b.under; o; o = o.under) n++; return n; };
     const crumble = (b: Ball) => {
@@ -376,10 +445,12 @@ export function XmasSnowfall() {
     };
 
     // ---------- loop ----------
-    let raf = 0, tick = 0, last = performance.now();
+    let raf = 0, tick = 0, last = performance.now(), wind = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(2.5, (now - last) / 16.7); last = now;
+      // a slow, gusty breeze that drifts the flakes one way and then the other
+      wind = Math.sin(now * 0.00011) * 0.55 + Math.sin(now * 0.00047 + 1.3) * 0.3 + Math.sin(now * 0.0019) * 0.12;
       if (++tick % 90 === 0) collect();
       measure();
 
@@ -387,12 +458,39 @@ export function XmasSnowfall() {
       for (let k = ps.length - 1; k >= 0; k--) {
         const p = ps[k], y0 = p.y;
         if (p.grain) { p.vy = Math.min(5, p.vy + 0.16 * dt); p.vx *= 0.985; }
-        else { flakes++; p.sway += 0.02 * dt; p.vx = Math.sin(p.sway) * 0.35; }
+        else { flakes++; p.sway += 0.02 * dt; p.vx = Math.sin(p.sway) * 0.35 + wind * (0.6 + p.r * 0.25); }
         p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.skip) {
+          // skidding down a tipped lid: it rides the lid's top edge until it runs off the low end
+          const s = surfaces.find((q) => q.el === p.skip);
+          if (!s || !steep(s)) p.skip = undefined; // the lid closed: it can settle on it again
+          else {
+            const lx = localX(s, p.x), Rc = Math.max(s.R, 4);
+            if (lx >= Rc && lx <= s.w - Rc) {
+              const a = Math.atan2(s.s, s.c), dir = a < 0 ? -1 : 1;
+              p.y = edgeY(s, lx) - p.r * 0.9;
+              p.vx += dir * Math.cos(a) * 0.12 * dt;
+              p.vy = Math.abs(p.vx * Math.tan(a));
+            }
+          }
+        }
         if (p.y > H + 10 || p.x < -20 || p.x > W + 20) { ps.splice(k, 1); continue; }
         if (p.vy > 0) {
-          const hit = surfaceAt(p.x, y0, p.y);
-          if (hit) { deposit(hit.s, hit.i, p.grain ? 1.5 : 1 + p.r * 0.3); ps.splice(k, 1); }
+          const hit = surfaceAt(p.x, y0, p.y, p.skip);
+          if (hit && steep(hit.s)) {
+            // a tilted smooth lid holds nothing: the flake skids down the slope and off the end
+            const a = Math.atan2(hit.s.s, hit.s.c), dir = a < 0 ? -1 : 1;
+            const lx = localX(hit.s, p.x), Rc = Math.max(hit.s.R, 4);
+            p.grain = true; p.skip = hit.s.el;
+            if (lx < Rc || lx > hit.s.w - Rc) {
+              // on the curve of a corner: it glances off past that end and falls beside it
+              const end = lx < Rc ? 0 : hit.s.w, side = lx < Rc ? -1 : 1;
+              p.x = edgeX(hit.s, end) + side * (p.r + 1.5); p.vx = side * (0.4 + Math.random() * 0.5); p.vy = 0.6;
+            } else {
+              p.y = hit.y - 0.5;
+              p.vx = dir * Math.cos(a) * 1.6; p.vy = Math.abs(Math.sin(a)) * 1.6;
+            }
+          } else if (hit) { deposit(hit.s, hit.i, p.grain ? 1.5 : 1 + p.r * 0.3); ps.splice(k, 1); }
         }
       }
       for (let n = flakes; n < MAX_FLAKES && Math.random() < 0.5; n++) ps.push(flake(true));
@@ -435,24 +533,63 @@ export function XmasSnowfall() {
         }
       }
 
-      // settle: steep steps slide down and the surface smooths out, so piles stay soft and round
+      // Settle, like real snow. Slopes are measured on screen, so the surface's own tilt and its
+      // rounded corners count: wherever the snow's top rises more steeply than its angle of repose
+      // the excess slides to the lower side (small avalanches, both ways). A tilted lid sheds its
+      // snow downhill, and whatever goes past a surface's end tumbles off the edge as grains.
       for (const s of surfaces) {
         const h = s.h, n = h.length;
-        for (let pass = 0; pass < 2; pass++) {
-          for (let i = 1; i < n; i++) {
-            const d = h[i] - h[i - 1];
-            if (Math.abs(d) > 0.9) { const m = (d - Math.sign(d) * 0.9) * 0.3; h[i] -= m; h[i - 1] += m; }
+        const live = (s.el as HTMLElement).dataset?.xsnow === "live";
+        const REPOSE = COL * 0.95;
+        const base = new Float32Array(n), bx = new Float32Array(n);
+        for (let i = 0; i < n; i++) { base[i] = edgeY(s, (i + 0.5) * COL); bx[i] = edgeX(s, (i + 0.5) * COL); }
+        const tipped = live && steep(s);
+        if (live) { inertia(s, base, bx, dt); slide(s, dt); }
+        // on a tipped lid the slide alone moves the snow (downhill, as one sheet); the avalanche
+        // step would push some into the raised corner, where it kept popping up and vanishing
+        for (let pass = 0; pass < (tipped ? 0 : 3); pass++) {
+          const fwd = (pass + tick) % 2 === 0;
+          for (let j = 1; j < n; j++) {
+            const i = fwd ? j : n - j, o = fwd ? j - 1 : n - j - 1;
+            const rise = (base[o] - h[o]) - (base[i] - h[i]); // how much higher i's top is than o's
+            if (rise > REPOSE) { const m = Math.min(h[i], (rise - REPOSE) * 0.5); h[i] -= m; h[o] += m; }
+            else if (rise < -REPOSE) { const m = Math.min(h[o], (-rise - REPOSE) * 0.5); h[o] -= m; h[i] += m; }
           }
         }
+        // only a whisper of smoothing, so the surface keeps its lumps but never shows pixel steps
         let prev = h[0];
-        for (let i = 1; i < n - 1; i++) { const cur = h[i]; h[i] = cur * 0.7 + (prev + h[i + 1]) * 0.15; prev = cur; }
-        for (let i = 0; i < n; i++) h[i] = Math.min(h[i], cap(s, i));
+        for (let i = 1; i < n - 1; i++) { const cur = h[i]; h[i] = cur * 0.9 + (prev + h[i + 1]) * 0.05; prev = cur; }
+        let spill0 = 0, spill1 = 0;
+        for (let i = 0; i < n; i++) {
+          if (h[i] < 0.08) h[i] = 0; // the last dusting is gone, not left as a hairline
+          const c = cap(s, i), x = h[i] - c;
+          if (x <= 0) continue;
+          h[i] = c;
+          if (i < n / 2) spill0 += x; else spill1 += x;
+        }
+        if (tipped) { // nothing pours off the raised end of a tipped lid
+          const lowLeft = Math.atan2(s.s, s.c) < 0;
+          if (lowLeft) spill1 = 0; else spill0 = 0;
+        }
+        // grains slipping off each end
+        for (const [amt, end] of [[spill0, 0], [spill1, 1]] as const) {
+          if (amt < 0.25 || ps.length > MAX_FLAKES + 320) continue;
+          const count = Math.min(4, Math.ceil(amt / 1.5));
+          for (let q = 0; q < count; q++) {
+            if (Math.random() > Math.min(1, amt * 0.6)) continue;
+            const lx = end ? s.w - 1 : 1, side = end ? 1 : -1;
+            ps.push({ x: edgeX(s, lx) + side * 2, y: edgeY(s, lx) - 2 - Math.random() * 3, vx: side * (0.3 + Math.random() * 0.7), vy: Math.random() * 0.4, r: 0.9 + Math.random() * 1.3, grain: true, sway: 0 });
+          }
+        }
       }
 
       // ---------- draw ----------
       ctx.clearRect(0, 0, W, H);
       for (const s of surfaces) {
         const h = s.h, n = h.length;
+        let most = 0;
+        for (let i = 0; i < n; i++) if (h[i] > most) most = h[i];
+        if (most < 0.05) continue; // bare: nothing to draw (the drawing itself scales with the snow, so this never pops)
         const pt = (i: number): [number, number] => { const lx = Math.min(s.w, Math.max(0, (i + 0.5) * COL)); return [edgeX(s, lx), edgeY(s, lx) - h[i]]; };
         ctx.beginPath();
         ctx.moveTo(edgeX(s, 0), edgeY(s, 0));
@@ -460,9 +597,14 @@ export function XmasSnowfall() {
         ctx.lineTo(px, py);
         for (let i = 1; i < n; i++) { const [x, y] = pt(i); ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y; }
         ctx.lineTo(edgeX(s, s.w), edgeY(s, s.w));
-        // back along the element's own edge, 2px under it, so no gap ever shows
-        // (down into a stamp's holes too)
-        for (let lx = s.w; lx >= 0; lx -= s.perf ? 0.75 : COL * 2) { const dip = 2 + notch(s, lx); ctx.lineTo(edgeX(s, lx) - s.s * dip, edgeY(s, lx) + s.c * dip); }
+        // back along the element's own edge, a little under it so no gap shows, but only as far as
+        // there is snow above: where it has all gone nothing is drawn, and each end tapers to a
+        // rounded tip (down into a stamp's holes too)
+        for (let lx = s.w; lx >= 0; lx -= s.perf ? 0.75 : COL) {
+          const hi = h[Math.max(0, Math.min(n - 1, Math.floor(lx / COL)))];
+          const dip = Math.min(2, hi * 0.6) + (hi > 0.4 ? notch(s, lx) : 0);
+          ctx.lineTo(edgeX(s, lx) - s.s * dip, edgeY(s, lx) + s.c * dip);
+        }
         ctx.closePath();
         const mid = edgeY(s, s.w / 2);
         const g = ctx.createLinearGradient(0, mid - MAX_DEPTH, 0, mid + 2);
