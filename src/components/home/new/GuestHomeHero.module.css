@@ -596,6 +596,15 @@
 @media (min-width: 1100px) {
   :global(:root:not([data-ck-role-theme]) .ck-xmas) .intro h1 { font-size: min(3.6vw, 6.2vh, 3.7rem); }
 }
+/* "Donate your school bags" is one unbroken line (.line), so on the label it ran past the
+   right edge. The heading is capped to the label's own width: 8.4% of it fits the longest word. */
+@media (min-width: 768px) {
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .intro { container-type: inline-size; }
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .intro h1 { font-size: min(8.4cqi, 4.75rem); }
+}
+@media (min-width: 1100px) {
+  :global(:root:not([data-ck-role-theme]) .ck-xmas) .intro h1 { font-size: min(8.4cqi, 3.6vw, 6.2vh, 3.7rem); }
+}
 @media (max-width: 767px) {
   :global(:root:not([data-ck-role-theme]) .ck-xmas) .intro { padding: 20px 18px 22px; rotate: -.5deg; outline-offset: -8px; }
   :global(:root:not([data-ck-role-theme]) .ck-xmas) .card { padding: 8px; }

@@ -103,6 +103,7 @@ import { CategoryName } from "@/components/CategoryName";
 import { isChristmasThemeActive } from "@/lib/christmas";
 // Christmas 2026 on the guest home (guests only, see the file).
 import "@/components/home/christmas/christmasHome.css";
+import { XmasSnowfall } from "@/components/home/christmas/XmasSnowfall";
 
 // Width/role-gated sections do not need to compile/download in every visitor's
 // initial homepage chunk. Their existing viewport/auth guards select the chunk.
@@ -376,6 +377,7 @@ export default function HomeClient({
       <IndependenceDayStrip />
       <RakshaBandhanStrip />
       <SmoothScroll />
+      {christmas && <XmasSnowfall />}
       {/* SHARED / GUEST DESKTOP TREE */}
       {showGuestDesktopTree && (
         <div className={`ck-guest-desktop ck-dw-web${useNewHome ? " ck-new-home" : ""}`}>
