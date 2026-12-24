@@ -30,7 +30,7 @@ const MAX_FLAKES = typeof window !== "undefined" && window.matchMedia("(max-widt
 const CATCH = 1.17 * (90 / MAX_FLAKES); // the same build-up speed on phones and computers
 const MAX_BALLS = 8;
 
-type Surface = { el: Element; h: Float32Array; w: number; hh: number; cx: number; cy: number; c: number; s: number; R: number; seed: number; perf: [number, number] | null };
+type Surface = { el: Element; h: Float32Array; w: number; hh: number; cx: number; cy: number; c: number; s: number; R: number; seed: number; perf: [number, number] | null; clip: [number, number] | null };
 type P = { x: number; y: number; vx: number; vy: number; r: number; grain: boolean; sway: number; skip?: Element };
 type Ball = { r: number; x: number; y: number; vy: number; on: Element | null; lx: number; spin: number; under: Ball | null; blink: number; phase: number };
 
@@ -110,6 +110,15 @@ export function XmasSnowfall() {
     // only what is on (or near) the screen is measured each frame
     const onScreen = new Set<Element>();
     const io = new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) onScreen.add(e.target); else onScreen.delete(e.target); } }, { rootMargin: "80px 0px" });
+    // a card inside a sideways-scrolling row is cut off at the row's edges: its snow must be too
+    const clippers = new WeakMap<Element, Element | null>();
+    const clipperOf = (e: Element) => {
+      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (cs.overflowX !== "visible" && cs.overflowX !== "clip" || cs.overflowX === "clip" && p.scrollWidth > p.clientWidth + 1) return p;
+      }
+      return null;
+    };
     const collect = () => {
       const list = new Set<Element>();
       document.querySelectorAll("[data-xsnow]").forEach((e) => list.add(e));
@@ -121,6 +130,7 @@ export function XmasSnowfall() {
         radius.set(e, parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0);
         if (!seeds.has(e)) seeds.set(e, Math.random() * 100);
         perfs.set(e, perfOf(e));
+        clippers.set(e, clipperOf(e));
       }
     };
     // The most snow column i can ever hold. Inside, a ceiling that grows with the element's width;
@@ -152,7 +162,9 @@ export function XmasSnowfall() {
         if (he.dataset?.xsnow === "live") tilt.set(el, angleOf(el));
         const w = he.offsetWidth || r.width, hh = he.offsetHeight || r.height, a = tilt.get(el) ?? 0;
         const n = Math.max(3, Math.round(w / COL));
-        const s: Surface = { el, h: store.get(el) ?? new Float32Array(n), w, hh, cx: r.left + r.width / 2, cy: r.top + r.height / 2, c: Math.cos(a), s: Math.sin(a), R: Math.min(radius.get(el) ?? 0, w / 2, hh / 2), seed: seeds.get(el) ?? 0, perf: perfs.get(el) ?? null };
+        const s: Surface = { el, h: store.get(el) ?? new Float32Array(n), w, hh, cx: r.left + r.width / 2, cy: r.top + r.height / 2, c: Math.cos(a), s: Math.sin(a), R: Math.min(radius.get(el) ?? 0, w / 2, hh / 2), seed: seeds.get(el) ?? 0, perf: perfs.get(el) ?? null, clip: null };
+        const cl = clippers.get(el);
+        if (cl) { const cr = cl.getBoundingClientRect(); s.clip = [cr.left, cr.right]; }
         if (s.h.length !== n) s.h = new Float32Array(n);
         if (!store.has(el) || store.get(el) !== s.h) {
           for (let i = 0; i < n; i++) s.h[i] = Math.min(cap(s, i), 8) * 0.7; // starts with a thin layer that builds up
@@ -194,6 +206,7 @@ export function XmasSnowfall() {
       let best: Surface | null = null, by = Infinity, bi = 0;
       for (const s of surfaces) {
         if (s.el === skip) continue;
+        if (s.clip && (x < s.clip[0] || x > s.clip[1])) continue;
         const i = colAt(s, x);
         if (i < 0 || i >= s.h.length) continue;
         const top = edgeY(s, (i + 0.5) * COL) - s.h[i];
@@ -668,7 +681,9 @@ export function XmasSnowfall() {
         const h = s.h, n = h.length;
         let most = 0;
         for (let i = 0; i < n; i++) if (h[i] > most) most = h[i];
-        if (most < 0.05) continue; // bare: nothing to draw (the drawing itself scales with the snow, so this never pops)
+        if (most < 0.05) continue;
+        if (s.clip) { if (s.clip[1] - s.clip[0] < 1) continue; ctx.save(); ctx.beginPath(); ctx.rect(s.clip[0], -1e4, s.clip[1] - s.clip[0], 2e4); ctx.clip(); }
+        // bare: nothing to draw (the drawing itself scales with the snow, so this never pops)
         const pt = (i: number): [number, number] => { const lx = Math.min(s.w, Math.max(0, (i + 0.5) * COL)); return [edgeX(s, lx), edgeY(s, lx) - h[i]]; };
         ctx.beginPath();
         ctx.moveTo(edgeX(s, 0), edgeY(s, 0));
@@ -694,6 +709,7 @@ export function XmasSnowfall() {
         ctx.fillStyle = g;
         ctx.fill();
         if (grain) { ctx.fillStyle = grain; ctx.fill(); }
+        if (s.clip) ctx.restore();
       }
       // bottom balls first, so each one sits in front of the one under it
       const order = [...balls].sort((a, b) => level(a) - level(b));
