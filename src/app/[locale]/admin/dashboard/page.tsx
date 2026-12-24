@@ -341,7 +341,7 @@ export default function AdminDashboardPage() {
     (key: SectionKey) => key !== "website-assessment" && myPermissions?.[SECTION_CAPABILITY[key]] === true,
     [myPermissions]
   );
-  const sections = useConsoleSections({ initial: null, canSee: canSeeSection });
+  const sections = useConsoleSections({ initial: null, canSee: canSeeSection, ready: permissionsReady });
   const { open: openSection, close: closeSection, follow: followSection } = sections;
   const sectionOpen = sections.section !== null;
 
@@ -905,20 +905,9 @@ export default function AdminDashboardPage() {
         </StaffNavGroup>
       )}
 
+      {/* WhatsApp and CRM open in this panel as sections (owner, 2026-12-24). */}
       <ConsoleSectionsNav section={sections.section} canSee={canSeeSection} onOpen={openSection}
-        groups={["Messages"]}
-        extra={myPermissions?.WHATSAPP === true || myPermissions?.CRM_ACCESS === true ? {
-          Messages: (
-            <>
-              {myPermissions?.WHATSAPP === true && (
-                <StaffNavItem label="WhatsApp" icon={MessageCircle} active={false} title="Open the WhatsApp inbox" onClick={() => router.push("/whatsapp-admin")} />
-              )}
-              {myPermissions?.CRM_ACCESS === true && (
-                <StaffNavItem label="CRM" icon={Phone} active={false} title="Open the call list" onClick={() => router.push("/crm")} />
-              )}
-            </>
-          ),
-        } : undefined} />
+        groups={["Messages"]} />
 
       {REPORTS.length > 0 && (
         <StaffNavGroup title="Reports">
