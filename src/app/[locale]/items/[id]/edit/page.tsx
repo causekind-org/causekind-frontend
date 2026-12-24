@@ -31,7 +31,7 @@ export default function EditItemPage() {
   useEffect(() => {
     if (isLoading) return;
     if (!user) { router.replace("/login"); return; }
-    if (user.role === "SUPER_ADMIN") { router.replace("/super-admin"); return; }
+    if (user.role === "SUPER_ADMIN") { router.replace("/admin/dashboard"); return; }
     if (user.role !== "DONOR" && user.role !== "ADMIN") { router.replace("/dashboard"); }
   }, [user, isLoading, router]);
 

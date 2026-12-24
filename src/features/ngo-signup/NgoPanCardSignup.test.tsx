@@ -35,14 +35,16 @@ describe("PAN card signup components (kept, unused)", () => {
     expect(dateOfFormationError("")).toBe(NGO_SIGNUP_MESSAGES.dateRequired);
   });
 
-  it("renders the structure field with its options, error and structure warning", () => {
+  it("renders the structure field with its options, error and structure warning", async () => {
     const onChange = vi.fn();
     render(<NgoLegalStructureField value="" onChange={onChange} error="Pick one"
       warnings={[{ code: "STRUCTURE_MISMATCH", severity: "WARNING", field: "legalStructure", message: "Not a Trust PAN" }]} />);
-    expect(screen.getByRole("option", { name: "Section 8 Company" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Pick one");
     expect(screen.getByTestId("pan-warning-STRUCTURE_MISMATCH")).toHaveTextContent("Not a Trust PAN");
-    fireEvent.change(screen.getByLabelText(/Legal structure/), { target: { value: "trust" } });
+    const menu = screen.getByLabelText(/Legal structure/);
+    fireEvent.pointerDown(menu, { button: 0 });
+    expect(await screen.findByRole("option", { name: "Section 8 Company" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("option", { name: "Trust" }));
     expect(onChange).toHaveBeenCalledWith("trust");
   });
 

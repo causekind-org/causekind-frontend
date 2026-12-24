@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
 import { captureUtm } from "@/features/scan-donation/tracking";
 import { notFound, useParams } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -23,15 +23,15 @@ const SecretSantaLetters = dynamic(() => import("@/features/sahas/SantaLettersSl
 const SantaGiftShop = dynamic(() => import("@/features/sahas/SantaGiftShop").then((m) => m.SantaGiftShop), { ssr: false });
 const SantaVolunteer = dynamic(() => import("@/features/sahas/SantaVolunteer").then((m) => m.SantaVolunteer), { ssr: false });
 
-/** The /sahas/[slug] campaign page (design board HF · Campaign detail). Rendered by page.tsx, which adds the title, description and canonical. */
-export default function SahasCampaignPage() {
+/** The /sahas/[slug] campaign page (design board HF · Campaign detail). Rendered by page.tsx, which adds the title, description and canonical, and passes `firstView`: the campaign's text from the server, shown until the full page has loaded. */
+export default function SahasCampaignPage({ firstView }: { firstView?: ReactNode }) {
   // Keeps the ad's UTMs for this tab: the donate page opens without them in the URL.
   useEffect(() => { captureUtm(window.location.search); }, []);
   if (!FEATURES.sahas) notFound();
-  return <SahasCampaign />;
+  return <SahasCampaign firstView={firstView} />;
 }
 
-function SahasCampaign() {
+function SahasCampaign({ firstView }: { firstView?: ReactNode }) {
   const ui = useUiText();
   const locale = useLocale();
   const mobile = !useIsDesktop();
@@ -47,7 +47,7 @@ function SahasCampaign() {
   }, [slug]);
   useEffect(load, [load]);
 
-  if (state === "loading") return <PageSkeleton><div className="h-96" /></PageSkeleton>;
+  if (state === "loading") return firstView ?? <PageSkeleton><div className="h-96" /></PageSkeleton>;
   if (state === "missing" || (state === "ready" && !data)) {
     return (
       <div className="min-h-[60vh] bg-[#FBF7F2] px-4 py-16 dark:bg-zinc-950">

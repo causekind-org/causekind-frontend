@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 
-import enMessages from "../../../messages/en.json";
+import { FEATURES } from "@/lib/features";
 
 // HomeClient renders the whole landing tree; under parallel load a render can pass 5 s.
 vi.setConfig({ testTimeout: 20000 });
@@ -20,7 +20,7 @@ vi.setConfig({ testTimeout: 20000 });
  * sibling sections, next-intl, and two API calls, so the sibling sections are
  * stubbed — but the component under test is the real
  * `AudiencePathwaysSection`, and `useTranslations` resolves against the real
- * `messages/en.json`. The assertions are therefore on copy a visitor actually
+ * `messages/en.json` (vitest.setup.ts). The assertions are therefore on copy a visitor actually
  * reads, not on an identifier a stub happened to carry.
  *
  * <p>The loading case is the one worth keeping. `useAuth` begins with no user
@@ -53,23 +53,6 @@ vi.mock("@/hooks/useNeedProfileGate", () => ({
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-// ── next-intl, resolved against the real message catalogue ───────────────────
-
-vi.mock("next-intl", () => ({
-  useTranslations: (namespace: string) => {
-    const t = (key: string) => {
-      const path = `${namespace}.${key}`.split(".");
-      let node: unknown = enMessages;
-      for (const segment of path) {
-        node = (node as Record<string, unknown>)?.[segment];
-      }
-      return typeof node === "string" ? node : path.join(".");
-    };
-    t.rich = (key: string) => t(key);
-    return t;
-  },
-}));
-
 vi.mock("@/hooks/useDynamicTranslation", () => ({
   useDynamicTranslation: (value: string | null) => value,
   TranslatedText: ({ text }: { text?: string }) => <>{text ?? ""}</>,
@@ -84,10 +67,13 @@ vi.mock("@/lib/api", () => ({
   getItemRequests: vi.fn().mockResolvedValue([]),
   getMyItemRequests: vi.fn().mockResolvedValue([]),
   getNgoDrives: vi.fn().mockResolvedValue([]),
+  getInKindStats: vi.fn().mockResolvedValue({ verifiedHandovers: 0 }),
   // The guest home now leads with live fundraisers (HomeFundraisers).
   fundraisers: { live: vi.fn().mockResolvedValue([]) },
 }));
 
+// A gsap phone film; the new home shows it, and nothing here depends on it.
+vi.mock("@/components/PhoneAnimationSection", () => ({ PhoneAnimationSection: () => null }));
 vi.mock("@/components/Reveal", () => ({
   Reveal: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -157,6 +143,9 @@ let intersectMobileTail = true;
 const tailObservers = new Map<Element, () => void>();
 
 beforeEach(() => {
+  // These cases describe the earlier home, still there behind NEXT_PUBLIC_NEW_HOME="false".
+  // The home people see today has its own cases at the end of this file.
+  FEATURES.newHome = false;
   intersectMobileTail = true;
   tailObservers.clear();
   vi.stubGlobal("IntersectionObserver", class {
@@ -301,5 +290,36 @@ describe("an authenticated user", () => {
     // that reads the DOM directly — including the tour's querySelector.
     expect(container.textContent).not.toMatch(/join as a donor/i);
     expect(container.querySelector('[data-tour="guest-join"]')).toBeNull();
+  });
+});
+
+describe("the new home (what people see today)", () => {
+  beforeEach(() => {
+    FEATURES.newHome = true;
+    authState.isLoading = false;
+    authState.isRestoring = false;
+  });
+
+  const link = (name: RegExp) => screen.getByRole("link", { name });
+
+  it("sends a guest through login before listing an item or posting a need", async () => {
+    await renderHome();
+    expect(link(/list item privately/i)).toHaveAttribute("href", expect.stringMatching(/^\/login\?/));
+    expect(link(/post a need/i)).toHaveAttribute("href", expect.stringMatching(/^\/login\?/));
+  });
+
+  it("takes a signed-in donor straight there, with no login link", async () => {
+    authState.user = { email: "someone@example.invalid", role: "DONOR" };
+    const { container } = await renderHome();
+    expect(link(/list item privately/i)).toHaveAttribute("href", "/items/new");
+    expect(container.querySelector('a[href^="/login"], a[href^="/register"]')).toBeNull();
+  });
+
+  it("gives a signed-in donee their own closing card, and nobody else's needs", async () => {
+    authState.user = { email: "someone@example.invalid", role: "DONEE" };
+    const { container } = await renderHome();
+    expect(link(/post your first need/i)).toHaveAttribute("href", "/requests/new");
+    expect(screen.queryByRole("link", { name: /list item privately/i })).toBeNull();
+    expect(container.querySelector('a[href^="/login"], a[href^="/register"]')).toBeNull();
   });
 });

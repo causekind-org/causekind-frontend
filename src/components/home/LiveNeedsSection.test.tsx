@@ -83,7 +83,7 @@ describe("LiveNeedsSection", () => {
     expect(screen.getByText(/Virar, MH/i)).toBeInTheDocument();
     expect(screen.getByText(/Vasai West, MH/i)).toBeInTheDocument();
 
-    const lockedCtas = screen.getAllByRole("link", { name: /Log in to offer this item/i });
+    const lockedCtas = screen.getAllByRole("link", { name: /Log in to give this item/i });
     expect(lockedCtas.length).toBe(3);
 
     // Verify href leads to login redirect for the offer
@@ -139,6 +139,6 @@ describe("LiveNeedsSection", () => {
     expect(screen.getByText(/No open requests in All right now/i)).toBeInTheDocument();
 
     // No cards means no per-card offer links.
-    expect(screen.queryByRole("link", { name: /Log in to offer this item/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Log in to give this item/i })).toBeNull();
   });
 });

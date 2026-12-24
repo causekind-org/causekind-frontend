@@ -60,7 +60,7 @@ export const DEFAULT_TIP_PERCENT = 5;
 /** Whole rupees, rounded to the nearest rupee. */
 export const tipFor = (amount: number | null, percent: number) => (amount ? Math.round((amount * percent) / 100) : 0);
 /** The backend's monthly limits (MonthlyGiftService.MIN / MAX). */
-export const MONTHLY_MIN = 1000;
+export const MONTHLY_MIN = 10;
 export const MONTHLY_MAX = 100000;
 
 export const causeBySlug = (slug: string | null | undefined): PledgeCause | null =>
@@ -78,15 +78,14 @@ export function parseAmount(raw: string | null | undefined): number | null {
 /** Why an amount can't be pledged, or null when it can. */
 export function amountProblem(amount: number | null): string | null {
   if (amount === null) return "Enter a monthly amount.";
-  if (amount < MONTHLY_MIN) return "Monthly pledges start at ₹1,000.";
+  if (amount < MONTHLY_MIN) return "Please enter ₹10 or more.";
   if (amount > MONTHLY_MAX) return "The most you can pledge is ₹1,00,000 a month.";
   return null;
 }
 
 export function checkoutHref(cause: CauseSlug, amount: number | null): string {
-  const q = new URLSearchParams({ cause });
-  if (amount !== null) q.set("amount", String(amount));
-  return `/monthly-pledge/checkout?${q.toString()}`;
+  // The pledge form lives on the mission page (owner, 2026-12-23); /monthly-pledge/checkout redirects here.
+  return amount !== null ? `/monthly-pledge/${cause}?amount=${amount}` : `/monthly-pledge/${cause}`;
 }
 
 /** What the campaign still needs; null when it has no target. The backend refuses a monthly gift above it. */

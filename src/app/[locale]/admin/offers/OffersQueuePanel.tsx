@@ -18,6 +18,7 @@ import {
 import { ReasonField } from "@/components/ReasonField";
 import { PurchaseQueuePanel } from "./PurchaseQueuePanel";
 import { isMeaningfulReason, REASON_HINT } from "@/lib/rejectionReason";
+import { OFFER_VIEWS } from "@/features/admin-console/adminStatuses";
 
 // Offers where AI screening hasn't reached a reviewable outcome yet — either never
 // started (SUBMITTED) or is mid-flight. Admin previously had no visibility into these
@@ -67,18 +68,8 @@ const STATUS_TO_STAGE: Record<string, number> = {
 
 type ExpandedOffer = { offer: DonationOffer; history: StatusHistoryEntry[]; messages: ChatMessage[] };
 
-// Every offer status must belong to exactly one pill besides "All Offers" —
-// an offer that only shows under "All" is effectively invisible to admins.
-const FILTER_OPTIONS = [
-  { key: "PENDING",   label: "Needs Action",    statuses: ["DONOR_RECONFIRMED", "PENDING_ADMIN_APPROVAL"] },
-  { key: "SCREENING", label: "AI Screening",    statuses: SCREENING_STATUSES },
-  { key: "PARTIES",   label: "With Parties",    statuses: ["PENDING_DONEE_REVIEW", "SOFT_RESERVED_PRIMARY", "SOFT_RESERVED_BACKUP", "DONEE_ACCEPTED", "DONOR_RECONFIRMATION_REQUIRED", "NEEDS_INFORMATION"] },
-  { key: "APPROVED",  label: "Approved",        statuses: ["ADMIN_APPROVED"] },
-  { key: "IN_FLIGHT", label: "In Progress",     statuses: ["HANDOVER_IN_PROGRESS", "HANDOVER_AT_RISK", "ISSUE_WINDOW_OPEN", "ISSUE_RAISED"] },
-  { key: "CLOSED",    label: "Closed",          statuses: ["COMPLETED", "ADMIN_REJECTED", "WITHDRAWN", "DONEE_DECLINED", "CANCELLED"] },
-  // Last, and not called "All offers": that name belongs to the item-offers/purchases toggle above.
-  { key: "ALL",       label: "Everything",      statuses: [] as string[] },
-];
+// The pills live in adminStatuses.ts, shared with the dashboard's Offers badge.
+const FILTER_OPTIONS = OFFER_VIEWS;
 
 // ── Reusable donation-offers queue — embedded in the admin dashboard's "Offers" tab
 // and also on the standalone /admin/offers page. Keep both call sites in sync. ──
@@ -274,7 +265,7 @@ export function OffersQueuePanel() {
   // doesn't need admin action yet must still be visible in the summary.
   const openCount = offers.length - countFor("CLOSED");
   const headline = loading ? "Loading offers…" : loadError ? loadError : pendingCount > 0
-    ? `${pendingCount} offer${pendingCount > 1 ? "s" : ""} waiting for your approval`
+    ? `${pendingCount} offer${pendingCount > 1 ? "s" : ""} waiting for you`
     : openCount > 0
       ? `Nothing needs you right now — ${openCount} offer${openCount > 1 ? "s" : ""} moving through the pipeline`
       : "No open offers";

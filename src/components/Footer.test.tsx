@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { Footer, getSupportLinks, FOOTER_LEGAL_LINKS } from "./Footer";
 import { useAuth } from "@/hooks/useAuth";
-import { DONATE_HREF } from "@/lib/donateScroll";
 
 let mockPathname = "/";
+const TAGLINE = /India's giving website that connects people who give with checked people in need/i;
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
@@ -110,7 +110,7 @@ describe("Footer Component", () => {
 
       // Column 1: Tagline & Brand
       expect(
-        screen.getByText(/India's verified giving platform connecting donors directly with verified recipients/i)
+        screen.getByText(TAGLINE)
       ).toBeInTheDocument();
 
       // Column 2: Get Support
@@ -130,12 +130,6 @@ describe("Footer Component", () => {
 
       expect(screen.getByRole("link", { name: "Help & FAQ" })).toHaveAttribute("href", "/faq");
       expect(screen.getByRole("link", { name: "Read our Blog" })).toHaveAttribute("href", "/blog");
-
-      // Donate button in brand column for Guest
-      const donateButton = screen.getByRole("link", { name: "Donate" });
-      expect(donateButton).toBeInTheDocument();
-      expect(donateButton).toHaveAttribute("href", DONATE_HREF);
-      expect(donateButton).toHaveAttribute("data-donate-cta", "sm");
 
       // Verify removals: No "Invite a friend", No "WhatsApp Support" text link, No "Give Back" column
       expect(screen.queryByText(/Invite a friend/i)).toBeNull();
@@ -166,12 +160,6 @@ describe("Footer Component", () => {
       expect(links[1]).toHaveTextContent("My dashboard");
       expect(links[1]).toHaveAttribute("href", "/dashboard");
 
-      // Donate button is visible for Donor
-      const donateButton = screen.getByRole("link", { name: "Donate" });
-      expect(donateButton).toBeInTheDocument();
-      expect(donateButton).toHaveAttribute("href", DONATE_HREF);
-      expect(donateButton).toHaveAttribute("data-donate-cta", "sm");
-
       // No guest-only links
       expect(screen.queryByText("Create an account")).toBeNull();
       expect(screen.queryByText(/Register your NGO/i)).toBeNull();
@@ -193,82 +181,32 @@ describe("Footer Component", () => {
       expect(links[1]).toHaveTextContent("My dashboard");
       expect(links[1]).toHaveAttribute("href", "/dashboard");
 
-      // Donate button must NOT be rendered for Donee
-      expect(screen.queryByRole("link", { name: "Donate" })).toBeNull();
-
       expect(screen.queryByText("Create an account")).toBeNull();
       expect(screen.queryByText(/Invite a friend/i)).toBeNull();
       expect(screen.queryByText(/Give Back/i)).toBeNull();
     });
   });
 
-  describe("Donate button", () => {
-    it("renders in the brand column between tagline and social icon grid for Guest and Donor", () => {
-      const { container } = render(<Footer role={null} />);
-      const brandColumn = container.querySelector(".col-span-2.md\\:col-span-1")!;
-      const donateLink = within(brandColumn as HTMLElement).getByRole("link", { name: "Donate" });
-
-      expect(donateLink).toBeInTheDocument();
-      expect(donateLink).toHaveAttribute("href", DONATE_HREF);
-      expect(donateLink).toHaveAttribute("data-donate-cta", "sm");
-
-      // Verify brand column centering on mobile and left-align on desktop
-      expect(brandColumn).toHaveClass("flex");
-      expect(brandColumn).toHaveClass("flex-col");
-      expect(brandColumn).toHaveClass("items-center");
-      expect(brandColumn).toHaveClass("text-center");
-      expect(brandColumn).toHaveClass("md:items-start");
-      expect(brandColumn).toHaveClass("md:text-left");
-
-      // Verify placement order in brand column: Logo -> Tagline -> Donate Button -> Social Icons
-      const tagline = within(brandColumn as HTMLElement).getByText(/India's verified giving platform/i);
-      expect(tagline).toHaveClass("max-w-xs");
-      expect(tagline).toHaveClass("mx-auto");
-      expect(tagline).toHaveClass("md:mx-0");
-
-      const socialGrid = within(brandColumn as HTMLElement).getByLabelText("Social media links");
-
-      expect(tagline.compareDocumentPosition(donateLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(donateLink.compareDocumentPosition(socialGrid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it("has the Warm Sand copper styling classes, hover, focus ring, and heart icon", () => {
-      render(<Footer role={null} />);
-      const donateLink = screen.getByRole("link", { name: "Donate" });
-
-      expect(donateLink).toHaveClass("rounded-full");
-      expect(donateLink).toHaveClass("font-semibold");
-      expect(donateLink).toHaveClass("w-fit");
-      expect(donateLink.className).toContain("!bg-[#B4541A]");
-      expect(donateLink.className).toContain("hover:!bg-[#9A4616]");
-      expect(donateLink.className).toContain("!text-white");
-      expect(donateLink.className).toContain("focus-visible:!ring-[#B4541A]");
-
-      // Contains decorative heart icon svg
-      const heartIcon = donateLink.querySelector(".ck-donate-heart svg");
-      expect(heartIcon).toBeInTheDocument();
-    });
-
-    it("triggers the exact same route and data-donate-cta as Navbar", () => {
-      render(<Footer role="DONOR" />);
-      const donateLink = screen.getByRole("link", { name: "Donate" });
-      expect(donateLink).toHaveAttribute("href", DONATE_HREF);
-      expect(donateLink).toHaveAttribute("data-donate-cta", "sm");
-    });
-
-    it("is not rendered when user role is DONEE", () => {
-      render(<Footer role="DONEE" />);
+  // The footer's Donate button was removed (owner, 2026-12-08).
+  describe("Brand column", () => {
+    it.each([null, "DONOR", "DONEE"])("has no Donate button (role %s)", (role) => {
+      const { container } = render(<Footer role={role} />);
       expect(screen.queryByRole("link", { name: "Donate" })).toBeNull();
+      expect(container.querySelector("[data-donate-cta]")).toBeNull();
+    });
+
+    it("shows the logo, then the tagline, then the social icons", () => {
+      const { container } = render(<Footer role={null} />);
+      const brandColumn = container.querySelector(".col-span-2.md\\:col-span-1") as HTMLElement;
+      const logo = within(brandColumn).getByTestId("carenest-logo");
+      const tagline = within(brandColumn).getByText(TAGLINE);
+      const social = within(brandColumn).getByLabelText("Social media links");
+      expect(logo.compareDocumentPosition(tagline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(tagline.compareDocumentPosition(social) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it("maintains consistent layout classes at mobile (360px, 390px, 414px), tablet (768px), and desktop (1280px) across all three login states", () => {
-      const states = [
-        { role: null, expectDonate: true, desc: "Guest" },
-        { role: "DONOR", expectDonate: true, desc: "Donor" },
-        { role: "DONEE", expectDonate: false, desc: "Donee" },
-      ];
-
-      states.forEach(({ role, expectDonate }) => {
+      [null, "DONOR", "DONEE"].forEach((role) => {
         const { container, unmount } = render(<Footer role={role} />);
 
         // Brand Column: Centered on mobile (<768px), left-aligned on desktop (>=768px)
@@ -277,17 +215,8 @@ describe("Footer Component", () => {
         expect(brandCol).toHaveClass("flex", "flex-col", "items-center", "text-center", "md:items-start", "md:text-left");
 
         // Tagline: max-w-xs mx-auto on mobile for neat wrapping, md:mx-0 on desktop
-        const tagline = within(brandCol as HTMLElement).getByText(/India's verified giving platform/i);
+        const tagline = within(brandCol as HTMLElement).getByText(TAGLINE);
         expect(tagline).toHaveClass("max-w-xs", "mx-auto", "md:mx-0");
-
-        // Donate Button visibility per login state
-        const donateButton = within(brandCol as HTMLElement).queryByRole("link", { name: "Donate" });
-        if (expectDonate) {
-          expect(donateButton).toBeInTheDocument();
-          expect(donateButton).toHaveClass("w-fit");
-        } else {
-          expect(donateButton).toBeNull();
-        }
 
         // Social Icons: One-line flex-nowrap row (w-9 h-9) on mobile; 3x2 grid (md:w-10 md:h-10) on desktop
         const socialGrid = within(brandCol as HTMLElement).getByLabelText("Social media links");
@@ -312,9 +241,9 @@ describe("Footer Component", () => {
     it("renders all three promise items with uniform copper #B4541A dots and no teal or blue dots", () => {
       render(<Footer />);
       expect(screen.getByText("Our Trust Promise")).toBeInTheDocument();
-      expect(screen.getByText("Listings screened by AI and admins")).toBeInTheDocument();
-      expect(screen.getByText("OTP-confirmed handovers")).toBeInTheDocument();
-      expect(screen.getByText("Verified delivery certificates")).toBeInTheDocument();
+      expect(screen.getByText("Every listing checked by AI and our team")).toBeInTheDocument();
+      expect(screen.getByText("Handovers confirmed with a code")).toBeInTheDocument();
+      expect(screen.getByText("Certificate for every handover")).toBeInTheDocument();
 
       const promiseColumn = screen.getByText("Our Trust Promise").parentElement!;
       const dots = promiseColumn.querySelectorAll("span.rounded-full");
@@ -464,10 +393,11 @@ describe("Footer Component", () => {
       expect(footerHtml).not.toContain("#F1E6D3");
       expect(footerHtml).not.toContain("#A8957F");
 
-      // Logo card has no border
-      const logoCard = screen.getByTestId("carenest-logo").closest("div.rounded-xl")!;
-      expect(logoCard).toHaveClass("bg-white");
-      expect(logoCard).not.toHaveClass("border");
+      // The logo sits straight on the dark footer: no white card behind it (2026-12-14),
+      // and its dark letters are recoloured so they stay readable.
+      const logoBox = screen.getByTestId("carenest-logo").parentElement!;
+      expect(logoBox).not.toHaveClass("bg-white");
+      expect(logoBox.className).toContain("[&_.text-stone-900]:text-[#F7EFE4]!");
 
       // Top border and divider above bottom bar are rgba(255,255,255,0.12)
       const footerElement = container.querySelector("#footer")!;

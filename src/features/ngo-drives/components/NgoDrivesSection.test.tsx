@@ -165,7 +165,7 @@ describe("NgoDrivesSection", () => {
     });
   });
 
-  it("renders category chips with counts and disables zero-count categories", async () => {
+  it("renders category chips with counts and hides zero-count categories", async () => {
     render(<NgoDrivesSection />);
 
     // Education has 1 drive -> enabled with count badge
@@ -173,15 +173,13 @@ describe("NgoDrivesSection", () => {
     expect(eduChip).toBeEnabled();
     expect(eduChip).toHaveTextContent("1");
 
-    // Medical aid has 1 drive -> enabled with count badge
-    const medChip = screen.getByRole("button", { name: /Medical aid/i });
+    // Medical aid (shown as "Medical help") has 1 drive -> enabled with count badge
+    const medChip = screen.getByRole("button", { name: /Medical help/i });
     expect(medChip).toBeEnabled();
     expect(medChip).toHaveTextContent("1");
 
-    // Categories with 0 drives are muted and disabled
-    const sportsChip = screen.getByRole("button", { name: /^Sports$/i });
-    expect(sportsChip).toBeDisabled();
-    expect(sportsChip).toHaveAttribute("aria-disabled", "true");
+    // Categories with 0 drives are left out (UI audit, 2026-12-12)
+    expect(screen.queryByRole("button", { name: /Sports/i })).toBeNull();
   });
 
   it("filters cards when a category chip is selected", async () => {

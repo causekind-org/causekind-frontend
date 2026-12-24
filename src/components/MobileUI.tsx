@@ -73,8 +73,7 @@ export function MobileBottomNav() {
         : navT("signUp");
 
   const role = user?.role?.replace(/^ROLE_/, "");
-  const dashboardHref = role === "SUPER_ADMIN" ? "/super-admin"
-    : role === "ADMIN" ? "/admin/dashboard"
+  const dashboardHref = role === "SUPER_ADMIN" || role === "ADMIN" ? "/admin/dashboard"
     : role === "NGO" || role === "NGO_PARTNER" ? "/dashboard/ngo"
     : "/dashboard";
 
@@ -196,6 +195,8 @@ export function MobileBottomNav() {
     pathname?.startsWith("/super-admin") ||
     pathname?.startsWith("/admin/dashboard") ||
     /\/sahas\/[^/]+\/donate\/?$/.test(pathname ?? "") ||
+    // A monthly mission page has its own pledge bar at the bottom.
+    (/\/monthly-pledge\/[^/]+\/?$/.test(pathname ?? "") && !pathname?.includes("/checkout")) ||
     user?.role === "SUPER_ADMIN"
   ) return null;
 

@@ -67,8 +67,8 @@ describe("live needs overflow", () => {
     render(
       <LiveNeedsSection initialRequests={[...needs(9, "Medical aid"), ...needs(4, "Education")]} />,
     );
-    await userEvent.click(screen.getByRole("button", { name: /Medical aid/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Medical help/ }));
     expect(screen.getByText("3 more open needs")).toBeInTheDocument();
-    expect(screen.getByText("in Medical aid")).toBeInTheDocument();
+    expect(screen.getByText("in Medical help")).toBeInTheDocument();
   });
 });

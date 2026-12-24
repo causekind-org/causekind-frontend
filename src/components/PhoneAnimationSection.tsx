@@ -8,6 +8,7 @@ import { Burst, FloatingObject, type DemoFlow, type Director } from "./phone-dem
 import { guestFlow } from "./phone-demo/guestFlow";
 import { donorFlow } from "./phone-demo/donorFlow";
 import { doneeFlow } from "./phone-demo/doneeFlow";
+import { XmasSantaHat } from "@/components/home/christmas/XmasDecor";
 
 /*
  * "See how it works": a phone that plays the app, with the steps listed beside it.
@@ -335,6 +336,7 @@ function PhoneDemo({ audience }: { audience: Audience }) {
             <motion.div className="absolute inset-0" style={{ y: riseY, opacity: riseOpacity, rotateX: tiltX, rotateY: tiltY, transformPerspective: 1200 }}>
               <div className="ck-hand-float absolute inset-0">
                 <div data-a="hand" className="absolute inset-0 origin-[55%_100%]">
+                  <XmasSantaHat />
                   {/* Phone body: side buttons, metal edge, black bezel. */}
                   <span className="absolute left-[363px] top-[128px] h-[58px] w-[5px] rounded-r-[3px] bg-gradient-to-r from-stone-800 to-stone-500" />
                   <span className="absolute left-[103px] top-[112px] h-[38px] w-[5px] rounded-l-[3px] bg-gradient-to-l from-stone-800 to-stone-500" />

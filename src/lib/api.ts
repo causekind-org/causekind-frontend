@@ -4436,7 +4436,8 @@ export type SuperAdminInsights = {
 export type SuperAdminOverview = {
   counts: Record<string, number>;
   roleBreakdown: Record<string, number>;
-  totalRaised: number;
+  /** Left out for staff without the Money permission. */
+  totalRaised?: number;
   /** Absent on a backend older than 2026-11-20. */
   insights?: SuperAdminInsights;
 };
@@ -4533,7 +4534,25 @@ export type AdminAccount = {
   role: string;
   active: boolean;
   permissions: AdminCapabilityMap;
+  /** Per capability: NONE, VIEW (open and read only) or EDIT. */
+  levels?: AdminLevelMap;
 };
+
+export type AdminAccessLevel = "NONE" | "VIEW" | "EDIT";
+export type AdminLevelMap = Record<string, AdminAccessLevel>;
+
+/** The signed-in admin's own level per capability (super admins: all EDIT). */
+export function adminGetMyLevels() {
+  return request<AdminLevelMap>("/api/v1/admin/self/levels");
+}
+
+/** User Access: set some capabilities to NONE, VIEW or EDIT; returns the full level map. */
+export function superAdminSetAdminLevels(adminId: number, changes: AdminLevelMap) {
+  return request<AdminLevelMap>(`/api/v1/super-admin/admins/${adminId}/levels`, {
+    method: "PUT",
+    body: JSON.stringify(changes),
+  });
+}
 
 /** The signed-in admin's own effective permissions — used to hide tabs they
  * don't have access to rather than just 403ing when clicked. */
@@ -4554,6 +4573,19 @@ export function superAdminSetAdminPermissions(adminId: number, changes: AdminCap
     method: "PUT",
     body: JSON.stringify(changes),
   });
+}
+
+/** User Access: create a staff login (an ADMIN that starts with no access). */
+export function superAdminCreateStaff(body: { fullName: string; email: string; phone: string; password: string }) {
+  return request<AdminAccount>("/api/v1/super-admin/admins", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function superAdminResetStaffPassword(adminId: number, password: string) {
+  return request<void>(`/api/v1/super-admin/admins/${adminId}/password`, { method: "POST", body: JSON.stringify({ password }) });
+}
+
+export function superAdminSetStaffActive(adminId: number, active: boolean) {
+  return request<void>(`/api/v1/super-admin/admins/${adminId}/${active ? "enable" : "disable"}`, { method: "POST" });
 }
 
 // ── Calling CRM ──────────────────────────────────────────────────────────────
@@ -7730,7 +7762,7 @@ export const fundraisers = {
         ? cards.map(card => stagingCard(card, stagingHost)) : cards),
   detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true })
     .then(detail => typeof window === "undefined" ? detail : stagingDetail(detail, window.location.hostname)),
-  /** Home "Community giving" card (2026-12-09): donors by total given across all fundraisers, biggest first. */
+  /** Home "Community giving" card (2026-12-09): donors by total given across fundraisers and CauseKind campaigns, biggest first. */
   topDonors: (limit = 5) => request<TopDonor[]>(`/api/v1/fundraising/public/campaigns/top-donors?limit=${limit}`, { silent401: true }),
   /** Donor-only: asks Razorpay directly when the webhook is late (or never comes, e.g. localhost). */
   checkDonation: (donationId: number, guestToken?: string | null) => guestToken
@@ -9429,3 +9461,9 @@ export function waRegistrationUploads(phone: string | null, userId: number | nul
 export function waSupportReport(status: "OPEN" | "CLOSED" | "ALL", page: number) {
   return request<WhatsAppCrmPage>(`/api/v1/admin/whatsapp/support-report?status=${status}&page=${page}`);
 }
+
+/**
+ * The shared staff-session client (cookie auth, cache, retries, error mapping) for feature
+ * modules that keep their own endpoint list, such as features/website-assessment.
+ */
+export { request as apiRequest, BASE_URL as API_BASE_URL };

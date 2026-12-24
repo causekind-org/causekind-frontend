@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { CAUSES, type CauseSlug } from "@/features/monthly-pledge/causes";
 import { MissionPage } from "@/features/monthly-pledge/MissionPage";
@@ -14,5 +15,5 @@ export async function generateMetadata({ params }: Props) {
 export default async function MissionRoute({ params }: Props) {
   const { cause } = await params;
   if (!CAUSES.some((c) => c.slug === cause)) notFound();
-  return <MissionPage slug={cause as CauseSlug} />;
+  return <Suspense fallback={null}><MissionPage slug={cause as CauseSlug} /></Suspense>;
 }

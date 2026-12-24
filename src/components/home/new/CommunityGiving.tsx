@@ -16,7 +16,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 
 /**
  * "Community giving" pill (owner, 2026-12-09): a click grows it, in place, into a card listing the
- * top donors and what each has given across all fundraisers. Click outside, Esc or × closes it.
+ * top donors and what each has given across fundraisers and CauseKind campaigns. Click outside, Esc or × closes it.
  * On phones it also opens by itself for a few seconds whenever it comes into view.
  */
 export function CommunityGiving({ children }: { children: ReactNode }) {
@@ -64,7 +64,7 @@ export function CommunityGiving({ children }: { children: ReactNode }) {
       <motion.button
         type="button"
         className={`${styles.proof} ${styles.proofButton}`}
-        onClick={() => setOpen(true)}
+        onClick={() => { setFailed(false); setOpen(true); }} // a click also tries again after a failed load
         aria-expanded={open}
         style={{ borderRadius: 999 }}
         initial={false}
@@ -94,7 +94,8 @@ export function CommunityGiving({ children }: { children: ReactNode }) {
                 <button type="button" onClick={() => setOpen(false)} aria-label="Close" className={styles.givingClose}><X size={16} /></button>
               </div>
               {donors === null && !failed && <p className={styles.givingNote}><LandingText>Loading…</LandingText></p>}
-              {(failed || donors?.length === 0) && <p className={styles.givingNote}><LandingText>No donations yet. Be the first to give.</LandingText></p>}
+              {failed && <p className={styles.givingNote}><LandingText>We could not load the donors. Please try again.</LandingText></p>}
+              {donors?.length === 0 && <p className={styles.givingNote}><LandingText>No donations yet. Be the first to give.</LandingText></p>}
               {donors && donors.length > 0 && (
                 <ol className={styles.givingList}>
                   {donors.map((d, i) => (

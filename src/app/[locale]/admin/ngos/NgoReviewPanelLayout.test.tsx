@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { NgoReviewPanel, APPLICATION_STATUS_OPTIONS } from "./NgoReviewPanel";
+import { pickOption } from "@/components/ui/glide-select.test-utils";
+import { NgoReviewPanel, pendingStep, APPLICATION_STATUS_OPTIONS } from "./NgoReviewPanel";
 import { adminGetNgoApplications, adminGetNgoApplication, adminGetNgoEvidenceLink } from "@/lib/api";
 
 vi.mock("@/lib/api", async (orig) => ({
@@ -46,13 +47,25 @@ describe("NGO Applications: tabs, search and layout", { timeout: 15000 }, () => 
     // Each tab shows its count once loaded, e.g. "Awaiting review (2)".
     await waitFor(() => expect(tabs[0].textContent).toBe("Awaiting review (2)"));
     expect(tabs.map(plain)).toEqual(APPLICATION_STATUS_OPTIONS.map(o => o.label));
-    expect(tabs.map(plain)).toEqual(["Awaiting review", "Pending verification", "Corrections requested", "Approved", "Rejected", "Email verification pending", "All current applications"]);
+    expect(tabs.map(plain)).toEqual(["Awaiting review", "Pending verification", "Corrections requested", "Approved", "Rejected", "All current applications"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByRole("combobox")).toBeNull();
     fireEvent.click(tabs[3]);
     await waitFor(() => expect(adminGetNgoApplications).toHaveBeenCalledWith("APPROVED", 0, ""));
     expect(window.location.search).toContain("status=APPROVED");
     expect(window.location.search).toContain("tab=ngo-applications");
+  });
+
+  it("says what a pending-verification application is waiting for", async () => {
+    expect(pendingStep({ status: "UNDER_REVIEW", officialEmail: "a@ngo.org" })).toBeNull();
+    vi.mocked(adminGetNgoApplications).mockResolvedValue({
+      content: [{ applicationId: "A9", organizationName: "Org 9", status: "PENDING_VERIFICATION", officialEmail: "hello@ngo.org" }],
+      totalPages: 1, totalElements: 1,
+    } as never);
+    render(<NgoReviewPanel />);
+    const step = await screen.findByTestId("pending-step");
+    expect(step).toHaveTextContent("Email verification pending");
+    expect(step).toHaveTextContent("code sent to hello@ngo.org");
   });
 
   it("passes q to the server AND with the status, and shows the search empty state", async () => {
@@ -99,7 +112,7 @@ describe("NGO Applications: tabs, search and layout", { timeout: 15000 }, () => 
     render(<NgoReviewPanel />);
     await screen.findByText("Org 2");
     fireEvent.click(card("Org 2"));
-    fireEvent.change(await screen.findByRole("combobox", { name: /^Decision/ }), { target: { value: "NEEDS_INFORMATION" } });
+    await pickOption(await screen.findByRole("combobox", { name: /^Decision/ }), "NEEDS_INFORMATION");
     const checks = await screen.findAllByRole("checkbox");
     fireEvent.click(checks[0]);
     fireEvent.click(screen.getByRole("button", { name: /Back to list/ }));

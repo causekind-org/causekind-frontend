@@ -11,6 +11,8 @@
 .root *, .root *::before, .root *::after { box-sizing: border-box; }
 .serif { font-family: var(--font-source-serif-4), Georgia, serif; font-weight: 600; }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+/* Inside the admin console the fundraising pages use the whole right panel (owner, 2026-12-24). */
+:global(.ck-console-main) .wrap { max-width: none; padding: 0; }
 @media (max-width: 640px) { .wrap { padding: 0 16px; } }
 .card { background: #fff; border: 1px solid #e4ddd5; border-radius: 10px; }
 .btn {

@@ -19,8 +19,7 @@ import { isNgoRole } from "@/lib/isNgoRole";
 
 /** Role-based landing page when there is no specific destination to return to. */
 export function homeForRole(role: string | null | undefined): string {
-  if (role === "SUPER_ADMIN") return "/super-admin";
-  if (role === "ADMIN") return "/admin/dashboard";
+  if (role === "SUPER_ADMIN" || role === "ADMIN") return "/admin/dashboard";
   if (isNgoRole(role)) return "/";
   return "/";
 }

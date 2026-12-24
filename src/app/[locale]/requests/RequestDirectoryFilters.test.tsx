@@ -1,6 +1,8 @@
+import { FEATURES } from "@/lib/features";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { pickOption } from "@/components/ui/glide-select.test-utils";
 import { RequestDirectory } from "./RequestDirectory";
 import { readUrlAudience } from "@/lib/requestAudience";
 import type { ItemRequest, PublicNgoDrive } from "@/lib/api";
@@ -135,6 +137,22 @@ describe("RequestDirectory filters and drive support", () => {
     expect(screen.getByText("1 request")).toBeInTheDocument();
   });
 
+  it("offers NGO sign-up to guests on the NGOs view only", () => {
+    const was = FEATURES.ngoRegistration;
+    FEATURES.ngoRegistration = true;
+    try {
+      const { rerender } = render(<RequestDirectory {...defaultProps} audience="ngos" guest />);
+      expect(screen.getByText("Register here").closest("a")).toHaveAttribute("href", "/register?role=NGO");
+      rerender(<RequestDirectory {...defaultProps} audience="ngos" guest={false} />);
+      expect(screen.queryByTestId("ngo-register-line")).toBeNull();
+      rerender(<RequestDirectory {...defaultProps} audience="all" guest />);
+      expect(screen.queryByTestId("ngo-register-line")).toBeNull();
+      FEATURES.ngoRegistration = false;
+      rerender(<RequestDirectory {...defaultProps} audience="ngos" guest />);
+      expect(screen.queryByTestId("ngo-register-line")).toBeNull();
+    } finally { FEATURES.ngoRegistration = was; }
+  });
+
   it("shows NGO drives only and '{n} drives' counter when audience is 'ngos' (NGOs)", () => {
     render(
       <RequestDirectory
@@ -158,9 +176,9 @@ describe("RequestDirectory filters and drive support", () => {
       />
     );
 
-    const everyoneBtn = screen.getByRole("button", { name: /^Everyone/i });
-    const doneeBtn = screen.getByRole("button", { name: /^Donee/i });
-    const ngosBtn = screen.getByRole("button", { name: /^NGOs/i });
+    const everyoneBtn = screen.getByRole("radio", { name: /^Everyone/i });
+    const doneeBtn = screen.getByRole("radio", { name: /^Donee/i });
+    const ngosBtn = screen.getByRole("radio", { name: /^NGOs/i });
 
     expect(everyoneBtn).toHaveTextContent("8");
     expect(doneeBtn).toHaveTextContent("5");
@@ -172,11 +190,11 @@ describe("RequestDirectory filters and drive support", () => {
     const setAudienceMock = vi.fn();
     render(<RequestDirectory {...defaultProps} setAudience={setAudienceMock} />);
 
-    const doneeBtn = screen.getByRole("button", { name: /^Donee/i });
+    const doneeBtn = screen.getByRole("radio", { name: /^Donee/i });
     await user.click(doneeBtn);
     expect(setAudienceMock).toHaveBeenCalledWith("people");
 
-    const ngosBtn = screen.getByRole("button", { name: /^NGOs/i });
+    const ngosBtn = screen.getByRole("radio", { name: /^NGOs/i });
     await user.click(ngosBtn);
     expect(setAudienceMock).toHaveBeenCalledWith("ngos");
   });
@@ -196,19 +214,13 @@ describe("RequestDirectory filters and drive support", () => {
   });
 
   it("filters drives by urgency (CRITICAL labelled Urgent) and toggles top urgency control", async () => {
-    const user = userEvent.setup();
     const toggleUrgencyMock = vi.fn();
     render(<RequestDirectory {...defaultProps} toggleUrgency={toggleUrgencyMock} />);
 
-    // Top Urgency dropdown button
-    const urgencyToggleBtn = screen.getByRole("button", { name: /Urgency/i });
-    await user.click(urgencyToggleBtn);
-
-    // Urgent chip inside the filters panel (labelled Urgent, value CRITICAL)
-    const urgentBtn = screen.getByRole("button", { name: "Urgent" });
-    expect(urgentBtn).toBeInTheDocument();
-    await user.click(urgentBtn);
-    expect(toggleUrgencyMock).toHaveBeenCalledWith("CRITICAL");
+    // The Urgency dropdown's option is labelled Urgent, value CRITICAL
+    await pickOption(screen.getByRole("combobox", { name: "Filter by urgency" }), "CRITICAL");
+    expect(screen.getByRole("option", { name: "Urgent" })).toHaveAttribute("data-value", "CRITICAL");
+    expect(toggleUrgencyMock.mock.calls.map(([value]) => value)).toEqual(["CRITICAL"]);
 
     // Verify filterNgoDrives filters by urgency
     const drives: PublicNgoDrive[] = [

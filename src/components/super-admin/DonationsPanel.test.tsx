@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 const row = (id: string, status: string, donorMode: string, adSource: string | null) => ({
   id, at: "2026-11-05T10:00:00", kind: "SAHAS", campaignId: 1, towards: "Blankets", donorName: `Donor ${id}`,
@@ -15,6 +15,7 @@ vi.mock("@/lib/api", () => ({
   ]) },
 }));
 
+import { pickOption } from "@/components/ui/glide-select.test-utils";
 import { DonationsPanel } from "./DonationsPanel";
 
 describe("DonationsPanel", () => {
@@ -25,12 +26,12 @@ describe("DonationsPanel", () => {
     expect(screen.getByText("Started, did not pay")).toBeInTheDocument();
     expect(within(screen.getByRole("table")).getAllByText("Guest")).toHaveLength(2);
 
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "FAILED" } });
+    await pickOption(screen.getByRole("combobox", { name: "Status" }), "FAILED");
     expect(screen.getByText("Donor D2")).toBeInTheDocument();
     expect(screen.queryByText("Donor D1")).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "" } });
-    fireEvent.change(screen.getByLabelText("Ad platform"), { target: { value: "Instagram" } });
+    await pickOption(screen.getByRole("combobox", { name: "Status" }), "");
+    await pickOption(screen.getByRole("combobox", { name: "Ad platform" }), "Instagram");
     expect(screen.getByText("Donor D3")).toBeInTheDocument();
     expect(screen.queryByText("Donor D2")).not.toBeInTheDocument();
   });

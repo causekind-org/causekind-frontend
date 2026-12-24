@@ -17,6 +17,7 @@ import { loginUrlFor } from "@/lib/safeRedirect";
 import { useTranslations } from "next-intl";
 import { FAQ_ITEMS as ALL_FAQ, type FaqCategory } from "@/app/[locale]/faq/faqItems";
 import { CONTACT_INFO } from "@/lib/landingConstants";
+import { XmasCardBow, XmasGarland } from "@/components/home/christmas/XmasDecor";
 
 const DONOR = "#b04a15";
 const DONEE = "#1e3a60";
@@ -51,7 +52,8 @@ export function NewHomeDrives() {
     return () => { live = false; };
   }, []);
 
-  // Dev only: with no LIVE drives, show sample cards so the design can be seen.
+  // Dev only: with no LIVE drives, show sample cards so the design can be seen. Samples have
+  // negative ids and no page of their own, so their links open the drives list.
   // Never shown on staging or production.
   const preview = process.env.NODE_ENV !== "production" && loaded && drives.length === 0;
   if (preview) return <NewHomeDrivesView drives={PREVIEW_DRIVES} loaded />;
@@ -70,7 +72,7 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
   return (
     <section
       aria-labelledby="new-drives-h"
-      className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-20"
+      className="ck-x-drives mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-20"
     >
       <span className="text-xs font-extrabold uppercase tracking-[0.14em]" style={{ color: NGO }}>
         <LandingText>NGO drives</LandingText>
@@ -113,9 +115,10 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
             return (
               <Link
                 key={d.id}
-                href={`/drives/${d.id}`}
-                className="group flex flex-col rounded-[28px] border border-stone-200/90 bg-white p-4 text-inherit no-underline shadow-[0_1px_2px_rgb(0_0_0/0.03)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-30px_rgb(30_60_40/0.45)] focus-visible:outline-2 focus-visible:outline-offset-4 dark:border-zinc-800 dark:bg-zinc-900"
+                href={d.id > 0 ? `/drives/${d.id}` : "/drives"}
+                className="ck-x-drive-card group relative flex flex-col rounded-[28px] border border-stone-200/90 bg-white p-4 text-inherit no-underline shadow-[0_1px_2px_rgb(0_0_0/0.03)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-30px_rgb(30_60_40/0.45)] focus-visible:outline-2 focus-visible:outline-offset-4 dark:border-zinc-800 dark:bg-zinc-900"
               >
+                <XmasCardBow />
                 <div className="relative aspect-[6/5] overflow-hidden rounded-[22px] bg-stone-100 shadow-[0_18px_30px_-22px_rgb(0_0_0/0.6)] dark:bg-zinc-800">
                   {img && (
                     <Image src={img} alt="" fill sizes="(max-width: 768px) 100vw, 420px"
@@ -273,7 +276,7 @@ function DriveStories({ drives }: { drives: PublicNgoDrive[] }) {
               <Heart size={17} fill="#ff7a8c" stroke="none" aria-hidden />
               {f.people > 0 ? <>{f.people.toLocaleString("en-IN")} <LandingText>{f.people === 1 ? "Supporter" : "Supporters"}</LandingText></> : <LandingText>Be the first supporter</LandingText>}
             </span>
-            <Link href={`/drives/${d.id}`} draggable={false}
+            <Link href={d.id > 0 ? `/drives/${d.id}` : "/drives"} draggable={false}
               className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-5 text-sm font-bold text-stone-900 no-underline active:scale-95">
               <LandingText>Pledge</LandingText> <ArrowRight className="size-4" aria-hidden />
             </Link>
@@ -436,9 +439,10 @@ export function NewHomeFinalCta({ isLoggedIn, audience = "guest" }: { isLoggedIn
 
   return (
     <section className="mx-auto w-full max-w-[1440px] px-4 pb-10 sm:px-6 sm:pb-16 lg:px-10">
-      <div className="grid items-end gap-8 rounded-3xl bg-[#0e1311] p-7 text-white sm:p-12 lg:grid-cols-[1.2fr_0.8fr]">
+      <div className="ck-x-cta grid items-end gap-8 rounded-3xl bg-[#0e1311] p-7 text-white sm:p-12 lg:grid-cols-[1.2fr_0.8fr]">
+        <XmasGarland />
         <div>
-          <span className="md:hidden"><LandingText>Get started</LandingText></span>
+          <span className="ck-x-cta-chip md:hidden"><LandingText>Get started</LandingText></span>
           <h2 className="text-3xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl">
             <LandingText>Someone near you is waiting for</LandingText>{" "}
             <span className="font-serif font-medium italic text-[var(--ck-role-highlight)]">

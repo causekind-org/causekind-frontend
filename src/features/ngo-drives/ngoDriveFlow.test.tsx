@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 
@@ -102,6 +102,12 @@ describe("uploads use the API host and the session cookie", () => {
 });
 
 describe("NGO handover page", () => {
+  // The first load of this page's code takes 8 s or more, longer on a busy machine.
+  // Load it here so that time is not counted against the first test.
+  beforeAll(async () => {
+    await import("@/app/[locale]/ngo/drives/[id]/offers/[offerId]/handover/page");
+  }, 60000);
+
   it("loads the offer through the NGO endpoint, the plan from the server, and asks for receipt photos", async () => {
     api.getNgoDriveOfferForNgo.mockResolvedValue(offer("HANDOVER_IN_PROGRESS"));
     api.getNgoDriveOfferHandover.mockResolvedValue(plan);

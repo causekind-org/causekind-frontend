@@ -10,9 +10,17 @@ import { LandingText, useLandingTranslation } from "@/components/LandingTranslat
 import { FEATURES } from "@/lib/features";
 import { loginUrlFor } from "@/lib/safeRedirect";
 import { EASE, SectionHead } from "./bits";
+import { XmasLid } from "@/components/home/christmas/XmasDecor";
 import s from "./give.module.css";
 
 type Card = { href: string; icon: LucideIcon; title: string; text: string; photos?: string[]; foot: string[] };
+
+/** Christmas lids for the cards, in order: red with gold, green with red, gold with deep red. */
+const LIDS = [
+  { lid: "#b3181d", bow: "#e9c46a", bowShade: "#b8902f" },
+  { lid: "#1d6b4f", bow: "#d6373c", bowShade: "#8f1418" },
+  { lid: "#d9a93f", bow: "#a4161a", bowShade: "#6f0e11" },
+];
 
 const PHOTOS = ["/images/stories/education.webp", "/images/stories/clothing.webp", "/images/stories/household.webp"];
 
@@ -82,6 +90,7 @@ export function HomeWhatWeDo({ audience }: { audience: "guest" | "donor" | "done
         {cards.map((c, i) => (
           <motion.div key={c.title} initial={{ opacity: 0, y: 56 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.8, ease: EASE, delay: i * 0.1 }}>
+            <XmasLid {...LIDS[i % LIDS.length]} />
             <CardLink c={c} />
           </motion.div>
         ))}

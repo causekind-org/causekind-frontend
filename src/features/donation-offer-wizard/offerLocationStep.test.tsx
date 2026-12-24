@@ -41,7 +41,7 @@ describe("offer step 1: check your location", () => {
     const onStatus = vi.fn();
     render(<Harness onDecline={vi.fn()} onStatus={onStatus} />);
     fireEvent.click(screen.getByRole("button", { name: /use my current location/i }));
-    expect(await screen.findByText(/within the 10 km donation radius/)).toBeInTheDocument();
+    expect(await screen.findByText(/which is within 10 km\. You can go ahead and offer your item/)).toBeInTheDocument();
     expect(api.checkDonorDistance).toHaveBeenCalledWith(7, 19.11, 72.87);
     await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith({ busy: false, needsConsent: false, ready: true }), { timeout: 3000 });
   });
@@ -51,13 +51,13 @@ describe("offer step 1: check your location", () => {
     const onStatus = vi.fn();
     render(<Harness onDecline={vi.fn()} onStatus={onStatus} />);
     fireEvent.click(screen.getByRole("button", { name: /use my current location/i }));
-    expect(await screen.findByText(/Do you want to donate outside your 10 km area\?/)).toBeInTheDocument();
-    expect(screen.getByText(/be ready to travel to Kandivali East, Mumbai/)).toBeInTheDocument();
+    expect(await screen.findByText(/Do you still want to give, even though it is more than 10 km away\?/)).toBeInTheDocument();
+    expect(screen.getByText(/be ready to go to Kandivali East, Mumbai/)).toBeInTheDocument();
     await waitFor(() => expect(onStatus).toHaveBeenLastCalledWith(expect.objectContaining({ needsConsent: true, ready: false })), { timeout: 3000 });
 
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /yes, i'll take it there/i })); });
     expect(screen.getByTestId("dropoff").textContent).toBe("true");
-    expect(screen.getByText(/You[’']ve agreed to take the item to Kandivali East, Mumbai/)).toBeInTheDocument();
+    expect(screen.getByText(/You have agreed to take the item to Kandivali East, Mumbai/)).toBeInTheDocument();
   });
 
   it("outside 10 km: no takes the donor back", async () => {

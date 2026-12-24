@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { pickOption } from "@/components/ui/glide-select.test-utils";
 import userEvent from "@testing-library/user-event";
 import { HandoverSafetyActions } from "./HandoverSafetyActions";
 import { HandoverJourneyRail } from "./HandoverJourneyRail";
@@ -131,11 +132,8 @@ describe("HandoverSafetyActions - Problem reporting options by role", { timeout:
 
     expect(screen.getByText("What went wrong?")).toBeInTheDocument();
 
-    const selectTrigger = screen.getByRole("combobox");
-    await user.click(selectTrigger);
-
-    const option = screen.getByRole("option", { name: "The recipient asked for money or something extra" });
-    await user.click(option);
+    await pickOption(screen.getByRole("combobox"), "MONEY_DEMANDED");
+    expect(screen.getByRole("combobox")).toHaveTextContent("The recipient asked for money or something extra");
 
     const descInput = screen.getByPlaceholderText("Tell us what happened, in your own words.");
     await user.type(descInput, "They asked for additional cash payment outside the platform.");

@@ -15,11 +15,12 @@ import {
 } from "./causes";
 import { CauseIcon } from "./CauseIcon";
 import { storyFor } from "./causeStories";
-import { CauseBanner, ImpactTiles } from "./ImpactStory";
+import { ImpactTiles } from "./ImpactStory";
 import { StayPrompt } from "./StayPrompt";
 import { useMonthlyCampaigns } from "./useMonthlyCampaigns";
 import { PledgeReview } from "./PledgeReview";
 import s from "./pledge.module.css";
+import p from "./pledgeSite.module.css";
 
 
 type RazorpayCtor = new (opts: Record<string, unknown>) => { open: () => void; on: (event: string, cb: (r: unknown) => void) => void };
@@ -40,13 +41,24 @@ type Pledged = { slug: CauseSlug; title: string; amount: number; tip: number; gi
 /** `charged`: Razorpay has collected at least one payment. ACTIVE alone can mean the mandate is authorised but not yet charged. */
 type Phase = { at: "form" } | { at: "confirming" } | ({ at: "active" | "waiting"; charged: boolean } & Pledged);
 
-export function PledgeCheckout() {
+type Props = {
+  slug: CauseSlug;
+  /** The mission page's photo hero and progress, shown above the form. */
+  hero?: React.ReactNode;
+  /** The cause's story under the form; gets the amount so its impact section can follow and set it. */
+  children?: (amount: number | null, setAmount: (v: number) => void) => React.ReactNode;
+  /** Shown after the form grid (other missions). */
+  after?: React.ReactNode;
+};
+
+/** The pledge form on the mission page: amount, support, details, summary card, review, Razorpay. */
+export function PledgeCheckout({ slug, hero, children, after }: Props) {
   const params = useSearchParams();
   const router = useRouter();
   const { user } = useAuth();
   const campaigns = useMonthlyCampaigns();
 
-  const cause = causeBySlug(params.get("cause")) ?? CAUSES[0];
+  const cause = causeBySlug(slug) ?? CAUSES[0];
   const [text, setText] = useState(String(parseAmount(params.get("amount")) ?? DEFAULT_AMOUNT));
   const amount = parseAmount(text);
 
@@ -152,7 +164,7 @@ export function PledgeCheckout() {
         key: start.razorpayKeyId, subscription_id: start.subscriptionId,
         name: "CauseKind", description: `Monthly pledge · ${inr(amount)}${tip ? ` + ${inr(tip)} CauseKind support` : ""} · ${cause.title}`.slice(0, 250),
         prefill: { name: name.trim(), email: email.trim(), contact: phoneDigits },
-        theme: { color: "#1e6b50" },
+        theme: { color: "#E07032" },
         // The browser callback is not proof of payment; only the server (via Razorpay's webhook) marks the gift ACTIVE.
         handler: () => confirm(start.manageToken, { slug: cause.slug, title: cause.title, amount, tip, giftId: start.giftId }),
         modal: { ondismiss: () => setBusy(false) },
@@ -233,13 +245,9 @@ export function PledgeCheckout() {
   return (
     <>
     <StayPrompt open={leave !== null} amount={amount} causeTitle={cause.title} slug={cause.slug} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
-    <form className={s.checkout} onSubmit={pledge} noValidate>
-      <div className={s.checkoutTitle}>
-        <Link href="/monthly-pledge" className={s.back}><ArrowLeft size={16} aria-hidden="true" /><LandingText>Back to causes</LandingText></Link>
-        <CauseBanner cause={cause} />
-      </div>
-
-      <div>
+    {hero}
+    <form className={`${p.wrap} ${p.body} ${s.ckBody}`} onSubmit={pledge} noValidate>
+      <div className={`${p.main} ${s.ckMain}`}>
         <section className={s.box} aria-labelledby="pf-gift-h">
           <h2 id="pf-gift-h"><span className={s.step}>1</span><LandingText>Monthly donation</LandingText></h2>
           <div className={s.fields}>
@@ -341,9 +349,10 @@ export function PledgeCheckout() {
           )}
         </section>
 
+        {children?.(amount, (v) => setText(String(v)))}
       </div>
 
-      <aside className={s.summary} aria-labelledby="pf-sum-h">
+      <aside className={`${p.card} ${p.aside} ${s.ckCard}`} aria-labelledby="pf-sum-h">
         {campaigns.status === "loading" ? (
           <p className={s.fine}><LoaderCircle size={16} className={s.spin} aria-hidden="true" /><LandingText>Getting things ready…</LandingText></p>
         ) : !campaign ? (
@@ -399,6 +408,7 @@ export function PledgeCheckout() {
         )}
       </aside>
     </form>
+    {after}
     </>
   );
 }

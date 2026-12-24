@@ -55,6 +55,7 @@ function pageExists(href: string): boolean {
   const segments = clean.split("/").filter(Boolean);
   const candidates = [path.join(APP, ...segments), path.join(APP, "(auth)", ...segments)];
   if (segments[0] === "requests" && segments[1] === "category") return true; // /requests/category/[slug]
+  if (segments[0] === "sahas" && segments.length === 2) return true; // /sahas/[slug], a campaign from the admin panel
   return candidates.some((dir) => fs.existsSync(path.join(dir, "page.tsx")));
 }
 

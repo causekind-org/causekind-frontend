@@ -12,6 +12,7 @@ import { getInKindStats } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 import { RotatingText } from "@/components/ui/rotating-text";
 import { CommunityGiving } from "./CommunityGiving";
+import { XmasGiftTag, XmasToLine } from "@/components/home/christmas/XmasDecor";
 import styles from "./GuestHomeHero.module.css";
 
 const handwritten = Caveat({ subsets: ["latin"], weight: "400", display: "swap" });
@@ -30,7 +31,7 @@ const communityPhotos = [
 const actions = [
   { href: "/fundraisers", title: "Fundraisers", detail: "Help one person's need", image: "/images/ngo-stories/book-donation-drive.webp", icon: HandHeart, on: FEATURES.fundraising },
   { href: "/sahas", title: "CauseKind campaigns", detail: "Food, school and relief help", image: "/local_handover.webp", icon: Box, on: FEATURES.sahas },
-  { href: "/requests", title: "NGO campaigns", detail: "Help an NGO collect items", image: "/images/ngo-stories/community-food-kits.webp", icon: Package, on: FEATURES.ngoDrives },
+  { href: "/requests?type=ngos", title: "NGO campaigns", detail: "Help an NGO collect items", image: "/images/ngo-stories/community-food-kits.webp", icon: Package, on: FEATURES.ngoDrives },
 ];
 
 // Donees ask for things, so their cards show what they can ask for (owner, 2026-12-10).
@@ -59,7 +60,8 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
 
   return (
     <section className={`${styles.hero}${isDonee ? ` ${styles.donee}` : ""}`} aria-labelledby="guest-home-heading">
-      <div className={styles.intro}>
+      <div className={styles.intro} data-xsnow>
+        {!isDonee && <XmasToLine font={handwritten.className} />}
         <h1 id="guest-home-heading">
           {isDonee ? <>
             <LandingText>The things you need are</LandingText>
@@ -88,7 +90,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
             ? <LandingText>Post what you need. Our team checks it once, and a donor near you offers it. Free, always.</LandingText>
             : <LandingText>People across India share what they need, and we check each one. Donate clothes, books and other old things in person: they confirm it with a code, and you get a certificate. It is always free.</LandingText>}
         </p>
-        <div className={styles.buttons}>
+        <div className={styles.buttons} data-xsnow-area>
           {isDonee ? (
             <Link href="/requests/new" className={styles.ask}><LandingText>Post a need</LandingText><ArrowRight size={17} aria-hidden="true" /></Link>
           ) : <DonateNowButton size="lg" className={styles.donate} href={FEATURES.sahas ? "/sahas" : undefined} direct={FEATURES.sahas} />}
@@ -116,7 +118,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
         </picture>
       </div>
 
-      <div className={styles.cards}>
+      <div className={styles.cards} data-xsnow-area>
         {visibleActions.map(({ href, title, detail, image, icon: Icon }) => (
           <Link key={title} href={href} className={styles.card}>
             <div className={styles.cardPhoto}>
@@ -172,6 +174,7 @@ export function GuestHomeHero({ isDonee = false, openNeeds = 0 }: { isDonee?: bo
         </CommunityGiving>
         )}
       </div>
+      {!isDonee && <XmasGiftTag tagFont={handwritten.className} />}
     </section>
   );
 }
