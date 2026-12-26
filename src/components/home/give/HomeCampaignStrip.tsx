@@ -18,7 +18,7 @@ import s from "./give.module.css";
 const DETAILS = 148;
 const GAP = 16;
 const SIDE = 0.76;
-const DWELL_MS = 3000; // was 5000 (owner, 2026-12-14: move on sooner)
+const DWELL_MS = 2000; // slide included; was 3000 (owner, 2026-12-26)
 
 /**
  * CauseKind campaigns as a photo strip: the middle one is big, the
@@ -80,8 +80,8 @@ function Strip({ cards }: { cards: SahasCampaignCard[] }) {
       </SectionHead>
 
       <motion.div ref={stage} className={s.stage} style={{ height: big + DETAILS + GAP }}
-        onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+        // Keeps moving under the mouse and after a tap (owner, 2026-12-26); only tabbing to a card holds it still.
+        onKeyUp={(e) => { if (e.key === "Tab") setPaused(true); }} onBlur={() => setPaused(false)}
         onPanStart={() => { dragged.current = true; }}
         onPanEnd={(_, info) => {
           if (n > 1 && Math.abs(info.offset.x) > 40 && Math.abs(info.offset.x) > Math.abs(info.offset.y)) go(info.offset.x < 0 ? 1 : -1);
