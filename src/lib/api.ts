@@ -9113,6 +9113,15 @@ export type WhatsAppOverview = {
 };
 export const waOverview = () => request<WhatsAppOverview>(`${WA}/overview`);
 
+/** The Reports tab's insights. `problem`: why Meta's part is missing; `cost` is in rupees. */
+export type WhatsAppAnalytics = {
+  from: string; to: string; freeUsed: number | null; freeLimit: number; asOf: string; problem: string | null;
+  traffic: { date: string; sent: number; delivered: number; received: number }[];
+  priced: { date: string; category: string; freeService: number; freeEntry: number; paid: number; cost: number }[];
+  templates: { date: string; name: string; delivered: number; read: number }[];
+};
+export const waAnalytics = (from: string, to: string) => request<WhatsAppAnalytics>(`${WA}/analytics?${new URLSearchParams({ from, to })}`);
+
 export type WhatsAppTemplateStats = {
   name: string; paramCount: number; queued: number; sent: number; delivered: number; read: number; failed: number; skipped: number;
 };
@@ -9194,7 +9203,10 @@ export type WhatsAppConversationRow = {
   lastAt: string; waiting: boolean; windowOpen: boolean; openSupport: boolean; archived: boolean; takenOverBy: string | null;
   /** Delivery of the last message we sent: sent, delivered, read or failed[:code]. */
   lastStatus?: string | null;
+  lastTemplate?: WhatsAppSentTemplateInfo | null;
 };
+/** A template we sent and the values it was filled with; null values were not kept (a login code, a refused message). */
+export type WhatsAppSentTemplateInfo = { name: string; params: string[] | null };
 /** What a message we sent lets the person tap: reply buttons, a list, a link button or a form button. */
 export type WhatsAppChatOptions = {
   kind: "buttons" | "list" | "link" | "form"; label?: string | null;
@@ -9205,7 +9217,12 @@ export type WhatsAppChatLine = { id: number; direction: "IN" | "OUT"; type: stri
   videoUrl?: string | null;
   /** Delivery of an outgoing message: sent, delivered, read or failed[:code]. */
   status?: string | null;
-  options?: WhatsAppChatOptions | null };
+  options?: WhatsAppChatOptions | null;
+  template?: WhatsAppSentTemplateInfo | null;
+  /** A voice note or audio file: short-lived signed link. */
+  audioUrl?: string | null;
+  /** Id of the message this reacts or replies to; 0 when it is no longer in this chat. */
+  replyTo?: number | null };
 export type WhatsAppThread = {
   phone: string; name: string | null; windowOpen: boolean; windowClosesAt: string | null; openSupportId: number | null;
   accountId: number | null; accountRole: string | null; messages: WhatsAppChatLine[];
@@ -9228,6 +9245,9 @@ export const waDeleteChat = (phone: string) => request<void>(waChat(phone), { me
 /** New things per tab since it was last opened: {tab: epoch ms} in, {tab: count} out. */
 export const waBadges = (seen: Record<string, string>) =>
   request<Record<string, number>>(`${WA}/badges?${new URLSearchParams(seen)}`);
+/** The newest message anyone sent us; `from` is set only when it is newer than `after`. */
+export const waLatestIncoming = (after: number) =>
+  request<{ id: number; from: string | null }>(`${WA}/latest-incoming?after=${after}`);
 export const waRemoveRegistration = (phone: string) =>
   request<void>(`${WA}/registrations/person/${encodeURIComponent(phone)}`, { method: "DELETE" });
 /** Super admin: delete an account WhatsApp created (refused when it has donation records). */

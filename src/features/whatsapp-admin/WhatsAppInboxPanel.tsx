@@ -11,7 +11,9 @@ import {
 import { waWhen, waPhone } from "./WhatsAppAdminBits";
 import { WhatsAppAttachButton, WhatsAppChatActions } from "./WhatsAppChatActions";
 import { WhatsAppDeliveryTick } from "./WhatsAppDeliveryTick";
+import { WhatsAppMessageContent } from "./WhatsAppMessageContent";
 import { WhatsAppSentOptions } from "./WhatsAppSentOptions";
+import { useWhatsAppTemplateTexts, whatsAppTemplatePreview } from "./WhatsAppSentTemplate";
 
 type Filter = "all" | "waiting" | "human" | "open" | "archived";
 const FILTERS: [Filter, string][] = [["all", "All"], ["waiting", "Waiting"], ["human", "Wants a human"], ["open", "Window open"], ["archived", "Archived"]];
@@ -49,7 +51,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
   const bottom = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const seen = useRef("");
-  // Every refresh signs a new link for the same file, which would reload photos and videos: keep the first one.
+  // Every refresh signs a new link for the same file, which would reload photos, videos and voice notes: keep the first one.
   const media = useRef(new Map<string, { url: string; at: number }>());
 
   const loadList = useCallback(() => {
@@ -68,7 +70,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
     };
     waThread(phone).then((t) => setThread({
       ...t,
-      messages: t.messages.map((m) => ({ ...m, photoUrl: keep(`p${m.id}`, m.photoUrl), videoUrl: keep(`v${m.id}`, m.videoUrl) })),
+      messages: t.messages.map((m) => ({ ...m, photoUrl: keep(`p${m.id}`, m.photoUrl), videoUrl: keep(`v${m.id}`, m.videoUrl), audioUrl: keep(`a${m.id}`, m.audioUrl) })),
     })).catch(() => toast.error("Could not load this chat."));
   }, []);
 
@@ -115,6 +117,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
     }
   }
 
+  const templateTexts = useWhatsAppTemplateTexts(rows.some((r) => r.lastTemplate) || !!thread?.messages.some((m) => m.template));
   const left = thread ? hoursLeft(thread.windowClosesAt) : null;
 
   return (
@@ -162,7 +165,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
                 </span>
                 <span className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-[#8a7680]">
                   {r.lastDirection === "OUT" && <WhatsAppDeliveryTick status={r.lastStatus} />}
-                  <span className="truncate">{r.lastMessage}</span>
+                  <span className="truncate">{r.lastTemplate ? whatsAppTemplatePreview(r.lastTemplate, templateTexts) : r.lastMessage}</span>
                 </span>
                 <span className="mt-1.5 flex flex-wrap gap-1">
                   {r.accountId && <span className="wa-tag bg-[#e3f0fb] text-[#1d5f99]">{r.accountRole === "DONOR" ? "Donor" : r.accountRole === "DONEE" ? "Donee" : r.accountRole} account #{r.accountId}</span>}
@@ -238,20 +241,7 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
               {thread.messages.map((m) => (
                 <div key={m.id} className={`flex ${m.direction === "OUT" ? "justify-end" : "justify-start"}`}>
                   <div className={`wa-bubble ${m.direction === "OUT" ? "wa-bubble-out" : "wa-bubble-in"}`}>
-                    {m.photoUrl && m.type === "document" ? (
-                      <a href={m.photoUrl} target="_blank" rel="noopener noreferrer" className="mb-1 block font-medium underline">
-                        Open document
-                      </a>
-                    ) : m.photoUrl ? (
-                      <a href={m.photoUrl} target="_blank" rel="noopener noreferrer" className="block">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable */}
-                        <img src={m.photoUrl} alt="Photo sent on WhatsApp" className="mb-1 max-h-64 max-w-[16rem] rounded-lg object-cover" />
-                      </a>
-                    ) : null}
-                    {m.videoUrl ? (
-                      <video src={m.videoUrl} controls preload="metadata" className="mb-1 max-h-72 max-w-[18rem] rounded-lg" />
-                    ) : null}
-                    {(m.photoUrl && m.body === "[Photo]") || (m.videoUrl && m.body === "[video]") || (m.photoUrl && m.body === "[document]") ? null : (m.body || `[${m.type}]`)}
+                    <WhatsAppMessageContent message={m} all={thread.messages} texts={templateTexts} />
                     <time>{waWhen(m.at)}</time>
                     {m.direction === "OUT" && (
                       <div className="flex justify-end"><WhatsAppDeliveryTick status={m.status} withReason /></div>
