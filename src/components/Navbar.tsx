@@ -623,7 +623,7 @@ export function SiteHeader() {
   const toggleTheme = () => setTheme(prev => (prev === "light" ? "dark" : "light"));
 
   const dashHref = user?.role === "SUPER_ADMIN" || user?.role === "ADMIN" ? "/admin/dashboard"
-    : (user?.role === "NGO" || user?.role === "NGO_PARTNER") ? "/"
+    : (user?.role === "NGO" || user?.role === "NGO_PARTNER") ? "/ngo"
     : "/dashboard";
 
   /** Opens the confirmation dialog — actual logout happens only on confirm. */

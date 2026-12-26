@@ -20,7 +20,8 @@ import { isNgoRole } from "@/lib/isNgoRole";
 /** Role-based landing page when there is no specific destination to return to. */
 export function homeForRole(role: string | null | undefined): string {
   if (role === "SUPER_ADMIN" || role === "ADMIN") return "/admin/dashboard";
-  if (isNgoRole(role)) return "/";
+  // NGOs land on their own page, never the donor-style public home (owner, 2026-12-26).
+  if (isNgoRole(role)) return "/ngo";
   return "/";
 }
 

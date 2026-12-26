@@ -164,4 +164,9 @@ describe("homeForRole", () => {
     expect(homeForRole(null)).toBe("/");
     expect(homeForRole("SOMETHING_NEW")).toBe("/");
   });
+
+  it("sends an NGO to the NGO landing page after sign-in", () => {
+    expect(homeForRole("NGO_PARTNER")).toBe("/ngo");
+    expect(resolvePostAuthDestination(null, "NGO_PARTNER").path).toBe("/ngo");
+  });
 });
