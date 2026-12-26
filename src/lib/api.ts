@@ -9173,6 +9173,13 @@ export async function waUploadCampaignImage(file: File): Promise<string> {
 }
 /** One-time: opt in everyone who wrote to the bot and has no saved choice. STOP is never undone. */
 export const waConsentCatchUp = () => request<{ optedIn: number }>(`${WA}/consents/catch-up`, { method: "POST" });
+/** Website users who could be opted in; `unverified` is the part of `canAdd` that never entered a WhatsApp code. */
+export type WhatsAppWebsiteOptInPreview = {
+  canAdd: number; unverified: number; alreadyOptedIn: number; optedOut: number; noUsableNumber: number };
+export const waWebsiteOptInPreview = () => request<WhatsAppWebsiteOptInPreview>(`${WA}/consents/website-users`);
+/** Opts them in. The note says where and when they agreed and is kept in the audit log. STOP is never undone. */
+export const waWebsiteOptIn = (note: string) =>
+  request<{ optedIn: number }>(`${WA}/consents/website-users`, { method: "POST", body: JSON.stringify({ note }) });
 /** A cause with donors: ref is "FUND:12" (CauseKind campaign or fundraiser) or "DRIVE:7" (NGO drive). */
 export type WhatsAppCause = { ref: string; kind: string; title: string; status: string; donations: number };
 export const waCampaignCauses = () => request<WhatsAppCause[]>(`${WA}/campaigns/causes`);

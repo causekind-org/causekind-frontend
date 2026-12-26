@@ -3,7 +3,10 @@
 import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
-import { waConsentCatchUp, waConsents, whatsAppPages, whatsAppTotal, type WhatsAppConsentRow } from "@/lib/api";
+import {
+  waConsentCatchUp, waConsents, waWebsiteOptIn, waWebsiteOptInPreview, whatsAppPages, whatsAppTotal,
+  type WhatsAppConsentRow, type WhatsAppWebsiteOptInPreview,
+} from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/staff/primitives";
@@ -12,9 +15,10 @@ import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen, waPhone }
 
 const SOURCE: Record<string, string> = {
   PROFILE: "Website profile", WHATSAPP_START: "Sent START", WHATSAPP_STOP: "Sent STOP", FIRST_MESSAGE: "Wrote to us first", DONATION: "Donated",
+  WEBSITE_USER: "Website user, confirmed by the team",
 };
 
-/** Read-only: only the person can change their choice (website toggle, or STOP / START on WhatsApp). */
+/** A saved choice is only ever changed by the person. A super admin can add people who have no choice saved yet. */
 export function WhatsAppConsentPanel({ isSuperAdmin = false }: { isSuperAdmin?: boolean }) {
   const [rows, setRows] = useState<WhatsAppConsentRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -23,6 +27,8 @@ export function WhatsAppConsentPanel({ isSuperAdmin = false }: { isSuperAdmin?: 
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [website, setWebsite] = useState<WhatsAppWebsiteOptInPreview | null>(null);
+  const [checking, setChecking] = useState(false);
 
   const load = useCallback(() => {
     waConsents({ status, q, page }).then((p) => { setRows(p.content); setPages(whatsAppPages(p)); setTotal(whatsAppTotal(p)); })
@@ -31,8 +37,29 @@ export function WhatsAppConsentPanel({ isSuperAdmin = false }: { isSuperAdmin?: 
   useEffect(load, [load]);
   useWhatsAppAutoRefresh(load);
 
+  async function checkWebsiteUsers() {
+    setChecking(true);
+    try {
+      const p = await waWebsiteOptInPreview();
+      if (p.canAdd === 0) toast.success("Every website user with a usable number already has a saved choice.");
+      else setWebsite(p);
+    } catch {
+      toast.error("Could not count the website users.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
+      {website && (
+        <WhatsAppConfirmDialog title={`Opt in ${website.canAdd} website users?`}
+          message={`Do this only if these people agreed to WhatsApp messages from CauseKind. ${website.unverified} of the ${website.canAdd} numbers were never verified with a code, so some may belong to someone else. They will get campaigns and also updates such as receipts. Left out: ${website.optedOut} who said STOP and ${website.noUsableNumber} without a usable number. ${website.alreadyOptedIn} are already opted in.`}
+          reasonLabel="Where and when did they agree? (kept in the audit log)"
+          confirmLabel="Yes, they agreed. Opt them in"
+          onConfirm={async (note) => { const r = await waWebsiteOptIn(note); toast.success(`${r.optedIn} website users opted in.`); load(); }}
+          onClose={() => setWebsite(null)} />
+      )}
       {confirm && (
         <WhatsAppConfirmDialog title="Opt in everyone who wrote to us or donated?"
           message="Everyone who ever messaged the bot, donated money or pledged items, and has no saved choice yet, will be marked as opted in. People who said STOP stay opted out. This is safe to repeat."
@@ -45,7 +72,12 @@ export function WhatsAppConsentPanel({ isSuperAdmin = false }: { isSuperAdmin?: 
           options={[["", "All"], ["OPTED_IN", "Opted in"], ["OPTED_OUT", "Opted out"]]} />
         <Input className="max-w-xs" inputMode="tel" placeholder="Search phone" value={q} onChange={(e) => { setPage(0); setQ(e.target.value); }} />
         <span className="text-sm text-[color:var(--st-text-2)]">{total} numbers</span>
-        {isSuperAdmin && <Button size="sm" variant="outline" className="ml-auto" onClick={() => setConfirm(true)}>Opt in everyone who wrote to us or donated</Button>}
+        {isSuperAdmin && (
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => setConfirm(true)}>Opt in everyone who wrote to us or donated</Button>
+            <Button size="sm" variant="outline" disabled={checking} onClick={checkWebsiteUsers}>Opt in website users who agreed</Button>
+          </div>
+        )}
       </div>
       <WhatsAppTable head={["Phone", "Status", "How", "Opted in", "Opted out", "Account"]} empty={rows.length === 0}>
         {rows.map((c) => (
