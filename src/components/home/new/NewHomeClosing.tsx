@@ -122,7 +122,7 @@ function NewHomeDrivesView({ drives, loaded }: { drives: PublicNgoDrive[]; loade
                 <div className="relative aspect-[6/5] overflow-hidden rounded-[22px] bg-stone-100 shadow-[0_18px_30px_-22px_rgb(0_0_0/0.6)] dark:bg-zinc-800">
                   {img && (
                     <Image src={img} alt="" fill sizes="(max-width: 768px) 100vw, 420px"
-                      className="object-cover grayscale transition duration-500 group-hover:scale-[1.03] group-hover:grayscale-0" />
+                      className="object-cover transition duration-500 group-hover:scale-[1.03]" />
                   )}
                 </div>
                 <div className="flex flex-1 flex-col px-1 pb-1 pt-5">
@@ -187,7 +187,7 @@ const STORY_MS = 5200;
 /**
  * Phones (< 768px), owner 2026-12-12: live NGO drives as stories. One tall photo
  * card; segmented bars along the top fill as each drive plays, then it moves on.
- * Each photo starts in the section's black-and-white, blooms into colour and
+ * Each photo is in full colour (owner, 2026-12-26) and
  * slowly zooms while it plays. Tap the right or left side for next or previous;
  * press and hold to pause. Plays only while on screen; reduced motion: no
  * autoplay, no zoom. One card tall whatever the number of drives.
@@ -226,7 +226,7 @@ function DriveStories({ drives }: { drives: PublicNgoDrive[] }) {
       onPointerDown={() => { pressedAt.current = Date.now(); setHeld(true); }}
       onPointerUp={() => setHeld(false)} onPointerCancel={() => setHeld(false)} onPointerLeave={() => setHeld(false)}
       onContextMenu={(e) => e.preventDefault()}>
-      {/* Photos: all mounted, the current one on top; it blooms into colour and slowly zooms. */}
+      {/* Photos: all mounted, the current one on top; it slowly zooms. */}
       {drives.map((x, i) => {
         const src = driveFacts(x).img;
         const on = i === at;
@@ -235,7 +235,7 @@ function DriveStories({ drives }: { drives: PublicNgoDrive[] }) {
             animate={{ opacity: on ? 1 : 0, scale: on && !reduced ? 1.09 : 1 }}
             transition={{ opacity: { duration: 0.5 }, scale: { duration: on ? STORY_MS / 1000 + 0.6 : 0.5, ease: "linear" } }}>
             {src && <Image src={src} alt="" fill sizes="100vw" draggable={false}
-              className={`object-cover transition-[filter] duration-[1400ms] ease-out ${on ? "grayscale-0" : "grayscale"}`} />}
+              className="object-cover" />}
           </motion.div>
         );
       })}
