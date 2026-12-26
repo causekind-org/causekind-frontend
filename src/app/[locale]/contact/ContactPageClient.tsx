@@ -12,8 +12,10 @@ const TERRACOTTA = "#b04a15";
 const INK = "#1e3a60";
 
 const SUPPORT_EMAIL = "support@causekind.com";
-const SUPPORT_PHONE_DISPLAY = "+91 77199 38619";
-const SUPPORT_PHONE_TEL = "+917719938619";
+// WhatsApp only: this number runs on the WhatsApp Business API, so it cannot take calls.
+const SUPPORT_WHATSAPP_DISPLAY = "+91 78878 90208";
+const SUPPORT_WHATSAPP_NUMBER = "+917887890208";
+const SUPPORT_WHATSAPP_URL = "https://wa.me/917887890208";
 
 const ADDRESS_LINES = [
   "3rd Floor, Apoorva CHS, 19,",
@@ -163,10 +165,10 @@ export function ContactPageClient() {
           delay={0}
         />
         <CopyableChannel
-          label="Phone"
-          display={SUPPORT_PHONE_DISPLAY}
-          href={`tel:${SUPPORT_PHONE_TEL}`}
-          copyValue={SUPPORT_PHONE_TEL}
+          label="WhatsApp"
+          display={SUPPORT_WHATSAPP_DISPLAY}
+          href={SUPPORT_WHATSAPP_URL}
+          copyValue={SUPPORT_WHATSAPP_NUMBER}
           delay={80}
         />
       </div>

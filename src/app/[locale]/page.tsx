@@ -106,7 +106,7 @@ export default function HomePage() {
           ...CITY_PAGES.map((c) => ({ "@type": "City", "name": c.name })),
           { "@type": "Country", "name": "India" },
         ],
-        "telephone": "+917719938619",
+        "telephone": "+917887890208",
         "email": "support@causekind.com",
         "openingHoursSpecification": [
           {

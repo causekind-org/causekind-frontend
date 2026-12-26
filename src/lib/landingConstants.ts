@@ -81,7 +81,7 @@ import { SOCIAL_LINKS } from "@/config/social";
 
 export const CONTACT_INFO = {
   email: "support@causekind.com",
-  phone: "+91 7719938619",
+  phone: "+91 7887890208",
   socials: {
     instagram: SOCIAL_LINKS.find((s) => s.id === "instagram")?.url ?? "https://instagram.com/causekind",
     linkedin: SOCIAL_LINKS.find((s) => s.id === "linkedin")?.url ?? "https://www.linkedin.com/company/causekind/",

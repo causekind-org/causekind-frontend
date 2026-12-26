@@ -3,7 +3,7 @@ import { HomeContact } from "@/components/home/give/HomeContact";
 
 export const metadata = {
   title: "Contact Us: Help With Donations and NGOs",
-  description: "Reach the CauseKind team directly by email or phone — no bots, no middlemen.",
+  description: "Reach the CauseKind team by email or WhatsApp.",
   alternates: { canonical: "/contact" },
 };
 
@@ -12,7 +12,7 @@ export default function ContactPage() {
     "@context": "https://schema.org",
     "@type": "ContactPage",
     "name": "Contact — CauseKind",
-    "description": "Reach the CauseKind team directly by email or phone — no bots, no middlemen.",
+    "description": "Reach the CauseKind team by email or WhatsApp.",
     "url": "https://www.causekind.com/contact",
     "mainEntity": {
       "@type": "Organization",
