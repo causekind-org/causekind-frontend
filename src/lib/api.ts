@@ -9161,7 +9161,9 @@ export type WhatsAppCampaignDraft = {
 };
 export type WhatsAppCampaignDetail = {
   campaign: WhatsAppCampaign;
-  recipients: { phoneMasked: string; status: string; deliveryStatus: string | null; error: string | null; sentAt: string | null }[];
+  recipients: { phoneMasked: string; name?: string | null; status: string; deliveryStatus: string | null; error: string | null; sentAt: string | null }[];
+  /** Only for a draft that uses names: who would get it now, and how many of them get the backup word. */
+  reach?: number | null; nameless?: number | null;
 };
 /** Keeps a JPG/PNG (up to 5 MB), MP4 video or PDF (up to 10 MB) for a campaign or a template sample. Returns its storage key. */
 export async function waUploadCampaignImage(file: File): Promise<string> {
@@ -9186,6 +9188,12 @@ export const waCampaignCauses = () => request<WhatsAppCause[]>(`${WA}/campaigns/
 export const waCampaigns = () => request<WhatsAppCampaign[]>(`${WA}/campaigns`);
 export const waCampaignAudiences = () => request<{ donors: number; donees: number; ngos: number; all: number }>(`${WA}/campaigns/audiences`);
 export const waCampaignDetail = (id: number) => request<WhatsAppCampaignDetail>(`${WA}/campaigns/${id}`);
+/** `greeting` null = the backup word. TYPED: an account whose number was never verified. WHATSAPP: the name in their own profile. */
+export type WhatsAppCampaignPerson = {
+  phone: string; name: string | null; nameFrom: "OURS" | "TYPED" | "WHATSAPP" | null; greeting: string | null; leftOut: string | null };
+export const waCampaignPeople = (audience: string, customPhones: string) =>
+  request<WhatsAppCampaignPerson[]>(`${WA}/campaigns/people`, { method: "POST", body: JSON.stringify({ audience, customPhones }) });
+export const waSavedCampaignPeople = (id: number) => request<WhatsAppCampaignPerson[]>(`${WA}/campaigns/${id}/people`);
 export const waCreateCampaign = (draft: WhatsAppCampaignDraft) =>
   request<WhatsAppCampaign>(`${WA}/campaigns`, { method: "POST", body: JSON.stringify(draft) });
 export const waTestCampaign = (id: number, phone: string) =>

@@ -4,17 +4,19 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, Plus, RefreshCw } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
-  waApproveCampaign, waCampaignAction, waCampaignAudiences, waCampaignCauses, type WhatsAppCause, waCampaignDetail, waCampaigns, waCreateCampaign,
-  waDeleteCampaign, waMetaTemplates, waTestCampaign, waUploadCampaignImage,
+  waApproveCampaign, waCampaignAction, waCampaignAudiences, waCampaignCauses, type WhatsAppCause, waCampaignDetail, waCampaignPeople, waCampaigns, waCreateCampaign,
+  waDeleteCampaign, waMetaTemplates, waSavedCampaignPeople, waTestCampaign, waUploadCampaignImage,
   type WhatsAppCampaign, type WhatsAppCampaignDetail, type WhatsAppCampaignDraft, type WhatsAppMetaTemplate,
 } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
+import { WhatsAppCampaignPeople } from "./WhatsAppCampaignPeople";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
 import { WhatsAppPictureInput } from "./WhatsAppPictureInput";
 import { waPhone } from "./WhatsAppAdminBits";
+import { WhatsAppCampaignValue, whatsAppNameBackup, whatsAppNameValue } from "./WhatsAppCampaignValue";
 
 /** "[video]" → "Video" for labels. */
 const mediaWord = (h: string) => (h === "[video]" ? "Video" : h === "[document]" ? "PDF" : "Picture");
@@ -31,8 +33,16 @@ const EMPTY: WhatsAppCampaignDraft = {
   dailyLimit: 250, gapSeconds: 60, windowStart: "09:00", windowEnd: "20:00", headerImageKey: "",
 };
 
+/** The backup word a campaign uses, or null when it uses no names. */
+const backupOf = (params: string[]) => params.map(whatsAppNameBackup).find((b) => b !== null) ?? null;
+
 function blanks(text: string | null) {
   return new Set([...(text ?? "").matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1])).size;
+}
+/** One value per blank; a blank right after a greeting starts as the person's name. */
+function startValues(body: string) {
+  return Array.from({ length: blanks(body) }, (_, i) =>
+    new RegExp(`(hi|hello|hey|dear|namaste|नमस्ते|नमस्कार|प्रिय)[\\s,*_]*\\{\\{${i + 1}\\}\\}`, "i").test(body) ? whatsAppNameValue("friend") : "");
 }
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
 
@@ -84,7 +94,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
   function pick(key: string) {
     const t = templates.find((x) => `${x.name}|${x.language}` === key);
     if (!form) return;
-    setForm({ ...form, templateName: t?.name ?? "", language: t?.language ?? "en", headerImageKey: "", params: Array(blanks(t?.body ?? "")).fill("") });
+    setForm({ ...form, templateName: t?.name ?? "", language: t?.language ?? "en", headerImageKey: "", params: startValues(t?.body ?? "") });
     setPreview(null);
     setFileName(null);
   }
@@ -186,9 +196,8 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
           {form.params.length > 0 && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {form.params.map((v, i) => (
-                <label key={i} className="space-y-1 text-sm font-medium">Value for {`{{${i + 1}}}`} (same for everyone)
-                  <Input value={v} maxLength={200} onChange={(e) => setForm({ ...form, params: form.params.map((x, j) => (j === i ? e.target.value : x)) })} />
-                </label>
+                <WhatsAppCampaignValue key={i} number={i + 1} value={v}
+                  onChange={(value) => setForm({ ...form, params: form.params.map((x, j) => (j === i ? value : x)) })} />
               ))}
             </div>
           )}
@@ -210,6 +219,9 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
                 onChange={(e) => setForm({ ...form, customPhones: e.target.value })} placeholder={"9876543210\n9876543211"} />
             </label>
           )}
+          <WhatsAppCampaignPeople key={`${form.audience}|${form.customPhones}`} backup={backupOf(form.params)} cause={form.audience === "CAUSE"}
+            disabled={(form.audience === "CUSTOM" || form.audience === "CAUSE") && !form.customPhones.trim()}
+            load={() => waCampaignPeople(form.audience, form.customPhones)} />
           <div className="mt-3 grid gap-3 sm:grid-cols-4">
             <label className="space-y-1 text-sm font-medium">From
               <Input type="time" value={form.windowStart} onChange={(e) => setForm({ ...form, windowStart: e.target.value })} />
@@ -225,7 +237,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
             </label>
           </div>
           <div className="mt-4 flex gap-2">
-            <Button disabled={busy || !form.name.trim() || !chosen || (!!chosen.header?.startsWith("[") && !form.headerImageKey) || form.params.some((p) => !p.trim()) || ((form.audience === "CUSTOM" || form.audience === "CAUSE") && !form.customPhones.trim())} onClick={save}>
+            <Button disabled={busy || !form.name.trim() || !chosen || (!!chosen.header?.startsWith("[") && !form.headerImageKey) || form.params.some((p) => !p.trim() || whatsAppNameBackup(p)?.trim() === "") || ((form.audience === "CUSTOM" || form.audience === "CAUSE") && !form.customPhones.trim())} onClick={save}>
               {busy && <Loader2 className="size-4 animate-spin" />} Save draft
             </Button>
             <Button variant="outline" disabled={busy} onClick={() => setForm(null)}>Cancel</Button>
@@ -267,7 +279,14 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
             <Button size="sm" variant="ghost" onClick={() => setOpen(null)}>Close</Button>
           </div>
           {c.hasImage && <p className="text-sm">Has a picture, video or PDF on top.</p>}
-          {c.params.length > 0 && <p className="text-sm">Values: {c.params.join(" · ")}</p>}
+          {c.params.length > 0 && <p className="text-sm">Values: {c.params.map((p) => (whatsAppNameBackup(p) === null ? p : `each person's name (or "${whatsAppNameBackup(p)}")`)).join(" · ")}</p>}
+          {open.nameless != null && open.reach != null && (
+            <p className="mt-1 text-sm font-medium">
+              {open.nameless === 0 ? `We have a name for all ${open.reach} people.`
+                : `${open.nameless} of ${open.reach} people have no name we can use, so they get the backup word.`}
+            </p>
+          )}
+          {c.status === "DRAFT" && <WhatsAppCampaignPeople key={c.id} backup={backupOf(c.params)} cause={c.audience === "CAUSE"} load={() => waSavedCampaignPeople(c.id)} />}
           {c.scheduledAt && c.status === "SCHEDULED" && <p className="text-sm">Starts {when(c.scheduledAt)}. It begins within about half an hour of that time.</p>}
           {c.pauseReason && c.status === "PAUSED" && <p className="text-sm font-medium text-red-700">{c.pauseReason}</p>}
 
@@ -320,10 +339,11 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
           {open.recipients.length > 0 && (
             <div className="mt-4 max-h-80 overflow-auto rounded-md border">
               <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left text-xs"><tr><th className="px-3 py-2">Number</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Time</th><th className="px-3 py-2">Note</th></tr></thead>
+                <thead className="bg-muted/50 text-left text-xs"><tr><th className="px-3 py-2">Name</th><th className="px-3 py-2">Number</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Time</th><th className="px-3 py-2">Note</th></tr></thead>
                 <tbody>
                   {open.recipients.map((r, i) => (
                     <tr key={i} className="border-t">
+                      <td className="px-3 py-1.5">{r.name ?? <span className="text-muted-foreground">No name</span>}</td>
                       <td className="px-3 py-1.5 font-mono text-xs">{waPhone(r.phoneMasked)}</td>
                       <td className="px-3 py-1.5">{r.deliveryStatus === "failed" ? "Failed" : r.deliveryStatus === "read" ? "Read" : r.deliveryStatus === "delivered" ? "Delivered" : r.status === "SENT" ? "Sent" : r.status === "QUEUED" || r.status === "SENDING" ? "Waiting" : r.status === "FAILED" ? "Failed" : "Skipped"}</td>
                       <td className="px-3 py-1.5 text-xs">{when(r.sentAt)}</td>

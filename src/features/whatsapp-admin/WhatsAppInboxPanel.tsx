@@ -19,9 +19,9 @@ type Filter = "all" | "waiting" | "human" | "open" | "archived";
 const FILTERS: [Filter, string][] = [["all", "All"], ["waiting", "Waiting"], ["human", "Wants a human"], ["open", "Window open"], ["archived", "Archived"]];
 
 function initials(name: string | null, phone: string) {
-  const n = (name ?? "").trim();
+  const n = (name ?? "").replace(/^~ /, "").trim(); // "~ " marks a name from their WhatsApp profile
   if (!n) return phone.slice(-2);
-  return n.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
+  return n.split(/\s+/).slice(0, 2).map((w) => [...w][0]?.toUpperCase()).join("");
 }
 
 function hoursLeft(iso: string | null) {
