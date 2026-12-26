@@ -33,6 +33,7 @@ export function WizardNavigation({
   // the action row sits just above it on phones.
   avoidBottomChrome = true,
   variant = "bar",
+  incomplete = false,
 }: {
   canGoBack: boolean;
   onBack: () => void;
@@ -58,6 +59,12 @@ export function WizardNavigation({
    * chat button stacks three bars of chrome over the form.
    */
   variant?: "bar" | "floating";
+  /**
+   * The step still has missing or incomplete fields: the button looks disabled and
+   * says so to screen readers, but a tap still reaches onContinue, which shows the
+   * red errors and moves to the first one instead of going ahead.
+   */
+  incomplete?: boolean;
 }) {
   const ui = useUiText();
   const reduced = !!useReducedMotion();
@@ -70,6 +77,7 @@ export function WizardNavigation({
       type="button"
       onClick={onContinue}
       disabled={submitting || submitted || advancing}
+      aria-disabled={incomplete || undefined}
       {...pressProps(reduced)}
       // whitespace-nowrap: "Submit donation offer" wrapped to two lines in the
       // corner cluster, which doubled the button's height and pushed it into
@@ -79,7 +87,7 @@ export function WizardNavigation({
       className={`flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-black text-white transition-colors
         ${compact ? "min-h-[40px] px-3 text-2xs" : "min-h-[44px] rounded-xl px-4 text-sm"}
         ${submitted ? "bg-green-600" : "bg-[var(--ck-role-accent)] hover:bg-[var(--ck-role-hover)]"}
-        disabled:cursor-not-allowed
+        disabled:cursor-not-allowed ${incomplete ? "cursor-not-allowed opacity-50" : ""}
         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ck-role-accent)]`}
     >
       {submitted ? (

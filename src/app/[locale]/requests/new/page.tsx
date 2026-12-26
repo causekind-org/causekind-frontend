@@ -466,6 +466,14 @@ function DocSlot({
   );
 }
 
+/** Where a server submit refusal belongs: the step to open and the field to mark red. */
+const SUBMIT_FIELD_STEP: Record<string, { step: DoneeRequestStep; key: string }> = {
+  title: { step: "need-details", key: "title" },
+  documents: { step: "household-situation", key: "documents" },
+  requestContext: { step: "household-situation", key: "educationPurpose" },
+  status: { step: "review", key: "declarations" },
+};
+
 export default function NewRequestPage() {
   // useSearchParams (for ?draftId= resume) requires a Suspense boundary in App Router
   return (
@@ -954,7 +962,8 @@ function NewRequestForm() {
     return d.id;
   }
 
-  function validateStep(s: DoneeRequestStep): boolean {
+  /** What is still missing or incomplete on a step. Pure: shows nothing by itself. */
+  function stepErrors(s: DoneeRequestStep): Record<string, string> {
     const e: Record<string, string> = {};
     if (s === "need-details") {
       if (!title.trim()) e.title = ui("Title is required");
@@ -1011,8 +1020,16 @@ function NewRequestForm() {
     if (s === "review") {
       if (!declarations.every(Boolean)) e.declarations = ui("All declarations must be accepted");
     }
+    return e;
+  }
+
+  /** Shows the step's errors in red and moves to the first one. True when nothing is missing. */
+  function validateStep(s: DoneeRequestStep): boolean {
+    const e = stepErrors(s);
     setFieldErrors(e);
-    return Object.keys(e).length === 0;
+    const first = Object.keys(e)[0];
+    if (first) requestAnimationFrame(() => focusField(first));
+    return !first;
   }
 
   /** Steps whose fields live on the request itself (saved by the draft PATCH). */
@@ -1274,8 +1291,26 @@ function NewRequestForm() {
     }
   }
 
+  /** Opens a step with its missing fields marked in red, scrolled to the first one. */
+  function showStepErrors(s: DoneeRequestStep, e: Record<string, string>) {
+    if (s !== step) goToStep(s, -1);
+    // goToStep clears errors; set them after it so they survive the step change.
+    setTimeout(() => {
+      setFieldErrors(e);
+      const first = Object.keys(e)[0];
+      if (first) requestAnimationFrame(() => focusField(first));
+    }, 0);
+  }
+
   async function handleSubmit() {
-    if (!validateStep("review")) { toast.error(ui("Please fix the highlighted fields")); return; }
+    for (const s of DONEE_REQUEST_STEPS) {
+      const e = stepErrors(s);
+      if (Object.keys(e).length > 0) {
+        showStepErrors(s, e);
+        toast.error(ui("Something is missing or incomplete. Please fill the part marked in red."));
+        return;
+      }
+    }
     if (!draftId) return;
     // Fix & Resubmit can open past the location step, so an older draft may never have been asked.
     if (paysCourier === null) {
@@ -1304,7 +1339,16 @@ function NewRequestForm() {
       toast.success(ui("Your request has been submitted for verification!"));
       router.push("/dashboard");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : ui("Submission failed. Please try again."));
+      const fe = (e as { data?: { fieldErrors?: { field?: string; message?: string }[] } })?.data?.fieldErrors;
+      const hit = Array.isArray(fe) ? fe.find((x) => x?.field && x?.message) : undefined;
+      const target = hit?.field ? SUBMIT_FIELD_STEP[hit.field] : undefined;
+      if (hit?.message && target) {
+        // The server sends a fixed plain sentence per field, never user data.
+        showStepErrors(target.step, { [target.key]: hit.message });
+        toast.error(hit.message);
+      } else {
+        toast.error(ui("Submission failed. Please check your details and try again."));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -1595,7 +1639,7 @@ function NewRequestForm() {
    * submit a request the server has never seen the details of.
    */
   const educationBlock = (
-    <div className="space-y-3">
+    <div data-field="educationPurpose" tabIndex={-1} className={`space-y-3 rounded-lg outline-none ${fieldErrors.educationPurpose ? "border-2 border-red-500 p-3" : ""}`}>
       <fieldset className="space-y-2">
         <legend className="text-sm font-bold"><UiText>What are these educational items for?</UiText> <span className="text-red-600">*</span></legend>
         {([
@@ -1625,13 +1669,14 @@ function NewRequestForm() {
           <UiText>I agree that CauseKind may contact this person to confirm my need.</UiText>
         </label>
       </div>}
-      {fieldErrors.educationPurpose && <p role="alert" className="text-sm text-red-600">{fieldErrors.educationPurpose}</p>}
+      {fieldErrors.educationPurpose && <p role="alert" className="text-sm font-semibold text-red-600"><UiText>Missing or incomplete:</UiText> {fieldErrors.educationPurpose}</p>}
     </div>
   );
 
   const step3 = (
-    <section className="mt-5 space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+    <section data-field="documents" tabIndex={-1} className={`mt-5 space-y-4 rounded-xl border bg-white p-5 outline-none dark:bg-slate-900 ${fieldErrors.documents ? "border-2 border-red-500" : "border-slate-200 dark:border-slate-700"}`}>
       <h3 className="font-bold"><UiText>Supporting evidence for this request</UiText></h3>
+      {fieldErrors.documents && <p role="alert" className="text-sm font-semibold text-red-600"><UiText>Missing or incomplete:</UiText> {fieldErrors.documents}</p>}
       <p className="text-sm text-slate-500"><UiText>Your identity documents will be included from your profile. Add evidence specific to this need below.</UiText></p>
       {education && educationBlock}
       {slots.filter(d => !REUSABLE_PROFILE_DOCS.includes(d.type)).map(d => (
@@ -1649,6 +1694,9 @@ function NewRequestForm() {
   }, {} as Record<DoneeRequestStep, StepAvailability>);
 
   const isLast = step === LAST_DONEE_STEP;
+  /** Continue/Submit look disabled until this step is complete; a tap shows what is missing. */
+  const stepIncomplete = Object.keys(stepErrors(step)).length > 0;
+  const incompleteCls = stepIncomplete ? " cursor-not-allowed opacity-50" : "";
 
   /** Focus a field named by the error summary. Ids are set by the step bodies. */
   /**
@@ -1915,7 +1963,7 @@ function NewRequestForm() {
               <button type="button" onClick={() => void retrySave()} disabled={saveStatus === "saving"} className="min-h-11 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d5a96] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                 {saveStatus === "saving" ? ui("Saving…") : ui("Save Draft")}
               </button>
-              <button type="button" onClick={() => void handleNext()} disabled={submitting || saveStatus === "saving"} className="min-h-11 rounded-lg bg-[#1e3a60] px-5 text-xs font-bold text-white transition-colors hover:bg-[#2d5a96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d5a96] disabled:opacity-50">{saving ? ui("Saving…") : ui("Continue to Step 2 →")}</button>
+              <button type="button" onClick={() => void handleNext()} disabled={submitting || saveStatus === "saving"} aria-disabled={stepIncomplete || undefined} className={"min-h-11 rounded-lg bg-[#1e3a60] px-5 text-xs font-bold text-white transition-colors hover:bg-[#2d5a96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d5a96] disabled:opacity-50" + incompleteCls}>{saving ? ui("Saving…") : ui("Continue to Step 2 →")}</button>
             </div>
           </div>
         ) : step === "location" || step === "household-situation" ? (
@@ -1923,7 +1971,7 @@ function NewRequestForm() {
             <button type="button" onClick={handleBack} disabled={saving} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d5a96] disabled:opacity-50 border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"><ArrowLeft className="size-4" aria-hidden />{wt("backToStep", { n: stepNumber(step) - 1 })}</button>
             <div className="flex flex-wrap gap-2">
 
-              <button type="button" onClick={() => void handleNext()} disabled={saving || checkingLocation || locationBusy || (step === "household-situation" && docsBusy) || saveStatus === "saving"} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d5a96] disabled:opacity-50 bg-[#1e3a60] text-white hover:bg-[#2d5a96]">{checkingLocation || locationBusy ? ui("Checking location…") : step === "household-situation" && docsBusy ? ui("Checking document…") : saving ? ui("Saving…") : ui("Save & Continue")}<ArrowRight className="size-4" aria-hidden /></button>
+              <button type="button" onClick={() => void handleNext()} disabled={saving || checkingLocation || locationBusy || (step === "household-situation" && docsBusy) || saveStatus === "saving"} aria-disabled={stepIncomplete || undefined} className={"inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d5a96] disabled:opacity-50 bg-[#1e3a60] text-white hover:bg-[#2d5a96]" + incompleteCls}>{checkingLocation || locationBusy ? ui("Checking location…") : step === "household-situation" && docsBusy ? ui("Checking document…") : saving ? ui("Saving…") : ui("Save & Continue")}<ArrowRight className="size-4" aria-hidden /></button>
             </div>
           </div>
         ) : <WizardNavigation
@@ -1937,6 +1985,7 @@ function NewRequestForm() {
           submitted={submitted}
           savingExit={savingExit}
           variant="bar"
+          incomplete={stepIncomplete}
         />}
       </div>
     </div>
