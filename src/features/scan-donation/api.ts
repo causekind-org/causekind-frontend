@@ -77,7 +77,8 @@ async function post<T>(path: string, payload: unknown, timeoutMs: number): Promi
   return body as T;
 }
 
-export function buildOrderPayload(values: ScanFormValues, utm: Utm) {
+/** `signedIn`: that donor chose at signup and is not shown the WhatsApp box, so nothing is sent for it. */
+export function buildOrderPayload(values: ScanFormValues, utm: Utm, signedIn = false) {
   return {
     name: values.name.trim(),
     phone: values.phone,
@@ -87,6 +88,7 @@ export function buildOrderPayload(values: ScanFormValues, utm: Utm) {
     tipAmount: chosenTip(values.tip, values.otherTip),
     wants80g: values.wants80g,
     anonymous: values.anonymous,
+    whatsappUpdates: signedIn ? undefined : values.whatsappUpdates,
     pan: values.pan,
     address: {
       line: values.address.line.trim(),

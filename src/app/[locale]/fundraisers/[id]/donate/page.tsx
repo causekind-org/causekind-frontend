@@ -1,4 +1,5 @@
 "use client";
+import { WhatsAppUpdatesTick } from "@/components/WhatsAppUpdatesTick";
 import { PayButton } from "@/components/ui/PayButton";
 import { donorLimits, donorPhone, donorPan, validDonorEmail, validDonorPhone } from "@/lib/donorFields";
 import {
@@ -68,7 +69,7 @@ type CheckoutResult =
 /** Phone from every donor; PAN and address only with the 80G receipt, automatic from ₹2,000 (owner, 2026-12-08). */
 type Tax = { panNumber: string; address: string; mobileNumber: string; wants80g: boolean };
 /** Someone donating without an account (2026-11-04); null for a signed-in donor. */
-type Guest = { fullName: string; email: string; mobileNumber: string };
+type Guest = { fullName: string; email: string; mobileNumber: string; whatsappUpdates: boolean };
 
 async function checkoutReusingDonation(campaignId: number, amount: number, support: number, anonymous: boolean, fresh: boolean,
                                        tax: Tax | null, guest: Guest | null): Promise<CheckoutResult> {
@@ -127,6 +128,8 @@ function FundraiserCheckout({ id }: { id: string }) {
   const [tried, setTried] = useState(false);
   const [capHit, setCapHit] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
+  /** Guests only; a signed-in donor chose at signup. */
+  const [whatsappUpdates, setWhatsappUpdates] = useState(true);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -252,7 +255,7 @@ function FundraiserCheckout({ id }: { id: string }) {
   const panClean = pan.replace(/\s/g, "").toUpperCase();
   const donorName = user ? user.fullName ?? "" : guestName.trim();
   const donorEmail = user ? user.email : guestEmail.trim();
-  const guest: Guest | null = user ? null : { fullName: donorName, email: donorEmail, mobileNumber: guestPhone.trim() };
+  const guest: Guest | null = user ? null : { fullName: donorName, email: donorEmail, mobileNumber: guestPhone.trim(), whatsappUpdates };
   const nameInvalid = !user && donorName.length < 2;
   const emailInvalid = !user && !validDonorEmail(donorEmail);
   // ₹2,000 or more: the 80G receipt is automatic, so PAN and address become required.
@@ -278,7 +281,7 @@ function FundraiserCheckout({ id }: { id: string }) {
       const ok = await loadRazorpayCheckout();
       const Rzp = rzpCtor();
       if (!ok || !Rzp) { setError(ERR_OPEN); setBusy(false); return false; }
-      const key = JSON.stringify({ lines: lines.map(l => [l.card.slug, l.amount]), supportValue, anonymous, donorEmail, phoneClean, panClean, address, ticked80G });
+      const key = JSON.stringify({ lines: lines.map(l => [l.card.slug, l.amount]), supportValue, anonymous, donorEmail, phoneClean, panClean, address, ticked80G, whatsappUpdates });
       let items = basketRef.current?.key === key ? basketRef.current.items : null;
       if (!items) {
         items = [];
@@ -300,7 +303,7 @@ function FundraiserCheckout({ id }: { id: string }) {
             const started = await sahasCampaigns.donate(campaign.campaignId, {
               amount: line.amount, tipAmount: share, anonymous, fullName: donorName, email: donorEmail,
               mobileNumber: phoneClean, panNumber: lineTax?.panNumber ?? "", address: lineTax?.address ?? "",
-              wants80g: !!lineTax?.wants80g, utm: captureUtm(window.location.search),
+              wants80g: !!lineTax?.wants80g, utm: captureUtm(window.location.search), whatsappUpdates: user ? undefined : whatsappUpdates,
             });
             if (!started.panUploadToken) throw new Error("Missing donation token");
             items.push({ id: started.donationId, token: started.panUploadToken, kind: "campaign" });
@@ -362,7 +365,7 @@ function FundraiserCheckout({ id }: { id: string }) {
           const started = await sahasCampaigns.donate(campaign.campaignId, {
             amount: current.amount, tipAmount: support, anonymous, fullName: donorName, email: donorEmail,
             mobileNumber: phoneClean, panNumber: tax?.panNumber ?? "", address: tax?.address ?? "",
-            wants80g: !!tax?.wants80g, utm: captureUtm(window.location.search),
+            wants80g: !!tax?.wants80g, utm: captureUtm(window.location.search), whatsappUpdates: user ? undefined : whatsappUpdates,
           });
           if (!started.panUploadToken) throw new Error("Missing donation token");
           campaignOrder.current = { id: started.donationId, token: started.panUploadToken };
@@ -670,6 +673,7 @@ function FundraiserCheckout({ id }: { id: string }) {
                   ? <p className="m-0 text-sm"><UiText>You&apos;ll get your 80G receipt and donation certificate by email.</UiText></p>
                   : <p className="m-0 text-sm"><UiText>You&apos;ll get a donation certificate by email.</UiText>{!offer80G && <> <UiText>80G receipts aren&apos;t available right now.</UiText></>}</p>}
               </section>
+              {!user && <WhatsAppUpdatesTick checked={whatsappUpdates} onChange={(on) => { setWhatsappUpdates(on); campaignOrder.current = null; /* the next try must carry the new choice */ }} className={tick} inputClassName="h-5 w-5 flex-none accent-[#e07032]" />}
               {error && <p role="alert" className="m-0 text-sm text-red-700">{errorText}</p>}
               {prior && (
                 <div role="status" className="flex flex-col gap-2.5 rounded-2xl border border-[#F1D9A8] bg-[#FFF6E5] p-4 text-sm text-[#5c3a08]">

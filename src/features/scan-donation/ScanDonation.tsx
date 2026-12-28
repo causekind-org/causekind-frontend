@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
+import { WhatsAppUpdatesTick } from "@/components/WhatsAppUpdatesTick";
+import { useAuth } from "@/hooks/useAuth";
 import { loadRazorpayCheckout } from "@/lib/razorpayLoader";
 import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -125,6 +127,7 @@ export function ScanDonation() {
   // Preserve this dedicated payment page's existing eager SDK warm-up, sharing
   // the exact same promise as a tap that arrives before loading completes.
   useEffect(() => { void loadRazorpayCheckout(); }, []);
+  const { user } = useAuth();
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [addressOpen, setAddressOpen] = useState(false);
   const utm = useRef<Utm>({ source: "", medium: "", campaign: "", content: "" });
@@ -210,7 +213,7 @@ export function ScanDonation() {
 
     let order: QrOrder;
     try {
-      order = await createQrOrder(buildOrderPayload(values, utm.current));
+      order = await createQrOrder(buildOrderPayload(values, utm.current, !!user));
     } catch (err) {
       if (err instanceof ScanApiError) showServerErrors(err.fieldErrors, err.message, values.preset);
       else setStage({ kind: "failed", message: "Something went wrong on our side. Please try again." });
@@ -513,6 +516,8 @@ export function ScanDonation() {
             80G tax receipt
           </label>
           {auto80g && <p className="-mt-2 text-xs text-muted-foreground">{AUTO_80G_NOTE}</p>}
+          {!user && <WhatsAppUpdatesTick checked={watch("whatsappUpdates")} onChange={(on) => setValue("whatsappUpdates", on)}
+            className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium" inputClassName="size-5 shrink-0 accent-primary" />}
 
 
           {/* Honeypot: off-screen and out of the tab order, so only bots fill it. */}
@@ -523,7 +528,7 @@ export function ScanDonation() {
         </fieldset>
 
         <p className="text-sm text-foreground/75 max-lg:text-white/85">
-          Your donation goes to Sahas Charitable Trust. Your details are used only for your donation documents.
+          Your donation goes to Sahas Charitable Trust. Your details are used only for your donation documents{user ? "" : " and, if you keep the box ticked, WhatsApp updates"}.
         </p>
 
         {stage.kind === "failed" && (

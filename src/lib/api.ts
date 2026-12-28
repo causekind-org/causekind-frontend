@@ -424,10 +424,10 @@ export function initiateRegistration(data: {
   });
 }
 
-export function verifyRegistrationOtp(email: string, otp: string) {
+export function verifyRegistrationOtp(email: string, otp: string, whatsappUpdates?: boolean) {
   return request<{ token: null; email: string; role: string; userId: number; fullName?: string }>(
     "/api/v1/auth/register/verify",
-    { method: "POST", body: JSON.stringify({ email, otp }) }
+    { method: "POST", body: JSON.stringify({ email, otp, whatsappUpdates }) }
   );
 }
 
@@ -448,6 +448,8 @@ export type NgoSignupData = {
   city?: string;
   password: string;
   website?: string;
+  /** The "updates on WhatsApp" box. */
+  whatsappUpdates?: boolean;
   // PAN card feature: kept but not used yet; will be moved to another place later. The register page sends none of these.
   legalStructure?: NgoLegalStructureValue;
   /** YYYY-MM-DD */
@@ -624,10 +626,10 @@ export function googleAuth(accessToken: string, phoneProof?: string) {
   });
 }
 
-export function googleComplete(accessToken: string, phone: string, city: string, role: string, phoneProof?: string) {
+export function googleComplete(accessToken: string, phone: string, city: string, role: string, phoneProof?: string, whatsappUpdates?: boolean) {
   return request<GoogleAuthResponse | NeedsPhoneCode>("/api/v1/auth/google", {
     method: "POST",
-    body: JSON.stringify({ idToken: accessToken, accessToken, phone, city, role, phoneProof }),
+    body: JSON.stringify({ idToken: accessToken, accessToken, phone, city, role, phoneProof, whatsappUpdates }),
   });
 }
 
@@ -824,6 +826,8 @@ export type TrustDonationPayload = {
   wants80g: boolean;
   /** Don't display the donor's name publicly. Documents still carry it. */
   anonymous: boolean;
+  /** The "updates on WhatsApp" box; sent for guests only. */
+  whatsappUpdates?: boolean;
   /**
    * Optional tip to CauseKind, charged in the same payment. Deliberately
    * separate from `amount`: a tip to the platform is not a donation to the
@@ -7772,7 +7776,7 @@ export const fundraisers = {
   donate: (campaignId: number, amount: number, anonymous: boolean, tax?: { panNumber?: string; address?: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
     request<FundraiserDonationStart>("/api/v1/donations", { method: "POST", body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...(tax ?? {}), utm: adTags() }) }),
   /** The same donation without an account: the name and email come from the form, and the reply carries its token. */
-  donateAsGuest: (campaignId: number, amount: number, anonymous: boolean, guest: { fullName: string; email: string; mobileNumber: string }, tax?: { panNumber?: string; address?: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
+  donateAsGuest: (campaignId: number, amount: number, anonymous: boolean, guest: { fullName: string; email: string; mobileNumber: string; whatsappUpdates?: boolean }, tax?: { panNumber?: string; address?: string; wants80g: boolean; mobileNumber: string }, tipAmount = 0) =>
     request<FundraiserDonationStart>("/api/v1/donations/guest", { method: "POST", silent401: true, body: JSON.stringify({ campaignId, amount, anonymous, tipAmount, ...guest, ...(tax ?? {}), utm: adTags() }) }),
   /** Fixes the donation's documents on the server and returns the payment details. Idempotent: same order every time. */
   checkout: (donationId: number, guestToken?: string | null) => guestToken
@@ -8254,6 +8258,8 @@ export type SahasPageContent = {
 };
 export type SahasDonationInput = {
   amount: number; fullName?: string; email?: string; mobileNumber?: string; anonymous?: boolean; panNumber: string; tipAmount?: number; address: string; wants80g: boolean; utm?: { source: string; medium: string; campaign: string; content: string };
+  /** The "updates on WhatsApp" box; sent for guests only. */
+  whatsappUpdates?: boolean;
 };
 export type SahasDonationRow = {
   id: number; donor: string; anonymous: boolean; amount: number; platformFee: number | null; status: string;
@@ -8295,6 +8301,8 @@ export type MonthlyGiftInput = {
   anonymous?: boolean; panNumber?: string; address?: string; wants80g?: boolean;
   /** Optional monthly support for CauseKind, charged on top and kept out of the campaign (V165). */
   tipAmount?: number;
+  /** The "updates on WhatsApp" box; sent for guests only. */
+  whatsappUpdates?: boolean;
 };
 export type MonthlyGiftStart = { giftId: number; subscriptionId: string; razorpayKeyId: string; amount: number; manageToken: string };
 export type MonthlyGiftStatus = "CREATED" | "ACTIVE" | "PAUSED" | "CANCELLED" | "COMPLETED";

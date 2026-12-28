@@ -74,6 +74,8 @@ export function PledgeCheckout({ mission, status, options, hero, children, after
   const [address, setAddress] = useState("");
   const [pin, setPin] = useState("");
   const [anonymous, setAnonymous] = useState(false);
+  /** Guests only; a signed-in donor chose at signup. */
+  const [whatsappUpdates, setWhatsappUpdates] = useState(true);
   const [wants80g, setWants80g] = useState(false);
   const [pan, setPan] = useState("");
   const [consent, setConsent] = useState(false);
@@ -165,7 +167,7 @@ export function PledgeCheckout({ mission, status, options, hero, children, after
         amount, tipAmount: tip, anonymous, mobileNumber: phoneDigits,
         address: billingAddress(address, pin), wants80g,
         ...(wants80g ? { panNumber: pan.trim().toUpperCase() } : {}),
-        ...(user ? {} : { fullName: name.trim(), email: email.trim() }),
+        ...(user ? {} : { fullName: name.trim(), email: email.trim(), whatsappUpdates }),
       });
       const Rzp = rzpCtor()!;
       const rzp = new Rzp({
@@ -244,6 +246,7 @@ export function PledgeCheckout({ mission, status, options, hero, children, after
     <StayPrompt open={leave !== null} amount={amount} causeTitle={mission.title} why={mission.whyMonthly} onStay={stay} onLeave={() => { const go = leave; setLeave(null); go?.(); }} />
     <PledgeReview mission={mission} amount={amount ?? 0} tip={tip} total={total} monthlyDay={monthlyDay} wants80g={wants80g} email={email.trim()}
       consent={consent} setConsent={setConsent} consentError={show("consent")} busy={busy} payError={payError}
+      whatsappUpdates={user ? null : whatsappUpdates} setWhatsappUpdates={setWhatsappUpdates}
       onBack={() => { setReviewing(false); setTried(false); setPayError(null); }} onSubmit={pledge} />
     </>
   );

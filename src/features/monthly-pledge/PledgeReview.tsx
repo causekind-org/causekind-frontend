@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Lock, LoaderCircle, ShieldCheck } from "lucide-react";
 import Link from "@/components/AppLink";
+import { WhatsAppUpdatesTick } from "@/components/WhatsAppUpdatesTick";
 import { LandingText } from "@/components/LandingTranslation";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { inr } from "./causes";
@@ -10,9 +11,11 @@ import { GoesTo } from "./MissionProof";
 import m from "./mp.module.css";
 
 /** The checkout's last step: one ticket with the real totals, the autopay consent, and the Razorpay approval. */
-export function PledgeReview({ mission, amount, tip, total, monthlyDay, wants80g, email, consent, setConsent, consentError, busy, payError, onBack, onSubmit }: {
+export function PledgeReview({ mission, amount, tip, total, monthlyDay, wants80g, email, consent, setConsent, consentError, busy, payError, whatsappUpdates, setWhatsappUpdates, onBack, onSubmit }: {
   mission: Mission; amount: number; tip: number; total: number; monthlyDay: string; wants80g: boolean; email: string;
   consent: boolean; setConsent: (v: boolean) => void; consentError: string | null; busy: boolean; payError: string | null;
+  /** Null for a signed-in donor, who is not asked again. */
+  whatsappUpdates: boolean | null; setWhatsappUpdates: (v: boolean) => void;
   onBack: () => void; onSubmit: (e: React.FormEvent) => void;
 }) {
   return (
@@ -55,6 +58,7 @@ export function PledgeReview({ mission, amount, tip, total, monthlyDay, wants80g
               </span>
             </label>
             {consentError && <p id="pr-consent-err" className={m.err} role="alert"><LandingText>{consentError}</LandingText></p>}
+            {whatsappUpdates !== null && <WhatsAppUpdatesTick checked={whatsappUpdates} onChange={setWhatsappUpdates} className={m.consent} inputClassName="" />}
             <button type="submit" className={m.cta} disabled={busy}>
               {busy ? <LoaderCircle size={18} className={m.pulse} aria-hidden="true" /> : <ShieldCheck size={18} aria-hidden="true" />}
               <LandingText>Approve on Razorpay</LandingText>

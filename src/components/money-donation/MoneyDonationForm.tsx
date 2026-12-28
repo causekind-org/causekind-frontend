@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
+import { WhatsAppUpdatesTick } from "@/components/WhatsAppUpdatesTick";
 import { useRouter } from '@/hooks/useAppRouter';
 import { toast } from "@/lib/toast";
 import { trackDonate } from '@/lib/metaEvents';
@@ -74,6 +75,8 @@ export function MoneyDonationForm() {
   const [submitting, setSubmitting] = useState(false);
   const [wants80gTick, setWants80g] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
+  // Guests only; a signed-in donor chose at signup.
+  const [whatsappUpdates, setWhatsappUpdates] = useState(true);
   const [amount, setAmount] = useState<number | ''>(1000);
   const [customAmount, setCustomAmount] = useState<string>('');
   const [isCustom, setIsCustom] = useState(false);
@@ -260,6 +263,7 @@ export function MoneyDonationForm() {
         address: formData.address.trim(),
         wants80g,
         anonymous,
+        whatsappUpdates: user ? undefined : whatsappUpdates,
       });
 
       const rzp = new window.Razorpay({
@@ -757,6 +761,8 @@ export function MoneyDonationForm() {
                   </p>
                 </div>
 
+                {!user && <WhatsAppUpdatesTick checked={whatsappUpdates} onChange={setWhatsappUpdates}
+                  className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold text-foreground" inputClassName="size-5 shrink-0 accent-amber-700" />}
                 <motion.div whileHover={{ scale: 1.015, y: -2 }} whileTap={{ scale: 0.98 }}>
                   <button
                     type="submit"

@@ -15,7 +15,7 @@ import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen, waPhone }
 
 const SOURCE: Record<string, string> = {
   PROFILE: "Website profile", WHATSAPP_START: "Sent START", WHATSAPP_STOP: "Sent STOP", FIRST_MESSAGE: "Wrote to us first", DONATION: "Donated",
-  WEBSITE_USER: "Website user, confirmed by the team",
+  WEBSITE_USER: "Website user, confirmed by the team", SIGNUP: "Box on the register page", DONATION_FORM: "Unticked while donating",
 };
 
 /** A saved choice is only ever changed by the person. A super admin can add people who have no choice saved yet. */

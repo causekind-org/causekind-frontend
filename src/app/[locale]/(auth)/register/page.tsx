@@ -36,6 +36,7 @@ import { ValidatedFieldFeedback, fieldStateClass } from "@/features/auth-validat
 import { AuthFormAlert } from "@/features/auth-validation/AuthFormAlert";
 import { useReducedMotion } from "framer-motion";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { WhatsAppUpdatesTick } from "@/components/WhatsAppUpdatesTick";
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
@@ -275,6 +276,7 @@ function RegisterContent() {
   const [forceFreeTextCity, setForceFreeTextCity] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [whatsappUpdates, setWhatsappUpdates] = useState(true);
   const reducedMotion = !!useReducedMotion();
   const v = useTimedFieldValidation();
   const { run: withPhoneCode, phoneCodeDialog } = usePhoneCode();
@@ -532,6 +534,7 @@ function RegisterContent() {
           state: stateIso,
           city: cityStr,
           website: websiteUrl || undefined,
+          whatsappUpdates,
         }).catch((err: unknown) => {
           if (err instanceof ApiError && err.status === 404) {
              throw new Error("GOOGLE_NGO_404");
@@ -561,13 +564,14 @@ function RegisterContent() {
           city: cityStr,
           password: form.password,
           website: websiteUrl || undefined,
+          whatsappUpdates,
         });
         setUser({ id: res.userId, userId: res.userId, email: res.email, role: res.role, fullName: res.fullName, phone: fullPhone });
         trackCompleteRegistration({ method: "ngo" });
         toast.success("NGO account created! Welcome to CauseKind.");
         router.replace("/");
       } else if (isSocialFlow && googleToken) {
-        const res = await withPhoneCode((proof) => googleComplete(googleToken, fullPhone, cityStr, form.role, proof));
+        const res = await withPhoneCode((proof) => googleComplete(googleToken, fullPhone, cityStr, form.role, proof, whatsappUpdates));
         if (res && !res.needsCompletion) {
           sessionStorage.removeItem("ck_google_token");
           sessionStorage.removeItem("ck_google_profile");
@@ -628,7 +632,7 @@ function RegisterContent() {
    * `onVerified` below.
    */
   async function verifyOtpRequest(code: string) {
-    return verifyRegistrationOtp(pendingEmail, code);
+    return verifyRegistrationOtp(pendingEmail, code, whatsappUpdates);
   }
 
   /** Runs after the success animation. The only place auth + navigation happen. */
@@ -1141,6 +1145,8 @@ function RegisterContent() {
 
         <Reveal delay={300}>
           <TurnstileWidget />
+          <WhatsAppUpdatesTick checked={whatsappUpdates} onChange={setWhatsappUpdates}
+            className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-stone-600 dark:text-stone-300" inputClassName="size-5 shrink-0 accent-[var(--accent)]" />
           {/* Submit */}
           <button
             type="submit"
