@@ -72,8 +72,6 @@ vi.mock("@/lib/api", () => ({
   fundraisers: { live: vi.fn().mockResolvedValue([]) },
 }));
 
-// A gsap phone film; the new home shows it, and nothing here depends on it.
-vi.mock("@/components/PhoneAnimationSection", () => ({ PhoneAnimationSection: () => null }));
 vi.mock("@/components/Reveal", () => ({
   Reveal: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));
