@@ -1619,12 +1619,23 @@ export function getPublicItemRequest(id: number) {
   return request<PublicItemRequestDetail>(`/api/v1/item-requests/public/${id}`, { silent401: true });
 }
 
+/**
+ * Passes a list through and fails on anything else. A 200 is not always the list: while the
+ * backend is down or restarting, a gateway (or a cached answer) can say 200 with an object or a
+ * web page. As a failed request, callers use their own fallback instead of crashing on it
+ * (the whole home page did, 2026-12-28).
+ */
+function listOrFail<T>(list: T[]): T[] {
+  if (!Array.isArray(list)) throw slowRequestError();
+  return list;
+}
+
 /** Public need board — no auth, no GPS, no distance sorting (newest first). */
 export function getPublicItemRequests(categories?: string[]) {
   const params = new URLSearchParams();
   if (categories && categories.length > 0) categories.forEach(c => params.append("categories", c));
   const qs = params.toString() ? `?${params.toString()}` : "";
-  return request<PublicItemRequest[]>(`/api/v1/item-requests/public${qs}`, { silent401: true });
+  return request<PublicItemRequest[]>(`/api/v1/item-requests/public${qs}`, { silent401: true }).then(listOrFail);
 }
 
 export function getItemRequests(categories?: string[], lat?: number, lng?: number, opts?: { silent401?: boolean }) {
@@ -7762,6 +7773,7 @@ export const combinedCheckout = (items: { donationId: number; token?: string | n
 export const fundraisers = {
   live: (category?: FundraisingCategory) =>
     request<FundraiserCard[]>(`/api/v1/fundraising/public/campaigns${category ? `?category=${category}` : ""}`, { silent401: true })
+      .then(listOrFail)
       .then(cards => typeof window !== "undefined" && window.location.hostname === stagingHost
         ? cards.map(card => stagingCard(card, stagingHost)) : cards),
   detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true })
@@ -8349,7 +8361,7 @@ export type MonthlyMission = {
   content: MissionContent; raised: number; monthlyDonors: number; updates: MissionUpdate[];
 };
 export const monthlyMissions = {
-  list: () => request<MonthlyMission[]>("/api/v1/monthly-missions", { silent401: true }),
+  list: () => request<MonthlyMission[]>("/api/v1/monthly-missions", { silent401: true }).then(listOrFail),
   pledge: (slug: string, body: MonthlyGiftInput) =>
     request<MonthlyGiftStart>(`/api/v1/monthly-missions/${encodeURIComponent(slug)}/pledges`, { method: "POST", body: JSON.stringify(body), silent401: true }),
 };
