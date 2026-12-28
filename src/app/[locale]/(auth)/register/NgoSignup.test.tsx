@@ -203,6 +203,7 @@ describe("RegisterPage - Lightweight NGO Signup", () => {
             organizationName: "Helping Hands Trust",
             officialEmail: "contact@helpinghands.org",
             panNumber: "AABCT1234C",
+            whatsappUpdates: true, // ticked unless the person unticks it
           })
         );
       },

@@ -309,7 +309,7 @@ export function Footer({ role }: FooterProps) {
                 </span>
               </div>
 
-              {/* Item 2: Phone */}
+              {/* Item 2: WhatsApp (this number takes chats, not calls) */}
               <div className="flex flex-row items-center text-left gap-3 md:gap-2.5">
                 <div
                   className="w-8 h-8 rounded-full bg-white/[0.08] text-white flex items-center justify-center shrink-0 md:w-auto md:h-auto md:rounded-none md:bg-transparent md:border-0"
@@ -318,10 +318,12 @@ export function Footer({ role }: FooterProps) {
                   <Phone className="w-4 h-4 md:w-4 md:h-4 text-white md:text-[#E58A4B] shrink-0" aria-hidden="true" />
                 </div>
                 <a
-                  href="tel:+917719938619"
+                  href="https://wa.me/917887890208"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="min-h-[44px] md:min-h-0 inline-flex items-center hover:text-[#E58A4B] transition-colors"
                 >
-                  +91 7719938619
+                  WhatsApp: +91 7887890208
                 </a>
               </div>
 

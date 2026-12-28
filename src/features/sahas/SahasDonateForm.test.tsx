@@ -15,14 +15,17 @@ vi.mock("@/components/AppLink", () => ({
 // The donate page asks before leaving and needs a router; the tests only render the form.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/skeletons", () => ({ PageSkeleton: () => <div>loading</div> }));
-vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null }) }));
+let signedIn: { email: string; role: string; fullName: string } | null = null;
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: signedIn }) }));
+vi.mock("@/lib/razorpayLoader", () => ({ loadRazorpayCheckout: async () => true }));
 vi.mock("@/features/scan-donation/tracking", () => ({ captureUtm: vi.fn(), trackDonationSuccess: vi.fn(), trackInitiateCheckout: vi.fn(), trackSahasDonateStep: vi.fn() }));
 
 const detail = vi.fn();
 const live = vi.fn();
+const donate = vi.fn();
 vi.mock("@/lib/api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
-  return { ...actual, sahasCampaigns: { live: () => live(), detail: (s: string) => detail(s) } };
+  return { ...actual, sahasCampaigns: { live: () => live(), detail: (s: string) => detail(s), donate: (...a: unknown[]) => donate(...a) } };
 });
 
 import { SahasDonateForm, bundlesOf, unitOf, minOf } from "@/features/sahas/SahasDonateForm";
@@ -275,6 +278,37 @@ describe("SahasDonateForm", () => {
     render(<SahasDonateForm slug="feed-stray-animals" />);
     expect(await screen.findByLabelText("Amount (₹)")).toHaveProperty("value", "101");
     expect(screen.getByRole("button", { name: "₹251" })).toBeTruthy();
+  });
+
+  it.each([[false], [true]])("asks a guest about WhatsApp updates on the last step, never a signed-in donor (signed in: %s)", async (loggedIn) => {
+    signedIn = loggedIn ? { email: "asha@example.com", role: "DONOR", fullName: "Asha Rao" } : null;
+    donate.mockReset().mockRejectedValue(new Error("stop here"));
+    vi.stubGlobal("Razorpay", class {});
+    const c = campaign(null);
+    c.card = { ...c.card, slug: "some-other-campaign" };
+    detail.mockResolvedValue(c);
+    try {
+      render(<SahasDonateForm slug="some-other-campaign" />);
+      await screen.findByLabelText("Amount (₹)");
+      const box = () => screen.queryByRole("checkbox", { name: /updates on WhatsApp/ }) as HTMLInputElement | null;
+      expect(box()).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+      if (!loggedIn) {
+        fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Asha Rao" } });
+        fireEvent.change(screen.getByLabelText("Email"), { target: { value: "asha@example.com" } });
+      }
+      fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "+919876543210" } });
+      expect(box()).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+      if (loggedIn) expect(box()).toBeNull();
+      else {
+        expect(box()?.checked).toBe(true);
+        fireEvent.click(box()!);
+      }
+      fireEvent.click(screen.getByRole("button", { name: /^Pay/ }));
+      await vi.waitFor(() => expect(donate).toHaveBeenCalled());
+      expect(donate.mock.calls[0][1].whatsappUpdates).toBe(loggedIn ? undefined : false);
+    } finally { signedIn = null; vi.unstubAllGlobals(); }
   });
 
   it("asks for PAN and address only after the 80G tick, on every campaign", async () => {

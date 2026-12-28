@@ -23,6 +23,7 @@ export const scanSchema = z
     email: z.string().trim().min(1, "Please enter your email.").email("Enter a valid email address."),
     wants80g: z.boolean(),
     anonymous: z.boolean(),
+    whatsappUpdates: z.boolean(),
     pan: z.string(),
     address: z.object({
       line: z.string(),
@@ -57,6 +58,7 @@ export const SCAN_DEFAULTS: ScanFormValues = {
   email: "",
   wants80g: false,
   anonymous: false,
+  whatsappUpdates: true,
   pan: "",
   address: { line: "", city: "", state: "", pincode: "" },
   website: "",

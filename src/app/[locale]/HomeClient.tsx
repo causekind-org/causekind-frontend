@@ -73,6 +73,7 @@ import { LoadWhenNear } from "@/components/home/LoadWhenNear";
 // Photo gallery and Google reviews: little SEO text, heavy to render, so their
 // code and markup load only as the visitor scrolls near them (2026-11-20).
 const SupportGallery = dynamic(() => import("@/components/home/supportGallery/SupportGallery").then((m) => m.SupportGallery), { loading: SectionSpace });
+const HomeWhatsApp = dynamic(() => import("@/components/home/whatsapp/HomeWhatsApp").then((m) => m.HomeWhatsApp), { loading: SectionSpace });
 const GoogleReviewsSection = dynamic(() => import("@/components/home/GoogleReviewsSection").then((m) => m.GoogleReviewsSection), { loading: SectionSpace });
 const GALLERY_SPACE = "clamp(735px, 71vw, 1020px)";
 const REVIEWS_SPACE = "clamp(535px, 44vw, 631px)";
@@ -95,7 +96,6 @@ import { HomeContact } from "@/components/home/give/HomeContact";
 import { HomeVolunteer } from "@/components/home/give/HomeVolunteer";
 import { GuestHomeHero } from "@/components/home/new/GuestHomeHero";
 import { usesGivingHome } from "@/lib/givingHome";
-import { PhoneAnimationSection } from "@/components/PhoneAnimationSection";
 import { NewHomeStories } from "@/components/home/new/NewHomeStories";
 import { NewHomeDrives, NewHomeFinalCta } from "@/components/home/new/NewHomeClosing";
 import { refreshScrollTrigger } from "@/lib/gsapLoader";
@@ -387,9 +387,9 @@ export default function HomeClient({
       {useNewHome ? (
         <>
           <GuestHomeHero isDonee={homeAudience === "donee"} openNeeds={initialPublicRequests.length} />
-          {/* Original June 2026 phone animation, back in place of the five-step scroll story (owner, 2026-12-09). */}
-          <div id="how-it-works" className="scroll-mt-24"><PhoneAnimationSection audience={homeAudience} /></div>
-          <HomeWhatWeDo audience={homeAudience} />
+          {/* "See how it works" in the hero and the WhatsApp bot's link (/#how-it-works) land here
+              now that the phone animation is gone (owner, 2026-12-28; HomeWhatsApp took its place). */}
+          <div id="how-it-works" className="scroll-mt-24"><HomeWhatWeDo audience={homeAudience} /></div>
           {/* In-kind needs board, right after "Give an item" (2026-12-12). Donees are shown no one else's needs. */}
           {homeAudience !== "donee" && <HomeNearYou requests={initialPublicRequests} />}
           {homeAudience !== "donee" && <HomeNeeds requests={initialPublicRequests} audience={homeAudience} />}
@@ -428,6 +428,9 @@ export default function HomeClient({
         <AboutTwoWays />
       </section>
       )}
+
+      {/* Right before "From our community drives", every width and visitor (owner, 2026-12-28). */}
+      {useNewHome && <HomeWhatsApp />}
 
       <LoadWhenNear name="gallery" minHeight={GALLERY_SPACE}><SupportGallery /></LoadWhenNear>
 

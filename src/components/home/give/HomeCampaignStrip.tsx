@@ -18,11 +18,11 @@ import s from "./give.module.css";
 const DETAILS = 148;
 const GAP = 16;
 const SIDE = 0.76;
-const DWELL_MS = 3000; // was 5000 (owner, 2026-12-14: move on sooner)
+const DWELL_MS = 2000; // slide included; was 3000 (owner, 2026-12-26)
 
 /**
- * CauseKind campaigns as a photo strip: the middle one is big and in colour, the
- * rest small and grey. Hidden until at least one campaign is open (owner, 2026-12-10).
+ * CauseKind campaigns as a photo strip: the middle one is big, the
+ * rest small, all in full colour (owner, 2026-12-26). Hidden until at least one campaign is open (owner, 2026-12-10).
  */
 export function HomeCampaignStrip() {
   const [cards, setCards] = useState<SahasCampaignCard[]>([]);
@@ -80,8 +80,8 @@ function Strip({ cards }: { cards: SahasCampaignCard[] }) {
       </SectionHead>
 
       <motion.div ref={stage} className={s.stage} style={{ height: big + DETAILS + GAP }}
-        onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+        // Keeps moving under the mouse and after a tap (owner, 2026-12-26); only tabbing to a card holds it still.
+        onKeyUp={(e) => { if (e.key === "Tab") setPaused(true); }} onBlur={() => setPaused(false)}
         onPanStart={() => { dragged.current = true; }}
         onPanEnd={(_, info) => {
           if (n > 1 && Math.abs(info.offset.x) > 40 && Math.abs(info.offset.x) > Math.abs(info.offset.y)) go(info.offset.x < 0 ? 1 : -1);
@@ -113,7 +113,7 @@ function Strip({ cards }: { cards: SahasCampaignCard[] }) {
                 {pct !== null && <span className={s.raised}><span><b>{formatINR(raised)}</b> <LandingText>of</LandingText> {formatINR(target)}</span><span>{pct}%</span></span>}
               </motion.div>
 
-              <motion.div className={`${s.photo} ${on ? "" : s.grey}`} style={{ height: big, originX: 0.5, originY: 1 }} initial={false}
+              <motion.div className={s.photo} style={{ height: big, originX: 0.5, originY: 1 }} initial={false}
                 animate={{ scale: on ? 1 : SIDE, y: on ? -(DETAILS + GAP) : 0 }} transition={move}>
                 <Cover src={card.imageUrl} alt={card.coverAltText ?? card.title} />
                 {on ? (

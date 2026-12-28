@@ -6,6 +6,8 @@ import { captureUtm } from "./tracking";
 import { normalizePhone } from "./schema";
 
 vi.mock("next/script", () => ({ default: () => null }));
+let signedIn: { email: string; role: string } | null = null;
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: signedIn }) }));
 
 const ORDER = { donationId: 7, razorpayOrderId: "order_1", keyId: "rzp_test", amount: 10100, currency: "INR" };
 type Options = {
@@ -35,6 +37,7 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
 }
 
 beforeEach(() => {
+  signedIn = null;
   sessionStorage.clear();
   localStorage.clear();
   fetchMock.mockReset();
@@ -165,6 +168,26 @@ describe("ScanDonation", () => {
     expect(screen.getByText("pay_1")).toBeInTheDocument();
     expect(screen.getByText("Your 80G receipt and donation certificate will be emailed to you.")).toBeInTheDocument();
     expect(bodyOf(1)).toEqual({ razorpayOrderId: "order_1", razorpayPaymentId: "pay_1", razorpaySignature: "sig" });
+  });
+
+  it("sends the WhatsApp box: ticked by default, off when a guest unticks it", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async () => ok(ORDER));
+    render(<ScanDonation />);
+    await fillRequired(user);
+    const box = screen.getByRole("checkbox", { name: /updates on WhatsApp/ });
+    expect(box).toBeChecked();
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Donate ₹131" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(bodyOf(0).whatsappUpdates).toBe(false);
+  });
+
+  it("does not ask a signed-in donor again", () => {
+    signedIn = { email: "asha@example.com", role: "DONOR" };
+    render(<ScanDonation />);
+    expect(screen.queryByRole("checkbox", { name: /updates on WhatsApp/ })).toBeNull();
+    expect(screen.getByText(/used only for your donation documents\.$/)).toBeInTheDocument();
   });
 
   it("reads a verify amount that echoes the order's paise as the rupees chosen", async () => {

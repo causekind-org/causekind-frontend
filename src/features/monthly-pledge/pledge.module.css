@@ -114,6 +114,12 @@
 .mosaic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(170px, 15vw, 220px); gap: clamp(10px, 1.1vw, 16px); max-width: 1380px; margin: clamp(28px, 4vw, 48px) auto 0; padding: 0 clamp(16px, 3.5vw, 48px); list-style: none; }
 .tile:nth-child(1) { grid-column: span 2; grid-row: span 2; }
 .tile:nth-child(6) { grid-column: span 2; }
+/* Only live missions show, so the grid has to fill its rows with any number of tiles. */
+.mosaic[data-n="1"] .tile, .mosaic[data-n="6"] .tile:nth-child(6) { grid-column: 1 / -1; }
+.mosaic[data-n="2"] .tile, .mosaic[data-n="4"] .tile:nth-child(2), .mosaic[data-n="7"] .tile:nth-child(7) { grid-column: span 2; }
+@media (min-width: 961px) {
+  .mosaic[data-n="2"] .tile, .mosaic[data-n="3"] .tile { grid-row: span 2; }
+}
 .tileInner { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 26px; background: var(--card); color: #fff; text-decoration: none; isolation: isolate; }
 .tileInner > img, .tileInner > .placeholder { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease); }
 .tileInner::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(31 20 13 / 0) 42%, rgb(31 20 13 / .74) 100%); }
@@ -124,7 +130,6 @@ a.tileInner:hover > img { transform: scale(1.06); }
 .tileTag { display: block; margin-top: 4px; color: #fbe8d6; font-size: .86rem; font-weight: 600; }
 .tileGo { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #fffaf4; color: #1f140d; transition: transform .35s var(--ease), background-color .2s ease; }
 a.tileInner:hover .tileGo { background: #E07032; transform: translateX(4px) rotate(-45deg); }
-.tileSoon { flex: none; padding: 6px 12px; border-radius: 999px; background: rgb(255 250 244 / .92); color: #1f140d; font-size: .74rem; font-weight: 800; }
 a.tileInner:focus-visible { outline: 3px solid #E07032; outline-offset: 3px; }
 /* Reserved photo slot until the owner sends pictures: soft dotted paper with the cause's icon. */
 .placeholder { display: grid; width: 100%; height: 100%; place-items: center; color: color-mix(in srgb, var(--ac) 70%, transparent);
@@ -282,6 +287,16 @@ a.tileInner:focus-visible { outline: 3px solid #E07032; outline-offset: 3px; }
 .caveat { display: flex; gap: 6px; margin: 12px 0 0; color: var(--muted); font-size: .8rem; line-height: 1.5; }
 .caveat svg { flex: none; margin-top: 2px; }
 .thanks { margin: 14px 0 0; color: var(--ac); font-family: inherit; font-size: clamp(.9375rem, 1.25vw, 1.0625rem); font-weight: 600; line-height: 1.5; text-align: center; text-wrap: balance; }
+
+/* The campaign's own prices, the one the amount reaches marked. */
+.priceTimes { margin: 4px 0 0; font-size: .92rem; font-weight: 600; }
+.prices { margin: 14px 0 0; padding: 0; list-style: none; }
+.prices li { display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 12px; padding: 11px 14px; border-top: 1px solid color-mix(in srgb, var(--ac) 16%, var(--hair)); font-size: .94rem; line-height: 1.4; }
+.prices li[data-on="true"] { border-top-color: transparent; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 2px var(--ac); }
+.prices li[data-on="true"] + li { border-top-color: transparent; }
+.prices b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.goesTo { margin-top: 16px; background: var(--wash); }
+.goesTo a { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 32px; margin-top: 2px; color: var(--ink); font-size: 14px; font-weight: 700; text-underline-offset: 3px; }
 
 /* Summary as a pledge "ticket". */
 .ticketHead { display: flex; align-items: center; gap: 14px; }

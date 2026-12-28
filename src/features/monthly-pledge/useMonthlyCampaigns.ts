@@ -1,47 +1,32 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { sahasCampaigns, type SahasCampaignCard, type SahasCampaignDetail } from "@/lib/api";
+import { sahasCampaigns, type SahasCampaignDetail } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
 
-export type MonthlyCampaigns = {
-  campaigns: SahasCampaignCard[];
-  /** Campaign slug → admin category, used to pin a campaign to a cause. */
-  categories: Record<string, string | null>;
-  /** slug → numeric id the monthly endpoint takes. */
-  ids: Record<string, number>;
-  /** slug → the public detail (updates, gallery, tiers, donor count), already fetched for the ids. */
-  details: Record<string, SahasCampaignDetail>;
-};
-type State = { status: "loading" } | { status: "ready"; data: MonthlyCampaigns } | { status: "error" };
+// One fetch per page visit.
+let cache: Promise<SahasCampaignDetail[]> | null = null;
 
-// One fetch per page visit, shared by the hero, the cards and the checkout.
-let cache: Promise<MonthlyCampaigns> | null = null;
-
-function load(): Promise<MonthlyCampaigns> {
-  if (!FEATURES.sahas) return Promise.resolve({ campaigns: [], categories: {}, ids: {}, details: {} });
+function load(): Promise<SahasCampaignDetail[]> {
+  if (!FEATURES.sahas) return Promise.resolve([]);
   cache ??= sahasCampaigns.live().then(async (live) => {
-    const money = live.filter((c) => c.collectsMoney && c.moneyOpen);
-    // Only the category and id live on the detail; money campaigns are few, so ask in parallel.
-    const details = await Promise.all(money.map((c) => sahasCampaigns.detail(c.slug).catch(() => null)));
-    const categories: Record<string, string | null> = {};
-    const ids: Record<string, number> = {};
-    const byslug: Record<string, SahasCampaignDetail> = {};
-    money.forEach((c, i) => {
-      const d = details[i];
-      if (d) { categories[c.slug] = d.category; ids[c.slug] = d.campaignId; byslug[c.slug] = d; }
-    });
-    return { campaigns: money.filter((c) => ids[c.slug] !== undefined), categories, ids, details: byslug };
+    const details = await Promise.all(live.filter((c) => c.collectsMoney).map((c) => sahasCampaigns.detail(c.slug).catch(() => null)));
+    return details.filter((d): d is SahasCampaignDetail => !!d);
   }).catch((e) => { cache = null; throw e; });
   return cache;
 }
 
-export function useMonthlyCampaigns(): State {
-  const [state, setState] = useState<State>({ status: "loading" });
+/**
+ * Only for a donor's own pledge that was started on a CauseKind Campaign, before monthly missions
+ * (2026-12-24). No pledge page uses it. Empty while loading, when not `wanted`, or if it fails.
+ */
+export function useMonthlyCampaigns(wanted: boolean): SahasCampaignDetail[] {
+  const [list, setList] = useState<SahasCampaignDetail[]>([]);
   useEffect(() => {
+    if (!wanted) return;
     let live = true;
-    load().then((data) => live && setState({ status: "ready", data })).catch(() => live && setState({ status: "error" }));
+    load().then((d) => live && setList(d)).catch(() => {});
     return () => { live = false; };
-  }, []);
-  return state;
+  }, [wanted]);
+  return list;
 }
