@@ -9526,11 +9526,19 @@ export type WhatsAppCrmRequest = {
   id: number; phone: string; name: string | null; email: string | null; city: string | null;
   lastMessage: string | null; status: "OPEN" | "CLOSED"; createdAt: string; closedAt: string | null; closedBy: string | null;
   calls: WhatsAppSupportCall[];
+  /** Set while open when they asked for a person once more. */
+  askedAgainAt?: string | null;
 };
+/** How many people wait for a call, and when someone last asked or asked again (milliseconds, 0 = nobody). */
+export type WhatsAppHumanSummary = { open: number; latestAt: number };
 export type WhatsAppCrmPage = { content: WhatsAppCrmRequest[]; page: number; totalPages: number; totalElements: number };
 
 export function crmWhatsAppRequests(status: "OPEN" | "CLOSED" | "ALL", page: number) {
   return request<WhatsAppCrmPage>(`/api/v1/admin/crm/whatsapp/requests?status=${status}&page=${page}`);
+}
+
+export function crmWhatsAppSummary() {
+  return request<WhatsAppHumanSummary>("/api/v1/admin/crm/whatsapp/requests/summary");
 }
 
 export function crmWhatsAppLogCall(id: number, body: { outcome: string; query: string; resolution: string; markDone: boolean }) {
@@ -9579,6 +9587,10 @@ export function waRegistrationUploads(phone: string | null, userId: number | nul
   if (phone) p.set("phone", phone);
   if (userId != null) p.set("userId", String(userId));
   return request<WhatsAppUpload[]>(`/api/v1/admin/whatsapp/registrations/uploads?${p.toString()}`);
+}
+
+export function waSupportSummary() {
+  return request<WhatsAppHumanSummary>("/api/v1/admin/whatsapp/support-summary");
 }
 
 export function waSupportReport(status: "OPEN" | "CLOSED" | "ALL", page: number) {

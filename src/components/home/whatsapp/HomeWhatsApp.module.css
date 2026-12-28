@@ -156,6 +156,12 @@
 .dots i:nth-child(3) { animation-delay: .32s; }
 @keyframes dot { 0%, 60%, 100% { opacity: .35; } 30% { opacity: 1; transform: translateY(-3px); } }
 
+/* Indian and Arabic letters have marks above and below the line, and joined letters.
+   !important: styles.css tightens every home page h2 on phones the same way. */
+.section :is(.heading, .rowText strong):is(:lang(hi), :lang(mr), :lang(bn), :lang(gu), :lang(pa), :lang(ta), :lang(te), :lang(kn), :lang(ml), :lang(ur), :lang(ar)) {
+  letter-spacing: normal !important; line-height: 1.28 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .grow, .dots i { animation: none !important; }
   .messages, .track i { transition: none; }

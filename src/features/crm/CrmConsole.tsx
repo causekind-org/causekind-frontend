@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { CalendarClock, LayoutDashboard, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { adminGetMyPermissions } from "@/lib/api";
+import { adminGetMyPermissions, crmWhatsAppSummary, type WhatsAppHumanSummary } from "@/lib/api";
+import { useWhatsAppHumanAlert } from "@/features/whatsapp-admin/useWhatsAppHumanAlert";
 import { readUrlParam, writeUrlParams } from "@/components/admin/adminUrlState";
 import { CrmContactsPanel } from "./CrmContactsPanel";
 import { CrmWorkSummary } from "./CrmWorkSummary";
@@ -26,25 +27,42 @@ export const CRM_MENU: { id: CrmView; label: string; icon: typeof Users }[] = [
 
 const SOURCE_TABS = [["", "All sources"], ["website", "Website"], ["whatsapp", "WhatsApp"]] as const;
 
+/** `opened` counts how often the alert's Open was pressed: each time the call-back requests show. */
+type CrmHumanCalls = WhatsAppHumanSummary & { opened: number };
+
+/** Sound, message and number for "Talk to a human" on WhatsApp, on every CRM page (owner, 2026-12-28). */
+export function useCrmHumanCalls(setView: (view: CrmView) => void): CrmHumanCalls {
+  const [opened, setOpened] = useState(0);
+  const summary = useWhatsAppHumanAlert(() => { setOpened((n) => n + 1); setView("contacts"); }, crmWhatsAppSummary);
+  return { ...summary, opened };
+}
+
+function WaitingBadge({ count }: { count: number }) {
+  if (!count) return null;
+  return <span className="ml-1 rounded-full bg-[#b42318] px-1.5 text-xs font-bold leading-5 text-white" aria-label={`${count} waiting for a call`}>{count}</span>;
+}
+
 /** The call list, narrowed by where people came from. WhatsApp also holds the "Talk to a human" call-backs. */
-function ContactsTab({ canManage }: { canManage: boolean }) {
-  const [source, setSource] = useState<(typeof SOURCE_TABS)[number][0]>("");
+function ContactsTab({ canManage, calls }: { canManage: boolean; calls: CrmHumanCalls }) {
+  const [source, setSource] = useState<(typeof SOURCE_TABS)[number][0]>(calls.opened ? "whatsapp" : "");
   const [callbacks, setCallbacks] = useState(true);
   return (
     <div className="space-y-3">
       <div role="group" aria-label="Source" className="flex flex-wrap gap-2">
         {SOURCE_TABS.map(([id, label]) => (
-          <Button key={label} size="sm" variant={source === id ? "default" : "outline"} onClick={() => setSource(id)}>{label}</Button>
+          <Button key={label} size="sm" variant={source === id ? "default" : "outline"} onClick={() => setSource(id)}>
+            {label}{id === "whatsapp" && <WaitingBadge count={calls.open} />}
+          </Button>
         ))}
       </div>
       {source === "whatsapp" && (
         <div className="flex gap-2 border-t pt-3">
-          <Button size="sm" variant={callbacks ? "secondary" : "ghost"} onClick={() => setCallbacks(true)}>Call-back requests</Button>
+          <Button size="sm" variant={callbacks ? "secondary" : "ghost"} onClick={() => setCallbacks(true)}>Call-back requests<WaitingBadge count={calls.open} /></Button>
           <Button size="sm" variant={callbacks ? "ghost" : "secondary"} onClick={() => setCallbacks(false)}>WhatsApp contacts</Button>
         </div>
       )}
       {source === "whatsapp" && callbacks
-        ? <CrmWhatsAppPanel />
+        ? <CrmWhatsAppPanel latestAt={calls.latestAt} />
         : <CrmContactsPanel key={source} source={source || undefined} canManage={canManage} />}
     </div>
   );
@@ -67,11 +85,11 @@ export function crmDescription(view: CrmView) {
 }
 
 /** One CRM page's content. */
-export function CrmViewContent({ view, manager }: { view: CrmView; manager: boolean }) {
+export function CrmViewContent({ view, manager, calls }: { view: CrmView; manager: boolean; calls: CrmHumanCalls }) {
   return (
     <>
       {view === "overview" && <CrmLeadsPanel />}
-      {view === "contacts" && <ContactsTab canManage={manager} />}
+      {view === "contacts" && <ContactsTab key={calls.opened} canManage={manager} calls={calls} />}
       {view === "followups" && <CrmWorkSummary canManage={manager} refreshKey={0} onChanged={() => {}} />}
     </>
   );
@@ -87,17 +105,18 @@ export function CrmConsoleSection() {
     return CRM_VIEWS.has(v) ? (v as CrmView) : "overview";
   });
   const setView = (v: CrmView) => { setViewState(v); writeUrlParams({ crm: v }, "push"); };
+  const calls = useCrmHumanCalls(setView);
   return (
     <div className="w-full space-y-4">
       <div role="tablist" aria-label="CRM" className="flex flex-wrap gap-2">
         {CRM_MENU.map((m) => (
           <Button key={m.id} role="tab" aria-selected={m.id === view} size="sm" variant={m.id === view ? "default" : "outline"} onClick={() => setView(m.id)}>
-            <m.icon className="size-4" aria-hidden /> {m.label}
+            <m.icon className="size-4" aria-hidden /> {m.label}{m.id === "contacts" && <WaitingBadge count={calls.open} />}
           </Button>
         ))}
       </div>
       <p className="text-sm text-muted-foreground">{crmDescription(view)}</p>
-      <CrmViewContent view={view} manager={manager} />
+      <CrmViewContent view={view} manager={manager} calls={calls} />
     </div>
   );
 }

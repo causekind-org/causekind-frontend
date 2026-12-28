@@ -5,13 +5,14 @@ import Link from "next/link";
 import { StaffShell, StaffNavGroup, StaffNavItem, StaffTopbarTitle } from "@/components/staff/StaffShell";
 import { PageHeader } from "@/components/staff/primitives";
 import { useAuth } from "@/hooks/useAuth";
-import { CRM_MENU, CrmViewContent, crmDescription, useCrmManager, type CrmView } from "@/features/crm/CrmConsole";
+import { CRM_MENU, CrmViewContent, crmDescription, useCrmHumanCalls, useCrmManager, type CrmView } from "@/features/crm/CrmConsole";
 
 /** The staff CRM portal. Uses the same StaffShell frame and theme as Admin / Super Admin (2026-11-20). */
 export default function CrmPortalPage() {
   const { user, logout } = useAuth();
   const [view, setView] = useState<CrmView>("overview");
   const manager = useCrmManager();
+  const calls = useCrmHumanCalls(setView);
 
   const current = CRM_MENU.find((m) => m.id === view)!;
   // CRM-only logins have no admin console (admin/layout.tsx sends them back here).
@@ -26,7 +27,8 @@ export default function CrmPortalPage() {
       nav={
         <StaffNavGroup title="Calls">
           {CRM_MENU.map((m) => (
-            <StaffNavItem key={m.id} label={m.label} icon={m.icon} active={m.id === view} onClick={() => setView(m.id)} />
+            <StaffNavItem key={m.id} label={m.label} icon={m.icon} active={m.id === view} onClick={() => setView(m.id)}
+              count={m.id === "contacts" ? calls.open : undefined} countTone="danger" />
           ))}
         </StaffNavGroup>
       }
@@ -40,7 +42,7 @@ export default function CrmPortalPage() {
     >
       <div className="w-full max-w-6xl">
         <PageHeader title={current.label} description={crmDescription(view)} />
-        <CrmViewContent view={view} manager={manager} />
+        <CrmViewContent view={view} manager={manager} calls={calls} />
       </div>
     </StaffShell>
   );
