@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { MissionAdminDetail } from "@/lib/api";
 import { AdminMissionsPanel } from "./AdminMissionsPanel";
 import { draftFor, fileProblem, inputOf, formOf, slugify } from "./missionForm";
@@ -58,6 +58,40 @@ describe("AdminMissionsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Post update" }));
     await waitFor(() => expect(api.postUpdate).toHaveBeenCalledWith(1, expect.objectContaining({ title: "40 kits", consent: true })));
     await screen.findByRole("tab", { name: "Updates (1)" });
+  });
+
+  it("says why a slow list is slow, and opens it when the first request answers after Try again", async () => {
+    vi.useFakeTimers();
+    try {
+      let answer!: (rows: never[]) => void;
+      let fail!: (e: Error) => void;
+      api.list.mockReturnValueOnce(new Promise((r) => { answer = r; })).mockReturnValueOnce(new Promise((_, r) => { fail = r; }));
+      render(<AdminMissionsPanel />);
+      const add = screen.getByRole<HTMLButtonElement>("button", { name: "New mission" });
+      expect(add.disabled).toBe(true);
+      screen.getByText("Loading…");
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      act(() => { vi.advanceTimersByTime(5000); });
+      screen.getByText(/taking longer than usual/);
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      screen.getByText("Loading…");
+      expect(api.list).toHaveBeenCalledTimes(2);
+      await act(async () => { answer([]); });
+      screen.getByText(/No missions yet/);
+      expect(add.disabled).toBe(false);
+      await act(async () => { fail(new Error("late")); });
+      screen.getByText(/No missions yet/);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("offers Try again after a failed list, and clears the error when it loads", async () => {
+    api.list.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce([]);
+    render(<AdminMissionsPanel />);
+    await screen.findByRole("alert");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "New mission" }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText(/No missions yet/);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

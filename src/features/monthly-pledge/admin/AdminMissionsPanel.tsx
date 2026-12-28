@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, missionAdmin, type MissionAdminDetail, type MissionAdminRow, type MissionMedia, type MissionStatus, type MissionUpdate } from "@/lib/api";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { Rows } from "@/features/sahas/AdminSahasPageContent";
@@ -40,22 +40,43 @@ const Chip = ({ status }: { status: MissionStatus }) =>
 
 // ── List ──────────────────────────────────────────────────────────────────
 
+/** How long the list may load before the page says why it is slow. The server and its database sleep when unused. */
+const SLOW_MS = 5000;
+
 function MissionList({ onOpen }: { onOpen: (id: number) => void }) {
   const [rows, setRows] = useState<MissionAdminRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const load = useCallback(() => { missionAdmin.list().then(setRows).catch((e) => setError(messageOf(e))); }, []);
+  const [slow, setSlow] = useState(false);
+  const attempt = useRef(0);
+  // Try again can start a second request while the first still waits: either answer is good, only the newest failure counts.
+  const load = useCallback(() => {
+    const mine = ++attempt.current;
+    missionAdmin.list().then((r) => { setRows(r); setError(null); }).catch((e) => { if (mine === attempt.current) setError(messageOf(e)); });
+  }, []);
   useEffect(load, [load]);
+  const loading = rows === null && !error;
+  useEffect(() => {
+    if (!loading || slow) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [loading, slow]);
+  const retry = () => { setError(null); setSlow(false); load(); };
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="m-0 max-w-2xl text-sm text-stone-600 dark:text-stone-300">A live mission stays open with no end date. Donors see only live missions; drafts, paused and closed ones are not listed.</p>
-        <button type="button" className={`${primary} ms-auto`} onClick={() => setAdding(!adding)} aria-expanded={adding}>New mission</button>
+        <button type="button" className={`${primary} ms-auto`} disabled={rows === null} onClick={() => setAdding(!adding)} aria-expanded={adding}>New mission</button>
       </div>
       {error && <p role="alert" className="m-0 text-sm text-red-700">{error}</p>}
       {adding && rows && <NewMission taken={rows.map((r) => r.slug)} onCreated={onOpen} onError={setError} />}
-      {rows === null ? !error && <p className="text-sm text-stone-500">Loading…</p> : (
+      {rows === null ? (
+        <div className="flex flex-col items-start gap-3">
+          {loading && <p role="status" className="m-0 text-sm text-stone-500 dark:text-stone-400">{slow ? "This is taking longer than usual. The server may be waking up, which can take up to a minute." : "Loading…"}</p>}
+          {(slow || error) && <button type="button" className={secondary} onClick={retry}>Try again</button>}
+        </div>
+      ) : (
         <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead><tr className="text-left text-xs text-stone-500">

@@ -6,6 +6,7 @@ import { LandingText } from "@/components/LandingTranslation";
 import { toast } from "@/lib/toast";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { CampaignPhoto } from "./CampaignPhoto";
+import { CauseIcon } from "./CauseIcon";
 import { liveOnly, type Mission } from "./missionData";
 import { DeliveryTimeline, RealImpact, WhyItMatters } from "./MissionProof";
 import { MissionCard } from "./MissionCard";
@@ -106,6 +107,8 @@ function MissionHero({ mission, preview }: { mission: Mission; preview?: boolean
   );
 }
 
+const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
 function MissionStory({ mission }: { mission: Mission }) {
   return (
     <>
@@ -114,8 +117,18 @@ function MissionStory({ mission }: { mission: Mission }) {
           {mission.message && <p className={p.statement}><LandingText>{mission.message}</LandingText></p>}
           {(mission.whoFor || mission.whyMonthly) && (
             <dl>
-              {mission.whoFor && <div><dt><LandingText>Who it is for</LandingText></dt><dd><LandingText>{mission.whoFor}</LandingText></dd></div>}
-              {mission.whyMonthly && <div><dt><LandingText>Why every month</LandingText></dt><dd><LandingText>{mission.whyMonthly}</LandingText></dd></div>}
+              {mission.whoFor && (
+                <div>
+                  <dt><span className={p.whyIcon}><CauseIcon slug={mission.slug} size={26} strokeWidth={1.8} /></span><LandingText>Who it is for</LandingText></dt>
+                  <dd><LandingText>{mission.whoFor}</LandingText></dd>
+                </div>
+              )}
+              {mission.whyMonthly && (
+                <div>
+                  <dt><span className={p.months} aria-hidden="true">{MONTHS.map((x, i) => <i key={i}>{x}</i>)}</span><LandingText>Why every month</LandingText></dt>
+                  <dd><LandingText>{mission.whyMonthly}</LandingText></dd>
+                </div>
+              )}
             </dl>
           )}
         </section>
