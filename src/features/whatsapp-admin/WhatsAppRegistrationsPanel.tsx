@@ -25,6 +25,7 @@ const TYPES: { label: string; value: Who }[] = [
 const STATUSES: { value: string; label: string; type: "DONOR" | "DONEE" }[] = [
   { value: "DETAILS_GIVEN", label: "Donor: details given, no account", type: "DONOR" },
   { value: "ACCOUNT_CREATED", label: "Donor: account created", type: "DONOR" },
+  { value: "ACCOUNT_LINKED", label: "Donor: website account linked", type: "DONOR" },
   { value: "STARTED", label: "Donee: started, form not filled", type: "DONEE" },
   { value: "NEEDS_VIDEO", label: "Donee: video pending", type: "DONEE" },
   { value: "NEEDS_ID", label: "Donee: ID photo pending", type: "DONEE" },
@@ -35,7 +36,7 @@ const STATUSES: { value: string; label: string; type: "DONOR" | "DONEE" }[] = [
   { value: "NOT_VERIFIED", label: "Donee: not verified", type: "DONEE" },
 ];
 
-const DONE = new Set(["ACCOUNT_CREATED", "VERIFIED"]);
+const DONE = new Set(["ACCOUNT_CREATED", "ACCOUNT_LINKED", "VERIFIED"]);
 /** Donee accounts the team can check now. */
 const TO_CHECK = new Set(["PROFILE_COMPLETE", "NOT_VERIFIED"]);
 const field = "h-9 rounded-md border bg-background px-2 text-sm";
