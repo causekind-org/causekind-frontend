@@ -635,18 +635,6 @@ export function isSectionKey(v: string | null | undefined): v is SectionKey {
   return !!v && NAV.some((n) => n.key === v);
 }
 
-/**
- * Where an old /super-admin link goes in the one admin console.
- * Website Assessment is the console's own tab; every other section keeps its
- * key as ?section=. Anything else lands on the console's start page.
- */
-export function superAdminRedirectTarget(search: string): string {
-  const section = new URLSearchParams(search).get("section");
-  if (section === "website-assessment") return "/admin/dashboard?tab=website-assessment";
-  if (isSectionKey(section)) return `/admin/dashboard?section=${section}`;
-  return "/admin/dashboard";
-}
-
 /** The section the current address asks for; old ?journeyUser=<id> links mean the User journey tab. */
 function sectionFromUrl(): { section: SectionKey | null; journeyUser: number | null } {
   const qs = new URLSearchParams(window.location.search);

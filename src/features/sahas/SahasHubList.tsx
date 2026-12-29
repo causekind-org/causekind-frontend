@@ -6,7 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
 import type { SahasCampaignCard } from "@/lib/api";
-import { SahasDonateDialog } from "./SahasDonateDialog";
+import { SahasDonateDialog } from "./SahasDonateDialogLazy";
 import { Chip, PhaseChip, SahasSurplus, formatDate, serif } from "./sahasUi";
 
 /**

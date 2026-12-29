@@ -212,7 +212,9 @@ async function request<T>(
 
   const execute = async (): Promise<T> => {
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+      // Not on a GET, which has no body: the header alone makes the browser send an
+      // extra OPTIONS request to the API before every new address.
+      ...(isGet ? {} : { "Content-Type": "application/json" }),
       ...(process.env.NODE_ENV === "development"
         ? { "ngrok-skip-browser-warning": "true" }
         : {}),

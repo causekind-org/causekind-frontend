@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import gsap from "gsap";
+import type { gsap as Gsap } from "gsap";
+import { loadGsap } from "@/lib/gsapLoader";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Burst, FloatingObject, type DemoFlow, type Director } from "./phone-demo/parts";
@@ -35,7 +36,7 @@ const NAVY = { "--pa": "#1e3a60", "--pa-dark": "#7fb0e8" } as React.CSSPropertie
 const SOFT = [0.5, 0, 0.15, 1] as const;
 const GLIDE = [0.22, 1, 0.36, 1] as const;
 
-function buildTimeline(root: HTMLElement, flow: DemoFlow) {
+function buildTimeline(gsap: typeof Gsap, root: HTMLElement, flow: DemoFlow) {
   const $ = (name: string) => root.querySelectorAll(`[data-a="${name}"]`);
   const tl = gsap.timeline({ paused: true, repeat: -1, defaults: { ease: "power3.out", duration: 0.5 } });
   const at = (step: number, seconds: number) => step * STEP_SECONDS + seconds;
@@ -149,11 +150,18 @@ function PhoneDemo({ audience }: { audience: Audience }) {
     if (!section || !screens) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    let tl!: gsap.core.Timeline;
-    const ctx = gsap.context(() => { tl = buildTimeline(screens, flow); });
-    tlRef.current = tl;
-    tl.eventCallback("onUpdate", () => {
-      const t = tl.time();
+    let tl: gsap.core.Timeline | undefined;
+    let ctx: gsap.Context | undefined;
+    let inView = false;
+    let stopped = false;
+    // gsap arrives after the page is idle; the phone shows its first screen until then.
+    loadGsap().then(({ gsap }) => {
+    if (stopped) return;
+    ctx = gsap.context(() => { tl = buildTimeline(gsap, screens, flow); });
+    const timeline = tl!;
+    tlRef.current = timeline;
+    timeline.eventCallback("onUpdate", () => {
+      const t = timeline.time();
       const i = Math.min(flow.steps.length - 1, Math.floor(t / STEP_SECONDS));
       setStep(i); // React skips the render when the number is unchanged
       // How far through this step: fills the phone view's progress segment, no re-render.
@@ -161,13 +169,15 @@ function PhoneDemo({ audience }: { audience: Audience }) {
     });
     if (reduced) {
       reducedRef.current = true;
-      tl.seek(STEP_SECONDS * 0.87, false);
-    }
+      timeline.seek(STEP_SECONDS * 0.87, false);
+    } else if (inView) timeline.play();
+    }).catch(() => { /* offline: the still first screen stays */ });
 
     // Play only while the section can be seen.
     const seen = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !reduced) tl.play();
-      else tl.pause();
+      inView = e.isIntersecting;
+      if (inView && !reduced) tl?.play();
+      else tl?.pause();
     }, { threshold: 0.25 });
     seen.observe(section);
 
@@ -183,7 +193,7 @@ function PhoneDemo({ audience }: { audience: Audience }) {
       }, { threshold: 0.15 });
       risen.observe(screens);
     }
-    return () => { seen.disconnect(); risen?.disconnect(); ctx.revert(); tl.kill(); tlRef.current = null; };
+    return () => { stopped = true; seen.disconnect(); risen?.disconnect(); ctx?.revert(); tl?.kill(); tlRef.current = null; };
   }, [flow, riseY, riseOpacity, stepFrac]);
 
   // With motion turned off, jump to the moment the step's screen is fully filled in.

@@ -67,6 +67,11 @@ const AuthContext = createContext<AuthContextValue>({
 
 const USER_KEY = "ck_user";
 
+function sameUser(a: AuthUser, b: AuthUser): boolean {
+  return a.id === b.id && a.userId === b.userId && a.email === b.email && a.role === b.role
+    && (a.fullName ?? null) === (b.fullName ?? null) && (a.phone ?? null) === (b.phone ?? null);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUserState] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading]  = useState(true);
@@ -143,7 +148,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (data?.email && data?.role) {
           const fresh: AuthUser = { id: data.id, userId: data.id, email: data.email, role: data.role, fullName: data.fullName, phone: data.phone };
           localStorage.setItem(USER_KEY, JSON.stringify(fresh));
-          setUserState(fresh);
+          // Same details as the cached copy: keep that object, so everything that
+          // depends on the user (the live notification stream too) does not restart.
+          setUserState((prev) => (prev && sameUser(prev, fresh) ? prev : fresh));
         }
       })
       .catch(() => {}) // network offline — keep cached state

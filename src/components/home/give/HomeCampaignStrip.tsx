@@ -9,7 +9,7 @@ import { LandingText, useLandingTranslation } from "@/components/LandingTranslat
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { sahasCampaigns, type SahasCampaignCard } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
-import { SahasDonateDialog } from "@/features/sahas/SahasDonateDialog";
+import { SahasDonateDialog } from "@/features/sahas/SahasDonateDialogLazy";
 import { formatINR } from "@/features/fundraising/ui";
 import { Cover, EASE, SectionHead } from "./bits";
 import s from "./give.module.css";

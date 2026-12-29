@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { sahasCampaigns, type SahasCampaignCard } from "@/lib/api";
 import { formatINR } from "@/features/fundraising/ui";
-import { SahasDonateDialog } from "@/features/sahas/SahasDonateDialog";
+import { SahasDonateDialog } from "@/features/sahas/SahasDonateDialogLazy";
 
 // Still imported here: it was this file's import, and other home sections' rules live in it too.
 import "./homeFundraisers.css";

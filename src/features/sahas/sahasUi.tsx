@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "@/components/AppLink";
 import { UiText, useUiText } from "@/components/UiText";
-import { SahasDonateDialog } from "./SahasDonateDialog";
+import { SahasDonateDialog } from "./SahasDonateDialogLazy";
 import type { SahasCampaignCard, SahasItemLine, SahasPhase } from "@/lib/api";
 
 /** Sahas campaigns (2026-11-03): shared pieces for the hub, campaign page and home spotlight. */

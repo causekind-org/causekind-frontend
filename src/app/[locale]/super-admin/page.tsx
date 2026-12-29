@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { superAdminRedirectTarget } from "@/features/admin-console/consoleSections";
+import { superAdminRedirectTarget } from "@/features/admin-console/superAdminRedirect";
 
 /**
  * The super-admin console became part of /admin/dashboard (unified admin
