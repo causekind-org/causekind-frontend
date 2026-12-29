@@ -51,6 +51,8 @@ export function usePhoneCode() {
   const run = useCallback(async <T,>(call: (proof?: string) => Promise<T | NeedsPhoneCode>): Promise<T | null> => {
     const first = await call();
     if (!needsPhoneCode(first)) return first;
+    // Not signed in yet: no welcome may open over the code box (a stale flag from an earlier try, 28 Dec).
+    try { sessionStorage.removeItem("ck_welcome_pending"); } catch {}
     requestId.current = first.requestId;
     resend.current = async () => {
       try {
