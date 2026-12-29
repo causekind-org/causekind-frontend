@@ -8340,6 +8340,11 @@ export type MonthlyGiftView = {
   chargesCount: number; totalGiven: number; nextChargeAt: string | null; createdAt: string;
   endedAt: string | null; endReason: string | null;
 };
+/** One received month. `support` went to CauseKind on top. A link token is null until that document is ready. */
+export type MonthlyPayment = {
+  donationId: number; paidAt: string; amount: number; support: number | null; receiptOwed: boolean;
+  certificateLinkToken: string | null; receiptLinkToken: string | null;
+};
 export type MonthlyGiftAdminRow = {
   id: number; donor: string; email: string; guest: boolean; campaignId: number; campaignTitle: string;
   amount: number; status: MonthlyGiftStatus; chargesCount: number; totalGiven: number;
@@ -8354,6 +8359,8 @@ export const monthlyGifts = {
     request<MonthlyGiftView>(`/api/v1/monthly-gifts/${id}`, { headers: tokenHeader(token), silent401: true }),
   act: (id: number, action: "pause" | "resume" | "cancel", token?: string | null) =>
     request<MonthlyGiftView>(`/api/v1/monthly-gifts/${id}/${action}`, { method: "POST", headers: tokenHeader(token), silent401: !!token }),
+  payments: (id: number, token?: string | null) =>
+    request<MonthlyPayment[]>(`/api/v1/monthly-gifts/${id}/payments`, { headers: tokenHeader(token), silent401: !!token }),
   adminList: (status = "", page = 0) =>
     request<{ content: MonthlyGiftAdminRow[]; totalElements: number }>(
       `/api/v1/super-admin/monthly-gifts?page=${page}&size=50${status ? `&status=${status}` : ""}`),
