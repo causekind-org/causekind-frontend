@@ -316,7 +316,7 @@ function PageForm({ d, f, change, busy, closed, saved, onSave, onCover, onError 
         </div>
         <Rows title="What an amount pays for (up to 6)" rows={f.prices} max={6} blank={{ amount: "", text: "" }}
           cols={[{ key: "amount", label: "Amount in ₹" }, { key: "text", label: "What it pays for, e.g. one ration kit" }]} onChange={(prices) => change({ prices })} />
-      </>, "Donors can always type another amount from ₹10 to ₹1,00,000. Use only real costs. A price shows once it has both an amount and what it pays for.")}
+      </>, "Donors can always type another amount from ₹50 to ₹1,00,000. Use only real costs. A price shows once it has both an amount and what it pays for.")}
       {section("Facts", <Rows title="Up to 3" rows={f.facts} max={3} blank={{ figure: "", text: "", source: "", href: "" }}
         cols={[{ key: "figure", label: "Figure, e.g. 35.5%" }, { key: "source", label: "Source and year" }, { key: "text", label: "The sentence after the figure", area: true }, { key: "href", label: "Link to the source, starting with https://" }]}
         onChange={(facts) => change({ facts })} />, "Shown under \"Why this matters\" once it has a figure and a sentence. Add the source too, so donors can check it.")}
