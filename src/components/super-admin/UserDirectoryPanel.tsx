@@ -2,7 +2,7 @@
 
 import { SaLoadError } from "./SaLoadError";
 import { serverDate } from "@/lib/serverTime";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   superAdminDirectory,
   type SaDirectoryFilters,
@@ -12,6 +12,8 @@ import {
 import { toast } from "@/lib/toast";
 import { saTheme } from "@/components/super-admin/saTheme";
 import { SaPagination } from "@/components/super-admin/SaPagination";
+import { useWhatsAppAutoRefresh } from "@/features/whatsapp-admin/useWhatsAppAutoRefresh";
+import { WhatsAppUserCell } from "@/components/super-admin/WhatsAppUserCell";
 import { User360Panel } from "@/components/super-admin/User360Panel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -78,6 +80,20 @@ export function UserDirectoryPanel({
       .catch(() => { setFailed(true); toast.error("Couldn't load the directory."); })
       .finally(() => setLoading(false));
   }, [filters, page, selected, reloadKey]);
+
+  // The WhatsApp column follows new messages by itself: same page and filters, no spinner.
+  const view = `${JSON.stringify(filters)}|${page}|${selected}`;
+  const shownView = useRef(view);
+  useEffect(() => { shownView.current = view; });
+  const refreshing = useRef(false);
+  useWhatsAppAutoRefresh(() => {
+    if (selected !== null || loading || failed || refreshing.current) return;
+    refreshing.current = true;
+    superAdminDirectory(filters, page, 25)
+      .then((d) => { if (shownView.current === view) setData(d); })
+      .catch(() => { /* keep what is shown; the next try is in a few seconds */ })
+      .finally(() => { refreshing.current = false; });
+  }, 10);
 
   if (selected !== null) {
     return <User360Panel userId={selected} isDark={isDark} onBack={() => setSelected(null)} />;
@@ -210,6 +226,7 @@ export function UserDirectoryPanel({
                 <th className={th}>Email</th>
                 <th className={th}>Phone</th>
                 <th className={th}>Role</th>
+                <th className={th}>WhatsApp</th>
                 <th className={th}>City</th>
                 <th className={th}>Status</th>
                 <th className={th}>Joined</th>
@@ -230,13 +247,8 @@ export function UserDirectoryPanel({
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${t.badge}`}>
                       {u.role ?? "—"}
                     </span>
-                    {u.whatsapp && (
-                      <span title="Registered through the WhatsApp bot"
-                        className="ml-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
-                        WhatsApp
-                      </span>
-                    )}
                   </td>
+                  <td className="px-3 py-2"><WhatsAppUserCell user={u} t={t} /></td>
                   <td className={`px-3 py-2 text-xs ${t.muted}`}>{u.city ?? "—"}</td>
                   <td className="px-3 py-2">
                     <span

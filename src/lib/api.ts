@@ -4892,6 +4892,20 @@ export function superAdminSearch(q: string, types?: SaSearchType[], limit = 5) {
   return request<SaSearchResponse>(`/api/v1/super-admin/search?${params.toString()}`);
 }
 
+/** Users table, WhatsApp column. Must match WhatsAppUserColumn on the backend. */
+export type SaWhatsAppInfo = {
+  numberVerified: boolean;
+  /** Set when the WhatsApp bot made the account. */
+  accountMade: "DONOR" | "DONEE" | null;
+  usesWhatsApp: boolean;
+  lastMessageAt: string | null;
+  /** The step they are on, in words; null when nothing is open. */
+  step: string | null;
+  /** Null when no code is known. */
+  otp: "ENTERED" | "RECEIVED" | "SENT" | "FAILED" | null;
+  otpAt: string | null;
+};
+
 export type SaUserSummary = {
   id: number;
   fullName: string;
@@ -4904,6 +4918,7 @@ export type SaUserSummary = {
   registeredAt: string | null;
   /** The WhatsApp bot created this account. */
   whatsapp?: boolean;
+  whatsappInfo?: SaWhatsAppInfo | null;
 };
 
 export type SaAccountState = {
