@@ -48,7 +48,8 @@ export function XmasSnowfall() {
     let W = 0, H = 0;
     const size = () => {
       const dpr = Math.min(innerWidth < 768 ? 1.5 : 2, devicePixelRatio || 1); // fewer pixels to fill on phones
-      W = innerWidth; H = innerHeight;
+      // without the scrollbar: innerWidth includes it, which made the page wider than the screen
+      W = document.documentElement.clientWidth; H = innerHeight;
       cv.width = W * dpr; cv.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cv.style.width = W + "px"; cv.style.height = H + "px";
@@ -59,7 +60,11 @@ export function XmasSnowfall() {
       const op = cv.offsetParent as HTMLElement | null;
       const base = op && op !== document.body ? op.getBoundingClientRect().top : -scrollY;
       const left = op && op !== document.body ? op.getBoundingClientRect().left : -scrollX;
-      cv.style.transform = `translate(${-left}px, ${-base}px)`;
+      // Never past the end of the page: that would make the page longer, so it could be scrolled
+      // further, and the snow would follow and stretch it again, without end (29 Dec 2026).
+      const page = document.body.getBoundingClientRect();
+      const overX = Math.max(0, W - page.right), overY = Math.max(0, H - page.bottom);
+      cv.style.transform = `translate(${-left - overX}px, ${-base - overY}px)`;
     };
     size();
 
@@ -544,6 +549,7 @@ export function XmasSnowfall() {
       // a slow, gusty breeze that drifts the flakes one way and then the other
       wind = Math.sin(now * 0.00011) * 0.55 + Math.sin(now * 0.00047 + 1.3) * 0.3 + Math.sin(now * 0.0019) * 0.12;
       if (++tick % 180 === 0) collect();
+      if (document.documentElement.clientWidth !== W) size(); // a scrollbar came or went: no resize event
       pin(); measure();
 
       let flakes = 0;
