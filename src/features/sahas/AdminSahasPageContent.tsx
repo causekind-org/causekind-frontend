@@ -64,9 +64,9 @@ const STARTER: Partial<SahasPageContent> = {
   ],
 };
 
-type Col<T> = { key: keyof T & string; label: string; area?: boolean };
+export type Col<T> = { key: keyof T & string; label: string; area?: boolean };
 
-function Rows<T extends object>({ title, rows, cols, blank, max, onChange }: { title: string; rows: T[]; cols: Col<T>[]; blank: T; max: number; onChange: (r: T[]) => void }) {
+export function Rows<T extends object>({ title, rows, cols, blank, max, onChange }: { title: string; rows: T[]; cols: Col<T>[]; blank: T; max: number; onChange: (r: T[]) => void }) {
   const set = (i: number, k: keyof T, val: string) => onChange(rows.map((r, n) => (n === i ? { ...r, [k]: val } : r)));
   return (
     <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">

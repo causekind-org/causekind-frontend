@@ -27,13 +27,14 @@ export function isPreviewPath(pathname: string) {
 }
 
 /**
- * A public campaign or fundraiser page itself (/sahas/<slug>, /fundraisers/<id>), which admins open
+ * A public campaign, fundraiser or monthly mission page itself (/sahas/<slug>, /fundraisers/<id>,
+ * /monthly-pledge/<slug>), which admins open
  * from "View public page" to check what donors see (2026-12-19). Read-only: their donate, give and
  * report pages still send admins back to the dashboard.
  */
 export function isPublicCausePagePath(pathname: string) {
   const path = pathname.replace(/^\/[a-z]{2}(-[A-Za-z]{2})?(?=\/)/, "");
-  return /^\/(sahas|fundraisers)\/[^/]+\/?$/.test(path);
+  return /^\/(sahas|fundraisers|monthly-pledge)\/[^/]+\/?$/.test(path);
 }
 
 /** Staff consoles with their own shell, where admins and super admins also work. */

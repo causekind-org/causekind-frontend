@@ -350,13 +350,31 @@ function SuperAdminWelcomeView({ exiting, dismiss }: { exiting: boolean; dismiss
   );
 }
 
+/** Sign-in and register pages: the welcome waits there (a WhatsApp code may still be asked), it shows on the next page. */
+export function isAuthPagePath(pathname: string | null | undefined): boolean {
+  return !!pathname && /(^|\/)(login|register)(\/|$)/.test(pathname);
+}
+
+/** The server's own word that this browser is signed in. A copy saved in the browser is not enough (28 Dec). */
+async function serverSaysSignedIn(): Promise<boolean> {
+  try {
+    const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+    const res = await fetch(`${BASE}/api/v1/auth/session`, { credentials: "include" });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return data?.authenticated !== false && !!data?.email;
+  } catch {
+    return false;
+  }
+}
+
 export function WelcomeOverlay() {
   const { user, isLoading } = useAuth();
   const pathname = usePathname();
   const [show, setShow] = useState(false);
   const [exiting, setExiting] = useState(false);
-  // The drive page / give form pause it too (it stays pending for the next page).
-  const isAdminDash = !!pathname?.startsWith("/admin/dashboard") || isDriveGiveFlowPath(pathname) || isTaskPath(pathname);
+  // The drive page / give form / sign-in pages pause it too (it stays pending for the next page).
+  const isAdminDash = !!pathname?.startsWith("/admin/dashboard") || isDriveGiveFlowPath(pathname) || isTaskPath(pathname) || isAuthPagePath(pathname);
 
   const dismiss = useCallback(() => {
     setExiting(true);
@@ -381,14 +399,25 @@ export function WelcomeOverlay() {
       sessionStorage.removeItem("ck_welcome_pending");
       return;
     }
-    setExiting(false);
-    setShow(true);
-    // DONOR and DONEE get the full-screen welcome with a button — no auto-dismiss.
-    if (user.role !== "DONOR" && user.role !== "DONEE" && user.role !== "NGO_PARTNER") {
-      const delay = user.role === "SUPER_ADMIN" ? 4200 : 3500;
-      const t = setTimeout(() => dismiss(), delay);
-      return () => clearTimeout(t);
-    }
+    let cancelled = false;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    serverSaysSignedIn().then((signedIn) => {
+      if (cancelled) return;
+      if (!signedIn) {
+        sessionStorage.removeItem("ck_welcome_pending");
+        return;
+      }
+      setExiting(false);
+      setShow(true);
+      // DONOR and DONEE get the full-screen welcome with a button — no auto-dismiss.
+      if (user.role !== "DONOR" && user.role !== "DONEE" && user.role !== "NGO_PARTNER") {
+        t = setTimeout(() => dismiss(), user.role === "SUPER_ADMIN" ? 4200 : 3500);
+      }
+    });
+    return () => {
+      cancelled = true;
+      if (t) clearTimeout(t);
+    };
   }, [isLoading, user, dismiss, isAdminDash]);
 
   // Lock the page behind the overlay while it is open, so it cannot be panned

@@ -226,7 +226,7 @@ describe("Footer Component", () => {
         const contactHeading = screen.getByText("Contact");
         expect(contactHeading.parentElement).toHaveClass("col-span-2", "md:col-span-1");
 
-        const phoneLink = screen.getByRole("link", { name: "+91 7719938619" });
+        const phoneLink = screen.getByRole("link", { name: "WhatsApp: +91 7887890208" });
         expect(phoneLink).toHaveClass("min-h-[44px]", "md:min-h-0");
 
         const emailLink = screen.getByRole("link", { name: "support@causekind.com" });
@@ -268,8 +268,8 @@ describe("Footer Component", () => {
       expect(address.parentElement).toHaveClass("flex-row", "text-left");
       expect(screen.getByText(/Vasai West, Vasai-Virar, Maharashtra 401202/i)).toBeInTheDocument();
 
-      const phoneLink = screen.getByRole("link", { name: "+91 7719938619" });
-      expect(phoneLink).toHaveAttribute("href", "tel:+917719938619");
+      const phoneLink = screen.getByRole("link", { name: "WhatsApp: +91 7887890208" });
+      expect(phoneLink).toHaveAttribute("href", "https://wa.me/917887890208");
       expect(phoneLink).toHaveClass("min-h-[44px]");
       expect(phoneLink).toHaveClass("md:min-h-0");
 

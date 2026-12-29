@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, Megaphone, FileText, HandCoins, Handshake, Flag, Headphones, Inbox, LayoutDashboard, UserPlus, ListChecks, RefreshCw, ScrollText } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { waBadges } from "@/lib/api";
 import { readUrlParam, writeUrlParams } from "@/components/admin/adminUrlState";
 import { Button } from "@/components/ui/button";
 import { playWhatsAppHumanAlert, useWhatsAppHumanAlert } from "./useWhatsAppHumanAlert";
+import { useWhatsAppMessageAlert } from "./useWhatsAppMessageAlert";
 import { useWhatsAppAutoRefresh } from "./useWhatsAppAutoRefresh";
 import { WhatsAppPageHead, type WhatsAppRailItem } from "./WhatsAppAdminShell";
 import { WhatsAppOverviewPanel, type WhatsAppAdminView } from "./WhatsAppOverviewPanel";
+import { WhatsAppAnalyticsPanel } from "./WhatsAppAnalyticsPanel";
 import { WhatsAppInboxPanel } from "./WhatsAppInboxPanel";
 import { WhatsAppItemsHub } from "./WhatsAppItemsHub";
 import { WhatsAppMessageLogPanel } from "./WhatsAppMessageLogPanel";
@@ -40,7 +42,7 @@ export const WA_PAGES: Record<WhatsAppAdminView, { label: string; title: string;
   campaigns: { label: "Campaigns", title: "Campaigns", description: "Send an approved template to people who agreed to hear from us. Slow, tested and approved first.", icon: Megaphone },
   consent: { label: "Consent", title: "Consent", description: "Who agreed to WhatsApp updates, and who said STOP.", icon: ListChecks },
   reports: { label: "Reported", title: "Reported numbers", description: "Numbers the team reported from the Inbox, with the reason.", icon: Flag },
-  overview: { label: "Reports", title: "Overview", description: "Today's numbers and whether WhatsApp is set up.", icon: LayoutDashboard },
+  overview: { label: "Reports", title: "Reports", description: "Messages, charges and reads from Meta, today's numbers, and whether WhatsApp is set up.", icon: LayoutDashboard },
 };
 export const WA_ORDER: WhatsAppAdminView[] = ["inbox", "registrations", "items", "matching", "fundraisers", "human", "messages", "templates", "campaigns", "consent", "reports", "overview"];
 const BADGE_TABS: WhatsAppAdminView[] = ["inbox", "registrations", "items", "matching", "fundraisers", "human", "reports"];
@@ -92,7 +94,15 @@ export function WhatsAppViewContent({ view, setView, fundraiserId, onBackFromFun
           {view === "human" && <Button variant="outline" onClick={playWhatsAppHumanAlert}>Test sound</Button>}
           <Button variant="outline" onClick={() => setRefresh((r) => r + 1)}><RefreshCw className="size-4" /> Refresh</Button>
         </>} />
-      {view === "overview" && <WhatsAppOverviewPanel onOpen={setView} />}
+      {view === "overview" && (
+        <div className="space-y-8">
+          <WhatsAppAnalyticsPanel />
+          <section className="space-y-4 border-t pt-6">
+            <h2 className="text-lg font-semibold">Today and setup</h2>
+            <WhatsAppOverviewPanel onOpen={setView} />
+          </section>
+        </div>
+      )}
       {view === "items" && <WhatsAppItemsHub />}
       {view === "matching" && <WhatsAppMatchingPanel />}
       {view === "human" && <WhatsAppSupportReportPanel />}
@@ -132,6 +142,15 @@ export function WhatsAppConsoleSection() {
     writeUrlParams({ wa: WA_SLUG.fundraisers, waApp: String(id) }, "push");
   };
   useWhatsAppHumanAlert(() => setView("human"));
+  useWhatsAppMessageAlert(view === "inbox", () => setView("inbox"));
+  // The bell's WhatsApp notice, clicked while another WhatsApp tab is open.
+  const toInbox = useRef(() => {});
+  useEffect(() => { toInbox.current = () => setView("inbox"); });
+  useEffect(() => {
+    const open = () => toInbox.current();
+    window.addEventListener("ck-open-whatsapp-inbox", open);
+    return () => window.removeEventListener("ck-open-whatsapp-inbox", open);
+  }, []);
   const counts = useWhatsAppBadges(view, 0);
 
   return (

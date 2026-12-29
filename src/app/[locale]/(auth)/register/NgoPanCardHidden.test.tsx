@@ -58,7 +58,7 @@ describe("NGO signup with the PAN card feature hidden", () => {
   it("normal NGO signup shows the fields from before the feature, PAN typed", () => {
     mockSearchParams = new URLSearchParams("role=NGO");
     render(<RegisterPage />);
-    expect(ids()).toEqual(["fullName", "email", "phone", "panNumber", "website", "password"]);
+    expect(ids()).toEqual(["fullName", "email", "phone", "panNumber", "website", "password", "whatsappUpdates"]);
     expect(screen.getByLabelText(/PAN Number \*/i)).toBeInTheDocument();
     expectNoPanCardParts();
   });
@@ -68,7 +68,7 @@ describe("NGO signup with the PAN card feature hidden", () => {
     sessionStorage.setItem("ck_google_token", "ya29.token");
     sessionStorage.setItem("ck_google_profile", JSON.stringify({ email: "hope@gmail.com", fullName: "Ananya" }));
     render(<RegisterPage />);
-    expect(ids()).toEqual(["fullName", "email", "phone", "panNumber", "website"]);
+    expect(ids()).toEqual(["fullName", "email", "phone", "panNumber", "website", "whatsappUpdates"]);
     expect((document.getElementById("email") as HTMLInputElement).readOnly).toBe(true);
     expect((document.getElementById("fullName") as HTMLInputElement).readOnly).toBe(false);
     expectNoPanCardParts();

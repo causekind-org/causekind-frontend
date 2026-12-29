@@ -6,10 +6,11 @@ import { LandingText, LandingAttributes } from "@/components/LandingTranslation"
 
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/AppLink";
-import { Bell, CheckCheck, Handshake, ShieldCheck, Info, X, AlertCircle, PartyPopper, ArrowRight } from "lucide-react";
+import { Bell, CheckCheck, Handshake, ShieldCheck, Info, X, AlertCircle, PartyPopper, ArrowRight, MessageCircle } from "lucide-react";
 import { useNotifications, type AppNotification } from "@/hooks/useNotifications";
 import { useAuth } from "@/hooks/useAuth";
 import { useTilt } from "@/hooks/useTilt";
+import { soundForWhatsAppNotice } from "@/features/whatsapp-admin/whatsAppMessageSound";
 
 function timeAgo(ts: number): string {
   const s = Math.floor((Date.now() - ts) / 1000);
@@ -156,6 +157,24 @@ export function NotifItem({ n }: { n: AppNotification }) {
     );
   }
 
+  // whatsapp: someone wrote to our number (admins only). The event moves an already open WhatsApp page to its inbox.
+  if (n.type === "whatsapp") {
+    return (
+      <div onClick={() => window.dispatchEvent(new Event("ck-open-whatsapp-inbox"))}>
+        <NotifWrapper link={n.link} className="flex items-start gap-2.5 mx-1.5 mb-1 sm:mx-2 sm:mb-1.5 rounded-lg border-l-4 border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/25 pl-2.5 pr-3 py-2 hover:bg-emerald-50 transition-colors">
+          <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-sm font-bold text-stone-900 dark:text-stone-100 leading-tight">{n.title}</p>
+              {when}
+            </div>
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 leading-relaxed">{n.body}</p>
+          </div>
+        </NotifWrapper>
+      </div>
+    );
+  }
+
   // info — compact neutral row
   return (
     <NotifWrapper link={n.link} className="flex items-start gap-2.5 mx-1.5 mb-1 sm:mx-2 rounded-lg px-2.5 py-1.5 sm:px-3 sm:py-2 hover:bg-stone-50 dark:hover:bg-zinc-800/60 transition-colors">
@@ -193,6 +212,8 @@ export function NotificationBell() {
   }, []);
   const { user } = useAuth();
   const { notifications, unread, markAllRead } = useNotifications();
+  const whatsApp = notifications.find((n) => n.type === "whatsapp");
+  useEffect(() => { if (whatsApp) soundForWhatsAppNotice(whatsApp); }, [whatsApp]);
   const [open, setOpen] = useState(false);
   const tilt = useTilt();
   const ref = useRef<HTMLDivElement>(null);

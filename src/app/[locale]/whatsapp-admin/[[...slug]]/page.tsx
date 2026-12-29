@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useWhatsAppHumanAlert } from "@/features/whatsapp-admin/useWhatsAppHumanAlert";
+import { useWhatsAppMessageAlert } from "@/features/whatsapp-admin/useWhatsAppMessageAlert";
 import { WhatsAppAdminShell } from "@/features/whatsapp-admin/WhatsAppAdminShell";
 import type { WhatsAppAdminView } from "@/features/whatsapp-admin/WhatsAppOverviewPanel";
 import { WA_ORDER, WA_PAGES, WA_SLUG, WA_VIEW_OF, WhatsAppViewContent, useWhatsAppBadges } from "@/features/whatsapp-admin/WhatsAppConsole";
@@ -20,6 +21,7 @@ export default function WhatsAppAdminPage() {
   const fundraiserId = view === "fundraisers" && slug[1] && /^\d+$/.test(slug[1]) ? Number(slug[1]) : null;
   const setView = (v: WhatsAppAdminView) => router.push(`/whatsapp-admin/${WA_SLUG[v]}`);
   useWhatsAppHumanAlert(() => setView("human"));
+  useWhatsAppMessageAlert(view === "inbox", () => setView("inbox"));
   const counts = useWhatsAppBadges(view, 0);
 
   const items = WA_ORDER.map((id) => ({

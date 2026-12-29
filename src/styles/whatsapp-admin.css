@@ -187,12 +187,20 @@
 /* WhatsApp admin inside the admin console's right panel (owner, 2026-12-24): a tab strip instead of the rail. */
 @layer components {
   .wa-admin.wa-embedded { min-height: 0; border: 1px solid var(--wa-line); border-radius: 18px; overflow: hidden; }
-  .wa-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px; background: var(--wa-rail); border-bottom: 1px solid var(--wa-line); }
-  .wa-tab { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--st-text-2); white-space: nowrap; }
+  /* Two rows of six, never a sideways scroll (owner, 2026-12-26). */
+  .wa-tabs { display: grid; grid-template-columns: repeat(6, auto); gap: 4px; padding: 8px; background: var(--wa-rail); border-bottom: 1px solid var(--wa-line); }
+  .wa-tab { position: relative; display: inline-flex; min-width: 0; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 6px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--st-text-2); white-space: nowrap; }
+  .wa-tab > svg { flex: none; }
   .wa-tab:hover { background: #fff; color: var(--st-text); }
   .wa-tab[aria-current="page"] { background: #fff; color: var(--st-primary-strong); box-shadow: 0 1px 2px rgba(138, 35, 80, 0.12); }
   .wa-tab-badge { position: static; margin-left: 2px; }
-  .wa-embedded .wa-inbox { height: calc(100vh - 210px); min-height: 520px; }
+  .wa-embedded .wa-inbox { height: calc(100vh - 250px); min-height: 520px; }
+  @media (max-width: 1023px) { .wa-tabs { grid-template-columns: repeat(4, auto); } }
+  @media (max-width: 640px) {
+    .wa-tabs { grid-template-columns: repeat(3, auto); }
+    .wa-tab { gap: 4px; padding: 0 2px; font-size: 12px; }
+    .wa-tab > svg { display: none; }
+  }
 }
 
 /* Override the unlayered staff workspace focus outline as well. */

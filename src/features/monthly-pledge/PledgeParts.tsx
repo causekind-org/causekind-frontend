@@ -26,7 +26,7 @@ export function Money({ value }: { value: number }) {
 }
 
 /** Three ready amounts and a box for any other. Reports null while the typed amount cannot be pledged. */
-export function AmountPicker({ amount, onChange }: { amount: number | null; onChange: (amount: number | null) => void }) {
+export function AmountPicker({ amount, presets = PRESETS, onChange }: { amount: number | null; presets?: readonly number[]; onChange: (amount: number | null) => void }) {
   const [typed, setTyped] = useState<string | null>(null);
   const id = useId();
   const placeholder = useLandingTranslation("Other amount");
@@ -40,7 +40,7 @@ export function AmountPicker({ amount, onChange }: { amount: number | null; onCh
   return (
     <div className={p.amounts}>
       <div className={p.presets} role="group" aria-label="Monthly amount">
-        {PRESETS.map((v) => (
+        {presets.map((v) => (
           <button key={v} type="button" className={p.preset} aria-pressed={!typed && v === amount} onClick={() => { setTyped(null); onChange(v); }}>{inr(v)}</button>
         ))}
       </div>

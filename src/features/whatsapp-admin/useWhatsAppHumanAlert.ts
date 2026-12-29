@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { waSupportReport } from "@/lib/api";
+import { waSupportSummary, type WhatsAppHumanSummary } from "@/lib/api";
 
 const SPOKEN = "Attention. Someone wants to talk to a human on WhatsApp.";
 
@@ -29,29 +29,36 @@ export function playWhatsAppHumanAlert() {
   }
 }
 
+const NOBODY: WhatsAppHumanSummary = { open: 0, latestAt: 0 };
+
 /**
- * Announces each new "Talk to a human" request while the WhatsApp admin is open. It keeps checking when the
- * tab is in the background, because that is when the team needs to hear it.
+ * Announces each "Talk to a human" request, also when the same person asks again, while the WhatsApp admin or
+ * the CRM is open (owner, 2026-12-28). It keeps checking when the tab is in the background, because that is
+ * when the team needs to hear it. Returns how many people are waiting.
  */
-export function useWhatsAppHumanAlert(onOpen: () => void) {
-  const open = useRef(onOpen);
-  useEffect(() => { open.current = onOpen; });
+export function useWhatsAppHumanAlert(onOpen: () => void, load: () => Promise<WhatsAppHumanSummary> = waSupportSummary) {
+  const [summary, setSummary] = useState(NOBODY);
+  const latest = useRef({ onOpen, load });
+  useEffect(() => { latest.current = { onOpen, load }; });
   useEffect(() => {
     let known: number | null = null;
     const check = () => {
-      waSupportReport("ALL", 0).then((p) => {
-        if (known !== null && p.totalElements > known) {
+      latest.current.load().then((now) => {
+        if (known !== null && now.latestAt > known) {
           playWhatsAppHumanAlert();
-          toast.warning("Someone wants to talk to a human", {
+          toast.warning("Someone wants to talk to a human on WhatsApp", {
+            id: "wa-human",
             duration: Infinity,
-            action: { label: "Open", onClick: () => open.current() },
+            action: { label: "Open", onClick: () => latest.current.onOpen() },
           });
         }
-        known = p.totalElements;
+        known = Math.max(known ?? 0, now.latestAt); // closing the newest request must not make an older one "new"
+        setSummary((old) => old.open === now.open && old.latestAt === now.latestAt ? old : now);
       }).catch(() => {});
     };
     check();
     const t = setInterval(check, 5000);
     return () => clearInterval(t);
   }, []);
+  return summary;
 }

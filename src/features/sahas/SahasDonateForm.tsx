@@ -1,5 +1,6 @@
 "use client";
 
+import { WhatsAppUpdatesTick } from "@/components/WhatsAppUpdatesTick";
 import { PayButton } from "@/components/ui/PayButton";
 import { donorLimits, donorPhone, donorPan, validDonorEmail, validDonorPhone } from "@/lib/donorFields";
 import { useEffect, useRef, useState } from "react";
@@ -138,6 +139,8 @@ export function SahasDonateForm({ slug, onClose, onState, preview }: {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const [anonymous, setAnonymous] = useState(false);
+  /** Guests only; a signed-in donor chose at signup. */
+  const [whatsappUpdates, setWhatsappUpdates] = useState(true);
   const [wants80gTick, setWants80g] = useState(false);
   const [pan, setPan] = useState("");
   const [address, setAddress] = useState("");
@@ -344,7 +347,7 @@ export function SahasDonateForm({ slug, onClose, onState, preview }: {
     setBusy(true); setError(null);
     try {
       if (!(await loadCheckout())) { setError(ui("Couldn't load the payment window. Check your connection.")); setBusy(false); return false; }
-      const key = JSON.stringify({ lines: lines.map(l => [l.card.slug, l.amount]), tipValue, anonymous, name, email, cleanPhone, pan, address, wants80g });
+      const key = JSON.stringify({ lines: lines.map(l => [l.card.slug, l.amount]), tipValue, anonymous, name, email, cleanPhone, pan, address, wants80g, whatsappUpdates });
       let items = basket.current?.key === key ? basket.current.items : null;
       if (!items) {
         items = [];
@@ -355,7 +358,7 @@ export function SahasDonateForm({ slug, onClose, onState, preview }: {
           const campaignId = line.card.slug === c.slug ? data.campaignId : (await sahasCampaigns.detail(line.card.slug)).campaignId;
           const start = await sahasCampaigns.donate(campaignId, {
             amount: line.amount, fullName: name.trim(), email: email.trim(), mobileNumber: cleanPhone, tipAmount: share, anonymous,
-            panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search),
+            panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search), whatsappUpdates: user ? undefined : whatsappUpdates,
           });
           items.push({ id: start.donationId, token: start.panUploadToken ?? "" });
         }
@@ -395,7 +398,7 @@ export function SahasDonateForm({ slug, onClose, onState, preview }: {
       const campaignId = paymentIndex === 0 ? data.campaignId : (await sahasCampaigns.detail(current.card.slug)).campaignId;
       const start = await sahasCampaigns.donate(campaignId, {
         amount: current.amount, fullName: name.trim(), email: email.trim(), mobileNumber: cleanPhone, tipAmount: currentTip, anonymous,
-        panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search),
+        panNumber: wants80g ? pan.trim() : "", address: wants80g ? address.trim() : "", wants80g, utm: captureUtm(window.location.search), whatsappUpdates: user ? undefined : whatsappUpdates,
       });
       const token = start.panUploadToken ?? "";
       setPaid({ id: start.donationId, token });
@@ -572,6 +575,8 @@ export function SahasDonateForm({ slug, onClose, onState, preview }: {
       <p className="m-0 text-sm leading-relaxed text-[#6B5A4E] dark:text-stone-300">
         <UiText>CauseKind deducts a</UiText> <strong>{FEE_PERCENT}% <UiText>platform fee</UiText></strong> <UiText>from the donation amount. This fee does not increase your total.</UiText>
       </p>
+      {!user && <WhatsAppUpdatesTick checked={whatsappUpdates} onChange={setWhatsappUpdates} inputClassName="h-5 w-5 flex-none accent-[#e07032]"
+        className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] border-[#D9C9B8] bg-white px-4 py-3 text-sm font-semibold transition-colors hover:border-[#e8b791] has-[:checked]:border-[#e07032] has-[:checked]:bg-[#f2f8f4] dark:bg-zinc-900" />}
     </>}
     </motion.div>
   </>;

@@ -5,13 +5,13 @@ import { ArrowDown, ArrowRight, BellRing, CalendarHeart, HandCoins, PauseCircle,
 import Link from "@/components/AppLink";
 import { LandingText } from "@/components/LandingTranslation";
 import { CampaignPhoto } from "./CampaignPhoto";
-import { CAUSES, DEFAULT_AMOUNT, checkoutHref, inr, type CauseSlug, type PledgeCause } from "./causes";
-import { storyFor } from "./causeStories";
+import { DEFAULT_AMOUNT, checkoutHref, inr } from "./causes";
 import { FIELD_STRIP } from "./fieldPhotos";
-import { campaignFor, causeMission, fmtDay, fundedCampaign, heroCauses, shortInr, updatesOf } from "./missionData";
+import { fmtDay, liveOnly } from "./missionData";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 import { AmountPicker, Faqs, YearLine } from "./PledgeParts";
 import { MonthlyMissions, WhyMonthly } from "./PledgeSections";
-import { useMonthlyCampaigns, type MonthlyCampaigns } from "./useMonthlyCampaigns";
+import { useMonthlyMissions } from "./useMonthlyMissions";
 import m from "./mp.module.css";
 import p from "./pledgeSite.module.css";
 
@@ -21,25 +21,21 @@ const FAQS = [
   { q: "Can I pause or stop?", a: "Yes, anytime. Use the private link in your email, or My monthly giving when you are signed in. Payments already made are not refunded." },
   { q: "How is the money taken each month?", a: "You approve autopay once, through Razorpay. After that the same amount is taken each month until you pause or stop it." },
   { q: "Do I get a receipt?", a: "Yes, one by email for every payment received, with 80G if you ask for it." },
-  { q: "Where does my money go?", a: "To a live campaign run by Sahas Charitable Trust on CauseKind. You see its name before you pay. Optional support to CauseKind is separate." },
-  { q: "What if a cause has no campaign of its own?", a: "Your pledge then goes to another open campaign, and the page tells you which one before you pay." },
+  { q: "Where does my money go?", a: "To the mission you pick, run by Sahas Charitable Trust on CauseKind. A 5% platform fee is deducted from your donation. Optional support to CauseKind is separate." },
 ];
 
 /** /monthly-pledge — photo hero with the pledge card, the eight missions, the year chart, field photos, questions. */
 export function PledgeLanding() {
-  const state = useMonthlyCampaigns();
-  const data = state.status === "ready" ? state.data : null;
-  // Until the visitor picks, follow the first cause that has a campaign of its own.
-  const [picked, setSlug] = useState<CauseSlug | null>(null);
+  const { status, missions: all } = useMonthlyMissions();
+  const missions = liveOnly(all);
+  // Until the visitor picks: the first live mission.
+  const [picked, setSlug] = useState<string | null>(null);
   const [amount, setAmount] = useState<number | null>(DEFAULT_AMOUNT);
-  const slug = picked ?? heroCauses(data)[0].slug;
-  const cause = CAUSES.find((c) => c.slug === slug) ?? CAUSES[0];
-  const mission = data ? causeMission(cause.slug, data) : null;
-  const campaign = mission ? campaignFor(mission.campaigns, amount) : null;
-  const closed = state.status === "ready" && !campaign;
-  const news = data ? Object.values(data.details).flatMap((d) => updatesOf(d).map((u) => ({ ...u, campaign: d.card.title })))
-    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")).slice(0, 3) : [];
+  const mission = missions.find((x) => x.slug === picked) ?? missions[0];
+  const news = missions.flatMap((x) => x.updates.map((u) => ({ ...u, mission: x.title })))
+    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")).slice(0, 3);
 
+  if (!mission) return null;
   return (
     <div className={`${m.root} ${p.page}`}>
       <section className={p.hero} aria-labelledby="mp-h1">
@@ -50,39 +46,36 @@ export function PledgeLanding() {
           <div className={p.heroText}>
             <h1 id="mp-h1"><LandingText>Be there for them, every month.</LandingText></h1>
             <p><LandingText>Pick a cause, set an amount once, and follow what happens next.</LandingText></p>
-            <a href="#missions" className={p.heroLink}><LandingText>See all eight missions</LandingText><ArrowDown size={18} aria-hidden="true" /></a>
+            <a href="#missions" className={p.heroLink}><LandingText>See all missions</LandingText><ArrowDown size={18} aria-hidden="true" /></a>
           </div>
 
           <div className={p.card} id="pledge">
             <label className={p.causePick}>
               {/* eslint-disable-next-line @next/next/no-img-element -- cause thumbnail */}
-              {cause.image && <img key={cause.slug} src={cause.image} alt="" />}
+              {mission.image && <img key={mission.slug} src={resolveMediaUrl(mission.image) ?? undefined} alt="" />}
               <span>
                 <small><LandingText>I want to support</LandingText></small>
-                <select value={cause.slug} onChange={(e) => setSlug(e.target.value as CauseSlug)}>
-                  {CAUSES.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
+                <select value={mission.slug} onChange={(e) => setSlug(e.target.value)}>
+                  {missions.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
                 </select>
               </span>
             </label>
-            <AmountPicker amount={amount} onChange={setAmount} />
+            <AmountPicker amount={amount} presets={mission.amounts} onChange={setAmount} />
             <YearLine amount={amount} />
-            {closed || amount === null ? (
-              <span className={m.cta} aria-disabled="true"><LandingText>{closed ? "Monthly giving is not open right now" : "Choose an amount"}</LandingText></span>
+            {amount === null ? (
+              <span className={m.cta} aria-disabled="true"><LandingText>Choose an amount</LandingText></span>
             ) : (
-              <Link href={checkoutHref(cause.slug, amount)} className={m.cta}><span><LandingText>Pledge</LandingText> {inr(amount)} <LandingText>a month</LandingText></span></Link>
+              <Link href={checkoutHref(mission.slug, amount)} className={m.cta}><span><LandingText>Pledge</LandingText> {inr(amount)} <LandingText>a month</LandingText></span></Link>
             )}
             <p className={p.goes} aria-live="polite">
-              {state.status === "loading" ? <LandingText>Finding the live campaign…</LandingText>
-                : state.status === "error" ? <LandingText>Live campaign details did not load. You will see the campaign before you pay.</LandingText>
-                : campaign ? <><LandingText>Goes to</LandingText> <b><LandingText>{campaign.title.replace(/\s+/g, " ")}</LandingText></b></>
-                : <LandingText>Nothing would be charged. Please check back soon.</LandingText>}
+              <LandingText>Run by Sahas Charitable Trust, with updates on the mission&apos;s page.</LandingText>
             </p>
           </div>
         </div>
       </section>
 
       <ul className={p.trust} aria-label="What you can count on">
-        <li><ShieldCheck size={20} aria-hidden="true" /><LandingText>Verified campaigns</LandingText></li>
+        <li><ShieldCheck size={20} aria-hidden="true" /><LandingText>Run by a registered charity</LandingText></li>
         <li><Receipt size={20} aria-hidden="true" /><LandingText>Receipt for every payment</LandingText></li>
         <li><HandCoins size={20} aria-hidden="true" /><LandingText>80G if you ask for it</LandingText></li>
         <li><PauseCircle size={20} aria-hidden="true" /><LandingText>Pause or stop anytime</LandingText></li>
@@ -90,7 +83,7 @@ export function PledgeLanding() {
 
       <div id="missions" className={p.missionsTop}>
         <MonthlyMissions />
-        {state.status === "error" && <p className={m.err} role="alert"><LandingText>We could not load the live campaign figures. Please refresh to try again.</LandingText></p>}
+        {status === "error" && <p className={m.err} role="alert"><LandingText>We could not load the missions. Please refresh to try again.</LandingText></p>}
       </div>
 
       <WhyMonthly />
@@ -100,7 +93,7 @@ export function PledgeLanding() {
         <ol>
           <li><span aria-hidden="true"><HandCoins size={26} /></span><b><LandingText>Choose a mission</LandingText></b><p><LandingText>Pick a cause and an amount that feels easy to keep.</LandingText></p></li>
           <li><span aria-hidden="true"><CalendarHeart size={26} /></span><b><LandingText>Approve autopay</LandingText></b><p><LandingText>One approval through Razorpay. After that it runs each month until you pause or stop it.</LandingText></p></li>
-          <li><span aria-hidden="true"><BellRing size={26} /></span><b><LandingText>Follow it</LandingText></b><p><LandingText>A receipt for every payment, and the campaign&apos;s own updates in one place.</LandingText></p></li>
+          <li><span aria-hidden="true"><BellRing size={26} /></span><b><LandingText>Follow it</LandingText></b><p><LandingText>A receipt for every payment, and the mission&apos;s own updates in one place.</LandingText></p></li>
         </ol>
         <Link href="/monthly-giving" className={p.textLink}><LandingText>Already giving? See my monthly giving</LandingText><ArrowRight size={17} aria-hidden="true" /></Link>
       </section>
@@ -117,7 +110,7 @@ export function PledgeLanding() {
         </div>
         {news.length > 0 && (
           <ul className={`${p.wrap} ${p.news}`}>
-            {news.map((u) => <li key={u.id}><time dateTime={u.publishedAt ?? undefined}>{fmtDay(u.publishedAt)}</time><b><LandingText>{u.title}</LandingText></b><span>{u.campaign}</span></li>)}
+            {news.map((u) => <li key={u.id}><time dateTime={u.publishedAt ?? undefined}>{fmtDay(u.publishedAt)}</time><b><LandingText>{u.title}</LandingText></b><span>{u.mission}</span></li>)}
           </ul>
         )}
       </section>
@@ -132,30 +125,5 @@ export function PledgeLanding() {
         <a href="#pledge" className={p.finalCta}><LandingText>Start my monthly pledge</LandingText><ArrowRight size={20} aria-hidden="true" /></a>
       </section>
     </div>
-  );
-}
-
-/** One mission: its photo, its line, and only the progress that is really its own. */
-export function MissionCard({ cause, data }: { cause: PledgeCause; data: MonthlyCampaigns | null }) {
-  const x = data ? causeMission(cause.slug, data) : null;
-  const done = data && x?.fallback ? fundedCampaign(cause.slug, data) : null;
-  return (
-    <Link href={`/monthly-pledge/${cause.slug}`} className={p.mission}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- cause photo */}
-      {cause.image && <img src={cause.image} alt="" loading="lazy" />}
-      <span className={p.missionShade} aria-hidden="true" />
-      <span className={p.missionBody}>
-        <b><LandingText>{cause.title}</LandingText></b>
-        <span className={p.missionLine}><LandingText>{storyFor(cause.slug).headline}</LandingText></span>
-        {x?.pct != null && <span className={p.track} aria-hidden="true"><i style={{ width: `${Math.max(x.pct, 2)}%` }} /></span>}
-        <span className={p.missionFoot}>
-          <span>{x?.pct != null ? <>{shortInr(x.raised ?? 0)} <LandingText>raised of</LandingText> {shortInr(x.target ?? 0)}</>
-            : done ? <LandingText>Last goal reached</LandingText>
-            : x?.fallback ? <LandingText>Supports our open campaigns</LandingText>
-            : <LandingText>Give monthly</LandingText>}</span>
-          <ArrowRight size={20} aria-hidden="true" />
-        </span>
-      </span>
-    </Link>
   );
 }

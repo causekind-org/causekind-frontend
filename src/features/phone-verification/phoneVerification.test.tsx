@@ -98,6 +98,15 @@ describe("usePhoneCode", () => {
     expect(call).toHaveBeenLastCalledWith("req-1");
   });
 
+  it("drops a stale welcome flag while the code is asked (28 Dec)", async () => {
+    sessionStorage.setItem("ck_welcome_pending", "1");
+    call.mockResolvedValue({ needsPhoneCode: true, requestId: "req-1", phoneHint: "******0001" });
+    render(<Page />);
+    fireEvent.click(screen.getByText("go"));
+    await screen.findByText("******0001");
+    expect(sessionStorage.getItem("ck_welcome_pending")).toBeNull();
+  });
+
   it("going back resolves to null without repeating the call", async () => {
     call.mockResolvedValue({ needsPhoneCode: true, requestId: "req-1", phoneHint: "******0001" });
     render(<Page />);

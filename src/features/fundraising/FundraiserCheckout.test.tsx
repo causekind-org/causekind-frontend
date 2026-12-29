@@ -11,6 +11,8 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/razorpayLoader", () => ({ loadRazorpayCheckout: async () => true }));
 vi.mock("@/components/AppLink", () => ({ default: (props: React.ComponentProps<"a">) => <a {...props} /> }));
 const orders: number[] = [];
+/** The guest's "updates on WhatsApp" box, as sent with each donation. */
+const boxes: (boolean | undefined)[] = [];
 const baskets: { donationId: number; token?: string | null }[][] = [];
 const fundraiser = (id: number) => ({ id, title: "Student " + id, raised: 0, target: 5000, donationCount: 0 });
 const meals = { slug: "meals", title: "Meals", targetAmount: 10000, amountRaised: 0, moneyOpen: true, collectsMoney: true, phase: "OPEN" };
@@ -20,14 +22,14 @@ vi.mock("@/lib/api", async importOriginal => ({
   fundraisers: {
     live: async () => [fundraiser(45), fundraiser(46)],
     detail: async (id: number) => ({ card: fundraiser(id), supporters: [], acceptingDonations: true, remaining: 5000, platformFeePercent: 5 }),
-    donateAsGuest: async (id: number) => ({ donationId: id, guestToken: "test" }),
+    donateAsGuest: async (id: number, _amount: number, _anonymous: boolean, guest: { whatsappUpdates?: boolean }) => { boxes.push(guest.whatsappUpdates); return { donationId: id, guestToken: "test" }; },
     checkout: async (id: number) => order(id, id === 45 ? 105000 : 52500),
     checkDonation: async () => ({ status: "COMPLETED" }),
   },
   sahasCampaigns: {
     live: async () => [meals],
     detail: async () => ({ card: meals, description: "Help serve meals.", campaignId: 48 }),
-    donate: async () => ({ donationId: 48, panUploadToken: "test" }),
+    donate: async (_id: number, body: { whatsappUpdates?: boolean }) => { boxes.push(body.whatsappUpdates); return { donationId: 48, panUploadToken: "test" }; },
     donationCheckout: async () => order(48, 10600),
     donationStatus: async () => ({ status: "COMPLETED" }),
   },
@@ -67,8 +69,12 @@ it("offers only campaign add-ons and pays the fundraiser and campaign together i
     expect(screen.getAllByText("Your donation summary")).toHaveLength(1);
     expect(screen.getByText(/platform fee/).closest("strong")?.textContent).toContain("5%");
     expect(screen.queryByText("Payment 1 of 2")).toBeNull();
+    const box = screen.getByRole("checkbox", { name: /updates on WhatsApp/ }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    fireEvent.click(box);
     fireEvent.click(pay);
     await waitFor(() => expect(orders).toHaveLength(1));
+    expect(boxes).toEqual([false, false]);
     expect(await screen.findByText("Thank you for your donations")).toBeTruthy();
     expect(orders).toEqual([115600]);
     // The fundraiser gift (guest token) and the campaign gift (its own token), in one basket.

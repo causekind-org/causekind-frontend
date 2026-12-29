@@ -218,11 +218,15 @@ describe("Register with Google", { timeout: 30000 }, () => {
     expect(screen.queryByLabelText(/^Password/i)).toBeNull();
     expect((screen.getByLabelText(/Full name/i) as HTMLInputElement).readOnly).toBe(true);
     await user.type(screen.getByLabelText(/Phone/i), "9876543210");
+    const box = screen.getByRole("checkbox", { name: /WhatsApp/i });
+    expect(box).toBeChecked();
+    await user.click(box); // unticking is fine, and it is sent
     await fillCity();
     await user.click(screen.getByRole("button", { name: /^complete$/i }));
     await waitFor(() => expect(googleComplete).toHaveBeenCalledTimes(1));
     expect(vi.mocked(googleComplete).mock.calls[0][0]).toBe("ya29.google-access-token");
     expect(vi.mocked(googleComplete).mock.calls[0][3]).toBe("DONOR");
+    expect(vi.mocked(googleComplete).mock.calls[0][5]).toBe(false);
     expect(registerNgoWithGoogle).not.toHaveBeenCalled();
   });
 });
