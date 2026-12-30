@@ -100,7 +100,7 @@ function LoginContent() {
       // A popup that resolves after its attempt was cancelled/replaced is ignored.
       if (!auth.isCurrent(id)) return;
       try {
-        const res = await withPhoneCode((proof) => googleAuth(tokenResponse.access_token, proof));
+        const res = await withPhoneCode((proof, phone) => googleAuth(tokenResponse.access_token, proof, phone));
         if (!res) { auth.release(id); return; } // went back from the phone code
         if (!auth.succeed(id)) return;
         if (res.needsCompletion) {
@@ -191,7 +191,7 @@ function LoginContent() {
 
     setFormError(null);
     try {
-      const res = await withPhoneCode((proof) => loginOrPhoneCode(email.trim(), password, rememberMe, proof));
+      const res = await withPhoneCode((proof, phone) => loginOrPhoneCode(email.trim(), password, rememberMe, proof, phone));
       if (!res) { auth.release(id); return; } // went back from the phone code
       if (!auth.succeed(id)) return;
       // No artificial delay: set the session and go. The page stays locked

@@ -5,6 +5,7 @@ const api = {
   getSession: vi.fn(), sendPhoneCode: vi.fn(), confirmPhoneCode: vi.fn(), confirmPhoneProof: vi.fn(),
 };
 vi.mock("@/lib/api", () => ({
+  PHONE_NOT_VERIFIED_EVENT: "ck:phone-not-verified",
   getSession: () => api.getSession(),
   sendPhoneCode: (p: string) => api.sendPhoneCode(p),
   confirmPhoneCode: (c: string) => api.confirmPhoneCode(c),
@@ -59,6 +60,35 @@ describe("PhoneVerificationGate", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 3000 });
   });
 
+  it("opens when the server refuses a change for an unverified phone", async () => {
+    api.getSession.mockResolvedValueOnce({ authenticated: true, phone: "+919822200001", phoneVerificationRequired: false })
+      .mockResolvedValue({ authenticated: true, phone: "+919822200001", phoneVerificationRequired: true });
+    render(<PhoneVerificationGate />);
+    await act(async () => {});
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => { window.dispatchEvent(new Event("ck:phone-not-verified")); });
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("lets a wrong saved number be corrected and verifies the new one", async () => {
+    api.getSession.mockResolvedValue({ authenticated: true, phone: "12345", phoneVerificationRequired: true });
+    api.sendPhoneCode.mockResolvedValue({ code: "SENT", message: "" });
+    api.confirmPhoneCode.mockResolvedValue({ code: "VERIFIED", message: "" });
+    render(<PhoneVerificationGate />);
+    const input = await screen.findByLabelText("WhatsApp number");
+    expect(screen.getByText(/if it is wrong or old, change it here/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /send code on whatsapp/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a 10-digit Indian mobile number.");
+    expect(api.sendPhoneCode).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "9822200002" } });
+    fireEvent.click(screen.getByRole("button", { name: /send code on whatsapp/i }));
+    await waitFor(() => expect(api.sendPhoneCode).toHaveBeenCalledWith("+919822200002"));
+    await screen.findByLabelText(/six digit verification code/i);
+    typeCode("123456");
+    await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ phone: "+919822200002" }), { timeout: 3000 });
+  });
+
   it("offers log out and support", async () => {
     api.getSession.mockResolvedValue({ authenticated: true, phone: "+919822200001", phoneVerificationRequired: true });
     render(<PhoneVerificationGate />);
@@ -73,7 +103,7 @@ describe("usePhoneCode", () => {
   let result: unknown = "pending";
   function Page() {
     const { run, phoneCodeDialog } = usePhoneCode();
-    return <><button onClick={() => { void run((p) => call(p)).then((r) => { result = r; }); }}>go</button>{phoneCodeDialog}</>;
+    return <><button onClick={() => { void run((p, n) => (n ? call(p, n) : call(p))).then((r) => { result = r; }); }}>go</button>{phoneCodeDialog}</>;
   }
   beforeEach(() => { result = "pending"; call.mockReset(); });
 
@@ -105,6 +135,44 @@ describe("usePhoneCode", () => {
     fireEvent.click(screen.getByText("go"));
     await screen.findByText("******0001");
     expect(sessionStorage.getItem("ck_welcome_pending")).toBeNull();
+  });
+
+  it("login: a wrong number is corrected, another one can be chosen, then the login goes on", async () => {
+    call.mockResolvedValueOnce({ needsPhoneNumber: true, phone: "1234567890" })
+      .mockRejectedValueOnce(new Error("We couldn't send the code on WhatsApp."))
+      .mockResolvedValueOnce({ needsPhoneCode: true, requestId: "req-1", phoneHint: "******0002" })
+      .mockResolvedValueOnce({ needsPhoneCode: true, requestId: "req-2", phoneHint: "******0003" })
+      .mockResolvedValueOnce({ email: "a@test.com" });
+    api.confirmPhoneProof.mockResolvedValue({ code: "VERIFIED", message: "" });
+    const type = (n: string) => {
+      fireEvent.change(screen.getByLabelText("WhatsApp number"), { target: { value: n } });
+      fireEvent.click(screen.getByRole("button", { name: /send code on whatsapp/i }));
+    };
+    render(<Page />);
+    fireEvent.click(screen.getByText("go"));
+    expect(await screen.findByLabelText("WhatsApp number")).toHaveValue("1234567890");
+    type("9822200002");
+    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't send the code on WhatsApp.");
+    type("9822200002");
+    await screen.findByText("******0002");
+    fireEvent.click(screen.getByRole("button", { name: /change number/i }));
+    expect(await screen.findByLabelText("WhatsApp number")).toHaveValue("9822200002");
+    type("9822200003");
+    await screen.findByText("******0003");
+    expect(result).toBe("pending"); // not signed in yet
+    typeCode("654321");
+    await waitFor(() => expect(result).toEqual({ email: "a@test.com" }), { timeout: 3000 });
+    expect(api.confirmPhoneProof).toHaveBeenCalledWith("req-2", "654321");
+    expect(call).toHaveBeenLastCalledWith("req-2", "+919822200003");
+  });
+
+  it("login: going back from the number leaves them signed out", async () => {
+    call.mockResolvedValue({ needsPhoneNumber: true, phone: "1234567890" });
+    render(<Page />);
+    fireEvent.click(screen.getByText("go"));
+    fireEvent.click(await screen.findByRole("button", { name: /go back/i }));
+    await waitFor(() => expect(result).toBeNull());
+    expect(call).toHaveBeenCalledTimes(1);
   });
 
   it("going back resolves to null without repeating the call", async () => {

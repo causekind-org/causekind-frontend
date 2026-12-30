@@ -136,6 +136,9 @@ const canUseRequestCache = () => typeof window !== "undefined";
 const IS_SERVER = typeof window === "undefined";
 const REQUEST_TIMEOUT_MS = IS_SERVER ? 8000 : 20000;
 
+/** Sent on window when the server refuses a change until the phone is verified. */
+export const PHONE_NOT_VERIFIED_EVENT = "ck:phone-not-verified";
+
 /** Browser GETs only: the wait before each retry of a timed-out or dropped request. */
 export const GET_RETRY_DELAYS_MS = [1000, 3000];
 
@@ -275,6 +278,8 @@ async function request<T>(
           message?: string;
         };
         if (isSessionEndedCode(body403.code)) handleUnauthorized();
+        // The popup was not open in this tab (PhoneVerificationGate listens and opens it).
+        if (body403.code === "PHONE_NOT_VERIFIED" && typeof window !== "undefined") window.dispatchEvent(new Event(PHONE_NOT_VERIFIED_EVENT));
         throw new ApiError(403, body403.message ?? "You don't have permission to do that.", body403);
       }
       if (res.status === 404) throw new ApiError(404, "The requested item was not found.");
@@ -369,6 +374,8 @@ type LoginResult = { token: null; email: string; role: string; userId: number; f
 
 /** The server sent a WhatsApp code: confirm it, then repeat the call with the request id as `phoneProof`. */
 export type NeedsPhoneCode = { needsPhoneCode: true; requestId: string; phoneHint: string };
+/** Login: the saved number must be confirmed or corrected first; the call is repeated with `newPhone`. */
+export type NeedsPhoneNumber = { needsPhoneNumber: true; phone: string };
 
 export function login(email: string, password: string, rememberMe = false) {
   return request<LoginResult>(
@@ -377,11 +384,11 @@ export function login(email: string, password: string, rememberMe = false) {
   );
 }
 
-/** Website login: an account made on WhatsApp needs a phone code the first time. */
-export function loginOrPhoneCode(email: string, password: string, rememberMe: boolean, phoneProof?: string) {
-  return request<LoginResult | NeedsPhoneCode>("/api/v1/auth/login", {
+/** Website login: an unverified phone, or an account made on WhatsApp, needs a phone code first. */
+export function loginOrPhoneCode(email: string, password: string, rememberMe: boolean, phoneProof?: string, newPhone?: string) {
+  return request<LoginResult | NeedsPhoneCode | NeedsPhoneNumber>("/api/v1/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password, rememberMe, phoneProof }),
+    body: JSON.stringify({ email, password, rememberMe, phoneProof, newPhone }),
   });
 }
 
@@ -619,12 +626,12 @@ export type GoogleAuthResponse =
   | { needsCompletion: false; userId: number; email: string; role: string; fullName?: string }
   | { needsCompletion: true; email: string; fullName: string };
 
-export function googleAuth(accessToken: string, phoneProof?: string) {
-  return request<GoogleAuthResponse | NeedsPhoneCode>("/api/v1/auth/google", {
+export function googleAuth(accessToken: string, phoneProof?: string, newPhone?: string) {
+  return request<GoogleAuthResponse | NeedsPhoneCode | NeedsPhoneNumber>("/api/v1/auth/google", {
     method: "POST",
     // Backend reads `idToken` for both the ID-token verify and the access-token
     // userinfo fallback, so the access token must be sent under `idToken`.
-    body: JSON.stringify({ idToken: accessToken, accessToken, phoneProof }),
+    body: JSON.stringify({ idToken: accessToken, accessToken, phoneProof, newPhone }),
   });
 }
 

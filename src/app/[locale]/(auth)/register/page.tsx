@@ -355,7 +355,7 @@ function RegisterContent() {
       setGooglePopupOpen(false);
       setGoogleLoading(true);
       try {
-        const res = await withPhoneCode((proof) => googleAuth(tokenResponse.access_token, proof));
+        const res = await withPhoneCode((proof, phone) => googleAuth(tokenResponse.access_token, proof, phone));
         if (!res) return; // went back from the phone code
         if (res.needsCompletion) {
           sessionStorage.setItem("ck_google_token", tokenResponse.access_token);
