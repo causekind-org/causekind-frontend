@@ -37,6 +37,7 @@ import { AuthFormAlert } from "@/features/auth-validation/AuthFormAlert";
 import { useReducedMotion } from "framer-motion";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { WhatsAppUpdatesTick } from "@/components/WhatsAppUpdatesTick";
+import { WhatsAppAccountFound } from "@/components/auth/WhatsAppAccountFound";
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
@@ -276,6 +277,8 @@ function RegisterContent() {
   const [forceFreeTextCity, setForceFreeTextCity] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  /** This email belongs to an account our WhatsApp chat made. */
+  const [whatsAppEmail, setWhatsAppEmail] = useState<string | null>(null);
   const [whatsappUpdates, setWhatsappUpdates] = useState(true);
   const reducedMotion = !!useReducedMotion();
   const v = useTimedFieldValidation();
@@ -596,6 +599,14 @@ function RegisterContent() {
         setGoogleNgo404(true);
         return;
       }
+      if (err instanceof ApiError && (err.data as { code?: string } | undefined)?.code === "WHATSAPP_ACCOUNT") {
+        // Those accounts are saved in small letters, and the password link needs the exact address.
+        setWhatsAppEmail(form.email.trim().toLowerCase());
+        const el = document.getElementById("email");
+        el?.focus();
+        el?.scrollIntoView?.({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+        return;
+      }
       // NGO signup: an already-registered email / phone goes next to that field.
       const duplicates = form.role === "NGO_PARTNER" ? ngoDuplicates(err) : [];
       if (duplicates.length > 0) {
@@ -862,7 +873,7 @@ function RegisterContent() {
               type="email"
               placeholder={(ROLE_PLACEHOLDERS[form.role] ?? ROLE_PLACEHOLDERS.DONOR).email}
               value={form.email}
-              onChange={val => { set("email", val); setFormError(null); v.onChange("email", () => validateEmail(val)); }}
+              onChange={val => { set("email", val); setFormError(null); setWhatsAppEmail(null); v.onChange("email", () => validateEmail(val)); }}
               onBlur={() => v.onBlur("email", validators.email)}
               readOnly={isSocialFlow}
               hint={isSocialFlow ? t("googleLinkedHint") : undefined}
@@ -871,6 +882,13 @@ function RegisterContent() {
                 ? (form.role === "NGO_PARTNER" && v.get("email").serverErrorText ? v.get("email") : undefined)
                 : v.get("email")}
             />
+            {whatsAppEmail && (
+              <WhatsAppAccountFound email={whatsAppEmail} onOther={() => {
+                setWhatsAppEmail(null);
+                set("email", "");
+                document.getElementById("email")?.focus();
+              }} />
+            )}
           </div>
         </Reveal>
 

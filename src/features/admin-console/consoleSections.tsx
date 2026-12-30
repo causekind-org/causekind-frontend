@@ -987,6 +987,9 @@ export function useConsoleSections({ initial, canSee, ready = true }: {
   return { section, current, open, close, follow, openUser, openIntervention, panel, modals };
 }
 
+/** Sections that also have a full page of their own: their sidebar item gets an "open in a new tab" icon (owner, 2026-12-30). */
+const NEW_TAB: Partial<Record<SectionKey, string>> = { whatsapp: "/whatsapp-admin", crm: "/crm" };
+
 /** The sidebar groups for the sections this person may open (empty groups are left out). */
 export function ConsoleSectionsNav({ section, canSee, onOpen, extra, groups = NAV_GROUPS }: {
   section: SectionKey | null;
@@ -1007,7 +1010,7 @@ export function ConsoleSectionsNav({ section, canSee, onOpen, extra, groups = NA
         return (
           <StaffNavGroup key={group} title={group}>
             {items.map(({ key, label, icon, hint }) => (
-              <StaffNavItem key={key} label={label} icon={icon} title={hint}
+              <StaffNavItem key={key} label={label} icon={icon} title={hint} newTabHref={NEW_TAB[key]}
                 active={section === key || (key === "directory" && (section === "users" || section === "user-journey")) || (key === "donations" && section === "money")}
                 onClick={() => onOpen(key === "directory" && journeyOnly ? "user-journey" : key)}
                 trailing={key === "sql" ? <span className="ml-auto rounded-full bg-red-500/25 px-2 py-0.5 text-[10px] font-bold uppercase text-red-100">Danger</span> : undefined} />

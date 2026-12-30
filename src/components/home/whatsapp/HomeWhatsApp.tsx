@@ -4,8 +4,10 @@ import { useEffect, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { Gift, Heart, IndianRupee, MessageSquareText, Mic, Pause, Play } from "lucide-react";
 import { LandingText, useLandingTranslation, useLandingTranslations } from "@/components/LandingTranslation";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { whatsappChatLink } from "@/lib/whatsappChat";
 import { DESKTOP_CHATS, PHONE_CHATS, type ChatMessage } from "./chats";
-import { ChatQr, WhatsAppIcon } from "./icons";
+import { ChatQr } from "./icons";
 import { useChatPlayer } from "./useChatPlayer";
 import s from "./HomeWhatsApp.module.css";
 
@@ -21,8 +23,6 @@ const CHOICES = [
   { say: "Talk to a human", Icon: MessageSquareText, title: "Talk to a human", short: "Talk", cta: "Talk on WhatsApp",
     text: "Our team gets back to you within 24 hours." },
 ];
-
-const chatLink = (say: string) => `https://wa.me/917887890208?text=${encodeURIComponent(say)}`;
 
 /** Every word in the chats once, so they are translated together. */
 const WORDS = [...new Set([...DESKTOP_CHATS, ...PHONE_CHATS].flat()
@@ -64,7 +64,7 @@ function OnComputer({ t }: { t: Translate }) {
       <div className={s.intro}>
         <Heading />
         <p><LandingText>Send us a Hi. The chat guides you one step at a time, and there is no new app to download.</LandingText></p>
-        <a href={chatLink(CHOICES[player.active].say)} target="_blank" rel="noopener noreferrer" className={s.cta}>
+        <a href={whatsappChatLink(CHOICES[player.active].say)} target="_blank" rel="noopener noreferrer" className={s.cta}>
           <WhatsAppIcon size={25} /><LandingText>Chat on WhatsApp</LandingText>
         </a>
         <div className={s.qr}>
@@ -133,7 +133,7 @@ function OnPhone({ t }: { t: Translate }) {
         <ChatHeader player={player} withPause />
         <Chat player={player} t={t} />
       </div>
-      <a href={chatLink(chosen.say)} target="_blank" rel="noopener noreferrer" className={s.cta}>
+      <a href={whatsappChatLink(chosen.say)} target="_blank" rel="noopener noreferrer" className={s.cta}>
         <WhatsAppIcon size={24} /><LandingText>{chosen.cta}</LandingText>
       </a>
       <p className={s.note}><LandingText>Sample conversation. No new app to download.</LandingText></p>

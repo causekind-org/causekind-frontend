@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
 import { WhatsAppPictureInput } from "./WhatsAppPictureInput";
+import { WhatsAppTemplatePreview, type WhatsAppPreviewMedia } from "./WhatsAppTemplatePreview";
 
 const EMPTY: WhatsAppTemplateDraft = { name: "", category: "MARKETING", language: "en", header: "", body: "", bodyExamples: [], footer: "", headerImageKey: "", buttons: [] };
 
@@ -27,6 +28,11 @@ const PAGE = 10;
 /** How many {{n}} blanks the text has. */
 function blanks(text: string) {
   return new Set([...text.matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1])).size;
+}
+
+/** What kind of file is on top, from its name (chosen here) or Meta's "[image]" (already there). */
+function mediaKind(name: string | null | undefined): WhatsAppPreviewMedia["kind"] {
+  return /\.mp4$|\[video\]/i.test(name ?? "") ? "video" : /\.pdf$|\[document\]/i.test(name ?? "") ? "document" : "image";
 }
 
 /** Templates at Meta, live: filter them, open one to read it, create a new one (form on top), delete one we do not send ourselves. */
@@ -156,73 +162,81 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
             description={editing ? "Change the text and send it back to Meta. It goes into review again. Name, language and type cannot change." : "Use {{1}}, {{2}} for values like a name. Meta reviews it before it can be used."} />
           {editing?.ours && <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">CauseKind&apos;s bot sends this template. Keep the same number of {"{{values}}"}, or it cannot be saved. While Meta reviews it, check in WhatsApp Manager whether the old text keeps sending.</p>}
           {editing?.hadImage && !form.headerImageKey && <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">This template has a picture, video or PDF on top. Choose the file again so Meta can review it.</p>}
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="space-y-1 text-sm font-medium">Name
-              <Input value={form.name} disabled={!!editing} placeholder="thank_you_note" onChange={(e) => set({ name: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_") })} />
-            </label>
-            <label className="space-y-1 text-sm font-medium">Type
-              <select className={`${select} w-full`} value={form.category} disabled={!!editing} onChange={(e) => set({ category: e.target.value })}>
-                <option value="MARKETING">Marketing (offers, appeals, news)</option>
-                <option value="UTILITY">Utility (updates about something they did)</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-sm font-medium">Language
-              <Input value={form.language} disabled={!!editing} onChange={(e) => set({ language: e.target.value })} />
-            </label>
-          </div>
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
-            <label className="block space-y-1 text-sm font-medium">Header text (optional)
-              <Input value={form.header} maxLength={60} disabled={!!form.headerImageKey} placeholder="A short title on top"
-                onChange={(e) => set({ header: e.target.value })} />
-            </label>
-            <WhatsAppPictureInput label="Or a picture, video or PDF on top (optional)" hint="JPG or PNG up to 5 MB, MP4 video or PDF up to 10 MB. Meta reviews this as the sample."
-              uploaded={!!form.headerImageKey} previewUrl={preview} fileName={fileName} busy={uploading} disabled={!!form.header.trim()}
-              onPick={pickPicture} onClear={() => { set({ headerImageKey: "" }); setPreview(null); setFileName(null); }} />
-          </div>
-          <label className="mt-3 block space-y-1 text-sm font-medium">Message
-            <textarea className={area} rows={5} maxLength={1024} value={form.body} onChange={(e) => onBody(e.target.value)}
-              placeholder="Hi {{1}}, thank you for helping with {{2}}. Together we are changing lives." />
-          </label>
-          {form.bodyExamples.length > 0 && (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {form.bodyExamples.map((v, i) => (
-                <label key={i} className="space-y-1 text-sm font-medium">Example for {`{{${i + 1}}}`}
-                  <Input value={v} onChange={(e) => set({ bodyExamples: form.bodyExamples.map((x, j) => (j === i ? e.target.value : x)) })} />
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="min-w-0">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="space-y-1 text-sm font-medium">Name
+                  <Input value={form.name} disabled={!!editing} placeholder="thank_you_note" onChange={(e) => set({ name: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_") })} />
                 </label>
-              ))}
-            </div>
-          )}
-          <label className="mt-3 block space-y-1 text-sm font-medium">Small footer (optional)
-            <Input value={form.footer} maxLength={60} placeholder="Reply STOP to opt out" onChange={(e) => set({ footer: e.target.value })} />
-          </label>
-
-          <div className="mt-3 space-y-2">
-            <p className="text-sm font-medium">Buttons (optional, up to 3; do not mix quick replies with link or call buttons)</p>
-            {form.buttons.map((b, i) => (
-              <div key={i} className="flex flex-wrap gap-2">
-                <select className={select} value={b.type}
-                  onChange={(e) => set({ buttons: form.buttons.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)) })}>
-                  <option value="QUICK_REPLY">Quick reply</option><option value="URL">Link</option><option value="PHONE_NUMBER">Call</option>
-                </select>
-                <Input className="w-44" maxLength={25} placeholder="Label" value={b.text}
-                  onChange={(e) => set({ buttons: form.buttons.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) })} />
-                {b.type === "URL" && <Input className="min-w-[14rem] flex-1" placeholder="https://www.causekind.com/…" value={b.url ?? ""}
-                  onChange={(e) => set({ buttons: form.buttons.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })} />}
-                {b.type === "PHONE_NUMBER" && <Input className="w-48" placeholder="+919876543210" value={b.phone ?? ""}
-                  onChange={(e) => set({ buttons: form.buttons.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)) })} />}
-                <Button size="sm" variant="ghost" onClick={() => set({ buttons: form.buttons.filter((_, j) => j !== i) })}>Remove</Button>
+                <label className="space-y-1 text-sm font-medium">Type
+                  <select className={`${select} w-full`} value={form.category} disabled={!!editing} onChange={(e) => set({ category: e.target.value })}>
+                    <option value="MARKETING">Marketing (offers, appeals, news)</option>
+                    <option value="UTILITY">Utility (updates about something they did)</option>
+                  </select>
+                </label>
+                <label className="space-y-1 text-sm font-medium">Language
+                  <Input value={form.language} disabled={!!editing} onChange={(e) => set({ language: e.target.value })} />
+                </label>
               </div>
-            ))}
-            {form.buttons.length < 3 && (
-              <Button size="sm" variant="outline" onClick={() => set({ buttons: [...form.buttons, { type: "QUICK_REPLY", text: "" }] })}>Add a button</Button>
-            )}
-          </div>
+              <div className="mt-3 grid gap-3 lg:grid-cols-2 xl:grid-cols-1">
+                <label className="block space-y-1 text-sm font-medium">Header text (optional)
+                  <Input value={form.header} maxLength={60} disabled={!!form.headerImageKey} placeholder="A short title on top"
+                    onChange={(e) => set({ header: e.target.value })} />
+                </label>
+                <WhatsAppPictureInput label="Or a picture, video or PDF on top (optional)" hint="JPG or PNG up to 5 MB, MP4 video or PDF up to 10 MB. Meta reviews this as the sample."
+                  uploaded={!!form.headerImageKey} previewUrl={preview} fileName={fileName} busy={uploading} disabled={!!form.header.trim()}
+                  onPick={pickPicture} onClear={() => { set({ headerImageKey: "" }); setPreview(null); setFileName(null); }} />
+              </div>
+              <label className="mt-3 block space-y-1 text-sm font-medium">Message
+                <textarea className={area} rows={5} maxLength={1024} value={form.body} onChange={(e) => onBody(e.target.value)}
+                  placeholder="Hi {{1}}, thank you for helping with {{2}}. Together we are changing lives." />
+              </label>
+              {form.bodyExamples.length > 0 && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {form.bodyExamples.map((v, i) => (
+                    <label key={i} className="space-y-1 text-sm font-medium">Example for {`{{${i + 1}}}`}
+                      <Input value={v} onChange={(e) => set({ bodyExamples: form.bodyExamples.map((x, j) => (j === i ? e.target.value : x)) })} />
+                    </label>
+                  ))}
+                </div>
+              )}
+              <label className="mt-3 block space-y-1 text-sm font-medium">Small footer (optional)
+                <Input value={form.footer} maxLength={60} placeholder="Reply STOP to opt out" onChange={(e) => set({ footer: e.target.value })} />
+              </label>
 
-          <div className="mt-4 flex gap-2">
-            <Button disabled={busy || uploading || !form.name || !form.body.trim() || form.bodyExamples.some((x) => !x.trim()) || (!!editing?.hadImage && !form.headerImageKey)} onClick={submit}>
-              {busy && <Loader2 className="size-4 animate-spin" />} {editing ? "Send changes for approval" : "Send to Meta for approval"}
-            </Button>
-            <Button variant="outline" disabled={busy} onClick={closeForm}>Cancel</Button>
+              <div className="mt-3 space-y-2">
+                <p className="text-sm font-medium">Buttons (optional, up to 3; do not mix quick replies with link or call buttons)</p>
+                {form.buttons.map((b, i) => (
+                  <div key={i} className="flex flex-wrap gap-2">
+                    <select className={select} value={b.type}
+                      onChange={(e) => set({ buttons: form.buttons.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)) })}>
+                      <option value="QUICK_REPLY">Quick reply</option><option value="URL">Link</option><option value="PHONE_NUMBER">Call</option>
+                    </select>
+                    <Input className="w-44" maxLength={25} placeholder="Label" value={b.text}
+                      onChange={(e) => set({ buttons: form.buttons.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)) })} />
+                    {b.type === "URL" && <Input className="min-w-[14rem] flex-1" placeholder="https://www.causekind.com/…" value={b.url ?? ""}
+                      onChange={(e) => set({ buttons: form.buttons.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)) })} />}
+                    {b.type === "PHONE_NUMBER" && <Input className="w-48" placeholder="+919876543210" value={b.phone ?? ""}
+                      onChange={(e) => set({ buttons: form.buttons.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)) })} />}
+                    <Button size="sm" variant="ghost" onClick={() => set({ buttons: form.buttons.filter((_, j) => j !== i) })}>Remove</Button>
+                  </div>
+                ))}
+                {form.buttons.length < 3 && (
+                  <Button size="sm" variant="outline" onClick={() => set({ buttons: [...form.buttons, { type: "QUICK_REPLY", text: "" }] })}>Add a button</Button>
+                )}
+              </div>
+
+              <div className="mt-4 flex gap-2">
+                <Button disabled={busy || uploading || !form.name || !form.body.trim() || form.bodyExamples.some((x) => !x.trim()) || (!!editing?.hadImage && !form.headerImageKey)} onClick={submit}>
+                  {busy && <Loader2 className="size-4 animate-spin" />} {editing ? "Send changes for approval" : "Send to Meta for approval"}
+                </Button>
+                <Button variant="outline" disabled={busy} onClick={closeForm}>Cancel</Button>
+              </div>
+            </div>
+            <div className="min-w-0 xl:sticky xl:top-20 xl:self-start">
+              <WhatsAppTemplatePreview header={form.header} body={form.body} examples={form.bodyExamples} footer={form.footer} buttons={form.buttons}
+                media={form.headerImageKey ? { kind: mediaKind(fileName), url: preview, name: fileName } : null} />
+            </div>
           </div>
         </GlassCard>
       )}
@@ -268,10 +282,10 @@ export function WhatsAppMetaTemplates({ isSuperAdmin }: { isSuperAdmin: boolean 
                 </button>
                 {open && (
                   <div className="space-y-1 bg-muted/20 px-3 pb-3 pt-1">
-                    {t.header && <p className="text-sm font-semibold">{t.header}</p>}
-                    <p className="whitespace-pre-wrap text-sm">{t.body}</p>
-                    {t.footer && <p className="text-xs text-muted-foreground">{t.footer}</p>}
-                    {t.buttons.length > 0 && <p className="text-xs">Buttons: {t.buttons.join(" · ")}</p>}
+                    <div className="max-w-sm py-1">
+                      <WhatsAppTemplatePreview header={t.header?.startsWith("[") ? null : t.header} body={t.body ?? ""} examples={t.bodyExamples}
+                        footer={t.footer} buttons={t.buttonDetails} media={t.header?.startsWith("[") ? { kind: mediaKind(t.header) } : null} />
+                    </div>
                     {t.status === "REJECTED" && t.rejectedReason && t.rejectedReason !== "NONE" && (
                       <p className="text-xs text-red-700">Reason from Meta: {t.rejectedReason.replace(/_/g, " ").toLowerCase()}</p>
                     )}

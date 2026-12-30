@@ -1416,18 +1416,18 @@ section:focus-within {
   animation: donate-pulse 2.4s ease-in-out infinite;
 }
 
-/* ── Floating support button: soft ripple ring ── */
+/* ── Floating WhatsApp button: soft ripple ring ── */
 @keyframes support-ripple {
   0% {
-    box-shadow: 0 8px 28px -4px rgba(30, 58, 96, 0.55), 0 0 0 0 rgba(30, 58, 96, 0.30);
+    box-shadow: 0 8px 28px -4px rgba(37, 211, 102, 0.55), 0 0 0 0 rgba(37, 211, 102, 0.30);
   }
 
   60% {
-    box-shadow: 0 8px 28px -4px rgba(30, 58, 96, 0.55), 0 0 0 10px rgba(30, 58, 96, 0);
+    box-shadow: 0 8px 28px -4px rgba(37, 211, 102, 0.55), 0 0 0 10px rgba(37, 211, 102, 0);
   }
 
   100% {
-    box-shadow: 0 8px 28px -4px rgba(30, 58, 96, 0.55), 0 0 0 0 rgba(30, 58, 96, 0);
+    box-shadow: 0 8px 28px -4px rgba(37, 211, 102, 0.55), 0 0 0 0 rgba(37, 211, 102, 0);
   }
 }
 
@@ -4223,10 +4223,6 @@ div:not([data-slot]):not([role="dialog"]):not([aria-modal="true"]):has(> .search
     right: 1rem;
     bottom: calc(var(--ck-bottom-chrome) + var(--ck-fab-lift) + var(--ck-page-cta-h, 0px));
   }
-  .ck-support-panel {
-    right: 1rem;
-    bottom: calc(var(--ck-bottom-chrome) + var(--ck-fab-lift) + var(--ck-fab-size) + 0.5rem + var(--ck-page-cta-h, 0px));
-  }
 }
 /* ── Wizards on phones (Give to a drive, Start a drive) ─────────────────────
    [data-ck-wizard] marks a wizard's action bar. The page scrolls far enough
@@ -4240,8 +4236,7 @@ div:not([data-slot]):not([role="dialog"]):not([aria-modal="true"]):has(> .search
   html:has([data-ck-wizard]) {
     scroll-padding-bottom: calc(var(--ck-wizard-bar-h) + var(--ck-bottom-chrome) + env(safe-area-inset-bottom) + 0.5rem);
   }
-  body:has([data-ck-wizard]) .ck-support-fab,
-  body:has([data-ck-wizard]) .ck-support-panel { display: none; }
+  body:has([data-ck-wizard]) .ck-support-fab { display: none; }
 }
 
 /* The idle ripple animated box-shadow forever — a repaint every frame on a

@@ -16,7 +16,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 
 /**
  * "Community giving" pill (owner, 2026-12-09): a click grows it, in place, into a card listing the
- * top donors and what each has given across fundraisers and CauseKind campaigns. Click outside, Esc or × closes it.
+ * top donors and what each has given across fundraisers, CauseKind campaigns and direct Trust donations. Click outside, Esc or × closes it.
  * On phones it also opens by itself for a few seconds whenever it comes into view.
  */
 export function CommunityGiving({ children }: { children: ReactNode }) {

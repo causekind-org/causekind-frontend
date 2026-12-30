@@ -15,7 +15,7 @@ import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen, waPhone }
 
 const SOURCE: Record<string, string> = {
   PROFILE: "Website profile", WHATSAPP_START: "Sent START", WHATSAPP_STOP: "Sent STOP", FIRST_MESSAGE: "Wrote to us first", DONATION: "Donated",
-  WEBSITE_USER: "Website user, confirmed by the team", SIGNUP: "Box on the register page", DONATION_FORM: "Unticked while donating",
+  WEBSITE_USER: "Website user, confirmed by the team", SIGNUP: "Box on the register page", DONATION_BOX: "Box on the donation page", DONATION_FORM: "Unticked while donating",
 };
 
 /** A saved choice is only ever changed by the person. A super admin can add people who have no choice saved yet. */
@@ -79,9 +79,10 @@ export function WhatsAppConsentPanel({ isSuperAdmin = false }: { isSuperAdmin?: 
           </div>
         )}
       </div>
-      <WhatsAppTable head={["Phone", "Status", "How", "Opted in", "Opted out", "Account"]} empty={rows.length === 0}>
+      <WhatsAppTable head={["Name", "Phone", "Status", "How", "Opted in", "Opted out", "Account"]} empty={rows.length === 0}>
         {rows.map((c) => (
           <tr key={c.id} className="border-t">
+            <td className="max-w-52 truncate px-3 py-2.5 font-medium" title={c.name ?? undefined}>{c.name || <span className="font-normal text-[color:var(--st-text-2)]">No name</span>}</td>
             <td className="px-3 py-2.5 font-mono text-xs">{waPhone(c.phone)}</td>
             <td className="px-3 py-2.5"><StatusBadge label={c.status === "OPTED_IN" ? "Opted in" : "Opted out"} tone={waTone(c.status)} /></td>
             <td className="px-3 py-2.5">{SOURCE[c.source] ?? c.source}</td>
