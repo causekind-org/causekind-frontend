@@ -2,9 +2,9 @@
 
 import { useCallback, useState } from "react";
 import { toast } from "@/lib/toast";
-import { confirmPhoneProof, type NeedsPhoneCode, type NeedsPhoneNumber } from "@/lib/api";
+import { confirmPhoneProof, type NeedsMergeConfirm, type NeedsPhoneCode, type NeedsPhoneNumber } from "@/lib/api";
 import { AnimatedEmailOtp } from "@/components/auth/AnimatedEmailOtp";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PhoneNumberForm } from "./PhoneNumberForm";
 
 export const SUPPORT_EMAIL = "support@causekind.com";
@@ -42,20 +42,26 @@ function needsPhoneNumber(r: unknown): r is NeedsPhoneNumber {
   return !!r && typeof r === "object" && (r as NeedsPhoneNumber).needsPhoneNumber === true;
 }
 
-type Call<T> = (proof?: string, phone?: string) => Promise<T | NeedsPhoneCode | NeedsPhoneNumber>;
+function needsMergeConfirm(r: unknown): r is NeedsMergeConfirm {
+  return !!r && typeof r === "object" && (r as NeedsMergeConfirm).needsMergeConfirm === true;
+}
+
+type Call<T> = (proof?: string, phone?: string, confirmMerge?: boolean) => Promise<T | NeedsPhoneCode | NeedsPhoneNumber | NeedsMergeConfirm>;
 
 /** What the dialog shows. `back` leaves this step. */
 type View =
   | { step: "number"; saved: string; send: (phone: string) => Promise<void>; back: () => void }
-  | { step: "code"; hint: string; changeNumber: boolean; verify: (code: string) => Promise<unknown>; verified: () => void; resend: () => Promise<void>; back: () => void };
+  | { step: "code"; hint: string; changeNumber: boolean; verify: (code: string) => Promise<unknown>; verified: () => void; resend: () => Promise<void>; back: () => void }
+  | { step: "merge"; oldEmail: string; newEmail: string; agree: () => void; back: () => void };
 
 /**
  * Signup and login: the server may answer "needsPhoneNumber" (confirm or correct the saved number, 2026-12-30)
  * or "needsPhoneCode" instead of the result. `run` then asks in a dialog and repeats the call with the number
- * and the proof. Nobody is signed in before that. Resolves to null when the person goes back.
+ * and the proof. When the number has an account made on WhatsApp ("needsMergeConfirm", 2026-12-31) it also asks
+ * before that account is moved. Nobody is signed in, and nothing is changed, before that. Resolves to null when the person goes back.
  * Render `phoneCodeDialog` somewhere on the page.
  */
-export function usePhoneCode() {
+export function usePhoneCode({ mergeBackLabel = "Go back and use the old email" }: { mergeBackLabel?: string } = {}) {
   const [view, setView] = useState<View | null>(null);
 
   const run = useCallback(async <T,>(call: Call<T>): Promise<T | null> => {
@@ -64,6 +70,7 @@ export function usePhoneCode() {
     let phone: string | undefined;
     for (;;) {
       if (!needsPhoneNumber(answer) && !needsPhoneCode(answer)) {
+        if (needsMergeConfirm(answer)) throw new Error("Your phone could not be verified. Please try again.");
         setView(null);
         return answer;
       }
@@ -103,8 +110,17 @@ export function usePhoneCode() {
       if (next === "back" && question) { answer = question; continue; }
       setView(null);
       if (next === "back") return null;
-      const done = await call(requestId, number);
-      if (needsPhoneCode(done) || needsPhoneNumber(done)) throw new Error("Your phone could not be verified. Please try again.");
+      let done = await call(requestId, number);
+      if (needsMergeConfirm(done)) {
+        const { oldEmail, newEmail } = done;
+        const agreed = await new Promise<boolean>((resolve) => setView({
+          step: "merge", oldEmail, newEmail, agree: () => resolve(true), back: () => resolve(false),
+        }));
+        setView(null);
+        if (!agreed) return null;
+        done = await call(requestId, number, true);
+      }
+      if (needsPhoneCode(done) || needsPhoneNumber(done) || needsMergeConfirm(done)) throw new Error("Your phone could not be verified. Please try again.");
       return done;
     }
   }, []);
@@ -118,6 +134,27 @@ export function usePhoneCode() {
             <NoWhatsAppHelp />
             <button type="button" onClick={view.back} className="block min-h-[44px] w-full text-sm font-semibold text-stone-500 underline-offset-2 hover:underline dark:text-stone-400">
               Go back
+            </button>
+          </div>
+        </DialogContent>
+      ) : view?.step === "merge" ? (
+        <DialogContent showCloseButton={false} onInteractOutside={(e) => e.preventDefault()} className="max-w-[460px] overflow-y-auto rounded-3xl">
+          <div className="space-y-4 px-5 py-6 sm:px-8 sm:py-8">
+            <DialogTitle className="text-2xl font-extrabold tracking-tight">You already have an account</DialogTitle>
+            <DialogDescription className="text-sm text-stone-600 dark:text-stone-300">
+              You used this number with CauseKind on WhatsApp, with the email{" "}
+              <strong className="break-all">{view.oldEmail}</strong>. If you continue, your WhatsApp history moves to{" "}
+              <strong className="break-all">{view.newEmail}</strong>, and the old email will no longer work here.
+            </DialogDescription>
+            <button
+              type="button"
+              onClick={view.agree}
+              className="min-h-[44px] w-full rounded-xl bg-[#E07032] px-4 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E07032] focus-visible:ring-offset-2"
+            >
+              Continue and move my history
+            </button>
+            <button type="button" onClick={view.back} className="block min-h-[44px] w-full text-sm font-semibold text-stone-500 underline-offset-2 hover:underline dark:text-stone-400">
+              {mergeBackLabel}
             </button>
           </div>
         </DialogContent>

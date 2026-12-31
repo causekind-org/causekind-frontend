@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "@/lib/toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useProfileSave } from "@/features/phone-verification/useProfileSave";
+import { SUPPORT_EMAIL } from "@/features/phone-verification/usePhoneCode";
 import { IS_NGO_DEMO_MODE } from "@/features/ngo-registration/ngoRegistrationModel";
 import { useLocations } from "@/hooks/useLocations";
 import { getDialCodes } from "@/app/[locale]/actions/locations";
@@ -18,7 +20,6 @@ import { SearchableSelect } from "@/components/profile/SearchableSelect";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import {
   getProfile,
-  updateProfile,
   getMyNgoApplication,
   getNgoDraft,
   saveNgoDraft,
@@ -205,6 +206,7 @@ export function NgoProfileView() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const { save: saveProfile, phoneCodeDialog } = useProfileSave();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Avatar
@@ -498,27 +500,29 @@ export function NgoProfileView() {
     setSaving(true);
     try {
       // Maps Organization Name to organizationName (and fullName for backend model parity)
-      const updated = await updateProfile({
+      const { profile: updated, phoneChanged } = await saveProfile({
         organizationName: editOrgName.trim(),
         fullName: editOrgName.trim(),
         phone: fullPhone,
         city: cityStr,
       });
 
+      // Not the typed number: it is only saved after its code.
+      const savedPhone = updated.phone || fullPhone;
       setProfile(updated);
       // Keep the signed-in user in step so every useAuth reader shows the new name and phone.
       updateUser?.({ fullName: updated.fullName ?? undefined, phone: updated.phone ?? undefined });
       setOrgDetails((prev) => ({
         ...prev,
         name: updated.organizationName || updated.fullName || editOrgName.trim(),
-        phone: updated.phone || fullPhone,
+        phone: savedPhone,
         city: updated.city || cityStr || prev.city,
       }));
 
       // Sync with NGO draft if applicable
       saveNgoDraft({
         organizationName: editOrgName.trim(),
-        mobileNumber: fullPhone,
+        mobileNumber: savedPhone,
         registeredOfficeAddress: cityStr,
       }).catch(() => {});
 
@@ -531,14 +535,21 @@ export function NgoProfileView() {
           if (existingDraft) {
             const parsed = JSON.parse(existingDraft);
             parsed.organizationName = editOrgName.trim();
-            parsed.mobileNumber = fullPhone;
+            parsed.mobileNumber = savedPhone;
             parsed.registeredOfficeAddress = cityStr;
             localStorage.setItem(draftKey, JSON.stringify(parsed));
           }
         } catch {}
       }
 
-      toast.success("Account details updated successfully");
+      if (phoneChanged) {
+        toast.success("Account details updated successfully");
+      } else {
+        const { iso, number } = splitPhone(savedPhone, dialCodeOptions, dialCountry);
+        if (iso) setDialCountry(iso);
+        setPhoneNumber(number);
+        toast.info("Your phone number was not changed. Everything else is saved.");
+      }
       setSettingsOpen(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to update profile");
@@ -1082,6 +1093,7 @@ export function NgoProfileView() {
       </div>
 
       {/* ── Edit Account Details Modal (Bottom sheet on mobile, max-height 100dvh, scrolling body, sticky footer) ── */}
+      {phoneCodeDialog}
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="max-w-2xl max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:translate-x-0 max-sm:translate-y-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:max-h-[100dvh] max-sm:h-auto max-sm:border-x-0 max-sm:border-b-0 flex flex-col bg-[#FAF7F2] dark:bg-[#141E18] border-[#EADBCE] dark:border-emerald-950/80 p-0 overflow-hidden">
           <DialogHeader className="px-5 py-4 border-b border-[#EADBCE]/80 dark:border-emerald-950/60 shrink-0">
@@ -1138,6 +1150,10 @@ export function NgoProfileView() {
                       disabled
                     />
                   </div>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    To change your email, contact{" "}
+                    <a href={`mailto:${SUPPORT_EMAIL}?subject=Change%20my%20email`} className="font-semibold underline underline-offset-2">{SUPPORT_EMAIL}</a>
+                  </p>
                 </div>
               </div>
 

@@ -9,7 +9,6 @@ import { toast } from "@/lib/toast";
 import { useLocations } from "@/hooks/useLocations";
 import {
   getProfile,
-  updateProfile,
   getMyDonations,
   getMyCampaigns,
   getMyItemRequests,
@@ -26,6 +25,8 @@ import {
   type DoneeNeedProfile,
 } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { useProfileSave } from "@/features/phone-verification/useProfileSave";
+import { SUPPORT_EMAIL } from "@/features/phone-verification/usePhoneCode";
 const NgoProfileView = dynamic(() => import("./ngo-view").then(m => m.NgoProfileView));
 import { FEATURES } from "@/lib/features";
 import { Button } from "@/components/ui/button";
@@ -204,6 +205,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const { save: saveProfile, phoneCodeDialog } = useProfileSave();
 
   // Basic fields
   const [fullName, setFullName] = useState("");
@@ -549,7 +551,7 @@ export default function ProfilePage() {
 
     setSaving(true);
     try {
-      const updated = await updateProfile({
+      const { profile: updated, phoneChanged } = await saveProfile({
         fullName: fullName.trim(),
         phone: fullPhone,
         city: locationEdited && cityStr ? cityStr : undefined,
@@ -558,10 +560,21 @@ export default function ProfilePage() {
       // Keep the signed-in user in step, so screens that read useAuth (e.g. the
       // fundraising "About you" step) show the new name and phone without a reload.
       updateUser?.({ fullName: updated.fullName ?? undefined, phone: updated.phone ?? undefined });
-      toast.success(t("successProfileUpdated"));
+      if (phoneChanged) toast.success(t("successProfileUpdated"));
+      else toast.info("Your phone number was not changed. Everything else is saved.");
       if (updated.documentWarning) toast.warning(updated.documentWarning, { duration: 12000 });
       // Modal stays open; what was just saved becomes the new baseline.
-      editSnapshot.current = currentValues();
+      const saved = currentValues();
+      if (!phoneChanged) {
+        const { iso, number } = splitPhone(updated.phone, dialCodeOptions, detectCountryCode());
+        if (iso) {
+          setDialCountry(iso);
+          saved.dialCountry = iso;
+        }
+        setPhoneNumber(number);
+        saved.phoneNumber = number;
+      }
+      editSnapshot.current = saved;
       setEditField(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("errorUpdateFailed"));
@@ -722,6 +735,7 @@ export default function ProfilePage() {
 
   return (
     <div className="bg-[#F7F0E8] dark:bg-zinc-950 min-h-screen pb-28">
+      {phoneCodeDialog}
 
       {/* Header band: espresso/copper for donors, deep navy (donee dashboard theme) for donees */}
       <div className="relative overflow-hidden text-white"
@@ -1061,11 +1075,17 @@ export default function ProfilePage() {
                       </div>
 
                       {/* Email — read-only */}
-                      <div className={`flex min-h-[54px] w-full items-center gap-3 px-4 ${divider}`}>
+                      <div className={divider}>
+                      <div className="flex min-h-[54px] w-full items-center gap-3 px-4">
                         <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[9px] bg-[#e7edf5] text-[#1f3a5f] dark:bg-blue-400/15 dark:text-blue-300"><Mail className="size-4" aria-hidden /></span>
                         <span className="flex-1 font-semibold text-stone-900 dark:text-stone-100">{t("emailAddress")}</span>
                         <span className="max-w-[50%] truncate text-[13px] text-stone-500 dark:text-zinc-400">{displayEmail}</span>
                         <Lock className="size-3.5 shrink-0 text-stone-400" aria-label={t("emailLocked")} />
+                      </div>
+                      <p className="px-4 pb-3 text-xs text-stone-500 dark:text-zinc-400">
+                        To change your email, contact{" "}
+                        <a href={`mailto:${SUPPORT_EMAIL}?subject=Change%20my%20email`} className="font-semibold underline underline-offset-2">{SUPPORT_EMAIL}</a>
+                      </p>
                       </div>
 
                       {/* Phone */}

@@ -355,7 +355,7 @@ function RegisterContent() {
       setGooglePopupOpen(false);
       setGoogleLoading(true);
       try {
-        const res = await withPhoneCode((proof, phone) => googleAuth(tokenResponse.access_token, proof, phone));
+        const res = await withPhoneCode((proof, phone, merge) => googleAuth(tokenResponse.access_token, proof, phone, merge));
         if (!res) return; // went back from the phone code
         if (res.needsCompletion) {
           sessionStorage.setItem("ck_google_token", tokenResponse.access_token);
@@ -574,7 +574,7 @@ function RegisterContent() {
         toast.success("NGO account created! Welcome to CauseKind.");
         router.replace("/");
       } else if (isSocialFlow && googleToken) {
-        const res = await withPhoneCode((proof) => googleComplete(googleToken, fullPhone, cityStr, form.role, proof, whatsappUpdates));
+        const res = await withPhoneCode((proof, _phone, merge) => googleComplete(googleToken, fullPhone, cityStr, form.role, proof, whatsappUpdates, merge));
         if (res && !res.needsCompletion) {
           sessionStorage.removeItem("ck_google_token");
           sessionStorage.removeItem("ck_google_profile");
@@ -585,7 +585,7 @@ function RegisterContent() {
         }
       } else {
         // The server may ask for a WhatsApp code first; null = the person went back to the form.
-        const started = await withPhoneCode((proof) => initiateRegistration({ ...form, phone: fullPhone, city: cityStr }, proof));
+        const started = await withPhoneCode((proof, _phone, merge) => initiateRegistration({ ...form, phone: fullPhone, city: cityStr }, proof, merge));
         if (started === null) return;
         setPendingEmail(form.email);
         // Value, error, cooldown and animation state are all owned by
@@ -605,6 +605,11 @@ function RegisterContent() {
         const el = document.getElementById("email");
         el?.focus();
         el?.scrollIntoView?.({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+        return;
+      }
+      // The proven number has an account: the message says which one, so it is shown whole.
+      if (err instanceof ApiError && (err.data as { code?: string } | undefined)?.code === "PHONE_HAS_ACCOUNT") {
+        setFormError(raw);
         return;
       }
       // NGO signup: an already-registered email / phone goes next to that field.

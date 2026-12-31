@@ -376,6 +376,8 @@ type LoginResult = { token: null; email: string; role: string; userId: number; f
 export type NeedsPhoneCode = { needsPhoneCode: true; requestId: string; phoneHint: string };
 /** Login: the saved number must be confirmed or corrected first; the call is repeated with `newPhone`. */
 export type NeedsPhoneNumber = { needsPhoneNumber: true; phone: string };
+/** The proven number has an account made on WhatsApp: ask before it is moved here, then repeat the call with `confirmMerge`. `oldEmail` is masked. */
+export type NeedsMergeConfirm = { needsMergeConfirm: true; oldEmail: string; newEmail: string };
 
 export function login(email: string, password: string, rememberMe = false) {
   return request<LoginResult>(
@@ -385,10 +387,10 @@ export function login(email: string, password: string, rememberMe = false) {
 }
 
 /** Website login: an unverified phone, or an account made on WhatsApp, needs a phone code first. */
-export function loginOrPhoneCode(email: string, password: string, rememberMe: boolean, phoneProof?: string, newPhone?: string) {
-  return request<LoginResult | NeedsPhoneCode | NeedsPhoneNumber>("/api/v1/auth/login", {
+export function loginOrPhoneCode(email: string, password: string, rememberMe: boolean, phoneProof?: string, newPhone?: string, confirmMerge?: boolean) {
+  return request<LoginResult | NeedsPhoneCode | NeedsPhoneNumber | NeedsMergeConfirm>("/api/v1/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password, rememberMe, phoneProof, newPhone }),
+    body: JSON.stringify({ email, password, rememberMe, phoneProof, newPhone, confirmMerge }),
   });
 }
 
@@ -426,10 +428,10 @@ export function initiateRegistration(data: {
   city: string;
   password: string;
   role: string;
-}, phoneProof?: string) {
-  return request<{ message: string } | NeedsPhoneCode>("/api/v1/auth/register/initiate", {
+}, phoneProof?: string, confirmMerge?: boolean) {
+  return request<{ message: string } | NeedsPhoneCode | NeedsMergeConfirm>("/api/v1/auth/register/initiate", {
     method: "POST",
-    body: JSON.stringify({ ...data, phoneProof }),
+    body: JSON.stringify({ ...data, phoneProof, confirmMerge }),
   });
 }
 
@@ -626,19 +628,19 @@ export type GoogleAuthResponse =
   | { needsCompletion: false; userId: number; email: string; role: string; fullName?: string }
   | { needsCompletion: true; email: string; fullName: string };
 
-export function googleAuth(accessToken: string, phoneProof?: string, newPhone?: string) {
-  return request<GoogleAuthResponse | NeedsPhoneCode | NeedsPhoneNumber>("/api/v1/auth/google", {
+export function googleAuth(accessToken: string, phoneProof?: string, newPhone?: string, confirmMerge?: boolean) {
+  return request<GoogleAuthResponse | NeedsPhoneCode | NeedsPhoneNumber | NeedsMergeConfirm>("/api/v1/auth/google", {
     method: "POST",
     // Backend reads `idToken` for both the ID-token verify and the access-token
     // userinfo fallback, so the access token must be sent under `idToken`.
-    body: JSON.stringify({ idToken: accessToken, accessToken, phoneProof, newPhone }),
+    body: JSON.stringify({ idToken: accessToken, accessToken, phoneProof, newPhone, confirmMerge }),
   });
 }
 
-export function googleComplete(accessToken: string, phone: string, city: string, role: string, phoneProof?: string, whatsappUpdates?: boolean) {
-  return request<GoogleAuthResponse | NeedsPhoneCode>("/api/v1/auth/google", {
+export function googleComplete(accessToken: string, phone: string, city: string, role: string, phoneProof?: string, whatsappUpdates?: boolean, confirmMerge?: boolean) {
+  return request<GoogleAuthResponse | NeedsPhoneCode | NeedsMergeConfirm>("/api/v1/auth/google", {
     method: "POST",
-    body: JSON.stringify({ idToken: accessToken, accessToken, phone, city, role, phoneProof, whatsappUpdates }),
+    body: JSON.stringify({ idToken: accessToken, accessToken, phone, city, role, phoneProof, whatsappUpdates, confirmMerge }),
   });
 }
 
@@ -661,10 +663,11 @@ export function getProfile() {
   return request<UserProfile>("/api/v1/auth/me");
 }
 
-export function updateProfile(data: { fullName?: string; organizationName?: string; phone?: string; city?: string }) {
-  return request<UserProfile>("/api/v1/auth/me", {
+export function updateProfile(data: { fullName?: string; organizationName?: string; phone?: string; city?: string }, phoneProof?: string, confirmMerge?: boolean) {
+  // A new number is not saved before its WhatsApp code; the name and city are. Call it through useProfileSave.
+  return request<UserProfile | ((NeedsPhoneCode | NeedsMergeConfirm) & { documentWarning?: string })>("/api/v1/auth/me", {
     method: "PUT",
-    body: JSON.stringify(data),
+    body: JSON.stringify({ ...data, phoneProof, confirmMerge }),
   });
 }
 

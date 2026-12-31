@@ -383,7 +383,8 @@ describe("NgoProfileView (Consolidated at /profile)", () => {
           expect.objectContaining({
             organizationName: "Smile Foundation Global",
             phone: "+919876543210",
-          })
+          }),
+          undefined, undefined, // no phone code, nothing to merge
         );
       });
 

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 const api = {
   getSession: vi.fn(), sendPhoneCode: vi.fn(), confirmPhoneCode: vi.fn(), confirmPhoneProof: vi.fn(),
+  updateProfile: vi.fn(), getProfile: vi.fn(),
 };
 vi.mock("@/lib/api", () => ({
   PHONE_NOT_VERIFIED_EVENT: "ck:phone-not-verified",
@@ -10,6 +11,8 @@ vi.mock("@/lib/api", () => ({
   sendPhoneCode: (p: string) => api.sendPhoneCode(p),
   confirmPhoneCode: (c: string) => api.confirmPhoneCode(c),
   confirmPhoneProof: (r: string, c: string) => api.confirmPhoneProof(r, c),
+  updateProfile: (...a: unknown[]) => api.updateProfile(...a),
+  getProfile: () => api.getProfile(),
 }));
 const auth = { user: { email: "asha@test.com", role: "DONOR" } as { email: string; role: string } | null, logout: vi.fn(), updateUser: vi.fn() };
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => auth }));
@@ -17,6 +20,7 @@ vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { PhoneVerificationGate } from "./PhoneVerificationGate";
 import { usePhoneCode } from "./usePhoneCode";
+import { useProfileSave } from "./useProfileSave";
 
 beforeAll(() => {
   global.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
@@ -182,5 +186,73 @@ describe("usePhoneCode", () => {
     fireEvent.click(await screen.findByRole("button", { name: /go back/i }));
     await waitFor(() => expect(result).toBeNull());
     expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  const askedThenMerge = () => {
+    call.mockResolvedValueOnce({ needsPhoneCode: true, requestId: "req-1", phoneHint: "******0001" })
+      .mockResolvedValueOnce({ needsMergeConfirm: true, oldEmail: "xyz***on@test.com", newEmail: "abc@test.com" })
+      .mockResolvedValueOnce({ email: "abc@test.com" });
+    api.confirmPhoneProof.mockResolvedValue({ code: "VERIFIED", message: "" });
+  };
+  function MergePage() {
+    const { run, phoneCodeDialog } = usePhoneCode();
+    return <><button onClick={() => { void run((p, n, m) => call(p, n, m)).then((r) => { result = r; }); }}>go</button>{phoneCodeDialog}</>;
+  }
+
+  it("asks before the WhatsApp account is moved, then goes on", async () => {
+    askedThenMerge();
+    render(<MergePage />);
+    fireEvent.click(screen.getByText("go"));
+    await screen.findByText("******0001");
+    typeCode("654321");
+    expect(await screen.findByText("xyz***on@test.com", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.getByText("abc@test.com")).toBeInTheDocument();
+    expect(result).toBe("pending");
+    fireEvent.click(screen.getByRole("button", { name: /continue and move my history/i }));
+    await waitFor(() => expect(result).toEqual({ email: "abc@test.com" }));
+    expect(call).toHaveBeenLastCalledWith("req-1", undefined, true);
+  });
+
+  it("moves nothing when they go back from that question", async () => {
+    askedThenMerge();
+    render(<MergePage />);
+    fireEvent.click(screen.getByText("go"));
+    await screen.findByText("******0001");
+    typeCode("654321");
+    fireEvent.click(await screen.findByRole("button", { name: /use the old email/i }, { timeout: 3000 }));
+    await waitFor(() => expect(result).toBeNull());
+    expect(call).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useProfileSave", () => {
+  const seen = vi.fn();
+  function Page() {
+    const { save, phoneCodeDialog } = useProfileSave();
+    return <><button onClick={() => { void save({ fullName: "Asha", phone: "+919822200002" }).then(seen); }}>save</button>{phoneCodeDialog}</>;
+  }
+  beforeEach(() => { seen.mockReset(); api.updateProfile.mockReset(); api.getProfile.mockReset(); });
+
+  it("saves the new number after the code and keeps the ID warning of the first answer", async () => {
+    api.updateProfile.mockResolvedValueOnce({ needsPhoneCode: true, requestId: "req-1", phoneHint: "******0002", documentWarning: "Check your ID" })
+      .mockResolvedValueOnce({ phone: "+919822200002" });
+    api.confirmPhoneProof.mockResolvedValue({ code: "VERIFIED", message: "" });
+    render(<Page />);
+    fireEvent.click(screen.getByText("save"));
+    await screen.findByText("******0002");
+    expect(seen).not.toHaveBeenCalled();
+    typeCode("654321");
+    await waitFor(() => expect(seen).toHaveBeenCalledWith({ profile: { phone: "+919822200002", documentWarning: "Check your ID" }, phoneChanged: true }), { timeout: 3000 });
+    expect(api.updateProfile).toHaveBeenLastCalledWith({ fullName: "Asha", phone: "+919822200002" }, "req-1", undefined);
+  });
+
+  it("keeps the old number when they go back", async () => {
+    api.updateProfile.mockResolvedValue({ needsPhoneCode: true, requestId: "req-1", phoneHint: "******0002" });
+    api.getProfile.mockResolvedValue({ phone: "+919822200001" });
+    render(<Page />);
+    fireEvent.click(screen.getByText("save"));
+    fireEvent.click(await screen.findByRole("button", { name: /go back/i }));
+    await waitFor(() => expect(seen).toHaveBeenCalledWith({ profile: { phone: "+919822200001" }, phoneChanged: false }));
+    expect(api.updateProfile).toHaveBeenCalledTimes(1);
   });
 });
