@@ -8362,7 +8362,7 @@ export type MonthlyGiftAdminRow = {
 const tokenHeader = (token?: string | null): Record<string, string> => (token ? { "X-Manage-Token": token } : {});
 export const monthlyGifts = {
   start: (campaignId: number, body: MonthlyGiftInput) =>
-    request<MonthlyGiftStart>(`/api/v1/sahas/campaigns/${campaignId}/monthly`, { method: "POST", body: JSON.stringify(body), silent401: true }),
+    request<MonthlyGiftStart>(`/api/v1/sahas/campaigns/${campaignId}/monthly`, { method: "POST", body: JSON.stringify({ ...body, utm: adTags() }), silent401: true }),
   mine: () => request<MonthlyGiftView[]>("/api/v1/monthly-gifts/mine"),
   view: (id: number, token: string) =>
     request<MonthlyGiftView>(`/api/v1/monthly-gifts/${id}`, { headers: tokenHeader(token), silent401: true }),
@@ -8396,7 +8396,7 @@ export type MonthlyMission = {
 export const monthlyMissions = {
   list: () => request<MonthlyMission[]>("/api/v1/monthly-missions", { silent401: true }).then(listOrFail),
   pledge: (slug: string, body: MonthlyGiftInput) =>
-    request<MonthlyGiftStart>(`/api/v1/monthly-missions/${encodeURIComponent(slug)}/pledges`, { method: "POST", body: JSON.stringify(body), silent401: true }),
+    request<MonthlyGiftStart>(`/api/v1/monthly-missions/${encodeURIComponent(slug)}/pledges`, { method: "POST", body: JSON.stringify({ ...body, utm: adTags() }), silent401: true }),
 };
 
 export type MissionStatus = "DRAFT" | "LIVE" | "PAUSED" | "CLOSED";

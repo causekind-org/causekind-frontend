@@ -14,7 +14,8 @@ function getClarity(): ClarityFn | undefined {
 }
 
 /** Events that tracking.ts already sends to GA with their params. */
-const GA_SKIP = new Set(["scan_page_view", "initiate_checkout", "donation_success", "site_click", "time_on_page", "sahas_donate_step"]);
+const GA_SKIP = new Set(["scan_page_view", "initiate_checkout", "donation_success", "site_click", "time_on_page", "sahas_donate_step",
+  "monthly_pledge_checkout", "monthly_pledge_success", "monthly_pledge_pending", "monthly_pledge_failed"]);
 
 /** Fire a custom Clarity event by name. Safe to call before Clarity has loaded. */
 export function trackClarity(event: string): void {
