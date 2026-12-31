@@ -7,6 +7,7 @@ const OTP = { ENTERED: "Number verified", RECEIVED: "OTP received", SENT: "OTP s
 
 /** The latest thing that happened on WhatsApp, in a few words; null when nothing has. */
 function latest(w: SaWhatsAppInfo): string | null {
+  if (w.numberChanged) return "Number changed, not verified";
   if (w.step) return w.step;
   if (w.accountMade) return w.accountMade === "DONEE" ? "Registered as donee" : "Registered as donor";
   if (w.usesWhatsApp) return "Messaged us";

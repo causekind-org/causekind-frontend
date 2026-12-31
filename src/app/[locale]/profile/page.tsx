@@ -69,6 +69,7 @@ import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import { SearchableSelect, type SelectOption } from "@/components/profile/SearchableSelect";
 import { useTranslations } from "next-intl";
 import { PHONE_LENGTHS, getDialCode } from "@/lib/phone";
+import { cityText, locationChanged, locationFromSaved } from "@/lib/savedCity";
 import { isNgoRole } from "@/lib/isNgoRole";
 import { useCategoryLabel } from "@/lib/categoryLabel";
 
@@ -348,28 +349,12 @@ export default function ProfilePage() {
 
         setFullName(p.fullName);
 
-        // Location: try to parse city as "city, stateIso, countryIso"
-        if (p.city) {
-          const parts = p.city.split(",").map((s) => s.trim());
-          if (parts.length === 3) {
-            const [cCity, cState, cCountry] = parts;
-            setCountryIso(cCountry || detectedCountry);
-            setStateIso(cState || "");
-            if (cCity) {
-              setCityValue(cCity);
-            } else {
-              setCityFreeText(cCity);
-            }
-            if (!cState) {
-              setCityFreeText(cCity);
-            }
-          } else {
-            setCountryIso(detectedCountry);
-            setCityFreeText(p.city);
-          }
-        } else {
-          setCountryIso(detectedCountry);
-        }
+        const loc = locationFromSaved(p.city);
+        setCountryIso(loc.countryIso);
+        setStateIso(loc.stateIso);
+        setCityValue(loc.cityValue);
+        setCityFreeText(loc.cityFreeText);
+        setForceFreeTextCity(loc.forceFreeTextCity);
 
         if (!p.phone) {
           setDialCountry(detectedCountry);
@@ -496,14 +481,6 @@ export default function ProfilePage() {
     setForceFreeTextCity(false);
   }
 
-  // Build the city string to persist
-  function buildCityString(): string {
-    if (showCityFreeText) {
-      return [cityFreeText, stateIso, countryIso].filter(Boolean).join(", ");
-    }
-    return [cityValue, stateIso, countryIso].filter(Boolean).join(", ");
-  }
-
   // The saved values, taken when the modal opens and after each save. The one
   // Save button in the header shows only while the form differs from these.
   function currentValues() {
@@ -548,7 +525,9 @@ export default function ProfilePage() {
     const dialCode = getDialCode(dialCountry, dialCodeOptions);
     // Backend requires phone formatted without spaces (e.g. "+919876543210")
     const fullPhone = dialCode && rawPhone ? `${dialCode}${rawPhone}` : rawPhone;
-    const cityStr = buildCityString();
+    // Untouched location is not sent, so the saved city stays exactly as it is.
+    const locationEdited = !editSnapshot.current || locationChanged(currentValues(), editSnapshot.current);
+    const cityStr = cityText(showCityFreeText ? cityFreeText : cityValue, stateIso, countryIso);
 
     if (!fullName.trim()) {
       toast.error(t("errorNoName"));
@@ -563,7 +542,7 @@ export default function ProfilePage() {
       toast.error(`Phone number must be exactly ${expectedPhoneLength} digits`);
       return;
     }
-    if (!cityStr) {
+    if (locationEdited && !cityStr) {
       toast.error(t("errorNoCity"));
       return;
     }
@@ -573,7 +552,7 @@ export default function ProfilePage() {
       const updated = await updateProfile({
         fullName: fullName.trim(),
         phone: fullPhone,
-        city: cityStr,
+        city: locationEdited && cityStr ? cityStr : undefined,
       });
       setProfile(updated);
       // Keep the signed-in user in step, so screens that read useAuth (e.g. the

@@ -25,6 +25,10 @@ describe("Users table, WhatsApp column", () => {
     expect(text({ numberVerified: true, usesWhatsApp: true, accountMade: "DONEE", step: "Video pending" })).toBe("Video pending");
   });
 
+  it("says when a proven number was changed, before anything older", () => {
+    expect(text({ numberChanged: true, usesWhatsApp: true, accountMade: "DONOR" })).toBe("Number changed, not verified");
+  });
+
   it("shows when they last messaged", () => {
     expect(text({ usesWhatsApp: true, lastMessageAt: "2026-12-29T08:54:00Z" })).toMatch(/^Messaged us29 Dec, 2:24/);
   });

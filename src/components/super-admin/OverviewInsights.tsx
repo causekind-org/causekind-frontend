@@ -295,7 +295,7 @@ function ActivityAndTrends({ data, showMoney }: { data: SuperAdminInsights; show
         {showMoney && <div className="min-w-0">
           <h3 className="mb-2 text-[13px] font-semibold">Money received per day</h3>
           {moneyPoints == null ? <Unavailable /> : (
-            <figure aria-label={`Completed money donations per day for the last ${data.trends.days} days, ${money(moneyTotal)} in total`}>
+            <figure aria-label={`Paid money donations per day for the last ${data.trends.days} days, ${money(moneyTotal)} in total`}>
               <div className="h-44">
                 <ResponsiveContainer width="100%" height="100%">
                   {/* Bars, not a line: each day is a separate amount (same rule as Analytics' monthly volume). */}
@@ -303,13 +303,13 @@ function ActivityAndTrends({ data, showMoney }: { data: SuperAdminInsights; show
                     <CartesianGrid stroke={C.grid} vertical={false} />
                     <XAxis dataKey="label" tick={{ fill: C.axis, fontSize: 11 }} tickLine={false} axisLine={false} interval={6} />
                     <YAxis tick={{ fill: C.axis, fontSize: 11 }} tickLine={false} axisLine={false} width={56}
-                      tickFormatter={(v: number) => (v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`)} />
+                      tickFormatter={(v: number) => (v >= 1000 ? `₹${Number((v / 1000).toFixed(2))}k` : `₹${v}`)} />
                     <Tooltip formatter={(v: number) => [money(v), "Received"]} />
                     <Bar dataKey="value" fill={C.deep} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <figcaption className="mt-1 text-xs text-[#57534e]">{money(moneyTotal)} from completed donations in {data.trends.days} days</figcaption>
+              <figcaption className="mt-1 text-xs text-[#57534e]">{money(moneyTotal)} from paid donations in {data.trends.days} days</figcaption>
             </figure>
           )}
         </div>}

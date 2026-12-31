@@ -13,6 +13,7 @@ import { IS_NGO_DEMO_MODE } from "@/features/ngo-registration/ngoRegistrationMod
 import { useLocations } from "@/hooks/useLocations";
 import { getDialCodes } from "@/app/[locale]/actions/locations";
 import { PHONE_LENGTHS, getDialCode } from "@/lib/phone";
+import { cityText, locationFromSaved } from "@/lib/savedCity";
 import { SearchableSelect } from "@/components/profile/SearchableSelect";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import {
@@ -394,17 +395,12 @@ export function NgoProfileView() {
           }
 
           if (userProf.city) {
-            const parts = userProf.city.split(",").map((s) => s.trim());
-            if (parts.length === 3) {
-              const [cCity, cState, cCountry] = parts;
-              setCountryIso(cCountry || detectedCountry);
-              setStateIso(cState || "");
-              setCityValue(cCity);
-            } else {
-              setCountryIso(detectedCountry);
-              setCityFreeText(userProf.city);
-              setForceFreeTextCity(true);
-            }
+            const loc = locationFromSaved(userProf.city);
+            setCountryIso(loc.countryIso);
+            setStateIso(loc.stateIso);
+            setCityValue(loc.cityValue);
+            setCityFreeText(loc.cityFreeText);
+            setForceFreeTextCity(loc.forceFreeTextCity);
           } else {
             setCountryIso(detectedCountry);
           }
@@ -482,9 +478,8 @@ export function NgoProfileView() {
     const rawPhone = phoneNumber.replace(/\D/g, "");
     const dialCode = getDialCode(dialCountry, dialCodeOptions);
     const fullPhone = dialCode && rawPhone ? `${dialCode}${rawPhone}` : rawPhone;
-    const cityStr = showCityFreeText
-      ? [cityFreeText, stateIso, countryIso].filter(Boolean).join(", ")
-      : [cityValue, stateIso, countryIso].filter(Boolean).join(", ");
+    // No city chosen: nothing is sent and the saved one stays. A country alone is never saved.
+    const cityStr = cityText(showCityFreeText ? cityFreeText : cityValue, stateIso, countryIso) ?? undefined;
 
     if (!editOrgName.trim()) {
       toast.error("Please enter your organization name");
@@ -517,7 +512,7 @@ export function NgoProfileView() {
         ...prev,
         name: updated.organizationName || updated.fullName || editOrgName.trim(),
         phone: updated.phone || fullPhone,
-        city: updated.city || cityStr,
+        city: updated.city || cityStr || prev.city,
       }));
 
       // Sync with NGO draft if applicable

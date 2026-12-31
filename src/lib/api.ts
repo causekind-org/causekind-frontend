@@ -4902,6 +4902,8 @@ export function superAdminSearch(q: string, types?: SaSearchType[], limit = 5) {
 /** Users table, WhatsApp column. Must match WhatsAppUserColumn on the backend. */
 export type SaWhatsAppInfo = {
   numberVerified: boolean;
+  /** The number was verified once, then changed to one nobody proved. Missing on an older backend. */
+  numberChanged?: boolean;
   /** Set when the WhatsApp bot made the account. */
   accountMade: "DONOR" | "DONEE" | null;
   usesWhatsApp: boolean;
@@ -8105,7 +8107,7 @@ const qs = (o: Record<string, string | number | undefined | null>) => {
 };
 
 // Backend: SuperAdminMoneyController. cause + platformFee is the donation; platformSupport is on top of it.
-export type SaMoneyKind = "FUNDRAISER" | "SAHAS" | "TRUST" | "QR" | "CAMPAIGN" | "SUPPORT_ONLY";
+export type SaMoneyKind = "FUNDRAISER" | "MONTHLY_PLEDGE" | "SAHAS" | "TRUST" | "QR" | "CAMPAIGN" | "SUPPORT_ONLY";
 export type SaMoneyRow = {
   id: string; at: string | null; kind: SaMoneyKind; campaignId: number | null; towards: string | null;
   donorName: string | null; donorEmail: string | null; anonymous: boolean;

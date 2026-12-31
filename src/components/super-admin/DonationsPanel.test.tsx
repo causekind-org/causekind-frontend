@@ -12,6 +12,7 @@ vi.mock("@/lib/api", () => ({
     row("D1", "COMPLETED", "LOGGED_IN", "meta"),
     row("D2", "FAILED", "GUEST", null),
     row("D3", "INITIATED", "GUEST", "instagram"),
+    { ...row("D4", "COMPLETED", "LOGGED_IN", null), kind: "MONTHLY_PLEDGE", towards: "Child Education" },
   ]) },
 }));
 
@@ -34,5 +35,16 @@ describe("DonationsPanel", () => {
     await pickOption(screen.getByRole("combobox", { name: "Ad platform" }), "Instagram");
     expect(screen.getByText("Donor D3")).toBeInTheDocument();
     expect(screen.queryByText("Donor D2")).not.toBeInTheDocument();
+  });
+
+  it("names a monthly pledge payment and filters by it", async () => {
+    render(<DonationsPanel isDark={false} />);
+    const line = (await screen.findByText("Donor D4")).closest("tr")!;
+    expect(within(line).getByText("Monthly pledge")).toBeInTheDocument();
+    expect(within(line).queryByText("CauseKind campaign")).not.toBeInTheDocument();
+
+    await pickOption(screen.getByRole("combobox", { name: "Source" }), "MONTHLY_PLEDGE");
+    expect(screen.getByText("Donor D4")).toBeInTheDocument();
+    expect(screen.queryByText("Donor D1")).not.toBeInTheDocument();
   });
 });
