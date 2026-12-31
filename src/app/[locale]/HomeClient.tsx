@@ -102,6 +102,7 @@ import { NewHomeDrives, NewHomeFinalCta } from "@/components/home/new/NewHomeClo
 import { refreshScrollTrigger } from "@/lib/gsapLoader";
 import { CategoryName } from "@/components/CategoryName";
 import { isChristmasThemeActive } from "@/lib/christmas";
+import { isNewYearActive } from "@/lib/newYear";
 // Christmas 2026 on the guest home (guests only, see the file).
 import "@/components/home/christmas/christmasHome.css";
 import { XmasSnowfall } from "@/components/home/christmas/XmasSnowfall";
@@ -118,6 +119,8 @@ function SectionSpace() {
   return <div aria-hidden className="min-h-[40vh]" />;
 }
 
+// New Year fireworks: browser only, and downloaded only while its dates are on (lib/newYear.ts).
+const NewYearFireworks = dynamic(() => import("@/components/home/NewYearFireworks").then(m => m.NewYearFireworks), { ssr: false });
 const HowItWorksDesktop = dynamic(() => import("@/components/home/desktop/HowItWorksDesktop").then(m => m.HowItWorksDesktop), { loading: SectionSpace });
 const TrustSafetySection = dynamic(() => import("@/components/home/TrustSafetySection").then(m => m.TrustSafetySection), { loading: SectionSpace });
 const HomeTeam = dynamic(() => import("@/components/home/give/HomeTeam").then(m => m.HomeTeam), { loading: SectionSpace });
@@ -379,6 +382,7 @@ export default function HomeClient({
       <RakshaBandhanStrip />
       <SmoothScroll />
       {christmas && <XmasSnowfall />}
+      {isNewYearActive() && <NewYearFireworks />}
       {/* SHARED / GUEST DESKTOP TREE */}
       {showGuestDesktopTree && (
         <div className={`ck-guest-desktop ck-dw-web${useNewHome ? " ck-new-home" : ""}`}>
