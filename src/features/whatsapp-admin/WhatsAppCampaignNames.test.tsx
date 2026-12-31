@@ -81,4 +81,20 @@ describe("Names in a WhatsApp campaign", () => {
     await screen.findByText("Name in the message");
     expect(cells().map((r) => r[2])).toEqual(["Asha", "friend", "friend", "friend"]);
   });
+
+  it("says who each person is and finds them by it", async () => {
+    const row = (n: number, kind: string, donated = false) => ({ phone: `91980000000${n}`, name: `P${n}`, nameFrom: "OURS", greeting: null, leftOut: null, kind, donated });
+    api.waCampaignPeople.mockResolvedValue([row(1, "DONOR", true), row(2, "DONOR"), row(3, "DONEE"), row(4, "NGO"), row(5, "GUEST", true), row(6, "GUEST")]);
+    const { container } = render(<WhatsAppCampaignsPanel isSuperAdmin />);
+    fireEvent.click(screen.getByText("New campaign"));
+    fireEvent.click(await screen.findByRole("button", { name: "See the people" }));
+    await screen.findByText("Who they are");
+    const kinds = () => [...container.querySelectorAll("tbody tr")].map((r) => [...r.querySelectorAll("td")][1].textContent);
+    expect(kinds()).toEqual(["DonorDonated", "Donor", "Donee", "NGO", "GuestDonated", "Guest"]);
+    const search = screen.getByLabelText("Search the people");
+    fireEvent.change(search, { target: { value: "guest" } });
+    expect(kinds()).toEqual(["GuestDonated", "Guest"]);
+    fireEvent.change(search, { target: { value: "Donated" } });
+    expect(kinds()).toEqual(["DonorDonated", "GuestDonated"]);
+  });
 });

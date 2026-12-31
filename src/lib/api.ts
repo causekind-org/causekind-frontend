@@ -9244,8 +9244,11 @@ export const waCampaignCauses = () => request<WhatsAppCause[]>(`${WA}/campaigns/
 export const waCampaigns = () => request<WhatsAppCampaign[]>(`${WA}/campaigns`);
 export const waCampaignAudiences = () => request<{ donors: number; donees: number; ngos: number; all: number }>(`${WA}/campaigns/audiences`);
 export const waCampaignDetail = (id: number) => request<WhatsAppCampaignDetail>(`${WA}/campaigns/${id}`);
-/** `greeting` null = the backup word. TYPED: an account whose number was never verified. WHATSAPP: the name in their own profile. */
+export type WhatsAppPersonKind = "DONOR" | "DONEE" | "NGO" | "REPRESENTATIVE" | "TEAM" | "GUEST";
+/** `greeting` null = the backup word. TYPED: an account whose number was never verified. WHATSAPP: the name in their own profile.
+ *  `kind` GUEST = no account; an older backend sends no kind. */
 export type WhatsAppCampaignPerson = {
+  kind?: WhatsAppPersonKind | null; donated?: boolean;
   phone: string; name: string | null; nameFrom: "OURS" | "TYPED" | "WHATSAPP" | null; greeting: string | null; leftOut: string | null };
 export const waCampaignPeople = (audience: string, customPhones: string) =>
   request<WhatsAppCampaignPerson[]>(`${WA}/campaigns/people`, { method: "POST", body: JSON.stringify({ audience, customPhones }) });
