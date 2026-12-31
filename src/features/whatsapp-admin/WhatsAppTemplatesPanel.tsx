@@ -9,6 +9,9 @@ import { CardTitle, GlassCard } from "@/components/staff/primitives";
 import { WhatsAppSelect, WhatsAppTable, waPhone } from "./WhatsAppAdminBits";
 import { WhatsAppMetaTemplates } from "./WhatsAppMetaTemplates";
 
+/** Sent by itself when someone asks for a phone code, so it cannot be sent as a test. */
+const LOGIN_CODE = "verify_phone_code";
+
 /** Templates at Meta (see, create, delete) and then a test send, then delivery counts of the ones CauseKind sends. */
 export function WhatsAppTemplatesPanel({ isSuperAdmin }: { isSuperAdmin: boolean }) {
   const [rows, setRows] = useState<WhatsAppTemplateStats[]>([]);
@@ -46,7 +49,7 @@ export function WhatsAppTemplatesPanel({ isSuperAdmin }: { isSuperAdmin: boolean
             <label className="space-y-1 text-sm font-medium">Template
               <div><WhatsAppSelect label="Template" value={name}
                 onChange={(v) => { setName(v); setParams(Array(rows.find((r) => r.name === v)?.paramCount ?? 0).fill("")); }}
-                options={rows.map((r) => [r.name, r.name])} /></div>
+                options={rows.filter((r) => r.name !== LOGIN_CODE).map((r) => [r.name, r.name])} /></div>
             </label>
             <label className="space-y-1 text-sm font-medium">WhatsApp number (10 digits)
               <Input inputMode="tel" placeholder="9876543210" value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -78,6 +81,7 @@ export function WhatsAppTemplatesPanel({ isSuperAdmin }: { isSuperAdmin: boolean
           </tr>
         ))}
       </WhatsAppTable>
+      <p className="text-xs text-[color:var(--st-text-2)]">These numbers count only messages sent from this website. Meta counts every message sent from our WhatsApp account, for the dates chosen there, so the two can differ. Phone codes are counted for the last 90 days.</p>
       <p className="text-xs text-[color:var(--st-text-2)]">Skipped usually means the person has not opted in, or WhatsApp is switched off.</p>
     </div>
   );

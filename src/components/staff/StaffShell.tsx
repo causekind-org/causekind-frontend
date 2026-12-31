@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode, type ComponentType } from "react";
-import { ChevronDown, LogOut, Menu } from "lucide-react";
+import { ChevronDown, ExternalLink, LogOut, Menu } from "lucide-react";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 
 /**
@@ -144,6 +144,7 @@ export function StaffNavItem({
   onClick,
   title,
   trailing,
+  newTabHref,
 }: {
   label: string;
   icon?: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
@@ -154,7 +155,26 @@ export function StaffNavItem({
   onClick: () => void;
   title?: string;
   trailing?: ReactNode;
+  /** The same page on its own: adds an icon that opens it in a new browser tab. */
+  newTabHref?: string;
 }) {
+  if (newTabHref) {
+    // A link cannot sit inside a button, so the row is a div: the button's ::after covers it, the link is above that.
+    return (
+      <div title={title} aria-current={active ? "page" : undefined} className="ck-staff-nav-item relative">
+        {Icon && <Icon className="size-4 shrink-0 opacity-90" aria-hidden />}
+        <button type="button" onClick={onClick} aria-current={active ? "page" : undefined}
+          className="min-w-0 flex-1 text-left after:absolute after:inset-0 after:content-['']">
+          <span className="block truncate">{label}</span>
+        </button>
+        {trailing}
+        <a href={newTabHref} target="_blank" rel="noopener noreferrer" title={`Open ${label} in a new tab`} aria-label={`Open ${label} in a new tab`}
+          className="relative z-10 -my-1 -mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-white/70 hover:bg-white/15 hover:text-white">
+          <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </div>
+    );
+  }
   return (
     <button type="button" onClick={onClick} title={title} aria-current={active ? "page" : undefined} className="ck-staff-nav-item">
       {Icon && <Icon className="size-4 shrink-0 opacity-90" aria-hidden />}

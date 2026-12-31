@@ -136,6 +136,20 @@
 .mTop img, .mTop .mThumb { width: 96px; height: 96px; border-radius: 24px; object-fit: cover; flex: 0 0 96px; background: var(--wash); }
 .mTop div { flex: 1 1 240px; display: flex; flex-direction: column; gap: 4px; }
 .mTop b { font-size: 32px; letter-spacing: -.02em; }
+.mCard { position: relative; scroll-margin: 100px 0 28px; }
+.mCard:focus { outline: none; }
+.mTop .mClose { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line2); background: transparent; color: var(--ink); cursor: pointer; }
+.rNote { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--muted); }
+.rList { margin: 0; padding: 4px 26px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 24px; }
+.rList li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 20px 0; }
+.rList li + li { border-top: 1px solid var(--line); }
+.rWhat { display: flex; flex-direction: column; gap: 2px; }
+.rWhat b { font-size: 20px; letter-spacing: -.01em; }
+.rWhat span { font-size: 14px; color: var(--muted); }
+.rDocs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.rDoc { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border-radius: 14px; border: 1.5px solid var(--line2); color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: none; }
+.rDoc:hover { border-color: var(--ink); color: var(--ink); }
+.rWait { font-size: 14px; color: var(--muted); }
 .ask { border-radius: 22px; padding: 22px; background: var(--cream); display: flex; flex-direction: column; gap: 14px; animation: pop .35s var(--ease) both; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
 .ask b { font-size: 20px; }
@@ -163,6 +177,8 @@
   .missions { gap: 12px; }
   .mHero { min-height: 420px; margin: 0 10px; border-radius: 28px; }
   .tiles, .actions { grid-template-columns: 1fr; }
+  .mTop .mClose { position: absolute; top: 28px; right: 22px; }
+  .rList { padding: 4px 18px; } .rDoc { padding: 0 12px; }
   .ticketPic { min-height: 260px; } .ticketBody { padding: 22px; } .big b { font-size: 44px; }
   .facts { grid-template-columns: 1fr; }
   .tHeadText { padding: 26px; } .tHeadText h1 { font-size: 30px; } .tNums dd { font-size: 30px; }

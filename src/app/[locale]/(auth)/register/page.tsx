@@ -37,6 +37,7 @@ import { AuthFormAlert } from "@/features/auth-validation/AuthFormAlert";
 import { useReducedMotion } from "framer-motion";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { WhatsAppUpdatesTick } from "@/components/WhatsAppUpdatesTick";
+import { WhatsAppAccountFound } from "@/components/auth/WhatsAppAccountFound";
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
@@ -276,6 +277,8 @@ function RegisterContent() {
   const [forceFreeTextCity, setForceFreeTextCity] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  /** This email belongs to an account our WhatsApp chat made. */
+  const [whatsAppEmail, setWhatsAppEmail] = useState<string | null>(null);
   const [whatsappUpdates, setWhatsappUpdates] = useState(true);
   const reducedMotion = !!useReducedMotion();
   const v = useTimedFieldValidation();
@@ -352,7 +355,7 @@ function RegisterContent() {
       setGooglePopupOpen(false);
       setGoogleLoading(true);
       try {
-        const res = await withPhoneCode((proof) => googleAuth(tokenResponse.access_token, proof));
+        const res = await withPhoneCode((proof, phone, merge) => googleAuth(tokenResponse.access_token, proof, phone, merge));
         if (!res) return; // went back from the phone code
         if (res.needsCompletion) {
           sessionStorage.setItem("ck_google_token", tokenResponse.access_token);
@@ -571,7 +574,7 @@ function RegisterContent() {
         toast.success("NGO account created! Welcome to CauseKind.");
         router.replace("/");
       } else if (isSocialFlow && googleToken) {
-        const res = await withPhoneCode((proof) => googleComplete(googleToken, fullPhone, cityStr, form.role, proof, whatsappUpdates));
+        const res = await withPhoneCode((proof, _phone, merge) => googleComplete(googleToken, fullPhone, cityStr, form.role, proof, whatsappUpdates, merge));
         if (res && !res.needsCompletion) {
           sessionStorage.removeItem("ck_google_token");
           sessionStorage.removeItem("ck_google_profile");
@@ -582,7 +585,7 @@ function RegisterContent() {
         }
       } else {
         // The server may ask for a WhatsApp code first; null = the person went back to the form.
-        const started = await withPhoneCode((proof) => initiateRegistration({ ...form, phone: fullPhone, city: cityStr }, proof));
+        const started = await withPhoneCode((proof, _phone, merge) => initiateRegistration({ ...form, phone: fullPhone, city: cityStr }, proof, merge));
         if (started === null) return;
         setPendingEmail(form.email);
         // Value, error, cooldown and animation state are all owned by
@@ -594,6 +597,19 @@ function RegisterContent() {
       const raw = err instanceof Error ? err.message : "Registration failed";
       if (raw === "GOOGLE_NGO_404") {
         setGoogleNgo404(true);
+        return;
+      }
+      if (err instanceof ApiError && (err.data as { code?: string } | undefined)?.code === "WHATSAPP_ACCOUNT") {
+        // Those accounts are saved in small letters, and the password link needs the exact address.
+        setWhatsAppEmail(form.email.trim().toLowerCase());
+        const el = document.getElementById("email");
+        el?.focus();
+        el?.scrollIntoView?.({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+        return;
+      }
+      // The proven number has an account: the message says which one, so it is shown whole.
+      if (err instanceof ApiError && (err.data as { code?: string } | undefined)?.code === "PHONE_HAS_ACCOUNT") {
+        setFormError(raw);
         return;
       }
       // NGO signup: an already-registered email / phone goes next to that field.
@@ -862,7 +878,7 @@ function RegisterContent() {
               type="email"
               placeholder={(ROLE_PLACEHOLDERS[form.role] ?? ROLE_PLACEHOLDERS.DONOR).email}
               value={form.email}
-              onChange={val => { set("email", val); setFormError(null); v.onChange("email", () => validateEmail(val)); }}
+              onChange={val => { set("email", val); setFormError(null); setWhatsAppEmail(null); v.onChange("email", () => validateEmail(val)); }}
               onBlur={() => v.onBlur("email", validators.email)}
               readOnly={isSocialFlow}
               hint={isSocialFlow ? t("googleLinkedHint") : undefined}
@@ -871,6 +887,13 @@ function RegisterContent() {
                 ? (form.role === "NGO_PARTNER" && v.get("email").serverErrorText ? v.get("email") : undefined)
                 : v.get("email")}
             />
+            {whatsAppEmail && (
+              <WhatsAppAccountFound email={whatsAppEmail} onOther={() => {
+                setWhatsAppEmail(null);
+                set("email", "");
+                document.getElementById("email")?.focus();
+              }} />
+            )}
           </div>
         </Reveal>
 

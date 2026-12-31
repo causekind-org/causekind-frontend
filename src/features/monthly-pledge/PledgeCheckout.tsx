@@ -11,6 +11,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { ApiError, monthlyGifts, monthlyMissions } from "@/lib/api";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import {
+  trackMonthlyPledgeCheckout, trackMonthlyPledgeFailed, trackMonthlyPledgePending, trackMonthlyPledgeSuccess,
+} from "@/features/scan-donation/tracking";
+import {
   DEFAULT_TIP_PERCENT, EMAIL, TIP_PERCENTS, tipFor, PAN, PHONE, PINCODE, amountProblem, billingAddress,
   causeBySlug, checkoutHref, inr, parseAmount,
 } from "./causes";
@@ -179,8 +182,9 @@ export function PledgeCheckout({ mission, status, options, hero, children, after
         handler: () => confirm(start.manageToken, { slug: mission.slug, title: mission.title, thanks: mission.thanks, amount, tip, giftId: start.giftId }),
         modal: { ondismiss: () => setBusy(false) },
       });
-      rzp.on("payment.failed", () => { setPayError("The payment did not go through, and nothing was set up. Please try again."); setBusy(false); });
+      rzp.on("payment.failed", () => { trackMonthlyPledgeFailed(mission.slug, total); setPayError("The payment did not go through, and nothing was set up. Please try again."); setBusy(false); });
       rzp.open();
+      trackMonthlyPledgeCheckout(mission.slug, total);
     } catch (err) {
       setPayError(err instanceof ApiError ? err.message : "We could not open the payment window. Please try again.");
       setBusy(false);
@@ -189,9 +193,17 @@ export function PledgeCheckout({ mission, status, options, hero, children, after
 
   function confirm(token: string, p: Pledged, tries = 0) {
     setPhase({ at: "confirming" });
-    const again = () => (tries < 8 ? (poll.current = window.setTimeout(() => confirm(token, p, tries + 1), 2500)) : setPhase({ at: "waiting", charged: false, ...p }));
+    const again = () => {
+      if (tries < 8) { poll.current = window.setTimeout(() => confirm(token, p, tries + 1), 2500); return; }
+      setPhase({ at: "waiting", charged: false, ...p });
+      trackMonthlyPledgePending(p.slug, p.amount + p.tip);
+    };
     monthlyGifts.view(p.giftId, token)
-      .then((g) => (g.status === "ACTIVE" ? setPhase({ at: "active", charged: g.chargesCount > 0, ...p }) : again()))
+      .then((g) => {
+        if (g.status !== "ACTIVE") return again();
+        setPhase({ at: "active", charged: g.chargesCount > 0, ...p });
+        trackMonthlyPledgeSuccess(p.slug, p.amount + p.tip, p.giftId);
+      })
       .catch(again);
   }
 

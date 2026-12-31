@@ -24,7 +24,7 @@ const us = (text: string, more?: Partial<ChatMessage>): ChatMessage => ({ text, 
 const you = (text: string, more?: Partial<ChatMessage>): ChatMessage => ({ text, mine: true, ...more });
 const chip = (label: string, good = false): ChatMessage => ({ chip: label, good });
 
-const fundraiser = us("", { img: FEES, alt: "A hand holding a stack of college books", title: "College fees for Imran", raised: 18000, replies: ["Donate now"] });
+const fundraiser = us("₹18,000 raised of ₹45,000", { img: FEES, alt: "A hand holding a stack of college books", title: "College fees for Imran", raised: 18000, replies: ["Donate now"] });
 const thanks = us("Your gift has reached us safely.", { title: "Thank you, Priya!", file: "Donation certificate" });
 const booksPhoto = you("", { img: BOOKS, alt: "Two school books and a pencil" });
 

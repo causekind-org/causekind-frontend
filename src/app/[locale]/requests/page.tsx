@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getPublicItemRequests } from "@/lib/api";
+import { getNgoDrives, getPublicItemRequests } from "@/lib/api";
 import { SahasIntroCard } from "@/features/sahas/SahasIntroCard";
 import { UiText } from "@/components/UiText";
 import Link from "next/link";
@@ -55,16 +55,21 @@ export const revalidate = 60;
  */
 export default async function Page({ params }: LocaleParams) {
   setRequestLocale((await params).locale);
-  const initialPublicRequests = await getPublicItemRequests().catch((error: unknown) => {
-    if (process.env.NODE_ENV !== "production") {
-      console.warn("[requests] getPublicItemRequests failed; the client will retry:", error);
-    }
-    return null;
-  });
+  const [initialPublicRequests, initialDrives] = await Promise.all([
+    getPublicItemRequests().catch((error: unknown) => {
+      if (process.env.NODE_ENV !== "production") {
+        console.warn("[requests] getPublicItemRequests failed; the client will retry:", error);
+      }
+      return null;
+    }),
+    // The board waits for the drives too, so they come with the page. Null (not an empty
+    // list) on failure keeps the old behaviour: the browser fetches them and the board waits.
+    getNgoDrives().catch(() => null),
+  ]);
 
   return (
     <>
-      <RequestsClient initialPublicRequests={initialPublicRequests} />
+      <RequestsClient initialPublicRequests={initialPublicRequests} initialDrives={initialDrives} />
       {/* Server-rendered explainer (owner-approved text, 23 Nov 2026): the
           page was thin (207 words). Same background and width as the page. */}
       <div className="bg-[#f2ede7] dark:bg-zinc-950">

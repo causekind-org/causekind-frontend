@@ -9,7 +9,7 @@ import { LandingText, useLandingTranslation } from "@/components/LandingTranslat
 import { TranslatedText } from "@/hooks/useDynamicTranslation";
 import { sahasCampaigns, type SahasCampaignCard } from "@/lib/api";
 import { FEATURES } from "@/lib/features";
-import { SahasDonateDialog } from "@/features/sahas/SahasDonateDialog";
+import { SahasDonateDialog } from "@/features/sahas/SahasDonateDialogLazy";
 import { formatINR } from "@/features/fundraising/ui";
 import { Cover, EASE, SectionHead } from "./bits";
 import s from "./give.module.css";
@@ -39,9 +39,11 @@ export function HomeCampaignStrip() {
 
 function Strip({ cards }: { cards: SahasCampaignCard[] }) {
   const n = cards.length;
-  // Seven slots are drawn, so seven or more go round for ever; fewer would show a person twice.
-  const loop = n >= 7;
-  const [at, setAt] = useState(loop ? 0 : Math.floor((n - 1) / 2));
+  // Always goes round for ever: `at` keeps counting and wraps onto a card (owner, 2026-12-29).
+  // Up to three cards a side, fewer when there are not enough to avoid showing one twice;
+  // one hidden card waits past each edge so the next one slides in.
+  const reach = Math.min(3, Math.floor((n - 1) / 2));
+  const [at, setAt] = useState(0);
   const [width, setWidth] = useState(1200);
   const [paused, setPaused] = useState(false);
   const [donating, setDonating] = useState<string | null>(null);
@@ -60,17 +62,18 @@ function Strip({ cards }: { cards: SahasCampaignCard[] }) {
     return () => ro.disconnect();
   }, []);
 
-  const go = (by: number) => setAt((v) => (loop ? v + by : (v + by + n) % n));
+  const go = (by: number) => setAt((v) => v + by);
 
   useEffect(() => {
     if (n < 2 || paused || donating || reduced || !inView) return;
-    const t = setTimeout(() => setAt((v) => (loop ? v + 1 : (v + 1) % n)), DWELL_MS);
+    const t = setTimeout(() => setAt((v) => v + 1), DWELL_MS);
     return () => clearTimeout(t);
-  }, [at, n, loop, paused, donating, reduced, inView]);
+  }, [at, n, paused, donating, reduced, inView]);
 
   const big = Math.min(350, width * 0.72);
   const small = big * SIDE;
-  const slots = loop ? [-3, -2, -1, 0, 1, 2, 3].map((d) => at + d) : cards.map((_, i) => i);
+  const edge = n > 1 ? reach + 1 : 0;
+  const slots = Array.from({ length: edge * 2 + 1 }, (_, i) => at - edge + i);
   const move = { duration: reduced ? 0 : 0.6, ease: EASE };
 
   return (
@@ -92,6 +95,7 @@ function Strip({ cards }: { cards: SahasCampaignCard[] }) {
           const d = slot - at;
           const card = cards[((slot % n) + n) % n];
           const on = d === 0;
+          const hidden = Math.abs(d) > reach;
           const x = on ? 0 : Math.sign(d) * (big / 2 + GAP + small / 2 + (Math.abs(d) - 1) * (small + GAP));
           const raised = card.amountRaised ?? 0;
           const target = card.collectsMoney ? card.targetAmount ?? 0 : 0;
@@ -100,7 +104,8 @@ function Strip({ cards }: { cards: SahasCampaignCard[] }) {
           const canDonate = card.moneyOpen && (target === 0 || raised < target);
           return (
             <motion.div key={slot} className={s.slot} style={{ width: big, height: big + DETAILS + GAP, marginLeft: -big / 2, zIndex: on ? 2 : 1 }}
-              initial={false} animate={{ x }} transition={move} aria-hidden={on ? undefined : true}>
+              initial={false} animate={{ x, opacity: hidden ? 0 : 1 }} transition={move} aria-hidden={on ? undefined : true}
+              {...(hidden ? { inert: true } : {})}>
               <motion.div className={s.details} style={{ height: DETAILS }} initial={false}
                 animate={{ y: on ? 0 : -70, opacity: on ? 1 : 0 }} transition={{ ...move, opacity: { duration: 0.3, delay: on ? 0.12 : 0 } }}>
                 <b><TranslatedText text={card.title} /></b>

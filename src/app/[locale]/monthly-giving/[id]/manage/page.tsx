@@ -2,12 +2,12 @@
 
 import { Suspense } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { PledgeManage } from "@/features/monthly-pledge/PledgeTrail";
+import { PledgeTrail } from "@/features/monthly-pledge/PledgeTrail";
 
-/** Manage one pledge: pause, start again or stop. Same private link (?t=) or a signed-in account. */
+/** Older links to the manage page: the same pledge page, with managing already open. */
 function Manage() {
   const { id } = useParams<{ id: string }>();
-  return <PledgeManage id={Number(id)} token={useSearchParams().get("t")} />;
+  return <PledgeTrail id={Number(id)} token={useSearchParams().get("t")} manage />;
 }
 
 export default function Page() {

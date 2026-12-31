@@ -183,6 +183,7 @@ const MemoizedRequestsHero = memo(RequestsHero);
 
 export default function RequestsClient({
   initialPublicRequests = null,
+  initialDrives = null,
 }: {
   /**
    * The open public board, already fetched on the server by src/app/requests/page.tsx.
@@ -192,6 +193,8 @@ export default function RequestsClient({
    * when the server fetch failed; the page then fetches it on the client.
    */
   initialPublicRequests?: PublicItemRequest[] | null;
+  /** The public drives list from the same server render; null when that fetch failed. */
+  initialDrives?: PublicNgoDrive[] | null;
 }) {
   const rt = useTranslations("requestsArea");
   const ui = useUiText();
@@ -373,11 +376,18 @@ export default function RequestsClient({
   // Fetch live NGO drives for everyone and donors
   useEffect(() => {
     if (isRestoring || user?.role === "DONEE") return;
+    // A guest starts from the server's copy, like the needs above.
+    if (!user && initialDrives && retryTick === 0) {
+      setNgoDrives(initialDrives.filter(d => d.status === "LIVE"));
+      setDrivesLoading(false);
+      return;
+    }
     setDrivesLoading(true);
     getNgoDrives()
       .then(list => setNgoDrives(list.filter(d => d.status === "LIVE")))
       .catch(() => setNgoDrives([]))
       .finally(() => setDrivesLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRestoring, user?.role, retryTick]);
 
   // Audience and page live in the URL (`type`, `page`); follow Back/Forward.

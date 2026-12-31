@@ -11,6 +11,7 @@ import { useDynamicTranslations } from "@/hooks/useDynamicTranslation";
 import { ApiError, fundraisers, monthlyMissions, sahasCampaigns } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { FEATURES } from "@/lib/features";
+import { MONTHLY_MIN } from "@/features/monthly-pledge/causes";
 import { EASE, RingLink, SectionHead } from "./bits";
 import { OftenSwitch } from "./OftenSwitch";
 import s from "./give.module.css";
@@ -30,7 +31,6 @@ function loadRazorpay(): Promise<boolean> {
     document.body.appendChild(script);
   });
 }
-const MONTHLY_MIN = 10;
 const QUICK = [101, 251, 501, 1001];
 const leftOf = (target: number | null, raised: number | null) => (target ? Math.max(0, target - (raised ?? 0)) : null);
 
@@ -171,7 +171,7 @@ function AmountCard({ causes }: { causes: Cause[] }) {
             ))}
           </div>
           <p id="home-amount-error" className={s.amountError} role="status">
-            {tooMuch ? <><LandingText>This cause needs only</LandingText> ₹{cause.left!.toLocaleString("en-IN")}.</> : text !== "" && amount < min ? (monthly ? <LandingText>Monthly gifts start at ₹10.</LandingText> : <LandingText>Enter ₹1 or more.</LandingText>) : null}
+            {tooMuch ? <><LandingText>This cause needs only</LandingText> ₹{cause.left!.toLocaleString("en-IN")}.</> : text !== "" && amount < min ? (monthly ? <LandingText>Monthly gifts start at ₹50.</LandingText> : <LandingText>Enter ₹1 or more.</LandingText>) : null}
           </p>
 
           <label className={s.tick}>

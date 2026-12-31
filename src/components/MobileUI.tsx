@@ -7,13 +7,14 @@ import Link from "@/components/AppLink";
 import { useRouter } from "@/hooks/useAppRouter";
 // Visitor path without the internal /en segment, so server and client agree (React #418).
 import { useSitePathname as usePathname } from "@/lib/useSitePathname";
-import { Home, LayoutDashboard, Megaphone, ClipboardList, User, MessageCircle, X, Mail, Phone, Plus, type LucideIcon } from "lucide-react";
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { Home, LayoutDashboard, Megaphone, ClipboardList, User, Plus, type LucideIcon } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale, useTranslations } from "next-intl";
 import { FEATURES } from "@/lib/features";
 import { usesGivingHome } from "@/lib/givingHome";
-import { buildSupportGmailUrl, DEFAULT_SUPPORT_GMAIL_URL } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { whatsappChatLink } from "@/lib/whatsappChat";
 import { useDraggableBubble } from "@/hooks/useDraggableBubble";
 import { RequestNudge } from "@/components/RequestNudge";
 import { scrollToTop } from "@/lib/scrollToTop";
@@ -375,14 +376,12 @@ export function MobileBottomNav() {
   );
 }
 
-/* ─── Floating support / chat button (mobile + desktop) ─────────── */
+/* ─── Floating WhatsApp button (mobile + desktop) ───────────────────
+   One tap opens our WhatsApp chat with "Hi" typed (owner, 2026-12-30; it was a "Get support" menu).
+   Email and FAQ stay in the footer. */
 export function FloatingSupportButton() {
-  const t = useTranslations("mobileNav");
   const pathname = usePathname();
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [mailHref, setMailHref] = useState(DEFAULT_SUPPORT_GMAIL_URL);
   // Phones and tablets: the bubble gets out of the way while the page is being
   // read downwards and returns on scroll up (UI audit: it covered content).
   const [tucked, setTucked] = useState(false);
@@ -424,103 +423,6 @@ export function FloatingSupportButton() {
     bottomInset: 88,
   });
 
-  /*
-    Keep the panel fully on screen, wherever the bubble has been dragged.
-
-    An earlier version only ever opened it upward from the bubble, which put it
-    off the top of the screen the moment the bubble was dragged anywhere near
-    it. Direction cannot be assumed: it has to be chosen from the space that is
-    actually available, and that needs the panel's real size, so this measures
-    rather than guesses. `offsetWidth`/`offsetHeight` and not
-    `getBoundingClientRect`, because the closed panel is held at `scale-90` and
-    the rect would report the scaled size.
-
-    Runs in a layout effect so the position is committed in the same frame the
-    panel becomes visible — computing it during render read `window`, which is
-    both an SSR hazard and stale the moment anything moved.
-  */
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [panelStyle, setPanelStyle] = useState<React.CSSProperties | undefined>(undefined);
-
-  useLayoutEffect(() => {
-    if (!bubblePosition) { setPanelStyle(undefined); return; }
-
-    const place = () => {
-      const el = panelRef.current;
-      if (!el) return;
-      const GAP = 8;
-      const BUBBLE = 52;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const w = el.offsetWidth;
-      const h = el.offsetHeight;
-
-      // Above if it fits, otherwise below, otherwise wherever there is more room.
-      const spaceAbove = bubblePosition.y - GAP;
-      const spaceBelow = vh - (bubblePosition.y + BUBBLE) - GAP;
-      const openUp = h <= spaceAbove || spaceAbove >= spaceBelow;
-
-      let top = openUp ? bubblePosition.y - GAP - h : bubblePosition.y + BUBBLE + GAP;
-      top = Math.min(Math.max(top, GAP), Math.max(GAP, vh - h - GAP));
-
-      // Align to the bubble's side, then clamp — alignment is a preference,
-      // staying on screen is not.
-      const onRight = bubblePosition.x + BUBBLE / 2 > vw / 2;
-      let left = onRight ? bubblePosition.x + BUBBLE - w : bubblePosition.x;
-      left = Math.min(Math.max(left, GAP), Math.max(GAP, vw - w - GAP));
-
-      // Grow out of the bubble itself, not out of a corner it no longer sits in.
-      const originX = Math.min(Math.max(bubblePosition.x + BUBBLE / 2 - left, 0), w);
-      const originY = openUp ? h : 0;
-
-      setPanelStyle({
-        top,
-        left,
-        right: "auto",
-        bottom: "auto",
-        transformOrigin: `${originX}px ${originY}px`,
-      });
-    };
-
-    place();
-    window.addEventListener("resize", place);
-    window.visualViewport?.addEventListener("resize", place);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.visualViewport?.removeEventListener("resize", place);
-    };
-  }, [bubblePosition, open]);
-
-  useEffect(() => {
-    // Client-only, post-mount — window.location isn't available during
-    // server render, so computing this at render time (instead of here)
-    // causes a server/client href mismatch and a hydration error.
-    setMailHref(buildSupportGmailUrl());
-  }, [pathname]);
-
-  useEffect(() => {
-    // Sync initial state if menu is already open
-    if (typeof document !== "undefined") {
-      setMenuOpen(
-        document.documentElement.classList.contains("mobile-menu-open") ||
-        document.body.classList.contains("mobile-menu-open")
-      );
-    }
-
-    function handleMenuToggle(e: Event) {
-      const customEvent = e as CustomEvent;
-      const isMenuOpen = !!customEvent.detail?.open;
-      setMenuOpen(isMenuOpen);
-      if (isMenuOpen) {
-        setOpen(false);
-      }
-    }
-    window.addEventListener("ck-mobile-menu-toggle", handleMenuToggle);
-    return () => {
-      window.removeEventListener("ck-mobile-menu-toggle", handleMenuToggle);
-    };
-  }, []);
-
   // Hidden inside super-admin, admin dashboard, Handover Hub, and focused form wizards.
   // The support bubble otherwise lands directly on top of the wizard's sticky CTA.
   const isItemListingWizard = pathname === "/items/new" || (pathname?.startsWith("/items/") && pathname?.endsWith("/edit"));
@@ -538,99 +440,35 @@ export function FloatingSupportButton() {
     user?.role === "SUPER_ADMIN"
   ) return null;
 
+  /*
+    Below lg, `.ck-support-fab` (styles.css) makes it 48px and parks it above the dock from
+    --ck-bottom-chrome. Draggable: `position` is null until the viewer moves it, so the default
+    corner stays. `touch-none` matters, or a drag on a touch screen scrolls the page instead.
+  */
   return (
-    <>
-      {/* Backdrop */}
-      {open && (
-        <div
-          className="fixed inset-0 z-45 bg-black/10 dark:bg-black/40 backdrop-blur-xs"
-          onClick={() => setOpen(false)}
-          aria-hidden
-        />
-      )}
-
-      {/* Popover panel */}
-      <div
-        ref={panelRef}
-        style={panelStyle}
-        className={`floating-support-item fixed z-50 w-60
-          ${panelStyle ? "" : "ck-support-panel lg:bottom-24 lg:right-5"}
-          bg-white/75 dark:bg-zinc-900/70 backdrop-blur-md
-          rounded-2xl shadow-2xl border border-white/50 dark:border-white/10
-          transition-all duration-300 origin-bottom-right
-          ${open ? "scale-100 opacity-100 pointer-events-auto" : "scale-90 opacity-0 pointer-events-none"}
-          ${menuOpen ? "menu-open" : ""}`}
-      >
-        <div className="p-4 space-y-3">
-          <p className="text-xs font-black text-stone-500 dark:text-zinc-400 uppercase tracking-widest">{t("getSupport")}</p>
-          <a
-            href={mailHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--ck-role-soft)] dark:hover:bg-zinc-800 transition-colors group"
-          >
-            <span className="w-8 h-8 rounded-full bg-[var(--ck-role-accent)]/10 flex items-center justify-center shrink-0">
-              <Mail className="w-4 h-4 text-[var(--ck-role-accent)]" />
-            </span>
-            <div>
-              <p className="text-xs font-bold text-stone-850 dark:text-stone-100">{t("emailUs")}</p>
-              <p className="text-3xs text-stone-400 font-medium"><LandingText>support@causekind.com</LandingText></p>
-            </div>
-          </a>
-          <a
-            href="/faq"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--ck-role-soft)] dark:hover:bg-zinc-800 transition-colors group"
-          >
-            <span className="w-8 h-8 rounded-full bg-[var(--ck-role-accent)]/10 flex items-center justify-center shrink-0">
-              <Phone className="w-4 h-4 text-[var(--ck-role-accent)]" />
-            </span>
-            <div>
-              <p className="text-xs font-bold text-stone-850 dark:text-stone-100">{t("helpFaq")}</p>
-              <p className="text-3xs text-stone-400 font-medium">{t("helpFaqSub")}</p>
-            </div>
-          </a>
-        </div>
-      </div>
-
-      {/* Trigger button.
-
-          Below lg, `.ck-support-fab` (styles.css) makes it 48px and parks it
-          directly above the dock from --ck-bottom-chrome, so it tracks the
-          dock and the safe-area inset instead of a fixed 7.25rem guess.
-
-          Draggable. `position` is null until the viewer actually moves it, and
-          while it is null the button keeps its Tailwind corner classes — so the
-          default placement stays exactly where it was and only a viewer who has
-          dragged it gets inline coordinates.
-
-          `touch-none` matters: without it a drag on a touch screen scrolls the
-          page instead of moving the button. */}
-      <LandingAttributes><button
-        onClick={guardClick(() => setOpen(v => !v))}
-        {...dragHandlers}
-        aria-label={open ? t("closeSupport") : t("openSupport")}
-        style={bubblePosition ? { left: bubblePosition.x, top: bubblePosition.y, right: "auto", bottom: "auto" } : undefined}
-        className={`floating-support-item fixed z-50 touch-none
-                   ${bubblePosition ? "" : usesGivingHome(pathname, user) ? "lg:bottom-3 lg:right-4" : "lg:bottom-8 lg:right-5"}
-                   ${dragging ? "cursor-grabbing" : "cursor-grab"}
-                   ck-support-fab lg:w-13 lg:h-13 rounded-full
-                   bg-[var(--ck-role-accent)]/65 backdrop-blur-md
-                   shadow-[0_8px_32px_-4px_rgba(var(--ck-role-shadow-rgb,176,74,21),0.55),inset_0_1px_0_rgba(255,255,255,0.18)]
-                   border border-white/20 dark:border-white/12
-                   flex items-center justify-center
-                   ${/* No transition mid-drag, or the button lags the finger. */ ""}
-                   ${dragging ? "" : "active:scale-95 transition-all duration-200"}
-                   support-btn-ripple
-                   ${tucked && !open ? "max-lg:!opacity-0 max-lg:!pointer-events-none max-lg:focus-visible:!opacity-100" : ""}
-                   ${menuOpen ? "menu-open" : ""}`}
-      >
-        <span className={`transition-all duration-200 ${open ? "rotate-90 scale-90" : ""}`}>
-          {open
-            ? <X className="w-5 h-5 text-white" />
-            : <MessageCircle className="w-5 h-5 text-white" />
-          }
-        </span>
-      </button></LandingAttributes>
-    </>
+    <LandingAttributes><a
+      href={whatsappChatLink()}
+      target="_blank"
+      rel="noopener noreferrer"
+      draggable={false}
+      onClick={guardClick()}
+      {...dragHandlers}
+      aria-label="Chat on WhatsApp"
+      title="Chat on WhatsApp"
+      style={bubblePosition ? { left: bubblePosition.x, top: bubblePosition.y, right: "auto", bottom: "auto" } : undefined}
+      className={`floating-support-item fixed z-50 touch-none
+                 ${bubblePosition ? "" : usesGivingHome(pathname, user) ? "lg:bottom-3 lg:right-4" : "lg:bottom-8 lg:right-5"}
+                 ${dragging ? "cursor-grabbing" : "cursor-pointer"}
+                 ck-support-fab lg:w-13 lg:h-13 rounded-full
+                 bg-[#25D366] text-white hover:bg-[#1FBD5A]
+                 shadow-[0_8px_28px_-4px_rgba(37,211,102,0.55)]
+                 flex items-center justify-center
+                 ${/* No transition mid-drag, or the button lags the finger. */ ""}
+                 ${dragging ? "" : "active:scale-95 transition-all duration-200"}
+                 support-btn-ripple
+                 ${tucked ? "max-lg:!opacity-0 max-lg:!pointer-events-none max-lg:focus-visible:!opacity-100" : ""}`}
+    >
+      <WhatsAppIcon size={28} />
+    </a></LandingAttributes>
   );
 }

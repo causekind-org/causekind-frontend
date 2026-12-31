@@ -20,15 +20,15 @@ export const CAUSES: PledgeCause[] = [
     blurb: "School fees, books and a steady place to learn, so a child can stay in class." },
   { slug: "healthcare", title: "Healthcare & Medical Support", image: "/images/monthly-pledge/healthcare.webp?v=2026-12-14d",
     blurb: "Medicines, check-ups and treatment for families who cannot afford them." },
-  { slug: "food-hunger", title: "Food & Hunger Relief", image: "/images/monthly-pledge/food-hunger.webp?v=2026-12-14d",
+  { slug: "food-hunger", title: "Food & Hunger Relief", image: "/images/monthly-pledge/food-hunger.webp?v=2026-12-29",
     blurb: "Rations and warm meals for families who do not know where the next one comes from." },
   { slug: "elderly-care", title: "Elderly Care", image: "/images/monthly-pledge/elderly-care.webp?v=2026-12-14d",
     blurb: "Care, company and dignity for older people living alone or left behind." },
-  { slug: "disability-support", title: "Disability Support", image: "/images/monthly-pledge/disability-support.webp?v=2026-12-14d",
+  { slug: "disability-support", title: "Disability Support", image: "/images/monthly-pledge/disability-support.webp?v=2026-12-29",
     blurb: "Aids, therapy and skills that help people with disabilities live on their own terms." },
-  { slug: "child-protection", title: "Child Protection & Orphan Care", image: "/images/monthly-pledge/child-protection.webp?v=2026-12-14d",
+  { slug: "child-protection", title: "Child Protection & Orphan Care", image: "/images/monthly-pledge/child-protection.webp?v=2026-12-29",
     blurb: "A safe home, food and care for children without one." },
-  { slug: "homelessness", title: "Homelessness & Poverty Relief", image: "/images/monthly-pledge/homelessness.webp?v=2026-12-14d",
+  { slug: "homelessness", title: "Homelessness & Poverty Relief", image: "/images/monthly-pledge/homelessness.webp?v=2026-12-29",
     blurb: "Shelter, blankets and basics for people living on the street." },
   { slug: "animal-welfare", title: "Animal Welfare", image: "/images/monthly-pledge/animal-welfare.webp?v=2026-12-14d",
     blurb: "Food, treatment and care for stray and rescued animals." },
@@ -43,7 +43,7 @@ export const DEFAULT_TIP_PERCENT = 5;
 /** Whole rupees, rounded to the nearest rupee. */
 export const tipFor = (amount: number | null, percent: number) => (amount ? Math.round((amount * percent) / 100) : 0);
 /** The backend's monthly limits (MonthlyGiftService.MIN / MAX). */
-export const MONTHLY_MIN = 10;
+export const MONTHLY_MIN = 50;
 export const MONTHLY_MAX = 100000;
 
 export const causeBySlug = (slug: string | null | undefined): PledgeCause | null =>
@@ -61,7 +61,7 @@ export function parseAmount(raw: string | null | undefined): number | null {
 /** Why an amount can't be pledged, or null when it can. */
 export function amountProblem(amount: number | null): string | null {
   if (amount === null) return "Enter a monthly amount.";
-  if (amount < MONTHLY_MIN) return "Please enter ₹10 or more.";
+  if (amount < MONTHLY_MIN) return "Please enter ₹50 or more.";
   if (amount > MONTHLY_MAX) return "The most you can pledge is ₹1,00,000 a month.";
   return null;
 }

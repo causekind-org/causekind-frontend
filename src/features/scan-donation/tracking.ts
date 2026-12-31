@@ -65,6 +65,33 @@ export function trackDonationSuccess(amount: number): void {
   whenPixelReady(() => trackDonate({ value: amount, currency: "INR" }));
 }
 
+/** The Razorpay autopay window opened. `total` is what is charged every month, support to CauseKind included. */
+export function trackMonthlyPledgeCheckout(slug: string, total: number): void {
+  track("monthly_pledge_checkout", { mission_slug: slug, value: total, currency: "INR" });
+  trackGA("begin_checkout", { value: total, currency: "INR", donation_type: "monthly" });
+  whenPixelReady(() => trackMeta("InitiateCheckout", { value: total, currency: "INR", content_category: "monthly_pledge" }));
+}
+
+/** The server confirmed the pledge is active. Later monthly charges happen without a browser and are not tracked. */
+export function trackMonthlyPledgeSuccess(slug: string, total: number, giftId: number): void {
+  track("monthly_pledge_success", { mission_slug: slug, value: total, currency: "INR" });
+  // The pledge's own id, so GA4 counts it once even if it is ever sent twice.
+  trackGA("purchase", { value: total, currency: "INR", transaction_id: `ck-monthly-${giftId}`, donation_type: "monthly" });
+  whenPixelReady(() => {
+    trackMeta("Subscribe", { value: total, currency: "INR", content_category: "monthly_pledge" });
+    trackDonate({ value: total, currency: "INR", content_category: "monthly_pledge" });
+  });
+}
+
+/** Autopay approved, but not confirmed while the page was watching: not a conversion. */
+export function trackMonthlyPledgePending(slug: string, total: number): void {
+  track("monthly_pledge_pending", { mission_slug: slug, value: total, currency: "INR" });
+}
+
+export function trackMonthlyPledgeFailed(slug: string, total: number): void {
+  track("monthly_pledge_failed", { mission_slug: slug, value: total, currency: "INR" });
+}
+
 /**
  * Site-wide analytics for one page (mounted by SiteTracking on every route),
  * to Meta Pixel, GTM, GA4 and Clarity at once: every button/link click with

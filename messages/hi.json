@@ -4031,7 +4031,14 @@
     "no_tip_16b3c20f": "कोई टिप नहीं",
     "minimum_101_this_campaign_still_24b4fc03": "न्यूनतम ₹101। इस अभियान को अभी भी चाहिए",
     "you_re_offline_what_you_49779260": "आप ऑफ़लाइन हैं। आपने जो लिखा है वह सुरक्षित है; कनेक्शन वापस आने पर हम आगे बढ़ेंगे।",
-    "you_will_receive_updates_on_9aec9818": "आपको WhatsApp पर अपडेट मिलेंगे।"
+    "you_will_receive_updates_on_9aec9818": "आपको WhatsApp पर अपडेट मिलेंगे।",
+    "check_your_email_26eb828a": "अपना ईमेल देखें",
+    "we_sent_a_link_to_86e6b1cc": "पासवर्ड सेट करने का लिंक हमने यहाँ भेजा है:",
+    "the_link_works_for_1_8cc1759d": "लिंक 1 घंटे तक काम करेगा। पहली बार लॉग इन करने पर हम आपके WhatsApp पर एक कोड भी भेजेंगे।",
+    "you_already_have_an_account_1ec022ac": "WhatsApp से आपका खाता पहले से बना हुआ है",
+    "you_used_this_email_in_daf4e46d": "आपने हमारी WhatsApp चैट में यह ईमेल दिया था। यहाँ वही खाता इस्तेमाल करने के लिए पासवर्ड सेट करें। आपके दान और जानकारी उसमें पहले से हैं।",
+    "set_a_password_c52cc3b1": "पासवर्ड सेट करें",
+    "use_another_email_2ff43db7": "दूसरा ईमेल इस्तेमाल करें"
   },
   "fundraisersList": {
     "nothingMatches": "“{query}” से कुछ भी मेल नहीं खाता।",

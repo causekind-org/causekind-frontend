@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NAV, NAV_GROUPS, SECTION_CAPABILITY, isSectionKey, superAdminRedirectTarget } from "./consoleSections";
+import { NAV, NAV_GROUPS, SECTION_CAPABILITY, isSectionKey } from "./consoleSections";
+import { SECTION_KEYS, superAdminRedirectTarget } from "./superAdminRedirect";
 import { PAGE_GROUPS, rowChanges, rowLevel } from "@/components/super-admin/AdminPermissionsPanel";
 
 const ROWS = PAGE_GROUPS.flatMap((g) => g.rows);
@@ -12,6 +13,10 @@ describe("console sections", () => {
       expect(cap, key).toBeTruthy();
       expect(grantable.has(cap), `${key} needs ${cap}, which User Access does not offer`).toBe(true);
     }
+  });
+
+  it("keeps the redirect page's own list of sections the same as the console's", () => {
+    expect([...SECTION_KEYS].sort()).toEqual(NAV.map((n) => n.key as string).sort());
   });
 
   it("puts every section in a sidebar group", () => {

@@ -4,8 +4,10 @@ import { useEffect, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { Gift, Heart, IndianRupee, MessageSquareText, Mic, Pause, Play } from "lucide-react";
 import { LandingText, useLandingTranslation, useLandingTranslations } from "@/components/LandingTranslation";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { whatsappChatLink } from "@/lib/whatsappChat";
 import { DESKTOP_CHATS, PHONE_CHATS, type ChatMessage } from "./chats";
-import { ChatQr, WhatsAppIcon } from "./icons";
+import { ChatQr } from "./icons";
 import { useChatPlayer } from "./useChatPlayer";
 import s from "./HomeWhatsApp.module.css";
 
@@ -21,8 +23,6 @@ const CHOICES = [
   { say: "Talk to a human", Icon: MessageSquareText, title: "Talk to a human", short: "Talk", cta: "Talk on WhatsApp",
     text: "Our team gets back to you within 24 hours." },
 ];
-
-const chatLink = (say: string) => `https://wa.me/917887890208?text=${encodeURIComponent(say)}`;
 
 /** Every word in the chats once, so they are translated together. */
 const WORDS = [...new Set([...DESKTOP_CHATS, ...PHONE_CHATS].flat()
@@ -47,9 +47,12 @@ export function HomeWhatsApp() {
 
 type Translate = (word?: string) => string;
 
+/** "WhatsApp", also as Hindi and Marathi write it (व्हाट्सएप, वॉट्सऐप, व्हॉट्सॲप, व्हॉट्सअ‍ॅप). */
+const WHATSAPP = /(WhatsApp|व(?:्ह)?[ाॉ]?ट्?स्?[अएऐॲआ]\u200d?ॅ?प(?:्प)?)/u;
+
 function Heading() {
-  const [before, ...after] = useLandingTranslation("Give or get help, right on WhatsApp").split("WhatsApp");
-  return <h2 className={s.heading}>{before}{after.length > 0 && <span>WhatsApp</span>}{after.join("WhatsApp")}</h2>;
+  const [before, name, after] = useLandingTranslation("Give or get help, right on WhatsApp").split(WHATSAPP);
+  return <h2 className={s.heading}>{before}{name && <span>{name}</span>}{after}</h2>;
 }
 
 function OnComputer({ t }: { t: Translate }) {
@@ -61,7 +64,7 @@ function OnComputer({ t }: { t: Translate }) {
       <div className={s.intro}>
         <Heading />
         <p><LandingText>Send us a Hi. The chat guides you one step at a time, and there is no new app to download.</LandingText></p>
-        <a href={chatLink(CHOICES[player.active].say)} target="_blank" rel="noopener noreferrer" className={s.cta}>
+        <a href={whatsappChatLink(CHOICES[player.active].say)} target="_blank" rel="noopener noreferrer" className={s.cta}>
           <WhatsAppIcon size={25} /><LandingText>Chat on WhatsApp</LandingText>
         </a>
         <div className={s.qr}>
@@ -130,7 +133,7 @@ function OnPhone({ t }: { t: Translate }) {
         <ChatHeader player={player} withPause />
         <Chat player={player} t={t} />
       </div>
-      <a href={chatLink(chosen.say)} target="_blank" rel="noopener noreferrer" className={s.cta}>
+      <a href={whatsappChatLink(chosen.say)} target="_blank" rel="noopener noreferrer" className={s.cta}>
         <WhatsAppIcon size={24} /><LandingText>{chosen.cta}</LandingText>
       </a>
       <p className={s.note}><LandingText>Sample conversation. No new app to download.</LandingText></p>
@@ -190,7 +193,7 @@ function Message({ m, time, t, still }: { m: ChatMessage; time: string; t: Trans
         {m.img && <span className={s.photo}><Image src={m.img} alt={t(m.alt)} fill sizes="280px" /></span>}
         <div className={s.words}>
           {m.title && <strong>{t(m.title)}</strong>}
-          {m.raised ? <span><Rupees to={m.raised} still={still} /> <LandingText>raised of ₹45,000</LandingText></span> : m.text && <span>{t(m.text)}</span>}
+          {m.text && <span>{m.raised ? <Raised line={t(m.text)} amount={m.raised} still={still} /> : t(m.text)}</span>}
           {m.file && <span className={s.file}><b>PDF</b>{t(m.file)}</span>}
           <span className={s.time}>{time}{m.mine && <Ticks />}</span>
         </div>
@@ -200,8 +203,17 @@ function Message({ m, time, t, still }: { m: ChatMessage; time: string; t: Trans
   );
 }
 
+/** The whole sentence is translated in one piece, because languages put the two amounts in
+    a different order. The raised amount then counts up wherever it ended up. */
+function Raised({ line, amount, still }: { line: string; amount: number; still: boolean }) {
+  const digits = amount.toLocaleString("en-IN");
+  const at = line.indexOf(digits);
+  if (at < 0) return line;
+  return <>{line.slice(0, at)}<Count to={amount} still={still} />{line.slice(at + digits.length)}</>;
+}
+
 /** Counts up once when its message arrives. */
-function Rupees({ to, still }: { to: number; still: boolean }) {
+function Count({ to, still }: { to: number; still: boolean }) {
   const [part, setPart] = useState(still ? 1 : 0);
   useEffect(() => {
     if (still) return;
@@ -213,7 +225,7 @@ function Rupees({ to, still }: { to: number; still: boolean }) {
     });
     return () => cancelAnimationFrame(frame);
   }, [still]);
-  return <>₹{Math.round(to * (still ? 1 : part)).toLocaleString("en-IN")}</>;
+  return <>{Math.round(to * (still ? 1 : part)).toLocaleString("en-IN")}</>;
 }
 
 function Ticks() {

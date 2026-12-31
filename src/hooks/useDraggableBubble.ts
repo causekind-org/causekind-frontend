@@ -137,6 +137,8 @@ export function useDraggableBubble({
       const rect = e.currentTarget.getBoundingClientRect();
       originRef.current = { px: e.clientX, py: e.clientY, x: rect.left, y: rect.top };
       draggedRef.current = false;
+      // A drag that ended off the bubble never got its click; it must not eat this tap.
+      swallowClickRef.current = false;
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
 
       detachRef.current();
@@ -165,14 +167,15 @@ export function useDraggableBubble({
     [enabled],
   );
 
-  /** Wrap the button's own click handler so a finished drag does not fire it. */
-  const guardClick = useCallback((run: () => void) => {
-    return () => {
+  /** Wrap the bubble's own click handler so a finished drag does not fire it (or follow it, when it is a link). */
+  const guardClick = useCallback((run?: () => void) => {
+    return (e?: React.MouseEvent) => {
       if (swallowClickRef.current) {
         swallowClickRef.current = false;
+        e?.preventDefault();
         return;
       }
-      run();
+      run?.();
     };
   }, []);
 

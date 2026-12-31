@@ -56,6 +56,7 @@ export function WhatsAppSupportReportPanel() {
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               Asked {formatIst(r.createdAt)} IST
+              {r.askedAgainAt && <Badge variant="destructive">Asked again {formatIst(r.askedAgainAt)}</Badge>}
               {r.status === "OPEN" ? <Badge variant="destructive">Open</Badge>
                 : <Badge variant="secondary">Done{r.closedBy ? ` by ${r.closedBy}` : ""}</Badge>}
             </div>

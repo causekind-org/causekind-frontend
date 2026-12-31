@@ -2,7 +2,6 @@
 
 import React, { useRef, useEffect, useCallback, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { preload } from 'react-dom';
-import { gsap } from 'gsap';
 import Image from 'next/image';
 import { DONATE_FORM_ID, scrollToSection } from '@/lib/donateScroll';
 
@@ -35,6 +34,8 @@ const FIRST_CARD_STYLE: React.CSSProperties = {
   aspectRatio: '0.62',
   transform: 'translate(-50%, -50%)',
 };
+
+const clamp = (min: number, max: number, value: number) => Math.max(min, Math.min(max, value));
 
 /* ── carousel config ── */
 const DRAG_SMOOTHING = 14;
@@ -142,14 +143,14 @@ export function ImpactCarousel() {
     // still drop out of the frame.
     //
     const cardWidthFittingHeight = height * 0.68 * cardAspect;
-    const cardWidth = gsap.utils.clamp(
+    const cardWidth = clamp(
       dynamicMinCardWidth,
       Math.max(dynamicMinCardWidth, Math.min(maxCardWidth, cardWidthFittingHeight)),
       width * dynamicCardRatio,
     );
     const cardHeight = cardWidth / cardAspect;
     const radius = Math.max(width * radiusRatio, cardWidth * 4.2);
-    const step = (cardWidth * (1 - gsap.utils.clamp(-0.5, 0.85, overlap))) / radius;
+    const step = (cardWidth * (1 - clamp(-0.5, 0.85, overlap))) / radius;
     const centerX = width / 2;
     // Shift the arc higher so the outer cards, which hang lower on the circle,
     // stay inside the frame.
@@ -286,7 +287,7 @@ export function ImpactCarousel() {
         if (useUnifiedOffset) { slotOffsets[i] = currentRef.current; } else {
           let rankAngle = (i * step - slotOffsets[i]) % span;
           if (rankAngle < -half) rankAngle += span; else if (rankAngle >= half) rankAngle -= span;
-          const distanceFactor = gsap.utils.clamp(0, 1, Math.abs(rankAngle) / maxAngle);
+          const distanceFactor = clamp(0, 1, Math.abs(rankAngle) / maxAngle);
           const followRate = Math.max(rate * (1 - distanceFactor * STAGGER_LAG_STRENGTH), rate * MIN_FOLLOW_FRACTION);
           const followLerp = 1 - Math.exp(-followRate * dt);
           slotOffsets[i] += (currentRef.current - slotOffsets[i]) * followLerp;
@@ -320,7 +321,7 @@ export function ImpactCarousel() {
         // Slot 0 is already on screen from the first paint: never fade it out and in.
         if (inner && reveal < 1 && i !== 0) {
           const delay = Math.min(1, Math.abs(baseAngle) / maxAngle) * 0.45;
-          const p = gsap.utils.clamp(0, 1, (reveal - delay) / (1 - delay || 1));
+          const p = clamp(0, 1, (reveal - delay) / (1 - delay || 1));
           const eased = 1 - Math.pow(1 - p, 3);
           inner.style.opacity = `${eased}`;
           inner.style.transform = `translate3d(0, ${(1 - eased) * cardHeight * 0.35}px, 0)`;
@@ -351,8 +352,14 @@ export function ImpactCarousel() {
     const firstCard = cardRefs.current[0];
     if (firstCard) { firstCard.style.left = '0'; firstCard.style.top = '0'; firstCard.style.aspectRatio = 'auto'; }
     draw(1);
-    gsap.ticker.add(tick);
-    return () => gsap.ticker.remove(tick);
+    // A plain frame loop: this was the page's only use of gsap, which it had to download first.
+    let last = performance.now();
+    let frame = requestAnimationFrame(function loop(now) {
+      tick(now, Math.max(0, now - last));
+      last = now;
+      frame = requestAnimationFrame(loop);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [reduceMotion, slotCount, total]);
 
   // Pointer drag + flick
@@ -402,7 +409,7 @@ export function ImpactCarousel() {
         const dt = last && first ? (last.t - first.t) / 1000 : 0;
         if (dt > 0.008) {
           const velocity = (last.value - first.value) / dt;
-          const throw_ = gsap.utils.clamp(-MAX_FLICK, MAX_FLICK, velocity / smoothing) * momentumVal;
+          const throw_ = clamp(-MAX_FLICK, MAX_FLICK, velocity / smoothing) * momentumVal;
           projected = targetRef.current + throw_;
         }
       }

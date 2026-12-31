@@ -6,7 +6,7 @@ import Link from "@/components/AppLink";
 import { FEATURES } from "@/lib/features";
 import { sahasCampaigns, type SahasCampaignCard } from "@/lib/api";
 import { UiText, useUiText } from "@/components/UiText";
-import { SahasDonateDialog } from "@/features/sahas/SahasDonateDialog";
+import { SahasDonateDialog } from "@/features/sahas/SahasDonateDialogLazy";
 import { SAHAS_NAME, serif, PhaseChip, ItemsBar, formatDate } from "@/features/sahas/sahasUi";
 
 /** Glide speed in pixels per millisecond for continuous scrolling */

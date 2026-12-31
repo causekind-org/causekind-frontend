@@ -136,6 +136,9 @@ const canUseRequestCache = () => typeof window !== "undefined";
 const IS_SERVER = typeof window === "undefined";
 const REQUEST_TIMEOUT_MS = IS_SERVER ? 8000 : 20000;
 
+/** Sent on window when the server refuses a change until the phone is verified. */
+export const PHONE_NOT_VERIFIED_EVENT = "ck:phone-not-verified";
+
 /** Browser GETs only: the wait before each retry of a timed-out or dropped request. */
 export const GET_RETRY_DELAYS_MS = [1000, 3000];
 
@@ -212,7 +215,9 @@ async function request<T>(
 
   const execute = async (): Promise<T> => {
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+      // Not on a GET, which has no body: the header alone makes the browser send an
+      // extra OPTIONS request to the API before every new address.
+      ...(isGet ? {} : { "Content-Type": "application/json" }),
       ...(process.env.NODE_ENV === "development"
         ? { "ngrok-skip-browser-warning": "true" }
         : {}),
@@ -273,6 +278,8 @@ async function request<T>(
           message?: string;
         };
         if (isSessionEndedCode(body403.code)) handleUnauthorized();
+        // The popup was not open in this tab (PhoneVerificationGate listens and opens it).
+        if (body403.code === "PHONE_NOT_VERIFIED" && typeof window !== "undefined") window.dispatchEvent(new Event(PHONE_NOT_VERIFIED_EVENT));
         throw new ApiError(403, body403.message ?? "You don't have permission to do that.", body403);
       }
       if (res.status === 404) throw new ApiError(404, "The requested item was not found.");
@@ -367,6 +374,10 @@ type LoginResult = { token: null; email: string; role: string; userId: number; f
 
 /** The server sent a WhatsApp code: confirm it, then repeat the call with the request id as `phoneProof`. */
 export type NeedsPhoneCode = { needsPhoneCode: true; requestId: string; phoneHint: string };
+/** Login: the saved number must be confirmed or corrected first; the call is repeated with `newPhone`. */
+export type NeedsPhoneNumber = { needsPhoneNumber: true; phone: string };
+/** The proven number has an account made on WhatsApp: ask before it is moved here, then repeat the call with `confirmMerge`. `oldEmail` is masked. */
+export type NeedsMergeConfirm = { needsMergeConfirm: true; oldEmail: string; newEmail: string };
 
 export function login(email: string, password: string, rememberMe = false) {
   return request<LoginResult>(
@@ -375,11 +386,11 @@ export function login(email: string, password: string, rememberMe = false) {
   );
 }
 
-/** Website login: an account made on WhatsApp needs a phone code the first time. */
-export function loginOrPhoneCode(email: string, password: string, rememberMe: boolean, phoneProof?: string) {
-  return request<LoginResult | NeedsPhoneCode>("/api/v1/auth/login", {
+/** Website login: an unverified phone, or an account made on WhatsApp, needs a phone code first. */
+export function loginOrPhoneCode(email: string, password: string, rememberMe: boolean, phoneProof?: string, newPhone?: string, confirmMerge?: boolean) {
+  return request<LoginResult | NeedsPhoneCode | NeedsPhoneNumber | NeedsMergeConfirm>("/api/v1/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password, rememberMe, phoneProof }),
+    body: JSON.stringify({ email, password, rememberMe, phoneProof, newPhone, confirmMerge }),
   });
 }
 
@@ -417,10 +428,10 @@ export function initiateRegistration(data: {
   city: string;
   password: string;
   role: string;
-}, phoneProof?: string) {
-  return request<{ message: string } | NeedsPhoneCode>("/api/v1/auth/register/initiate", {
+}, phoneProof?: string, confirmMerge?: boolean) {
+  return request<{ message: string } | NeedsPhoneCode | NeedsMergeConfirm>("/api/v1/auth/register/initiate", {
     method: "POST",
-    body: JSON.stringify({ ...data, phoneProof }),
+    body: JSON.stringify({ ...data, phoneProof, confirmMerge }),
   });
 }
 
@@ -617,19 +628,19 @@ export type GoogleAuthResponse =
   | { needsCompletion: false; userId: number; email: string; role: string; fullName?: string }
   | { needsCompletion: true; email: string; fullName: string };
 
-export function googleAuth(accessToken: string, phoneProof?: string) {
-  return request<GoogleAuthResponse | NeedsPhoneCode>("/api/v1/auth/google", {
+export function googleAuth(accessToken: string, phoneProof?: string, newPhone?: string, confirmMerge?: boolean) {
+  return request<GoogleAuthResponse | NeedsPhoneCode | NeedsPhoneNumber | NeedsMergeConfirm>("/api/v1/auth/google", {
     method: "POST",
     // Backend reads `idToken` for both the ID-token verify and the access-token
     // userinfo fallback, so the access token must be sent under `idToken`.
-    body: JSON.stringify({ idToken: accessToken, accessToken, phoneProof }),
+    body: JSON.stringify({ idToken: accessToken, accessToken, phoneProof, newPhone, confirmMerge }),
   });
 }
 
-export function googleComplete(accessToken: string, phone: string, city: string, role: string, phoneProof?: string, whatsappUpdates?: boolean) {
-  return request<GoogleAuthResponse | NeedsPhoneCode>("/api/v1/auth/google", {
+export function googleComplete(accessToken: string, phone: string, city: string, role: string, phoneProof?: string, whatsappUpdates?: boolean, confirmMerge?: boolean) {
+  return request<GoogleAuthResponse | NeedsPhoneCode | NeedsMergeConfirm>("/api/v1/auth/google", {
     method: "POST",
-    body: JSON.stringify({ idToken: accessToken, accessToken, phone, city, role, phoneProof, whatsappUpdates }),
+    body: JSON.stringify({ idToken: accessToken, accessToken, phone, city, role, phoneProof, whatsappUpdates, confirmMerge }),
   });
 }
 
@@ -652,10 +663,11 @@ export function getProfile() {
   return request<UserProfile>("/api/v1/auth/me");
 }
 
-export function updateProfile(data: { fullName?: string; organizationName?: string; phone?: string; city?: string }) {
-  return request<UserProfile>("/api/v1/auth/me", {
+export function updateProfile(data: { fullName?: string; organizationName?: string; phone?: string; city?: string }, phoneProof?: string, confirmMerge?: boolean) {
+  // A new number is not saved before its WhatsApp code; the name and city are. Call it through useProfileSave.
+  return request<UserProfile | ((NeedsPhoneCode | NeedsMergeConfirm) & { documentWarning?: string })>("/api/v1/auth/me", {
     method: "PUT",
-    body: JSON.stringify(data),
+    body: JSON.stringify({ ...data, phoneProof, confirmMerge }),
   });
 }
 
@@ -4890,6 +4902,22 @@ export function superAdminSearch(q: string, types?: SaSearchType[], limit = 5) {
   return request<SaSearchResponse>(`/api/v1/super-admin/search?${params.toString()}`);
 }
 
+/** Users table, WhatsApp column. Must match WhatsAppUserColumn on the backend. */
+export type SaWhatsAppInfo = {
+  numberVerified: boolean;
+  /** The number was verified once, then changed to one nobody proved. Missing on an older backend. */
+  numberChanged?: boolean;
+  /** Set when the WhatsApp bot made the account. */
+  accountMade: "DONOR" | "DONEE" | null;
+  usesWhatsApp: boolean;
+  lastMessageAt: string | null;
+  /** The step they are on, in words; null when nothing is open. */
+  step: string | null;
+  /** Null when no code is known. */
+  otp: "ENTERED" | "RECEIVED" | "SENT" | "FAILED" | null;
+  otpAt: string | null;
+};
+
 export type SaUserSummary = {
   id: number;
   fullName: string;
@@ -4902,6 +4930,7 @@ export type SaUserSummary = {
   registeredAt: string | null;
   /** The WhatsApp bot created this account. */
   whatsapp?: boolean;
+  whatsappInfo?: SaWhatsAppInfo | null;
 };
 
 export type SaAccountState = {
@@ -7778,7 +7807,7 @@ export const fundraisers = {
         ? cards.map(card => stagingCard(card, stagingHost)) : cards),
   detail: (id: number) => request<FundraiserDetail>(`/api/v1/fundraising/public/campaigns/${id}`, { silent401: true })
     .then(detail => typeof window === "undefined" ? detail : stagingDetail(detail, window.location.hostname)),
-  /** Home "Community giving" card (2026-12-09): donors by total given across fundraisers and CauseKind campaigns, biggest first. */
+  /** Home "Community giving" card (2026-12-09): donors by total given across fundraisers, CauseKind campaigns and direct Trust donations, biggest first. */
   topDonors: (limit = 5) => request<TopDonor[]>(`/api/v1/fundraising/public/campaigns/top-donors?limit=${limit}`, { silent401: true }),
   /** Donor-only: asks Razorpay directly when the webhook is late (or never comes, e.g. localhost). */
   checkDonation: (donationId: number, guestToken?: string | null) => guestToken
@@ -8081,7 +8110,7 @@ const qs = (o: Record<string, string | number | undefined | null>) => {
 };
 
 // Backend: SuperAdminMoneyController. cause + platformFee is the donation; platformSupport is on top of it.
-export type SaMoneyKind = "FUNDRAISER" | "SAHAS" | "TRUST" | "QR" | "CAMPAIGN" | "SUPPORT_ONLY";
+export type SaMoneyKind = "FUNDRAISER" | "MONTHLY_PLEDGE" | "SAHAS" | "TRUST" | "QR" | "CAMPAIGN" | "SUPPORT_ONLY";
 export type SaMoneyRow = {
   id: string; at: string | null; kind: SaMoneyKind; campaignId: number | null; towards: string | null;
   donorName: string | null; donorEmail: string | null; anonymous: boolean;
@@ -8323,6 +8352,11 @@ export type MonthlyGiftView = {
   chargesCount: number; totalGiven: number; nextChargeAt: string | null; createdAt: string;
   endedAt: string | null; endReason: string | null;
 };
+/** One received month. `support` went to CauseKind on top. A link token is null until that document is ready. */
+export type MonthlyPayment = {
+  donationId: number; paidAt: string; amount: number; support: number | null; receiptOwed: boolean;
+  certificateLinkToken: string | null; receiptLinkToken: string | null;
+};
 export type MonthlyGiftAdminRow = {
   id: number; donor: string; email: string; guest: boolean; campaignId: number; campaignTitle: string;
   amount: number; status: MonthlyGiftStatus; chargesCount: number; totalGiven: number;
@@ -8331,12 +8365,14 @@ export type MonthlyGiftAdminRow = {
 const tokenHeader = (token?: string | null): Record<string, string> => (token ? { "X-Manage-Token": token } : {});
 export const monthlyGifts = {
   start: (campaignId: number, body: MonthlyGiftInput) =>
-    request<MonthlyGiftStart>(`/api/v1/sahas/campaigns/${campaignId}/monthly`, { method: "POST", body: JSON.stringify(body), silent401: true }),
+    request<MonthlyGiftStart>(`/api/v1/sahas/campaigns/${campaignId}/monthly`, { method: "POST", body: JSON.stringify({ ...body, utm: adTags() }), silent401: true }),
   mine: () => request<MonthlyGiftView[]>("/api/v1/monthly-gifts/mine"),
   view: (id: number, token: string) =>
     request<MonthlyGiftView>(`/api/v1/monthly-gifts/${id}`, { headers: tokenHeader(token), silent401: true }),
   act: (id: number, action: "pause" | "resume" | "cancel", token?: string | null) =>
     request<MonthlyGiftView>(`/api/v1/monthly-gifts/${id}/${action}`, { method: "POST", headers: tokenHeader(token), silent401: !!token }),
+  payments: (id: number, token?: string | null) =>
+    request<MonthlyPayment[]>(`/api/v1/monthly-gifts/${id}/payments`, { headers: tokenHeader(token), silent401: !!token }),
   adminList: (status = "", page = 0) =>
     request<{ content: MonthlyGiftAdminRow[]; totalElements: number }>(
       `/api/v1/super-admin/monthly-gifts?page=${page}&size=50${status ? `&status=${status}` : ""}`),
@@ -8363,7 +8399,7 @@ export type MonthlyMission = {
 export const monthlyMissions = {
   list: () => request<MonthlyMission[]>("/api/v1/monthly-missions", { silent401: true }).then(listOrFail),
   pledge: (slug: string, body: MonthlyGiftInput) =>
-    request<MonthlyGiftStart>(`/api/v1/monthly-missions/${encodeURIComponent(slug)}/pledges`, { method: "POST", body: JSON.stringify(body), silent401: true }),
+    request<MonthlyGiftStart>(`/api/v1/monthly-missions/${encodeURIComponent(slug)}/pledges`, { method: "POST", body: JSON.stringify({ ...body, utm: adTags() }), silent401: true }),
 };
 
 export type MissionStatus = "DRAFT" | "LIVE" | "PAUSED" | "CLOSED";
@@ -9208,8 +9244,11 @@ export const waCampaignCauses = () => request<WhatsAppCause[]>(`${WA}/campaigns/
 export const waCampaigns = () => request<WhatsAppCampaign[]>(`${WA}/campaigns`);
 export const waCampaignAudiences = () => request<{ donors: number; donees: number; ngos: number; all: number }>(`${WA}/campaigns/audiences`);
 export const waCampaignDetail = (id: number) => request<WhatsAppCampaignDetail>(`${WA}/campaigns/${id}`);
-/** `greeting` null = the backup word. TYPED: an account whose number was never verified. WHATSAPP: the name in their own profile. */
+export type WhatsAppPersonKind = "DONOR" | "DONEE" | "NGO" | "REPRESENTATIVE" | "TEAM" | "GUEST";
+/** `greeting` null = the backup word. TYPED: an account whose number was never verified. WHATSAPP: the name in their own profile.
+ *  `kind` GUEST = no account; an older backend sends no kind. */
 export type WhatsAppCampaignPerson = {
+  kind?: WhatsAppPersonKind | null; donated?: boolean;
   phone: string; name: string | null; nameFrom: "OURS" | "TYPED" | "WHATSAPP" | null; greeting: string | null; leftOut: string | null };
 export const waCampaignPeople = (audience: string, customPhones: string) =>
   request<WhatsAppCampaignPerson[]>(`${WA}/campaigns/people`, { method: "POST", body: JSON.stringify({ audience, customPhones }) });
@@ -9227,6 +9266,8 @@ export const waDeleteCampaign = (id: number) => request<void>(`${WA}/campaigns/$
 export type WhatsAppConsentRow = {
   id: number; phoneMasked: string; phone: string; userId: number | null; status: string; source: string;
   optedInAt: string | null; optedOutAt: string | null; updatedAt: string;
+  /** "~ " in front: only the name in their WhatsApp profile. Missing while the backend is older. */
+  name?: string | null;
 };
 export const waConsents = (p: { status?: string; q?: string; page?: number }) =>
   request<WhatsAppPage<WhatsAppConsentRow>>(`${WA}/consents?${waQuery({ ...p, size: 50 })}`);
@@ -9526,11 +9567,19 @@ export type WhatsAppCrmRequest = {
   id: number; phone: string; name: string | null; email: string | null; city: string | null;
   lastMessage: string | null; status: "OPEN" | "CLOSED"; createdAt: string; closedAt: string | null; closedBy: string | null;
   calls: WhatsAppSupportCall[];
+  /** Set while open when they asked for a person once more. */
+  askedAgainAt?: string | null;
 };
+/** How many people wait for a call, and when someone last asked or asked again (milliseconds, 0 = nobody). */
+export type WhatsAppHumanSummary = { open: number; latestAt: number };
 export type WhatsAppCrmPage = { content: WhatsAppCrmRequest[]; page: number; totalPages: number; totalElements: number };
 
 export function crmWhatsAppRequests(status: "OPEN" | "CLOSED" | "ALL", page: number) {
   return request<WhatsAppCrmPage>(`/api/v1/admin/crm/whatsapp/requests?status=${status}&page=${page}`);
+}
+
+export function crmWhatsAppSummary() {
+  return request<WhatsAppHumanSummary>("/api/v1/admin/crm/whatsapp/requests/summary");
 }
 
 export function crmWhatsAppLogCall(id: number, body: { outcome: string; query: string; resolution: string; markDone: boolean }) {
@@ -9579,6 +9628,10 @@ export function waRegistrationUploads(phone: string | null, userId: number | nul
   if (phone) p.set("phone", phone);
   if (userId != null) p.set("userId", String(userId));
   return request<WhatsAppUpload[]>(`/api/v1/admin/whatsapp/registrations/uploads?${p.toString()}`);
+}
+
+export function waSupportSummary() {
+  return request<WhatsAppHumanSummary>("/api/v1/admin/whatsapp/support-summary");
 }
 
 export function waSupportReport(status: "OPEN" | "CLOSED" | "ALL", page: number) {

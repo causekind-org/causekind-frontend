@@ -165,10 +165,6 @@
   html:has(.banner) :global(.ck-support-fab) {
     bottom: calc(var(--ck-nav-float) + var(--ck-bottom-inset) + .375rem);
   }
-
-  html:has(.banner) :global(.ck-support-panel) {
-    bottom: var(--ck-bottom-chrome);
-  }
 }
 
 @media (width < 36rem) {

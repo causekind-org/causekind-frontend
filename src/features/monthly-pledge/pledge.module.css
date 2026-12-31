@@ -240,7 +240,8 @@ a.tileInner:focus-visible { outline: 3px solid #E07032; outline-offset: 3px; }
 /* "Before you go" prompt on leaving the checkout. */
 .stayScrim { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, #1c1410 55%, transparent); backdrop-filter: blur(3px); }
 .stayCard { position: relative; width: min(440px, 100%); padding: 40px 28px 22px; border-radius: 24px; background: var(--card); color: var(--ink); text-align: center; box-shadow: 0 30px 80px -30px rgba(0,0,0,.45); }
-.stayCard h2 { margin: 18px 0 10px; font-size: 1.45rem; font-weight: 800; letter-spacing: -.01em; }
+/* Doubled: the mission page's ".page h2" (its big section headings) loads later and would win. */
+.stayCard.stayCard h2 { margin: 18px 0 10px; font-size: 1.45rem; line-height: 1.25; font-weight: 800; letter-spacing: -.01em; }
 .stayCard p { margin: 0 0 24px; color: var(--muted); font-size: .98rem; line-height: 1.6; }
 .stayCard p strong { color: var(--ink); }
 .stayIcon { display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: color-mix(in srgb, var(--ac) 12%, var(--card)); color: var(--ac); }

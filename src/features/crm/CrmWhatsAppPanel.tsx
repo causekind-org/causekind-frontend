@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Phone } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
@@ -93,7 +93,7 @@ function LogCallForm({ request, onSaved }: { request: WhatsAppCrmRequest; onSave
 }
 
 /** CRM → WhatsApp: people who tapped "Talk to a human" on WhatsApp, to call back and log the result. */
-export function CrmWhatsAppPanel() {
+export function CrmWhatsAppPanel({ latestAt = 0 }: { latestAt?: number }) {
   const [status, setStatus] = useState<"OPEN" | "CLOSED" | "ALL">("OPEN");
   const [page, setPage] = useState(0);
   const [data, setData] = useState<WhatsAppCrmPage | null>(null);
@@ -102,8 +102,8 @@ export function CrmWhatsAppPanel() {
   const [openId, setOpenId] = useState<number | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
 
-  const load = useCallback(() => {
-    setLoading(true);
+  const load = useCallback((quiet?: boolean) => {
+    if (!quiet) setLoading(true);
     setError(null);
     crmWhatsAppRequests(status, page)
       .then(setData)
@@ -111,7 +111,14 @@ export function CrmWhatsAppPanel() {
       .finally(() => setLoading(false));
   }, [status, page]);
 
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
+
+  // Someone asked just now: show them without closing a call that is being written down.
+  const shownAt = useRef(latestAt);
+  useEffect(() => {
+    if (latestAt > shownAt.current) load(true);
+    shownAt.current = latestAt;
+  }, [latestAt, load]);
 
   // A click anywhere outside the open card hides its call history (owner, 2026-12-10).
   useEffect(() => {
@@ -166,7 +173,10 @@ export function CrmWhatsAppPanel() {
                   <Phone className="size-3.5" /> {r.phone}
                 </a>
               </div>
-              <div className="text-xs text-muted-foreground">Asked {formatIst(r.createdAt)} IST</div>
+              <div className="text-xs text-muted-foreground">
+                Asked {formatIst(r.createdAt)} IST
+                {r.askedAgainAt && <Badge variant="destructive" className="ml-2">Asked again {formatIst(r.askedAgainAt)}</Badge>}
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 {last && <Badge variant="outline">Last call: {outcomeLabel(last.outcome)}</Badge>}
                 {r.status === "OPEN" ? (
@@ -180,7 +190,7 @@ export function CrmWhatsAppPanel() {
             <p className="mt-2 text-xs"><strong>Wrote on WhatsApp:</strong> {r.lastMessage ?? "—"}</p>
             {open && (
               <div className="mt-3 grid gap-3 md:grid-cols-2">
-                <LogCallForm request={r} onSaved={load} />
+                <LogCallForm request={r} onSaved={() => load()} />
                 <WhatsAppCallHistory request={r} />
               </div>
             )}

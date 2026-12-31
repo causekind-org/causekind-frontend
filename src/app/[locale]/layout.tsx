@@ -4,7 +4,7 @@ import { OpeningIntro } from "@/components/intro/OpeningIntro";
 import { OPENING_INTRO_BOOT_SCRIPT } from "@/lib/openingIntro";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Plus_Jakarta_Sans, Source_Serif_4 } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import { RouteProgressBar } from "@/components/RouteProgressBar";
 import "@/styles.css";
@@ -61,24 +61,17 @@ import {
 } from "@/components/DeferredOverlays";
 import { HiddenOnStaffPage, HiddenOnVolunteerPage } from "@/components/HiddenOnVolunteerPage";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta-sans",
-  subsets: ["latin"],
-});
-
 /**
  * One face for the whole site (UI audit, 2026-12-19): Plus Jakarta Sans for text
- * and headings. Source Serif 4 is kept only for the home page's headings;
- * styles.css points --font-source-serif-4 at Plus Jakarta Sans everywhere else. Nunito, Inter, Lora and Roboto Mono
+ * and headings. Source Serif 4 is kept only for the home page's headings, and loaded only
+ * there (components/home/homeSerif.ts); styles.css points --font-source-serif-4 at Plus Jakarta Sans everywhere else. Nunito, Inter, Lora and Roboto Mono
  * are no longer loaded; styles.css maps their old variables (--font-nunito,
  * --font-inter, --font-lora, --font-roboto-mono) onto these two, so existing
  * callers keep working.
  */
-const sourceSerif4 = Source_Serif_4({
-  variable: "--font-ck-home-serif",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-plus-jakarta-sans",
   subsets: ["latin"],
-  // Italic too: the home sections' italic serif lines (formerly Fraunces) use it.
-  style: ["normal", "italic"],
 });
 
 // Cold translation misses have bounded queue/provider deadlines. Cache warming
@@ -152,7 +145,7 @@ export default async function RootLayout({
             the blog reader used are inline SVGs in BlogPostClient.tsx
             (MaterialIcon), so no route pays for a third-party font request. */}
       </head>
-      <body className={`${plusJakarta.variable} ${sourceSerif4.variable} antialiased`} suppressHydrationWarning>
+      <body className={`${plusJakarta.variable} antialiased`} suppressHydrationWarning>
         <OpeningIntro />
         <div id="ck-site-content" style={{ display: "contents" }}>
         {/* Skip link: first focusable element, hidden until focused. */}

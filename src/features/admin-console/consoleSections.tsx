@@ -635,18 +635,6 @@ export function isSectionKey(v: string | null | undefined): v is SectionKey {
   return !!v && NAV.some((n) => n.key === v);
 }
 
-/**
- * Where an old /super-admin link goes in the one admin console.
- * Website Assessment is the console's own tab; every other section keeps its
- * key as ?section=. Anything else lands on the console's start page.
- */
-export function superAdminRedirectTarget(search: string): string {
-  const section = new URLSearchParams(search).get("section");
-  if (section === "website-assessment") return "/admin/dashboard?tab=website-assessment";
-  if (isSectionKey(section)) return `/admin/dashboard?section=${section}`;
-  return "/admin/dashboard";
-}
-
 /** The section the current address asks for; old ?journeyUser=<id> links mean the User journey tab. */
 function sectionFromUrl(): { section: SectionKey | null; journeyUser: number | null } {
   const qs = new URLSearchParams(window.location.search);
@@ -999,6 +987,9 @@ export function useConsoleSections({ initial, canSee, ready = true }: {
   return { section, current, open, close, follow, openUser, openIntervention, panel, modals };
 }
 
+/** Sections that also have a full page of their own: their sidebar item gets an "open in a new tab" icon (owner, 2026-12-30). */
+const NEW_TAB: Partial<Record<SectionKey, string>> = { whatsapp: "/whatsapp-admin", crm: "/crm" };
+
 /** The sidebar groups for the sections this person may open (empty groups are left out). */
 export function ConsoleSectionsNav({ section, canSee, onOpen, extra, groups = NAV_GROUPS }: {
   section: SectionKey | null;
@@ -1019,7 +1010,7 @@ export function ConsoleSectionsNav({ section, canSee, onOpen, extra, groups = NA
         return (
           <StaffNavGroup key={group} title={group}>
             {items.map(({ key, label, icon, hint }) => (
-              <StaffNavItem key={key} label={label} icon={icon} title={hint}
+              <StaffNavItem key={key} label={label} icon={icon} title={hint} newTabHref={NEW_TAB[key]}
                 active={section === key || (key === "directory" && (section === "users" || section === "user-journey")) || (key === "donations" && section === "money")}
                 onClick={() => onOpen(key === "directory" && journeyOnly ? "user-journey" : key)}
                 trailing={key === "sql" ? <span className="ml-auto rounded-full bg-red-500/25 px-2 py-0.5 text-[10px] font-bold uppercase text-red-100">Danger</span> : undefined} />

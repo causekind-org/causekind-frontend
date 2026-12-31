@@ -13,6 +13,15 @@ import { WhatsAppConsentPanel } from "./WhatsAppConsentPanel";
 
 const BUTTON = "Opt in website users who agreed";
 
+it("shows each person's name, and says so when there is none", async () => {
+  const row = { phoneMasked: "", userId: null, status: "OPTED_IN", source: "DONATION", optedInAt: null, optedOutAt: null, updatedAt: "" };
+  api.waConsents.mockResolvedValue({ content: [{ ...row, id: 1, phone: "919811100001", name: "Asha Rao" }, { ...row, id: 2, phone: "919811100002" }] });
+  render(<WhatsAppConsentPanel />);
+  expect((await screen.findByText("Asha Rao")).closest("tr")?.textContent).toContain("9811100001");
+  expect(screen.getByText("No name").closest("tr")?.textContent).toContain("9811100002");
+  cleanup();
+});
+
 describe("Opt in website users", () => {
   beforeEach(() => {
     vi.clearAllMocks();

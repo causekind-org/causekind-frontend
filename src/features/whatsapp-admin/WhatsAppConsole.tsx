@@ -38,7 +38,7 @@ export const WA_PAGES: Record<WhatsAppAdminView, { label: string; title: string;
   fundraisers: { label: "Fundraisers", title: "Fundraiser requests", description: "Fundraisers started on WhatsApp, and the step each one has reached.", icon: HandCoins },
   human: { label: "Human help", title: "Talk to a human", description: "Who asked for a person, their query, and what the team did on the call.", icon: Headphones },
   messages: { label: "Messages", title: "Message history", description: "Every message we sent, with delivery status.", icon: ScrollText },
-  templates: { label: "Templates", title: "Template library", description: "Our 12 Meta-approved templates and how they are doing.", icon: FileText },
+  templates: { label: "Templates", title: "Template library", description: "Our templates at Meta and how they are doing.", icon: FileText },
   campaigns: { label: "Campaigns", title: "Campaigns", description: "Send an approved template to people who agreed to hear from us. Slow, tested and approved first.", icon: Megaphone },
   consent: { label: "Consent", title: "Consent", description: "Who agreed to WhatsApp updates, and who said STOP.", icon: ListChecks },
   reports: { label: "Reported", title: "Reported numbers", description: "Numbers the team reported from the Inbox, with the reason.", icon: Flag },

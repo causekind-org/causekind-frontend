@@ -4880,7 +4880,14 @@
     "individual_4debea66": "Individual",
     "item_a735de74": "Item:",
     "log_in_to_give_37654b92": "Log in to give",
-    "you_will_receive_updates_on_9aec9818": "You will receive updates on WhatsApp."
+    "you_will_receive_updates_on_9aec9818": "You will receive updates on WhatsApp.",
+    "check_your_email_26eb828a": "Check your email",
+    "we_sent_a_link_to_86e6b1cc": "We sent a link to set your password to",
+    "the_link_works_for_1_8cc1759d": "The link works for 1 hour. When you log in the first time, we also send a code to your WhatsApp.",
+    "you_already_have_an_account_1ec022ac": "You already have an account from WhatsApp",
+    "you_used_this_email_in_daf4e46d": "You used this email in our WhatsApp chat. Set a password to use the same account here. Your donations and details are already in it.",
+    "set_a_password_c52cc3b1": "Set a password",
+    "use_another_email_2ff43db7": "Use another email"
   },
   "listingPanel": {
     "qty": "Qty: {count}",
