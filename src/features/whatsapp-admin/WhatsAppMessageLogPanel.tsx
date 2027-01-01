@@ -7,6 +7,7 @@ import { waMessage, waMessages, waRetry, whatsAppPages, type WhatsAppMessageDeta
 import { Button } from "@/components/ui/button";
 import { GlassCard, StatusBadge } from "@/components/staff/primitives";
 import { WhatsAppPager, WhatsAppSelect, WhatsAppTable, waTone, waWhen, waPhone } from "./WhatsAppAdminBits";
+import { whatsAppErrorInWords } from "./whatsAppErrors";
 
 /** Everything sent through the outbox: templates, replies, item updates. Super admins can retry a failed one. */
 export function WhatsAppMessageLogPanel({ isSuperAdmin }: { isSuperAdmin: boolean }) {
@@ -47,7 +48,7 @@ export function WhatsAppMessageLogPanel({ isSuperAdmin }: { isSuperAdmin: boolea
             <td className="px-3 py-2.5"><StatusBadge label={m.status} tone={waTone(m.status)} /></td>
             <td className="px-3 py-2.5">{m.deliveryStatus ?? "—"}</td>
             <td className="px-3 py-2.5">{m.attempts}</td>
-            <td className="max-w-[240px] truncate px-3 py-2.5 text-xs text-red-700" title={m.error ?? ""}>{m.error ?? ""}</td>
+            <td className="max-w-[280px] px-3 py-2.5 text-xs text-red-700"><span className="line-clamp-3" title={whatsAppErrorInWords(m.error)}>{whatsAppErrorInWords(m.error)}</span></td>
             <td className="space-x-1 px-3 py-2.5 text-right whitespace-nowrap">
               <Button size="sm" variant="ghost" onClick={() => waMessage(m.id).then(setDetail).catch(() => toast.error("Could not open it."))}>View</Button>
               {isSuperAdmin && m.status === "FAILED" && <Button size="sm" variant="outline" onClick={() => retry(m.id)}>Retry</Button>}
@@ -70,7 +71,7 @@ export function WhatsAppMessageLogPanel({ isSuperAdmin }: { isSuperAdmin: boolea
             <div><dt className="font-semibold">Reason key</dt><dd className="break-all font-mono text-xs">{detail.idempotencyKey}</dd></div>
             {detail.params && <div className="sm:col-span-2"><dt className="font-semibold">Template values</dt><dd className="break-all">{detail.params}</dd></div>}
             {detail.body && <div className="sm:col-span-2"><dt className="font-semibold">Text</dt><dd className="whitespace-pre-wrap">{detail.body}</dd></div>}
-            {detail.error && <div className="sm:col-span-2"><dt className="font-semibold">Error</dt><dd className="text-red-700">{detail.error}</dd></div>}
+            {detail.error && <div className="sm:col-span-2"><dt className="font-semibold">Error</dt><dd className="text-red-700">{whatsAppErrorInWords(detail.error)}</dd></div>}
           </dl>
         </GlassCard>
       )}

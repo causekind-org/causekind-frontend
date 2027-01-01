@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
 import { WhatsAppSelect } from "./WhatsAppAdminBits";
 import { blanks, mediaWord } from "./WhatsAppCampaignsPanel";
+import { whatsAppErrorInWords } from "./whatsAppErrors";
 import { WhatsAppPictureInput } from "./WhatsAppPictureInput";
 
 const FILE: Record<string, { accept: string; hint: string }> = {
@@ -63,7 +64,7 @@ export function WhatsAppTemplateTest() {
       const r = await waTestSend({ template: chosen.name, language: chosen.language, phone, params, headerImageKey: file?.key ?? "" });
       toast.success(r.status === "SENT" ? "Test sent. Check the phone, or this number's chat in the Inbox." : "Test queued. Check the Message log for the result.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not send.");
+      toast.error(e instanceof Error ? whatsAppErrorInWords(e.message) : "Could not send.");
     } finally {
       setBusy(false);
     }

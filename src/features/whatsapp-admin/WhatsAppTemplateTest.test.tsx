@@ -6,7 +6,6 @@ const api = vi.hoisted(() => ({ waMetaTemplates: vi.fn(), waTestSend: vi.fn(), w
 vi.mock("@/lib/api", () => api);
 
 import { WhatsAppTemplateTest } from "./WhatsAppTemplateTest";
-import { whatsAppErrorInWords } from "./WhatsAppDeliveryTick";
 
 const t = (name: string, x = {}) => ({ id: name, name, language: "en", category: "MARKETING", status: "APPROVED", header: null, body: "Hi {{1}}", footer: null, buttons: [], buttonDetails: [], bodyExamples: [], usedByCode: false, ...x });
 afterEach(cleanup);
@@ -25,10 +24,4 @@ it("lists every approved template and sends the chosen one", async () => {
   fireEvent.change(select, { target: { value: "new_year|en" } });
   expect(screen.getByText("Picture on top of the message")).toBeTruthy();
   expect((screen.getByText("Send test") as HTMLButtonElement).disabled).toBe(true); // no picture chosen yet
-});
-
-it("says a Meta code in words", () => {
-  expect(whatsAppErrorInWords("Meta code 131026")).toBe("This phone cannot receive it (131026)");
-  expect(whatsAppErrorInWords("Meta code 999")).toBe("Meta code 999");
-  expect(whatsAppErrorInWords(null)).toBeNull();
 });

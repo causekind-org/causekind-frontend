@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
 import { WhatsAppCampaignPeople } from "./WhatsAppCampaignPeople";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
-import { whatsAppErrorInWords } from "./WhatsAppDeliveryTick";
+import { whatsAppErrorInWords } from "./whatsAppErrors";
 import { WhatsAppPictureInput } from "./WhatsAppPictureInput";
 import { waPhone } from "./WhatsAppAdminBits";
 import { WhatsAppCampaignValue, whatsAppNameBackup, whatsAppNameValue } from "./WhatsAppCampaignValue";
@@ -108,7 +108,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
       load();
       return r;
     } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message : "Something went wrong.");
+      toast.error(e instanceof Error && e.message ? whatsAppErrorInWords(e.message) : "Something went wrong.");
     } finally {
       setBusy(false);
     }
