@@ -5,8 +5,12 @@ const REASONS: Record<string, string> = {
   "131042": "payment problem on the WhatsApp account",
   "131026": "this phone cannot receive it",
   "131047": "more than 24 hours since their last message",
-  "131049": "Meta held it back",
+  "131049": "Meta limited marketing messages to this person",
 };
+
+/** "Meta code 131026" in a campaign's list → the reason in words, with the code kept for looking it up. */
+export const whatsAppErrorInWords = (error: string | null) =>
+  error?.replace(/^Meta code (\d+)$/, (all, code: string) => (REASONS[code] ? `${REASONS[code][0].toUpperCase()}${REASONS[code].slice(1)} (${code})` : all)) ?? null;
 
 /** One tick: sent, not on their phone yet. Two: delivered (blue once read). Cross: not delivered. */
 export function WhatsAppDeliveryTick({ status, withReason = false }: { status?: string | null; withReason?: boolean }) {

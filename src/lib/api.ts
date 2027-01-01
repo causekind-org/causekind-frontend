@@ -9200,8 +9200,9 @@ export const waEditTemplate = (id: string, draft: WhatsAppTemplateDraft) =>
   request<{ status: string }>(`${WA}/templates/meta/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(draft) });
 export const waDeleteTemplate = (name: string) =>
   request<void>(`${WA}/templates/meta/${encodeURIComponent(name)}`, { method: "DELETE" });
-export const waTestSend = (template: string, phone: string, params: string[]) =>
-  request<{ status: string; outboxKey: string }>(`${WA}/templates/test-send`, { method: "POST", body: JSON.stringify({ template, phone, params }) });
+/** QUEUED: through the outbox (a template our bot sends). SENT: straight to Meta (any other approved template). */
+export const waTestSend = (body: { template: string; language: string; phone: string; params: string[]; headerImageKey: string }) =>
+  request<{ status: string; outboxKey: string | null }>(`${WA}/templates/test-send`, { method: "POST", body: JSON.stringify(body) });
 
 export type WhatsAppCampaign = {
   id: number; name: string; templateName: string; language: string; audience: string; status: string; params: string[];
@@ -9282,7 +9283,9 @@ export type WhatsAppConversationRow = {
   lastTemplate?: WhatsAppSentTemplateInfo | null;
 };
 /** A template we sent and the values it was filled with; null values were not kept (a login code, a refused message). */
-export type WhatsAppSentTemplateInfo = { name: string; params: string[] | null };
+export type WhatsAppSentTemplateInfo = { name: string; params: string[] | null;
+  /** The campaign's own picture, video or PDF: short-lived signed link. Missing for a test send and while the backend is older. */
+  mediaUrl?: string | null; mediaKind?: "IMAGE" | "VIDEO" | "DOCUMENT" | null };
 /** What a message we sent lets the person tap: reply buttons, a list, a link button or a form button. */
 export type WhatsAppChatOptions = {
   kind: "buttons" | "list" | "link" | "form"; label?: string | null;

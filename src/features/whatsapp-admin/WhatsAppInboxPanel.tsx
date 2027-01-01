@@ -70,7 +70,8 @@ export function WhatsAppInboxPanel({ email }: { email: string }) {
     };
     waThread(phone).then((t) => setThread({
       ...t,
-      messages: t.messages.map((m) => ({ ...m, photoUrl: keep(`p${m.id}`, m.photoUrl), videoUrl: keep(`v${m.id}`, m.videoUrl), audioUrl: keep(`a${m.id}`, m.audioUrl) })),
+      messages: t.messages.map((m) => ({ ...m, photoUrl: keep(`p${m.id}`, m.photoUrl), videoUrl: keep(`v${m.id}`, m.videoUrl), audioUrl: keep(`a${m.id}`, m.audioUrl),
+        template: m.template && { ...m.template, mediaUrl: keep(`t${m.id}`, m.template.mediaUrl) } })),
     })).catch(() => toast.error("Could not load this chat."));
   }, []);
 

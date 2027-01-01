@@ -14,12 +14,13 @@ import { Input } from "@/components/ui/input";
 import { CardTitle, GlassCard } from "@/components/staff/primitives";
 import { WhatsAppCampaignPeople } from "./WhatsAppCampaignPeople";
 import { WhatsAppConfirmDialog } from "./WhatsAppConfirmDialog";
+import { whatsAppErrorInWords } from "./WhatsAppDeliveryTick";
 import { WhatsAppPictureInput } from "./WhatsAppPictureInput";
 import { waPhone } from "./WhatsAppAdminBits";
 import { WhatsAppCampaignValue, whatsAppNameBackup, whatsAppNameValue } from "./WhatsAppCampaignValue";
 
 /** "[video]" → "Video" for labels. */
-const mediaWord = (h: string) => (h === "[video]" ? "Video" : h === "[document]" ? "PDF" : "Picture");
+export const mediaWord = (h: string) => (h === "[video]" ? "Video" : h === "[document]" ? "PDF" : "Picture");
 
 const STATUS: Record<string, [string, "default" | "secondary" | "destructive"]> = {
   DRAFT: ["Draft", "secondary"], SCHEDULED: ["Scheduled", "secondary"], RUNNING: ["Sending", "default"],
@@ -36,7 +37,7 @@ const EMPTY: WhatsAppCampaignDraft = {
 /** The backup word a campaign uses, or null when it uses no names. */
 const backupOf = (params: string[]) => params.map(whatsAppNameBackup).find((b) => b !== null) ?? null;
 
-function blanks(text: string | null) {
+export function blanks(text: string | null) {
   return new Set([...(text ?? "").matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1])).size;
 }
 /** One value per blank; a blank right after a greeting starts as the person's name. */
@@ -347,7 +348,7 @@ export function WhatsAppCampaignsPanel({ isSuperAdmin }: { isSuperAdmin: boolean
                       <td className="px-3 py-1.5 font-mono text-xs">{waPhone(r.phoneMasked)}</td>
                       <td className="px-3 py-1.5">{r.deliveryStatus === "failed" ? "Failed" : r.deliveryStatus === "read" ? "Read" : r.deliveryStatus === "delivered" ? "Delivered" : r.status === "SENT" ? "Sent" : r.status === "QUEUED" || r.status === "SENDING" ? "Waiting" : r.status === "FAILED" ? "Failed" : "Skipped"}</td>
                       <td className="px-3 py-1.5 text-xs">{when(r.sentAt)}</td>
-                      <td className="px-3 py-1.5 text-xs text-muted-foreground">{r.error}</td>
+                      <td className="px-3 py-1.5 text-xs text-muted-foreground">{whatsAppErrorInWords(r.error)}</td>
                     </tr>
                   ))}
                 </tbody>
