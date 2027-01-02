@@ -40,6 +40,12 @@ describe("what the inbox shows for each kind of message", () => {
     expect(pin.textContent).toContain("Shaniwar Wada");
   });
 
+  it("shows the picture a campaign was sent with", () => {
+    const t = { name: "new_year", params: [], mediaUrl: "https://f/ny.jpg", mediaKind: "IMAGE" as const };
+    show(line({ direction: "OUT", type: "template", template: t }));
+    expect((screen.getByAltText("Picture on top of this message") as HTMLImageElement).src).toBe("https://f/ny.jpg");
+  });
+
   it("says when a file could not be kept", () => {
     expect(show(line({ type: "video", body: "[video]" })).textContent).toContain("was not saved here");
   });

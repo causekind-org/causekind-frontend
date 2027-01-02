@@ -1,19 +1,12 @@
 import { Check, CheckCheck, X } from "lucide-react";
-
-/** Meta's error codes in plain words (the common ones). */
-const REASONS: Record<string, string> = {
-  "131042": "payment problem on the WhatsApp account",
-  "131026": "this phone cannot receive it",
-  "131047": "more than 24 hours since their last message",
-  "131049": "Meta held it back",
-};
+import { whatsAppCodeMeaning } from "./whatsAppErrors";
 
 /** One tick: sent, not on their phone yet. Two: delivered (blue once read). Cross: not delivered. */
 export function WhatsAppDeliveryTick({ status, withReason = false }: { status?: string | null; withReason?: boolean }) {
   if (!status) return null;
   if (status.startsWith("failed")) {
     const code = status.split(":")[1];
-    const why = `Not delivered${code ? `: ${REASONS[code] ?? "Meta error"} (${code})` : ""}`;
+    const why = code ? `Not delivered. ${code}: ${whatsAppCodeMeaning(code)}` : "Not delivered";
     return (
       <span className="inline-flex shrink-0 items-center gap-1 text-red-600" title={why}>
         <X className="size-3.5" aria-label={why} />

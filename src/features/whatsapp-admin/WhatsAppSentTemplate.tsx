@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink, Phone, Reply } from "lucide-react";
+import { ExternalLink, FileText, Phone, Reply } from "lucide-react";
 import { waMetaTemplates, type WhatsAppMetaTemplate, type WhatsAppSentTemplateInfo } from "@/lib/api";
 
 /** Meta's wording by template name. "loading" and "failed" are told apart so the bubble can say which. */
@@ -56,7 +56,19 @@ export function WhatsAppSentTemplate({ sent, texts }: { sent: WhatsAppSentTempla
   return (
     <>
       <span className="mb-1 block text-[11px] font-semibold text-[#8a2350]">Template: {sent.name}</span>
-      {t?.header && <span className="mb-1 block font-semibold">{t.header}</span>}
+      {sent.mediaUrl && sent.mediaKind === "IMAGE" && (
+        <a href={sent.mediaUrl} target="_blank" rel="noopener noreferrer" className="block">
+          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable */}
+          <img src={sent.mediaUrl} alt="Picture on top of this message" className="mb-1.5 max-h-72 max-w-full rounded-lg object-contain" />
+        </a>
+      )}
+      {sent.mediaUrl && sent.mediaKind === "VIDEO" && <video src={sent.mediaUrl} controls preload="metadata" className="mb-1.5 max-h-72 max-w-full rounded-lg" />}
+      {sent.mediaUrl && sent.mediaKind === "DOCUMENT" && (
+        <a href={sent.mediaUrl} target="_blank" rel="noopener noreferrer" className="mb-1.5 flex items-center gap-1.5 font-medium underline">
+          <FileText className="size-4 shrink-0" aria-hidden /> Open the PDF
+        </a>
+      )}
+      {t?.header && !(sent.mediaUrl && t.header.startsWith("[")) && <span className="mb-1 block font-semibold">{t.header}</span>}
       {t?.body ? fillWhatsAppTemplate(t.body, sent.params) : (
         <span className="text-[13px] text-[#6b5a62]">
           {texts.state === "loading" ? "Loading the message…"
