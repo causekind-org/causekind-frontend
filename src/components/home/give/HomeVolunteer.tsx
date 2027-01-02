@@ -76,7 +76,7 @@ export function HomeVolunteer() {
           {VOLUNTEER_PORTAL_HREF
             ? <Link href={VOLUNTEER_PORTAL_HREF} className={s.solid}><LandingText>Volunteer now</LandingText></Link>
             : <button type="button" className={s.solid} onClick={goToContact}><LandingText>Volunteer now</LandingText></button>}
-          <RingLink href="/about">Learn more</RingLink>
+          <RingLink href="/about">About our work</RingLink>
         </motion.div>
       </motion.div>
     </section>

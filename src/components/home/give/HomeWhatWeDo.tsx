@@ -80,7 +80,7 @@ export function HomeWhatWeDo({ audience }: { audience: "guest" | "donor" | "done
   const cards = cardsFor(audience);
   return (
     <section className={`${s.root} ${s.what}`} aria-labelledby="home-what-h">
-      <SectionHead id="home-what-h" chip="What we do" link={{ href: "/about", label: "Learn more" }}>
+      <SectionHead id="home-what-h" chip="What we do" link={{ href: "/about", label: "About CauseKind" }}>
         {audience === "donee"
           ? <><LandingText>Ask for what you need.</LandingText><br /><LandingText>We will help you get it.</LandingText></>
           : <><LandingText>Give what you can.</LandingText><br /><LandingText>Get what you need.</LandingText></>}

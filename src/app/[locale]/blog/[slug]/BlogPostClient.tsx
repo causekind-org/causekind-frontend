@@ -544,7 +544,7 @@ export default function BlogPostClient({ slug, content }: BlogPostClientProps) {
                     className="group mt-4 flex items-center justify-between gap-4 rounded-2xl bg-[#b04a15] dark:bg-[#c2571c] px-5 py-4 text-white transition-colors hover:bg-[#93390c] dark:hover:bg-[#a8481a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#b04a15]"
                   >
                     <span className="font-sans">
-                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-white/75">Ready to give?</span>
+                      <span className="block text-[11px] font-semibold uppercase tracking-wider text-white">Ready to give?</span>
                       <span className="block text-base sm:text-lg font-bold leading-snug">See live {relatedCategory.slug === "medical-aid" ? "medical help" : relatedCategory.name.toLowerCase()} requests near you</span>
                     </span>
                     <span aria-hidden="true" className="shrink-0 text-xl transition-transform group-hover:translate-x-1">&rarr;</span>

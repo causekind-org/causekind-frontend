@@ -222,7 +222,7 @@ export function Footer({ role }: FooterProps) {
             {/* Social Icons: Single line flex on mobile (6 in a row), 3x2 grid on desktop */}
             <div
               className="flex flex-nowrap justify-center gap-2 md:grid md:grid-cols-3 md:gap-3 md:w-fit pt-1"
-              aria-label={t("socialLinks")}
+              role="group" aria-label={t("socialLinks")}
             >
               {SOCIAL_LINKS.map((item) => (
                 <a

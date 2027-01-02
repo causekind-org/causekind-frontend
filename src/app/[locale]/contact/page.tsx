@@ -3,7 +3,7 @@ import { HomeContact } from "@/components/home/give/HomeContact";
 
 export const metadata = {
   title: "Contact Us: Help With Donations and NGOs",
-  description: "Reach the CauseKind team by email or WhatsApp.",
+  description: "Contact CauseKind by email or WhatsApp for help with donating items, asking for help, NGO verification, certificates or a payment. Our team reads every message.",
   alternates: { canonical: "/contact" },
 };
 
