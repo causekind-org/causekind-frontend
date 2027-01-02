@@ -133,7 +133,7 @@ function FundraiserCheckout({ id }: { id: string }) {
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
-  useEffect(() => { if (user?.phone) setGuestPhone((p) => p || user.phone!); }, [user?.phone]);
+  useEffect(() => { if (user?.phone) setGuestPhone((p) => p || donorPhone(user.phone!)); }, [user?.phone]);
   const [detailsTried, setDetailsTried] = useState(false);
   // The home page's amount card and the fundraiser page's amount buttons link here with
   // ?amount=501&hide=1. Read again whenever the link changes (the page is reused across
@@ -263,7 +263,7 @@ function FundraiserCheckout({ id }: { id: string }) {
   const ticked80G = offer80G && (want80G || auto80g);
   const phoneClean = guestPhone.replace(/[\s-]/g, "");
   const taxProblems = [
-    ...(!validDonorPhone(phoneClean) ? [ui("Enter your phone number")] : []),
+    ...(!validDonorPhone(phoneClean) ? [ui("Enter a 10-digit mobile number")] : []),
     ...(ticked80G && !PAN_RE.test(panClean) ? [ui("Enter a valid PAN, like ABCDE1234F")] : []),
     ...(ticked80G && address.trim().length < 10 ? [ui("Enter your full address (at least 10 characters)")] : []),
   ];
@@ -607,7 +607,8 @@ function FundraiserCheckout({ id }: { id: string }) {
                   {detailsTried && emailInvalid && <p role="alert" className={hint}><UiText>Enter a valid email address.</UiText></p>}
                 </>}
                 <label htmlFor="ph" className={labelCls}><UiText>Phone</UiText></label>
-                <input id="ph" className={`${field} -mt-2`} type="tel" inputMode="tel" value={guestPhone} maxLength={donorLimits.phone} placeholder="+91 98765 43210" autoComplete="tel" onChange={(e) => setGuestPhone(donorPhone(e.target.value))} />
+                <input id="ph" className={`${field} -mt-2`} type="tel" inputMode="tel" value={guestPhone} maxLength={donorLimits.phone} placeholder="+91 98765 43210" autoComplete="tel" aria-invalid={detailsTried && !validDonorPhone(phoneClean) ? true : undefined} onChange={(e) => setGuestPhone(donorPhone(e.target.value))} />
+                {detailsTried && !validDonorPhone(phoneClean) && <p role="alert" className={hint}><UiText>Enter a 10-digit mobile number. Outside India, start with + and your country code.</UiText></p>}
                 <p className="m-0 flex items-center gap-1.5 text-xs text-[#6B5A4E] dark:text-stone-400"><Mail size={14} aria-hidden /><UiText>We&apos;ll send your donation certificate here.</UiText></p>
                 <label className={tick}>
                   <input type="checkbox" className="h-5 w-5 flex-none accent-[#e07032]" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />

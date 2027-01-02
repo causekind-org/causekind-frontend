@@ -355,14 +355,18 @@ export function isAuthPagePath(pathname: string | null | undefined): boolean {
   return !!pathname && /(^|\/)(login|register)(\/|$)/.test(pathname);
 }
 
-/** The server's own word that this browser is signed in. A copy saved in the browser is not enough (28 Dec). */
-async function serverSaysSignedIn(): Promise<boolean> {
+/**
+ * The server's own word that this browser is signed in. A copy saved in the browser is not enough (28 Dec).
+ * "phone": signed in, but PhoneVerificationGate is asking for their number first (2 Jan).
+ */
+async function serverSaysSignedIn(): Promise<boolean | "phone"> {
   try {
     const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
     const res = await fetch(`${BASE}/api/v1/auth/session`, { credentials: "include" });
     if (!res.ok) return false;
     const data = await res.json();
-    return data?.authenticated !== false && !!data?.email;
+    if (data?.authenticated === false || !data?.email) return false;
+    return data.phoneVerificationRequired === true ? "phone" : true;
   } catch {
     return false;
   }
@@ -407,6 +411,9 @@ export function WelcomeOverlay() {
         sessionStorage.removeItem("ck_welcome_pending");
         return;
       }
+      // Stays pending: verifying saves the phone on `user`, which runs this again. Opening now covered the phone box,
+      // and a press on "Start Giving" went through to its "Log out".
+      if (signedIn === "phone") return;
       setExiting(false);
       setShow(true);
       // DONOR and DONEE get the full-screen welcome with a button — no auto-dismiss.

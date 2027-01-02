@@ -68,7 +68,9 @@ export function PhoneVerificationGate() {
         showCloseButton={false}
         onEscapeKeyDown={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
-        className="max-w-[460px] overflow-y-auto rounded-3xl"
+        // Above every other popup (the welcome is z-[9999]): while this is open nothing else on the page can be pressed.
+        overlayClassName="z-[10000]"
+        className="z-[10000] max-w-[460px] overflow-y-auto rounded-3xl"
       >
         {step === "code" ? (
           <>

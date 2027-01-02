@@ -386,7 +386,7 @@ export function Footer({ role }: FooterProps) {
         <div className="mx-auto max-w-7xl flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-[#D9CCBB] font-medium">
           {/* Left: Copyright */}
           <div className="text-center md:text-left xl:shrink-0 xl:whitespace-nowrap">
-            © 2026 <span className="font-bold text-white">Cause</span><span className="font-bold text-[#E58A4B]">Kind</span>. {t("rights")}
+            © 2027 <span className="font-bold text-white">Cause</span><span className="font-bold text-[#E58A4B]">Kind</span>. {t("rights")}
           </div>
 
           {/* Right: Legal Links. One line from xl (1280px) up (owner, 26 Nov 2026);

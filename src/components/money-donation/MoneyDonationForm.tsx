@@ -219,6 +219,10 @@ export function MoneyDonationForm() {
       toast.error(`Please enter a valid ${maxPhoneLength}-digit mobile number.`);
       return;
     }
+    if (dialCountry === 'IN' && !/^[6-9]/.test(formData.mobileNumber)) {
+      toast.error('Please enter a mobile number that starts with 6, 7, 8 or 9.');
+      return;
+    }
     // PAN and address are taken from everyone; the tick alone decides the 80G receipt.
     if (!formData.panNumber) {
       toast.error('Please enter your PAN.');
@@ -244,7 +248,8 @@ export function MoneyDonationForm() {
 
       // The dial code lives outside the text field, so recombine it here — the
       // backend stores one `donorPhone` string and the receipt needs the country.
-      const dial = getDialCode(dialCountry, dialCodes);
+      // "+1-809 and 1-829" (two codes for one country): send the first.
+      const dial = getDialCode(dialCountry, dialCodes).split(' and ')[0];
       const fullPhone = formData.mobileNumber
         ? `${dial}${formData.mobileNumber}`
         : '';

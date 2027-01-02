@@ -74,9 +74,4 @@ export function chosenTip(tip: string, otherTip: string): number {
   return Number(tip === OTHER_PRESET ? otherTip : tip) || 0;
 }
 
-/** Keeps the 10 national digits of a typed or autofilled number ("+91 98765 43210"). */
-export function normalizePhone(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  const national = digits.length > 10 ? digits.replace(/^(91|0)/, "") : digits;
-  return national.slice(0, 10);
-}
+export { normalizePhone } from "@/lib/donorFields";

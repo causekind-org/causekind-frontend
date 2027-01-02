@@ -913,7 +913,7 @@ export default function RequestsClient({
                     <Link href="/faq" className="hover:text-[var(--ck-role-accent)] transition-colors"><UiText>Help</UiText></Link>
                     <Link href="/privacy" className="hover:text-[var(--ck-role-accent)] transition-colors"><UiText>Privacy</UiText></Link>
                   </div>
-                  <span><UiText>© 2026 CauseKind</UiText></span>
+                  <span><UiText>© 2027 CauseKind</UiText></span>
                 </div>
               </div>
             </div>
