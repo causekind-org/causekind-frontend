@@ -171,7 +171,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <p className="mt-5 sm:mt-8 text-center text-xs text-stone-400 dark:text-zinc-600">
-          &copy; 2026 CauseKind
+          &copy; 2027 CauseKind
         </p>
       </motion.div>
     </div>

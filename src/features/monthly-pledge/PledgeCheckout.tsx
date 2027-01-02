@@ -9,6 +9,7 @@ import { GlideSelect } from "@/components/ui/glide-select";
 import { LandingText, useLandingTranslation } from "@/components/LandingTranslation";
 import { useAuth } from "@/hooks/useAuth";
 import { ApiError, monthlyGifts, monthlyMissions } from "@/lib/api";
+import { normalizePhone } from "@/lib/donorFields";
 import { resolveMediaUrl } from "@/lib/mediaUrl";
 import {
   trackMonthlyPledgeCheckout, trackMonthlyPledgeFailed, trackMonthlyPledgePending, trackMonthlyPledgeSuccess,
@@ -107,7 +108,7 @@ export function PledgeCheckout({ mission, status, options, hero, children, after
     if (!user) return;
     setName((n) => n || user.fullName || "");
     setEmail(user.email);
-    setPhone((p) => p || user.phone || "");
+    setPhone((p) => p || normalizePhone(user.phone || ""));
   }, [user]);
   useEffect(() => () => { if (poll.current) window.clearTimeout(poll.current); }, []);
 
@@ -344,7 +345,7 @@ export function PledgeCheckout({ mission, status, options, hero, children, after
               <input id="pf-name" autoComplete="name" maxLength={150} value={name} readOnly={!!user?.fullName} onChange={(e) => setName(e.target.value)} placeholder="e.g. Priya Sharma" />
             </Field>
             <Field id="phone" label="Mobile number" err={show("phone")} hint="Payment updates come to this number.">
-              <input id="pf-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={16} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />
+              <input id="pf-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={phone} onChange={(e) => setPhone(normalizePhone(e.target.value))} placeholder="98765 43210" />
             </Field>
             <Field id="email" label="Email" err={show("email")} hint={user ? "From your account." : "Once you approve, we email you a private link to pause or stop."}>
               <input id="pf-email" type="email" autoComplete="email" maxLength={254} value={email} readOnly={!!user} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />

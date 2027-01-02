@@ -556,7 +556,7 @@ export function SahasDonateForm({ slug, onClose, onState, preview }: {
         {email !== "" && !emailOk && <p className={hint}><UiText>Enter a valid email, like name@example.com.</UiText></p>}
       </>}
       <label className="flex flex-col gap-1 text-xs sm:text-sm font-semibold text-[#3a0716] dark:text-stone-200"><UiText>Phone</UiText><input type="tel" inputMode="tel" className={field} value={phone} maxLength={donorLimits.phone} placeholder="+91 98765 43210" onChange={(e) => setPhone(donorPhone(e.target.value))} autoComplete="tel" /></label>
-      {!phoneOk && phone.length > 0 && <p className={hint}><UiText>Enter a valid phone number.</UiText></p>}
+      {!phoneOk && phone.length > 0 && <p className={hint}><UiText>Enter a 10-digit mobile number. Outside India, start with + and your country code.</UiText></p>}
       <label className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] border-[#D9C9B8] bg-white px-4 py-3 text-sm font-semibold transition-colors hover:border-[#e8b791] has-[:checked]:border-[#e07032] has-[:checked]:bg-[#f2f8f4] dark:bg-zinc-900"><input type="checkbox" className="h-5 w-5 flex-none accent-[#e07032]" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /> <UiText>Don&apos;t show my name publicly</UiText></label>
     </section>}
     {step === 2 && <section className={box}>
