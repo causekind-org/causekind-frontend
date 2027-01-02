@@ -13,7 +13,7 @@ export const BLOG_RELATED: Record<string, { category?: string; posts: string[] }
   "what-to-do-with-old-items-india": { category: "household", posts: ["how-to-donate-furniture-india", "where-to-donate-old-toys-india", "how-to-donate-old-shoes-india"] },
   "how-to-help-ngo-without-money-india": { posts: ["register-your-ngo-on-causekind-india", "how-to-donate-to-verified-ngo-online-india", "how-to-organise-item-donation-drive-india"] },
   "what-to-donate-each-month-india": { category: "relief", posts: ["how-to-donate-blankets-india", "monsoon-giving-most-neglected-season", "what-students-need-in-january-and-february"] },
-  "how-to-donate-books-india": { category: "education", posts: ["what-students-need-in-january-and-february", "donating-laptops-to-students-india", "the-ripple-effect-of-opportunity"] },
+  "how-to-donate-books-india": { category: "education", posts: ["what-students-need-in-january-and-february", "donating-laptops-to-students-india", "where-to-donate-old-toys-india"] },
   "how-to-donate-loved-ones-belongings-india": { category: "clothing", posts: ["how-to-donate-wheelchairs-india", "how-to-donate-furniture-india", "complete-guide-donating-clothes-india"] },
   "how-to-donate-sports-equipment-india": { category: "sports", posts: ["how-to-donate-books-india", "how-to-organise-item-donation-drive-india", "what-to-do-with-old-items-india"] },
   "how-to-donate-kitchen-utensils-india": { category: "household", posts: ["what-to-do-with-old-items-india", "how-to-donate-furniture-india", "how-to-donate-blankets-india"] },

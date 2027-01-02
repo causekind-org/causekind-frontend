@@ -131,6 +131,7 @@ export function CauseKindLogo({ size = "md", hideIcon = false, seasonal = true }
   return (
     <span
       className={`ck-logo-hover font-extrabold tracking-tight ${sizes[size]} flex items-center gap-2`}
+      role="img"
       aria-label="CauseKind"
     >
       {!hideIcon && (
