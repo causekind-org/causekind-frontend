@@ -48,6 +48,22 @@ describe("WelcomeOverlay waits for a real sign-in (28 Dec)", () => {
     expect(sessionStorage.getItem("ck_welcome_pending")).toBe("1");
   });
 
+  it("waits while the phone must be verified, and shows after it (2 Jan)", async () => {
+    session({ authenticated: true, email: "a@test.com", role: "DONOR", phoneVerificationRequired: true });
+    const before = auth.user;
+    const { rerender } = render(<WelcomeOverlay />);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText(/Welcome back/)).toBeNull();
+    expect(sessionStorage.getItem("ck_welcome_pending")).toBe("1");
+
+    session({ authenticated: true, email: "a@test.com", role: "DONOR", phoneVerificationRequired: false });
+    auth.user = { ...before, phone: "+919822200001" }; // what updateUser does once the code is right
+    rerender(<WelcomeOverlay />);
+    expect(await screen.findByText("Welcome back, Gaurav!")).toBeTruthy();
+    auth.user = before;
+  });
+
   it("knows the sign-in and register pages", () => {
     expect(isAuthPagePath("/login")).toBe(true);
     expect(isAuthPagePath("/hi/register")).toBe(true);

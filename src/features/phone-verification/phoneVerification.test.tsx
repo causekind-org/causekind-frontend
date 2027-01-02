@@ -53,6 +53,8 @@ describe("PhoneVerificationGate", () => {
     render(<PhoneVerificationGate />);
     const input = await screen.findByLabelText("WhatsApp number");
     expect(input).toHaveValue("9822200001");
+    expect(screen.getByRole("dialog")).toHaveClass("z-[10000]"); // above the welcome popup, which is z-[9999]
+    expect(screen.getByRole("dialog")).not.toHaveClass("z-[100]");
     fireEvent.keyDown(input, { key: "Escape" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
